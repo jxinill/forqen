@@ -18,7 +18,7 @@ from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.services.auth import BusinessContext
 
 from ..state import register_pages
-from . import business_profile, dashboard, module_overview, settings
+from . import business_profile, home, module_overview, settings
 from .finance import FINANCE_PAGES, SubPage
 
 logger = logging.getLogger("forqen.frontend")
@@ -56,7 +56,7 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
     sections: dict[str, list[st.Page]] = {
-        "Overview": [page(dashboard.render, "Dashboard", "space_dashboard", "dashboard", default=True)]
+        "Forqen AI": [page(home.render, "Home · AI assistant", "auto_awesome", "home", default=True)]
     }
     building: list[st.Page] = []
     planned: list[st.Page] = []
@@ -73,7 +73,7 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
         sections["Planned modules"] = planned
     sections["Workspace"] = [
         page(business_profile.render, "Business profile", "storefront", "business-profile"),
-        page(settings.render, "Platform settings", "tune", "settings"),
+        page(settings.render, "Settings", "tune", "settings"),
     ]
 
     register_pages({p.url_path: p for pages in sections.values() for p in pages})

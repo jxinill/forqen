@@ -49,10 +49,16 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     with right, st.container(border=True):
         st.markdown("**AI provider**")
         if services.ai.available:
-            st.html(badge("Configured", "success", dot=True))
+            st.html(badge(f"Configured · {services.ai.label}", "success", dot=True))
         else:
             st.html(badge("Not configured · optional", "neutral"))
-        key_value_list(settings.ai.safe_summary().items())
+            reason = getattr(services.ai, "reason", "")
+            if reason:
+                st.warning(reason, icon=":material/key:")
+        summary = settings.ai.safe_summary()
+        summary["Provider"] = settings.ai.provider.label
+        summary["Names shared with AI"] = "yes" if settings.ai.share_names else "no (replaced with labels)"
+        key_value_list(summary.items())
 
         if services.ai.available:
             if st.button("Test connection", icon=":material/bolt:"):
@@ -64,9 +70,31 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                     else:
                         st.success("Connected. The model replied:", icon=":material/check_circle:")
                         st.code(reply[:500], language=None)
-        else:
-            st.caption(
-                "AI is optional and the demo needs no API key. To try a free local model, install Ollama, "
-                "then add FORQEN_AI_PROVIDER=ollama and FORQEN_AI_MODEL=llama3.2 to .env and restart. "
-                "AI features arrive with Finance AI in Phase 1."
+        with st.expander("How to turn on Google Gemini", icon=":material/help:", expanded=not services.ai.available):
+            st.markdown(
+                "1. Create an API key in Google AI Studio (https://aistudio.google.com/apikey).\n"
+                "2. In the Forqen folder, copy `.env.example` to `.env` and set `GEMINI_API_KEY=` to your key.\n"
+                "3. Optional: `FORQEN_AI_MODEL=` to choose a model (default `gemini-3.8-flash`).\n"
+                "4. Restart Forqen, then use **Test connection**.\n\n"
+                "Never share or commit your `.env` file. Gemini usage is billed or rate-limited by Google according to "
+                "your plan, so check your Google AI pricing and limits."
             )
+        st.caption(
+            "What is sent: your question and summarised, verified figures (no individual transactions; customer and "
+            "supplier names hidden unless you turn sharing on). Document text is only sent if you ask for AI help on a "
+            "document and agree first. Without AI, every dashboard and calculation still works."
+        )
+
+    with st.container(border=True):
+        st.markdown("**Privacy & production readiness**")
+        st.markdown(
+            "- Uploaded documents are stored privately in Forqen's local data folder, named by content hash, and never executed.\n"
+            "- Database queries are parameterised. API keys are read from the environment and are never shown or logged.\n"
+            "- Each business's records are separated and checked on every request."
+        )
+        st.error(
+            "Not production-ready yet: there is no real login (demo user picker only), no encryption of the local "
+            "database or files, no backups, and no HTTPS. Do not use real customer data until these are in place. "
+            "See docs/AUTH_PLAN.md.",
+            icon=":material/gpp_maybe:",
+        )

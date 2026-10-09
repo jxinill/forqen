@@ -23,10 +23,9 @@ from ..models import PaymentStatus, Transaction, TransactionType
 RECORDS_CURRENCY = "INR"
 DAYS_PER_MONTH = Decimal("30.4375")  # 365.25 / 12
 
-CASH_IN_TYPES = frozenset({TransactionType.INCOME, TransactionType.REFUND_FROM_SUPPLIER,
-                           TransactionType.OWNER_INVESTMENT, TransactionType.LOAN_RECEIVED})  # fmt: skip
-CASH_OUT_TYPES = frozenset({TransactionType.EXPENSE, TransactionType.REFUND_TO_CUSTOMER, TransactionType.OWNER_WITHDRAWAL,
-                            TransactionType.LOAN_REPAYMENT, TransactionType.ASSET_PURCHASE, TransactionType.TAX_PAYMENT})  # fmt: skip
+# Single source of truth: TransactionType.cash_direction (transfers between own accounts are neither).
+CASH_IN_TYPES = frozenset(t for t in TransactionType if t.cash_direction == "in")
+CASH_OUT_TYPES = frozenset(t for t in TransactionType if t.cash_direction == "out")
 MARKETING_WORDS = ("marketing", "advert", "ads", "promotion", "campaign")
 
 

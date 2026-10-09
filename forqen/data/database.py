@@ -184,6 +184,37 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        5,  # Uploaded financial documents, linked to the transactions imported from them.
+        (
+            """
+            CREATE TABLE finance_documents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                file_name TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL,
+                stored_path TEXT NOT NULL,
+                doc_type TEXT NOT NULL,
+                currency TEXT,
+                period_start TEXT,
+                period_end TEXT,
+                opening_balance_paise INTEGER,
+                closing_balance_paise INTEGER,
+                reconciliation TEXT NOT NULL DEFAULT '',
+                summary_json TEXT NOT NULL DEFAULT '{}',
+                records_imported INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, sha256)
+            )
+            """,
+            "ALTER TABLE finance_transactions ADD COLUMN document_id INTEGER REFERENCES finance_documents(id) ON DELETE SET NULL",
+            "ALTER TABLE finance_transactions ADD COLUMN source_ref TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE finance_transactions ADD COLUMN original_description TEXT NOT NULL DEFAULT ''",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

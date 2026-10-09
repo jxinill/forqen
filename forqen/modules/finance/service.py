@@ -27,7 +27,11 @@ from .calculations import (
 from .importer import ExistingRecords, ImportPlan, PlannedRow
 from .insights import Insight, InsightEngine, InsightInput, RuleBasedInsightEngine
 from .models import (
+    CATEGORY_MAX_LENGTH,
+    DEFAULT_CATEGORY,
     FinanceDataState,
+    TransactionType,
+    clean_text,
     ImportBatch,
     ImportResult,
     InvoiceDraft,
@@ -159,6 +163,13 @@ class FinanceService:
             + (f"; skipped {result.skipped_already_imported} already imported." if result.skipped_already_imported else "."),
         )
         return result
+
+    def reclassify_transaction(self, ctx: BusinessContext, transaction_id: int, txn_type: TransactionType, category: str) -> None:
+        """Classify a saved transaction (typically an uncategorised bank movement). User action only."""
+        ctx.require(Permission.FINANCE_EDIT)
+        category = (clean_text(category) or DEFAULT_CATEGORY)[:CATEGORY_MAX_LENGTH]
+        self._repo(ctx).reclassify(transaction_id, txn_type, category)
+        self._audit(ctx, "finance.transaction_classified", f"Classified a transaction as {txn_type.label} ({category}).")
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.FINANCE_EDIT)

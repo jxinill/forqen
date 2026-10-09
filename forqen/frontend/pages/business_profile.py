@@ -17,7 +17,7 @@ from forqen.models.business import (
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 
-from ..design.components import badge, empty_state, key_value_list, page_header
+from ..design.components import activity_list, badge, empty_state, key_value_list, page_header, section_title
 from ..design.formatting import timestamp
 from ..state import flash, show_flash
 
@@ -95,3 +95,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                 ("Last updated", timestamp(profile.updated_at)),
             ]
         )
+
+    if ctx.can(Permission.AUDIT_VIEW):
+        section_title("Recent activity")
+        with st.container(border=True):
+            activity_list(services.businesses.recent_activity(ctx, limit=10))

@@ -66,10 +66,17 @@ class TransactionType(StrEnum):
     ASSET_PURCHASE = "asset_purchase"
     TAX_PAYMENT = "tax_payment"
     TRANSFER = "transfer"
+    UNCATEGORISED_IN = "uncategorised_in"
+    UNCATEGORISED_OUT = "uncategorised_out"
 
     @property
     def label(self) -> str:
         return _TYPE_INFO[self][0]
+
+    @property
+    def cash_direction(self) -> str | None:
+        """'in' or 'out' for real money movements; None for transfers between your own accounts."""
+        return _CASH_DIRECTION.get(self)
 
     @property
     def effect(self) -> ProfitEffect:
@@ -132,6 +139,22 @@ _TYPE_INFO: dict[TransactionType, tuple[str, ProfitEffect, str]] = {
         "Transfer", ProfitEffect.EXCLUDED,
         "Moving money between your own accounts. Not income or spending.",
     ),
+    TransactionType.UNCATEGORISED_IN: (
+        "Uncategorised money in", ProfitEffect.EXCLUDED,
+        "Money received (e.g. from a bank statement) that is not yet classified. Not counted as revenue until you classify it.",
+    ),
+    TransactionType.UNCATEGORISED_OUT: (
+        "Uncategorised money out", ProfitEffect.EXCLUDED,
+        "Money paid out (e.g. from a bank statement) that is not yet classified. Not counted as an expense until you classify it.",
+    ),
+}  # fmt: skip
+
+_CASH_DIRECTION: dict[TransactionType, str] = {
+    **dict.fromkeys((TransactionType.INCOME, TransactionType.REFUND_FROM_SUPPLIER, TransactionType.OWNER_INVESTMENT,
+                     TransactionType.LOAN_RECEIVED, TransactionType.UNCATEGORISED_IN), "in"),
+    **dict.fromkeys((TransactionType.EXPENSE, TransactionType.REFUND_TO_CUSTOMER, TransactionType.OWNER_WITHDRAWAL,
+                     TransactionType.LOAN_REPAYMENT, TransactionType.ASSET_PURCHASE, TransactionType.TAX_PAYMENT,
+                     TransactionType.UNCATEGORISED_OUT), "out"),
 }  # fmt: skip
 
 _TYPE_SYNONYMS: dict[TransactionType, tuple[str, ...]] = {
@@ -146,6 +169,8 @@ _TYPE_SYNONYMS: dict[TransactionType, tuple[str, ...]] = {
     TransactionType.ASSET_PURCHASE: ("asset purchase", "asset", "capital expenditure", "capex", "equipment purchase"),
     TransactionType.TAX_PAYMENT: ("tax payment", "tax", "gst payment", "tds payment", "advance tax"),
     TransactionType.TRANSFER: ("transfer", "internal transfer", "contra", "self transfer"),
+    TransactionType.UNCATEGORISED_IN: ("uncategorised in", "unclassified in", "money in"),
+    TransactionType.UNCATEGORISED_OUT: ("uncategorised out", "unclassified out", "money out"),
 }
 
 _TYPE_LOOKUP: dict[str, TransactionType] = {}
@@ -189,10 +214,12 @@ class TransactionSource(StrEnum):
     IMPORT = "import"
     INVOICE_PAYMENT = "invoice_payment"
     DEMO = "demo"
+    DOCUMENT = "document"
 
     @property
     def label(self) -> str:
-        return {"import": "Imported file", "invoice_payment": "Invoice payment", "demo": "DEMO DATA"}[self.value]
+        return {"import": "Imported file", "invoice_payment": "Invoice payment", "demo": "DEMO DATA",
+                "document": "Uploaded statement"}[self.value]  # fmt: skip
 
 
 # --------------------------------------------------------------------------------------
@@ -252,6 +279,10 @@ class Transaction:
     batch_id: int | None = None
     invoice_id: int | None = None
     invoice_number: str = ""
+    document_id: int | None = None
+    document_name: str = ""
+    source_ref: str = ""
+    original_description: str = ""
 
 
 @dataclass(frozen=True)

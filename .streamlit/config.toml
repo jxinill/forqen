@@ -1,16 +1,21 @@
 # Base theme. Keep these colours in sync with forqen/frontend/design/theme.py.
 [theme]
-base = "light"
-primaryColor = "#4F46E5"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
+base = "dark"
+primaryColor = "#4C7DFF"
+backgroundColor = "#0A0C11"
+secondaryBackgroundColor = "#12151D"
+textColor = "#EEF1F7"
+borderColor = "#222836"
+baseRadius = "12px"
+
+[theme.sidebar]
+backgroundColor = "#0D1016"
+secondaryBackgroundColor = "#171B25"
 
 # Demo mode has no login, so only accept connections from this computer.
 [server]
 address = "localhost"
-# Finance AI import limit (MB). The importer also enforces this.
+# Upload limit (MB). The importers also enforce this.
 maxUploadSize = 10
 
 [client]

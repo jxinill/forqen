@@ -104,6 +104,9 @@ _ACTION_LABELS = {
     "finance.payment_deleted": "Payment deleted",
     "finance.metric_saved": "Calculation saved",
     "finance.metric_deleted": "Saved calculation deleted",
+    "finance.document_imported": "Document imported",
+    "finance.document_saved": "Document saved for reference",
+    "finance.transaction_classified": "Transaction classified",
 }
 
 

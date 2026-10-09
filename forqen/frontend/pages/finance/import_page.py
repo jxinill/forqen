@@ -317,6 +317,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         "Upload a CSV or Excel file of your transactions. You will check every row before anything is saved.",
         eyebrow=finance_eyebrow(ctx),
     )
+    render_body(services, ctx)
+
+
+def render_body(services: AppServices, ctx: BusinessContext | None) -> None:
+    """The column-mapping importer, also shown as a tab on the Documents page."""
     if ctx is None:
         empty_state("No business selected", "You are not a member of any business yet.")
         return

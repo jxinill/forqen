@@ -1,6 +1,6 @@
 # Forqen
 
-**BusinessOS AI for Indian small and medium-sized businesses.** Forqen will bring finance, sales, inventory and admin into one platform with a shared AI assistant.
+**BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
 **Phase 0** (platform foundation) and **Phase 1: Finance AI**, the first working module, are complete. Sales, Inventory and Admin AI are planned.
 
@@ -12,7 +12,11 @@
 
 | Area | Status |
 |---|---|
-| Dashboard with module cards, navigation, business switcher | ✅ Working |
+| **AI-first Home**: chat with the Forqen assistant, suggested prompts, attach statements, verified-figures strip, tool links | ✅ Working |
+| **Gemini AI assistant** via Google's official SDK: read-only tools, grounded answers, grounding check, private by default ([guide](docs/AI_ASSISTANT.md)) | ✅ Working (needs `GEMINI_API_KEY`; verified-figures mode without it) |
+| **Document ingestion**: bank statements, transaction exports, expense/sales reports (CSV, Excel, text PDF), P&L statements for reference ([guide](docs/DOCUMENTS.md)) | ✅ Working and tested |
+| Financial insights page (rule-based observations + unusual transactions) | ✅ Working |
+| Navigation, business switcher, premium dark theme with the Forqen logo | ✅ Working |
 | Business profile: name, country, currency, type, state, city; validated editing | ✅ Working (stored in SQLite) |
 | Multi-business data separation (data access scoped to one business per request) | ✅ Working and tested |
 | Roles and permissions (Owner, Admin, Accountant, Viewer) per business | ✅ Working and tested |
@@ -86,6 +90,14 @@ To test with a different user's permissions, switch **View as demo user** to Mee
 | Run only Finance AI tests | `.\.venv\Scripts\python.exe -m pytest tests\finance -v` |
 | Reset demo data | `Remove-Item data\forqen.db` (with the app stopped) |
 
+## Turn on the AI assistant (optional)
+
+1. Get a Gemini API key from Google AI Studio.
+2. `Copy-Item .env.example .env`, then set `GEMINI_API_KEY=your-key` in `.env`. Never share or commit `.env`.
+3. Restart Forqen. The Home page shows "AI: Google Gemini". Check with **Settings → Test connection**.
+
+Without a key, everything else works, and the assistant answers with verified figures only, clearly labelled "no AI". Gemini usage is billed or rate-limited by Google according to your plan; it is not unlimited.
+
 ## Configuration
 
 Settings come from environment variables or a `.env` file (copy `.env.example`). Real environment variables take precedence. Invalid values stop the app with a clear message.
@@ -97,8 +109,10 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 | `FORQEN_DATABASE_PATH` | `data/forqen.db` | SQLite file (relative to the project folder) |
 | `FORQEN_SEED_DEMO_DATA` | `true` (dev) | Load fictional businesses and users into an empty database |
 | `FORQEN_LOG_LEVEL` | `INFO` | Logging verbosity |
-| `FORQEN_AI_PROVIDER` | `none` | `none`, `ollama` or `openai_compatible` |
-| `FORQEN_AI_MODEL` | — | Model name (required when a provider is set) |
+| `GEMINI_API_KEY` | — | Google Gemini API key. Setting it selects Gemini automatically |
+| `FORQEN_AI_PROVIDER` | `none` (or `gemini` when a key is set) | `none`, `gemini`, `ollama` or `openai_compatible` |
+| `FORQEN_AI_SHARE_NAMES` | `false` | Send customer/supplier names to the AI provider (otherwise replaced with labels) |
+| `FORQEN_AI_MODEL` | Gemini: `gemini-3.8-flash` | Model name (required for Ollama/OpenAI-compatible) |
 | `FORQEN_AI_BASE_URL` | Ollama: `http://localhost:11434` | Provider endpoint |
 | `FORQEN_AI_API_KEY` | — | Only for providers that need one. **Keep it in `.env`, never in code** |
 | `FORQEN_AI_TIMEOUT_SECONDS` | `30` | Request timeout |
@@ -126,18 +140,21 @@ Forqen/
 │   ├── models/                # Data models + validation: business, identity, audit
 │   ├── data/                  # Database interface, SQLite, migrations, repositories, demo seed
 │   ├── services/              # Business logic: access control, business profile
-│   ├── ai/                    # Optional AI providers behind one interface
+│   ├── ai/                    # AI providers behind one interface (Gemini, Ollama, OpenAI-compatible)
+│   ├── assistant/             # AI Financial Assistant: read-only tools, orchestration, grounding check
 │   ├── modules/
 │   │   ├── registry.py        # The list of modules and their status
 │   │   └── finance/           # Finance AI: money, models, calculations, insights, importer, repository, service
-│   │       └── metrics/       # Metrics Center: engine, catalog of 49 metrics, imported-data sources, saved calculations
+│   │       ├── metrics/       # Metrics Center: engine, catalog of 49 metrics, imported-data sources, saved calculations
+│   │       └── documents/     # Document ingestion: read, classify, extract, review, import
 │   └── frontend/              # Streamlit only
 │       ├── main.py            # Page config, sidebar, navigation
 │       ├── design/            # Design tokens, CSS, formatting, reusable components
 │       └── pages/             # Dashboard, module overview, business profile, settings, finance/
 ├── tests/                     # pytest suite, including headless UI tests
-├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md, FINANCE_AI.md, METRICS_CENTER.md
-├── samples/                   # Synthetic CSV files for trying the importer
+├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md, FINANCE_AI.md, METRICS_CENTER.md, AI_ASSISTANT.md, DOCUMENTS.md
+├── tools/                     # make_brand_assets.py (dark-theme versions of the provided logo)
+├── samples/                   # Synthetic CSV/Excel/PDF statements and files for trying imports
 ├── assets/                    # Logo
 ├── .streamlit/config.toml     # Theme; binds to localhost
 ├── .env.example               # Configuration template (copy to .env)
@@ -146,6 +163,14 @@ Forqen/
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer rules and how to add a module.
+
+## Production blockers (not yet done)
+
+Forqen is a local prototype. Before it holds real customer data it needs:
+- real authentication and per-user access ([docs/AUTH_PLAN.md](docs/AUTH_PLAN.md)). Today a demo picker lets anyone switch users;
+- encryption of the database and stored documents, backups, and HTTPS hosting;
+- a data-processing agreement and privacy review for any external AI provider;
+- OCR for scanned statements, and multi-currency support.
 
 ## Troubleshooting
 

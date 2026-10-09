@@ -32,6 +32,13 @@ def page_link(url_path: str, label: str, icon: str | None = None) -> None:
         st.page_link(page, label=label, icon=icon)
 
 
+def switch_to(url_path: str) -> None:
+    """Go to another page in the same session (keeps the chosen business, chat and uploads)."""
+    page = st.session_state.get(SESSION_PAGES, {}).get(url_path)
+    if page is not None:
+        st.switch_page(page)
+
+
 def flash(message: str) -> None:
     """Queue a success message to show after the next rerun."""
     st.session_state[SESSION_FLASH] = message

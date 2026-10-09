@@ -14,8 +14,10 @@ from .design.theme import apply_theme
 from .pages import build_navigation
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_USER_ID, get_services
 
-LOGO = PROJECT_ROOT / "assets" / "forqen-logo.svg"
-MARK = PROJECT_ROOT / "assets" / "forqen-mark.svg"
+BRAND = PROJECT_ROOT / "assets" / "brand"
+LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
+MARK = BRAND / "forqen-mark-white.png"
+ICON = BRAND / "forqen-icon.png"
 
 
 def _sidebar_identity(container, services: AppServices) -> Principal:
@@ -73,7 +75,7 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
 def run() -> None:
     st.set_page_config(
         page_title="Forqen",
-        page_icon=str(MARK),
+        page_icon=str(ICON),
         layout="wide",
         initial_sidebar_state="expanded",
     )

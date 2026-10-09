@@ -44,6 +44,10 @@ def _to_transaction(row: sqlite3.Row) -> Transaction:
         batch_id=row["batch_id"],
         invoice_id=row["invoice_id"],
         invoice_number=row["invoice_number"] or "",
+        document_id=row["document_id"],
+        document_name=row["document_name"] or "",
+        source_ref=row["source_ref"],
+        original_description=row["original_description"],
     )
 
 
@@ -91,9 +95,10 @@ class FinanceRepository(TenantScopedRepository):
         with self._db.transaction() as conn:
             rows = conn.execute(
                 """
-                SELECT t.*, i.invoice_number
+                SELECT t.*, i.invoice_number, d.file_name AS document_name
                 FROM finance_transactions t
                 LEFT JOIN finance_invoices i ON i.id = t.invoice_id AND i.business_id = t.business_id
+                LEFT JOIN finance_documents d ON d.id = t.document_id AND d.business_id = t.business_id
                 WHERE t.business_id = ?
                 ORDER BY t.txn_date, t.id
                 """,
@@ -183,18 +188,21 @@ class FinanceRepository(TenantScopedRepository):
         is_demo: bool,
         batch_id: int | None = None,
         invoice_id: int | None = None,
+        document_id: int | None = None,
+        source_ref: str = "",
+        original_description: str = "",
     ) -> int:
         cursor = conn.execute(
             """
             INSERT INTO finance_transactions (business_id, txn_date, description, category, txn_type,
                 amount_paise, counterparty, payment_status, invoice_id, batch_id, source, fingerprint,
-                is_demo, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                is_demo, created_at, document_id, source_ref, original_description)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 self.business_id, draft.date.isoformat(), draft.description, draft.category, draft.txn_type.value,
                 draft.amount_paise, draft.counterparty, draft.payment_status.value, invoice_id, batch_id,
-                source.value, fingerprint, int(is_demo), utc_now(),
+                source.value, fingerprint, int(is_demo), utc_now(), document_id, source_ref, original_description,
             ),
         )  # fmt: skip
         return int(cursor.lastrowid)
@@ -231,39 +239,70 @@ class FinanceRepository(TenantScopedRepository):
         so importing the same file twice never double-counts."""
         with self._db.transaction() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            batch_id = int(
-                conn.execute(
-                    """
-                    INSERT INTO finance_import_batches (business_id, source_name, file_sha256, rows_in_file,
-                        is_demo, created_by, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (self.business_id, plan.source_name, plan.file_sha256, plan.rows_in_file, int(is_demo), user_id, utc_now()),
-                ).lastrowid
-            )
-            existing = {
-                r[0] for r in conn.execute("SELECT fingerprint FROM finance_transactions WHERE business_id = ?", (self.business_id,))
-            }
-            imported = skipped = 0
-            for planned in plan.rows:
-                if planned.fingerprint in existing:
-                    skipped += 1
-                    continue
-                txn_id = self._insert_transaction(
-                    conn, planned.draft, fingerprint=planned.fingerprint, source=source,
-                    is_demo=is_demo, batch_id=batch_id, invoice_id=planned.invoice_id,
+            return self._insert_import(conn, plan, user_id=user_id, is_demo=is_demo, source=source)
+
+    def _insert_import(
+        self,
+        conn: sqlite3.Connection,
+        plan: ImportPlan,
+        *,
+        user_id: str | None,
+        is_demo: bool,
+        source: TransactionSource,
+    ) -> ImportResult:
+        batch_id = int(
+            conn.execute(
+                """
+                INSERT INTO finance_import_batches (business_id, source_name, file_sha256, rows_in_file,
+                    is_demo, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (self.business_id, plan.source_name, plan.file_sha256, plan.rows_in_file, int(is_demo), user_id, utc_now()),
+            ).lastrowid
+        )
+        existing = {
+            r[0] for r in conn.execute("SELECT fingerprint FROM finance_transactions WHERE business_id = ?", (self.business_id,))
+        }
+        imported = skipped = 0
+        for planned in plan.rows:
+            if planned.fingerprint in existing:
+                skipped += 1
+                continue
+            txn_id = self._insert_transaction(
+                conn, planned.draft, fingerprint=planned.fingerprint, source=source,
+                is_demo=is_demo, batch_id=batch_id, invoice_id=planned.invoice_id, document_id=plan.document_id,
+                source_ref=planned.source_ref, original_description=planned.original_description,
+            )  # fmt: skip
+            if planned.invoice_id is not None:
+                self._insert_payment(
+                    conn, planned.invoice_id, planned.draft.date, planned.draft.amount_paise,
+                    f"From import: {plan.source_name}", txn_id,
                 )  # fmt: skip
-                if planned.invoice_id is not None:
-                    self._insert_payment(
-                        conn, planned.invoice_id, planned.draft.date, planned.draft.amount_paise,
-                        f"From import: {plan.source_name}", txn_id,
-                    )  # fmt: skip
-                existing.add(planned.fingerprint)
-                imported += 1
-            conn.execute("UPDATE finance_import_batches SET rows_imported = ? WHERE id = ?", (imported, batch_id))
-            if imported == 0:
-                conn.execute("DELETE FROM finance_import_batches WHERE id = ?", (batch_id,))
+            existing.add(planned.fingerprint)
+            imported += 1
+        conn.execute("UPDATE finance_import_batches SET rows_imported = ? WHERE id = ?", (imported, batch_id))
+        if imported == 0:
+            conn.execute("DELETE FROM finance_import_batches WHERE id = ?", (batch_id,))
         return ImportResult(batch_id, imported, skipped)
+
+    def reclassify(self, transaction_id: int, txn_type: TransactionType, category: str) -> None:
+        """Change a transaction's type and category (e.g. classifying a bank movement). The stored
+        fingerprint is unchanged, so re-importing the source still recognises it as a duplicate."""
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                "SELECT invoice_id, txn_type FROM finance_transactions WHERE business_id = ? AND id = ?",
+                (self.business_id, transaction_id),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("Transaction not found.")
+            if row["invoice_id"] is not None and txn_type is not TransactionType.INCOME:
+                raise ValidationError("This transaction is an invoice payment, so it must stay Income.")
+            if TransactionType(row["txn_type"]).cash_direction != txn_type.cash_direction:
+                raise ValidationError("The new type must keep the same direction of money (in or out).")
+            conn.execute(
+                "UPDATE finance_transactions SET txn_type = ?, category = ? WHERE business_id = ? AND id = ?",
+                (txn_type.value, category, self.business_id, transaction_id),
+            )
 
     def delete_batch(self, batch_id: int) -> int:
         with self._db.transaction() as conn:

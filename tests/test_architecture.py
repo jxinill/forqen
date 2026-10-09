@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).resolve().parent.parent / "forqen"
-NON_UI_LAYERS = ["models", "data", "services", "ai", "modules", "config.py", "errors.py", "app_factory.py"]
+NON_UI_LAYERS = ["models", "data", "services", "ai", "assistant", "modules", "config.py", "errors.py", "app_factory.py"]
 
 
 def _imports(path: Path) -> set[str]:

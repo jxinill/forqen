@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from . import import_page, invoices, metrics_center, overview, transactions
+from . import documents, insights, invoices, metrics_center, overview, transactions
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,8 +21,9 @@ class SubPage:
 
 FINANCE_PAGES: tuple[SubPage, ...] = (
     SubPage("Finance overview", "monitoring", "finance", overview.render),
-    SubPage("Metrics Center", "calculate", "finance-metrics", metrics_center.render),
-    SubPage("Import records", "upload_file", "finance-import", import_page.render),
     SubPage("Transactions", "receipt", "finance-transactions", transactions.render),
     SubPage("Invoices & payments", "receipt_long", "finance-invoices", invoices.render),
+    SubPage("Metrics Center", "calculate", "finance-metrics", metrics_center.render),
+    SubPage("Financial insights", "lightbulb", "finance-insights", insights.render),
+    SubPage("Documents & imports", "upload_file", "finance-import", documents.render),
 )

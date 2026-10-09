@@ -526,6 +526,8 @@ class PlannedRow:
     draft: TransactionDraft
     fingerprint: str
     invoice_id: int | None = None
+    source_ref: str = ""  # e.g. "Row 12" or "Page 2, line 14" in the original document
+    original_description: str = ""  # exactly as it appeared in the document
 
 
 @dataclass(frozen=True)
@@ -534,6 +536,7 @@ class ImportPlan:
     file_sha256: str
     rows_in_file: int
     rows: tuple[PlannedRow, ...]
+    document_id: int | None = None
 
 
 def build_plan(
