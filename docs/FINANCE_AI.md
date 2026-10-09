@@ -11,6 +11,7 @@ Finance AI turns your transaction records into a management overview: revenue, e
 | **Finance overview** | Calculated metrics, date and category filters, 3 charts, rule-based insights, calculation rules |
 | **Import records** | Upload CSV/XLSX → match columns → review and fix → import |
 | **Transactions** | Every saved record exactly as imported; filters, search, CSV export, import history with undo |
+| **Metrics Center** | 49 calculators (marketing, profitability, sales, customers, cash, inventory). See [METRICS_CENTER.md](METRICS_CENTER.md) |
 | **Invoices & payments** | Add invoices, record payments (full or partial), edit, delete, payment history with undo |
 
 Permissions: **Owner** and **Accountant** can import and manage invoices. **Admin** and **Viewer** can see everything but not change it.

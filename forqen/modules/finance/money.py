@@ -61,7 +61,7 @@ def parse_amount(value: Any) -> int:
     return paise
 
 
-def _group_indian(digits: str) -> str:
+def group_indian(digits: str) -> str:
     """'1234567' -> '12,34,567' (Indian digit grouping)."""
     if len(digits) <= 3:
         return digits
@@ -81,7 +81,7 @@ def format_inr(paise: int, *, decimals: int = 0, symbol: str = "₹") -> str:
     quantum = Decimal(1) if decimals == 0 else Decimal("0.01")
     rupees = (Decimal(abs(paise)) / PAISE_PER_RUPEE).quantize(quantum, rounding=ROUND_HALF_UP)
     whole, _, fraction = f"{rupees:f}".partition(".")
-    text = f"{symbol}{_group_indian(whole)}" + (f".{fraction}" if decimals else "")
+    text = f"{symbol}{group_indian(whole)}" + (f".{fraction}" if decimals else "")
     return f"{MINUS}{text}" if negative else text
 
 

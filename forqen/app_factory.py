@@ -9,6 +9,7 @@ from forqen.ai.providers import AIProvider, create_ai_provider
 from forqen.config import Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.seed import seed_demo_data
+from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
 from forqen.services.auth import AccessControl, DemoAuthProvider, create_auth_provider
 from forqen.services.business_service import BusinessService
@@ -22,6 +23,7 @@ class AppServices:
     access: AccessControl
     businesses: BusinessService
     finance: FinanceService
+    metrics: MetricsService
     ai: AIProvider
 
 
@@ -45,6 +47,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         auth=create_auth_provider(settings, db),
         access=AccessControl(db),
         businesses=BusinessService(db),
-        finance=FinanceService(),
+        finance=(finance := FinanceService()),
+        metrics=MetricsService(finance),
         ai=create_ai_provider(settings.ai),
     )

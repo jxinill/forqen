@@ -155,6 +155,35 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        4,  # Metrics Center saved calculations. Names are unique per business and never overwritten.
+        (
+            """
+            CREATE TABLE finance_saved_metrics (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                name_key TEXT NOT NULL,
+                metric_key TEXT NOT NULL,
+                inputs_json TEXT NOT NULL,
+                confirmations_json TEXT NOT NULL DEFAULT '{}',
+                result_status TEXT NOT NULL,
+                result_value TEXT,
+                result_display TEXT NOT NULL,
+                result_text TEXT NOT NULL DEFAULT '',
+                currency TEXT NOT NULL,
+                period_start TEXT,
+                period_end TEXT,
+                channel TEXT NOT NULL DEFAULT '',
+                data_source TEXT NOT NULL,
+                is_estimate INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, name_key)
+            )
+            """,
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

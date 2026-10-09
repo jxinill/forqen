@@ -21,6 +21,7 @@
 | **Finance AI**: revenue, expenses, net profit, margin, monthly trends, category breakdown, filters | ✅ Working and tested |
 | **Finance AI**: invoices, partial payments, outstanding and overdue amounts | ✅ Working and tested |
 | **Finance AI**: rule-based insights with explanations (no AI service or key needed) | ✅ Working and tested |
+| **Finance AI → Metrics Center**: 49 business calculators in 6 categories, from typed values or imported records; saved calculations; CSV export ([guide](docs/METRICS_CENTER.md)) | ✅ Working and tested |
 | Optional AI provider configuration (none / Ollama / OpenAI-compatible) + "Test connection" | ✅ Working; no provider is needed |
 | Error handling (friendly messages, config validation, logging) | ✅ Working |
 | **Authentication** | 🟡 **Demo placeholder.** Identity picker only; real login is planned |
@@ -129,12 +130,13 @@ Forqen/
 │   ├── modules/
 │   │   ├── registry.py        # The list of modules and their status
 │   │   └── finance/           # Finance AI: money, models, calculations, insights, importer, repository, service
+│   │       └── metrics/       # Metrics Center: engine, catalog of 49 metrics, imported-data sources, saved calculations
 │   └── frontend/              # Streamlit only
 │       ├── main.py            # Page config, sidebar, navigation
 │       ├── design/            # Design tokens, CSS, formatting, reusable components
 │       └── pages/             # Dashboard, module overview, business profile, settings, finance/
 ├── tests/                     # pytest suite, including headless UI tests
-├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md, FINANCE_AI.md
+├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md, FINANCE_AI.md, METRICS_CENTER.md
 ├── samples/                   # Synthetic CSV files for trying the importer
 ├── assets/                    # Logo
 ├── .streamlit/config.toml     # Theme; binds to localhost

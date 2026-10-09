@@ -13,6 +13,7 @@ from streamlit.testing.v1 import AppTest
 
 from forqen.app_factory import build_services
 from forqen.config import PROJECT_ROOT
+from forqen.data.database import LATEST_SCHEMA_VERSION
 from forqen.errors import PermissionDeniedError
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft, InvoiceStatus, PaymentDraft
@@ -109,7 +110,7 @@ def test_upgrading_the_schema_keeps_existing_invoices(settings):
     services, asha = restart(settings)  # applies migration 3 again
     assert [v.invoice.invoice_number for v in services.finance.invoices(open_traders(services, asha))] == ["INV-OLD"]
     with services.db.transaction() as conn:
-        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 3
+        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == LATEST_SCHEMA_VERSION
 
 
 # ------------------------------------------------------------------ business chosen after a restart

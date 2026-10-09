@@ -102,6 +102,8 @@ _ACTION_LABELS = {
     "finance.invoice_deleted": "Invoice deleted",
     "finance.payment_recorded": "Payment recorded",
     "finance.payment_deleted": "Payment deleted",
+    "finance.metric_saved": "Calculation saved",
+    "finance.metric_deleted": "Saved calculation deleted",
 }
 
 
