@@ -2,9 +2,9 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** Forqen will bring finance, sales, inventory and admin into one platform with a shared AI assistant.
 
-This repository contains **Phase 0: the platform foundation**. Finance AI (Phase 1) is the next module to be built.
+**Phase 0** (platform foundation) and **Phase 1: Finance AI**, the first working module, are complete. Sales, Inventory and Admin AI are planned.
 
-> ⚠️ **Demo build, not production-secure.** There is no login. A "View as demo user" picker switches between fictional users. All businesses and figures are synthetic. Run it on your own computer only; it listens on `localhost` by default. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
+> ⚠️ **Demo build, not production-secure.** There is no login. A "View as demo user" picker switches between fictional users, and the businesses are fictional. Finance figures come only from records you import, or from optional, clearly labelled DEMO DATA. Run it on your own computer only; it listens on `localhost` by default. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
 ---
 
@@ -16,12 +16,16 @@ This repository contains **Phase 0: the platform foundation**. Finance AI (Phase
 | Business profile: name, country, currency, type, state, city; validated editing | ✅ Working (stored in SQLite) |
 | Multi-business data separation (data access scoped to one business per request) | ✅ Working and tested |
 | Roles and permissions (Owner, Admin, Accountant, Viewer) per business | ✅ Working and tested |
-| Activity (audit) log of profile changes | ✅ Working |
+| Activity (audit) log of profile, import, invoice and payment changes | ✅ Working |
+| **Finance AI**: CSV/XLSX import with column mapping, validation, fixing and duplicate protection | ✅ Working and tested |
+| **Finance AI**: revenue, expenses, net profit, margin, monthly trends, category breakdown, filters | ✅ Working and tested |
+| **Finance AI**: invoices, partial payments, outstanding and overdue amounts | ✅ Working and tested |
+| **Finance AI**: rule-based insights with explanations (no AI service or key needed) | ✅ Working and tested |
 | Optional AI provider configuration (none / Ollama / OpenAI-compatible) + "Test connection" | ✅ Working; no provider is needed |
 | Error handling (friendly messages, config validation, logging) | ✅ Working |
 | **Authentication** | 🟡 **Demo placeholder.** Identity picker only; real login is planned |
-| **Dashboard figures and chart** | 🟡 **Demo placeholder.** Synthetic numbers, labelled "Demo data" |
-| **Finance AI page** | 🟡 **Placeholder.** Shows Phase 1 scope; no features yet |
+| **Dashboard snapshot** | ✅ Real Finance AI figures, or an empty state. No invented numbers |
+| **Finance DEMO DATA** | 🟡 Optional, synthetic, labelled on every page, never mixed with real records |
 | **Sales, Inventory, Admin AI pages** | 🟡 **Placeholder.** Planned modules |
 
 ## Technology
@@ -56,7 +60,20 @@ cd $env:USERPROFILE\Forqen
 
 Open <http://localhost:8501>. Stop the app with `Ctrl+C`.
 
-The first run creates `data/forqen.db` and loads demo data. To reset the demo data, stop the app, delete `data\forqen.db` and start it again.
+The first run creates `data/forqen.db` with the fictional demo businesses and users (no finance records). To start completely fresh, stop the app, delete `data\forqen.db` and start it again. **This also deletes any finance records you imported.**
+
+## Try Finance AI with sample data
+
+All sample data is synthetic. See [docs/FINANCE_AI.md](docs/FINANCE_AI.md) for the full guide and calculation rules.
+
+1. Open **Finance AI → Import records**, choose `samples\forqen_sample_transactions_SYNTHETIC.csv`, keep the suggested matches, click **Check rows**, then **Import 91 transactions**.
+2. Open **Finance overview**: metrics, three charts and insights for June–September 2026. Change the date range or categories to see everything update.
+3. Import the same file again: all 91 rows show **Already imported** and nothing is added.
+4. Import `samples\sample_with_errors_SYNTHETIC.csv`: match **Transaction type** to the `Dr/Cr` column, choose a type for "Debit", then see each problem explained in the review table. Fix a cell or untick rows.
+5. Open **Invoices & payments**: add an invoice with a past due date, record a partial payment, and watch Outstanding and Overdue update.
+6. Or, on a business with no records, click **Load DEMO DATA** on the Finance overview, then **Remove demo data** when done.
+
+To test with a different user's permissions, switch **View as demo user** to Meera (Viewer, read-only).
 
 ## Development commands
 
@@ -65,6 +82,7 @@ The first run creates `data/forqen.db` and loads demo data. To reset the demo da
 | Run the app | `.\.venv\Scripts\python.exe -m streamlit run app.py` |
 | Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
 | Run one test file | `.\.venv\Scripts\python.exe -m pytest tests\test_access_control.py -v` |
+| Run only Finance AI tests | `.\.venv\Scripts\python.exe -m pytest tests\finance -v` |
 | Reset demo data | `Remove-Item data\forqen.db` (with the app stopped) |
 
 ## Configuration
@@ -91,8 +109,8 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 | Demo user | Access |
 |---|---|
 | Asha Rao | Owner of Demo Traders Pvt. Ltd. and Demo Spice Kitchen |
-| Ravi Menon | Accountant at Demo Traders Pvt. Ltd. (cannot edit the profile) |
-| Meera Shah | Viewer at Demo Spice Kitchen (read-only) |
+| Ravi Menon | Accountant at Demo Traders Pvt. Ltd. (can import and manage invoices; cannot edit the profile) |
+| Meera Shah | Viewer at Demo Spice Kitchen (read-only, including finance) |
 | Neha Gupta | Owner of Demo Textiles LLP. Nobody else can see this business |
 
 ## Project structure
@@ -106,15 +124,18 @@ Forqen/
 │   ├── app_factory.py         # Wires all services together (no UI code)
 │   ├── models/                # Data models + validation: business, identity, audit
 │   ├── data/                  # Database interface, SQLite, migrations, repositories, demo seed
-│   ├── services/              # Business logic: access control, business profile, demo metrics
+│   ├── services/              # Business logic: access control, business profile
 │   ├── ai/                    # Optional AI providers behind one interface
-│   ├── modules/registry.py    # The list of modules and their status
+│   ├── modules/
+│   │   ├── registry.py        # The list of modules and their status
+│   │   └── finance/           # Finance AI: money, models, calculations, insights, importer, repository, service
 │   └── frontend/              # Streamlit only
 │       ├── main.py            # Page config, sidebar, navigation
 │       ├── design/            # Design tokens, CSS, formatting, reusable components
-│       └── pages/             # Dashboard, module overview, business profile, settings
+│       └── pages/             # Dashboard, module overview, business profile, settings, finance/
 ├── tests/                     # pytest suite, including headless UI tests
-├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md
+├── docs/                      # ARCHITECTURE.md, AUTH_PLAN.md, FINANCE_AI.md
+├── samples/                   # Synthetic CSV files for trying the importer
 ├── assets/                    # Logo
 ├── .streamlit/config.toml     # Theme; binds to localhost
 ├── .env.example               # Configuration template (copy to .env)
@@ -126,6 +147,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer rules and how to 
 
 ## Troubleshooting
 
-- **"DLL load failed … An Application Control policy has blocked this file"**: Windows Smart App Control blocks some newly released compiled packages. `pandas` is pinned to 2.2.3 for this reason. Avoid upgrading compiled packages without testing that they still import.
+- **"DLL load failed … An Application Control policy has blocked this file"**: Windows Smart App Control blocks some newly released compiled packages. `pandas` is pinned to 2.2.3 for this reason. If you set up the project before Finance AI, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` again to add `openpyxl`. Avoid upgrading compiled packages without testing that they still import.
 - **Port 8501 already in use**: another Streamlit app is running. Stop it, or add `--server.port 8502` to the run command.
 - **"Forqen could not start"**: a `.env` value is invalid. The message names the variable; compare it with `.env.example`.

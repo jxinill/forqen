@@ -1,0 +1,219 @@
+"""Database abstraction.
+
+Repositories depend on the `Database` interface rather than on SQLite directly. SQLite is
+the free, zero-setup default; a PostgreSQL implementation can be added later behind the
+same interface (it would also need `?` placeholders translated to `%s`).
+
+Multi-business data separation rule: every table that holds business data has a
+non-null `business_id` column, and is only read or written through a
+`TenantScopedRepository` (see repositories.py), which always filters on it.
+"""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+import uuid
+from abc import ABC, abstractmethod
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+
+from forqen.errors import DatabaseError
+
+logger = logging.getLogger(__name__)
+
+# Each migration is (version, statements). Never edit an applied migration; add a new one.
+MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (
+        1,
+        (
+            """
+            CREATE TABLE users (
+                id TEXT PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE businesses (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                country_code TEXT NOT NULL,
+                currency_code TEXT NOT NULL,
+                business_type TEXT NOT NULL,
+                state TEXT NOT NULL DEFAULT '',
+                city TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE memberships (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                role TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, business_id)
+            )
+            """,
+            """
+            CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                action TEXT NOT NULL,
+                details TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_audit_log_business ON audit_log (business_id, id)",
+        ),
+    ),
+    (
+        2,  # Finance AI. Amounts are integer paise. Dates are ISO yyyy-mm-dd text.
+        (
+            """
+            CREATE TABLE finance_import_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                source_name TEXT NOT NULL,
+                file_sha256 TEXT NOT NULL DEFAULT '',
+                rows_in_file INTEGER NOT NULL,
+                rows_imported INTEGER NOT NULL DEFAULT 0,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE finance_invoices (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                invoice_number TEXT NOT NULL,
+                number_key TEXT NOT NULL,
+                customer_name TEXT NOT NULL,
+                issue_date TEXT NOT NULL,
+                due_date TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, number_key)
+            )
+            """,
+            """
+            CREATE TABLE finance_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                txn_date TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL,
+                txn_type TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                counterparty TEXT NOT NULL DEFAULT '',
+                payment_status TEXT NOT NULL,
+                invoice_id INTEGER REFERENCES finance_invoices(id) ON DELETE SET NULL,
+                batch_id INTEGER REFERENCES finance_import_batches(id) ON DELETE CASCADE,
+                source TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, fingerprint)
+            )
+            """,
+            "CREATE INDEX idx_finance_txn_business_date ON finance_transactions (business_id, txn_date)",
+            """
+            CREATE TABLE finance_invoice_payments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                invoice_id INTEGER NOT NULL REFERENCES finance_invoices(id) ON DELETE CASCADE,
+                payment_date TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                note TEXT NOT NULL DEFAULT '',
+                transaction_id INTEGER UNIQUE REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_finance_payments_invoice ON finance_invoice_payments (business_id, invoice_id)",
+        ),
+    ),
+)
+
+LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def new_id(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex[:16]}"
+
+
+class Database(ABC):
+    """A transactional database. `transaction()` commits on success, rolls back on error."""
+
+    @abstractmethod
+    def transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
+
+    @abstractmethod
+    def migrate(self) -> int:
+        """Apply pending migrations and return the resulting schema version."""
+
+    @property
+    @abstractmethod
+    def description(self) -> str:
+        """Human-readable engine + location, for display (no credentials)."""
+
+
+class SQLiteDatabase(Database):
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+
+    @property
+    def description(self) -> str:
+        return f"SQLite · {self.path}"
+
+    def _connect(self) -> sqlite3.Connection:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        try:
+            conn = self._connect()
+        except (OSError, sqlite3.Error) as exc:
+            logger.exception("Could not open database at %s", self.path)
+            raise DatabaseError("Could not open the database.") from exc
+        try:
+            with conn:  # commits, or rolls back if the block raises
+                yield conn
+        except sqlite3.IntegrityError as exc:
+            logger.warning("Integrity error: %s", exc)
+            raise DatabaseError("That change conflicts with existing data.") from exc
+        except sqlite3.Error as exc:
+            logger.exception("Database error")
+            raise DatabaseError() from exc
+        finally:
+            conn.close()
+
+    def migrate(self) -> int:
+        with self.transaction() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
+            current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()[0]
+            for version, statements in MIGRATIONS:
+                if version <= current:
+                    continue
+                for statement in statements:
+                    conn.execute(statement)
+                conn.execute("INSERT INTO schema_version (version) VALUES (?)", (version,))
+                logger.info("Applied database migration %s", version)
+                current = version
+            return current

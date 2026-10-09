@@ -1,0 +1,245 @@
+"""Finance AI use cases. Every method takes a BusinessContext and checks permissions first."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+
+from forqen.errors import ValidationError
+from forqen.models.identity import Permission
+from forqen.services.auth import BusinessContext
+
+from .calculations import (
+    CategoryRow,
+    InvoiceView,
+    MonthlyRow,
+    ReceivablesSummary,
+    Totals,
+    TransactionFilter,
+    compute_totals,
+    expense_breakdown,
+    filter_transactions,
+    invoice_view,
+    monthly_trend,
+    receivables_summary,
+)
+from .importer import ExistingRecords, ImportPlan, PlannedRow
+from .insights import Insight, InsightEngine, InsightInput, RuleBasedInsightEngine
+from .models import (
+    FinanceDataState,
+    ImportBatch,
+    ImportResult,
+    InvoiceDraft,
+    Payment,
+    PaymentDraft,
+    Transaction,
+    TransactionSource,
+    transaction_fingerprint,
+)
+from .money import format_inr
+from .repository import FinanceRepository
+from .sample_data import demo_invoices, demo_transactions, last_complete_month
+
+DEMO_BLOCK_MESSAGE = (
+    "This business has DEMO DATA loaded. Remove the demo data first, so demo and real figures never mix."
+)
+
+
+@dataclass(frozen=True)
+class FinanceOverview:
+    state: FinanceDataState
+    flt: TransactionFilter
+    totals: Totals
+    monthly: list[MonthlyRow]
+    categories: list[CategoryRow]
+    receivables: ReceivablesSummary
+    insights: list[Insight]
+    all_categories: list[str]
+    date_bounds: tuple[date, date] | None
+    today: date
+
+
+class FinanceService:
+    def __init__(
+        self,
+        insight_engine: InsightEngine | None = None,
+        clock: Callable[[], date] = date.today,
+    ) -> None:
+        self._insights = insight_engine or RuleBasedInsightEngine()
+        self._clock = clock
+
+    def today(self) -> date:
+        return self._clock()
+
+    @staticmethod
+    def _repo(ctx: BusinessContext) -> FinanceRepository:
+        return ctx.repository(FinanceRepository)
+
+    def _audit(self, ctx: BusinessContext, action: str, details: str) -> None:
+        ctx.audit_log().record(action, user_id=ctx.principal.user.id, details=details)
+
+    def _require_edit_without_demo(self, ctx: BusinessContext) -> FinanceRepository:
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        if repo.data_state().has_demo:
+            raise ValidationError(DEMO_BLOCK_MESSAGE)
+        return repo
+
+    # ------------------------------------------------------------------ reads
+
+    def data_state(self, ctx: BusinessContext) -> FinanceDataState:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).data_state()
+
+    def transactions(self, ctx: BusinessContext) -> list[Transaction]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_transactions()
+
+    def invoices(self, ctx: BusinessContext) -> list[InvoiceView]:
+        ctx.require(Permission.FINANCE_VIEW)
+        today = self.today()
+        return [invoice_view(i, today) for i in self._repo(ctx).list_invoices()]
+
+    def payments(self, ctx: BusinessContext, invoice_id: int) -> list[Payment]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_payments(invoice_id)
+
+    def import_batches(self, ctx: BusinessContext) -> list[ImportBatch]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_batches()
+
+    def filter_options(self, ctx: BusinessContext) -> tuple[tuple[date, date] | None, list[str]]:
+        """Date bounds and categories of all saved transactions, for building filter controls."""
+        txns = self.transactions(ctx)
+        if not txns:
+            return None, []
+        return (min(t.date for t in txns), max(t.date for t in txns)), sorted({t.category for t in txns})
+
+    def overview(self, ctx: BusinessContext, flt: TransactionFilter | None = None) -> FinanceOverview:
+        ctx.require(Permission.FINANCE_VIEW)
+        flt = flt or TransactionFilter()
+        repo = self._repo(ctx)
+        today = self.today()
+        all_txns = repo.list_transactions()
+        selected = filter_transactions(all_txns, flt)
+
+        totals = compute_totals(selected)
+        monthly = monthly_trend(selected)
+        categories = expense_breakdown(selected)
+        receivables = receivables_summary([invoice_view(i, today) for i in repo.list_invoices()])
+        insights = self._insights.generate(InsightInput(totals, monthly, categories, receivables, today))
+        bounds = (min(t.date for t in all_txns), max(t.date for t in all_txns)) if all_txns else None
+        return FinanceOverview(
+            state=repo.data_state(),
+            flt=flt,
+            totals=totals,
+            monthly=monthly,
+            categories=categories,
+            receivables=receivables,
+            insights=insights,
+            all_categories=sorted({t.category for t in all_txns}),
+            date_bounds=bounds,
+            today=today,
+        )
+
+    # ------------------------------------------------------------------ import
+
+    def existing_records(self, ctx: BusinessContext) -> ExistingRecords:
+        ctx.require(Permission.FINANCE_EDIT)
+        return self._repo(ctx).existing_records()
+
+    def import_transactions(self, ctx: BusinessContext, plan: ImportPlan) -> ImportResult:
+        repo = self._require_edit_without_demo(ctx)
+        result = repo.insert_import(plan, user_id=ctx.principal.user.id)
+        self._audit(
+            ctx,
+            "finance.import",
+            f"Imported {result.imported} transactions from {plan.source_name}"
+            + (f"; skipped {result.skipped_already_imported} already imported." if result.skipped_already_imported else "."),
+        )
+        return result
+
+    def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
+        ctx.require(Permission.FINANCE_EDIT)
+        removed = self._repo(ctx).delete_batch(batch_id)
+        self._audit(ctx, "finance.import_deleted", f"Deleted an import and its {removed} transactions.")
+        return removed
+
+    # ------------------------------------------------------------------ demo data
+
+    def load_demo_data(self, ctx: BusinessContext) -> int:
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        if not repo.data_state().is_empty:
+            raise ValidationError("Demo data can only be loaded into a business with no finance records.")
+        today = self.today()
+        drafts = demo_transactions(last_complete_month(today))
+        counts: dict[str, int] = {}
+        rows = []
+        for draft in drafts:
+            base = draft.fingerprint_base()
+            counts[base] = counts.get(base, 0) + 1
+            rows.append(PlannedRow(draft, transaction_fingerprint(draft, counts[base])))
+        plan = ImportPlan("DEMO DATA (synthetic)", "", len(rows), tuple(rows))
+        result = repo.insert_import(plan, user_id=ctx.principal.user.id, is_demo=True, source=TransactionSource.DEMO)
+        for invoice, paid, paid_on in demo_invoices(today):
+            repo.insert_demo_invoice(invoice, paid, paid_on)
+        self._audit(ctx, "finance.demo_loaded", f"Loaded DEMO DATA: {result.imported} transactions and 5 invoices.")
+        return result.imported
+
+    def remove_demo_data(self, ctx: BusinessContext) -> int:
+        ctx.require(Permission.FINANCE_EDIT)
+        removed = self._repo(ctx).delete_demo_data()
+        self._audit(ctx, "finance.demo_removed", "Removed all DEMO DATA finance records.")
+        return removed
+
+    # ------------------------------------------------------------------ invoices
+
+    def create_invoice(self, ctx: BusinessContext, draft: InvoiceDraft, *, amount_paid_paise: int = 0) -> int:
+        repo = self._require_edit_without_demo(ctx)
+        clean = draft.validated()
+        if amount_paid_paise < 0 or amount_paid_paise > clean.amount_paise:
+            raise ValidationError("Amount already paid must be between zero and the invoice amount.")
+        if clean.issue_date > self.today():
+            raise ValidationError("Issue date cannot be in the future.")
+        invoice_id = repo.create_invoice(clean)
+        if amount_paid_paise:
+            repo.add_payment(
+                invoice_id,
+                PaymentDraft(amount_paid_paise, min(clean.issue_date, self.today()), "Paid when the invoice was added"),
+            )
+        self._audit(ctx, "finance.invoice_created", f"Added invoice {clean.invoice_number} for {format_inr(clean.amount_paise)}.")
+        return invoice_id
+
+    def update_invoice(self, ctx: BusinessContext, invoice_id: int, draft: InvoiceDraft) -> None:
+        ctx.require(Permission.FINANCE_EDIT)
+        clean = draft.validated()
+        self._repo(ctx).update_invoice(invoice_id, clean)
+        self._audit(ctx, "finance.invoice_updated", f"Updated invoice {clean.invoice_number}.")
+
+    def delete_invoice(self, ctx: BusinessContext, invoice_id: int) -> None:
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        number = repo.get_invoice(invoice_id).invoice_number
+        repo.delete_invoice(invoice_id)
+        self._audit(ctx, "finance.invoice_deleted", f"Deleted invoice {number} and its payments.")
+
+    def record_payment(self, ctx: BusinessContext, invoice_id: int, payment: PaymentDraft) -> int:
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        invoice = repo.get_invoice(invoice_id)
+        clean = payment.validated(outstanding_paise=invoice.amount_paise - invoice.paid_paise, today=self.today())
+        payment_id = repo.add_payment(invoice_id, clean)
+        self._audit(
+            ctx,
+            "finance.payment_recorded",
+            f"Recorded {format_inr(clean.amount_paise)} received for invoice {invoice.invoice_number}"
+            + (" and added it to revenue." if clean.add_as_income else "."),
+        )
+        return payment_id
+
+    def delete_payment(self, ctx: BusinessContext, payment_id: int) -> None:
+        ctx.require(Permission.FINANCE_EDIT)
+        self._repo(ctx).delete_payment(payment_id)
+        self._audit(ctx, "finance.payment_deleted", "Deleted an invoice payment.")

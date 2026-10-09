@@ -27,10 +27,10 @@ def _run(at: AppTest) -> AppTest:
     return at
 
 
-def test_dashboard_renders_with_demo_data():
+def test_dashboard_without_finance_records_invents_no_figures():
     at = _run(AppTest.from_file(APP, default_timeout=30))
     assert not at.error
-    assert [m.label for m in at.metric] == ["Revenue this month", "Net margin", "Receivables", "Low-stock items"]
+    assert len(at.metric) == 0  # no made-up numbers
     business = at.selectbox(key=SESSION_BUSINESS_ID)
     assert business.options == ["Demo Spice Kitchen", "Demo Traders Pvt. Ltd."]
 

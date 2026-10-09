@@ -1,0 +1,14 @@
+Txn Date,Narration,Head,Dr/Cr,Value (Rs),Party,Status
+01/09/2026,Counter sales,Product sales,Sale,"45,500",Walk-in customers (sample),Received
+03/09/2026,Shop rent September,Rent,Purchase,"18,000",Sample Landlord,Paid
+05/09/2026,Electricity bill,Utilities,Debit,3250.50,Sample Power Co.,Paid
+07/09/2026,Wholesale order,Product sales,Sale,"62,000",Beta Traders (sample),Pending
+07/09/2026,Wholesale order,Product sales,Sale,"62,000",Beta Traders (sample),Pending
+31/09/2026,Staff tea and snacks,Office,Purchase,850,Sample Cafe,Paid
+12/09/2026,Packaging material,Stock purchases,Purchase,twelve hundred,Sample Packaging Co.,Paid
+15/09/2026,Owner added funds,Capital,Capital introduced,"1,00,000",Owner,Received
+18/09/2026,Courier charges,Transport,Purchase,-1200,Sample Courier,Paid
+20/09/2026,Service contract,Service income,Sale,"25,000",Gamma Hotels (sample),Maybe
+22/09/2026,GST paid for August,Taxes,Tax,"9,800",Government,Paid
+25/12/2026,Advance booking,Product sales,Sale,5000,Delta Stores (sample),Pending
+28/09/2026,Internet bill,Utilities,,1499,Sample ISP,Paid

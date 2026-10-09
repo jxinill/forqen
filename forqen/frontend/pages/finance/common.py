@@ -1,0 +1,142 @@
+"""Shared Finance AI UI pieces: notices, demo-data controls, filters and table formatting."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import streamlit as st
+
+from forqen.app_factory import AppServices
+from forqen.models.identity import Permission
+from forqen.modules.finance.calculations import TransactionFilter
+from forqen.modules.finance.models import FinanceDataState, ProfitEffect, TransactionType
+from forqen.modules.finance.money import format_inr
+from forqen.modules.finance.service import DEMO_BLOCK_MESSAGE
+from forqen.services.auth import BusinessContext
+
+from ...design.components import notice
+from ...state import flash
+
+DISCLAIMER = (
+    "A management overview calculated from the records you import. It is not a formal accounting "
+    "statement, and Forqen does not check GST or other tax compliance. Confirm figures with your accountant."
+)
+
+
+def can_edit(ctx: BusinessContext) -> bool:
+    return ctx.can(Permission.FINANCE_EDIT)
+
+
+def read_only_notice(ctx: BusinessContext) -> None:
+    st.info(
+        f"You have view-only access to finance as **{ctx.role.label}**. "
+        "Owners and Accountants can import records and manage invoices.",
+        icon=":material/lock:",
+    )
+
+
+def demo_banner(services: AppServices, ctx: BusinessContext, state: FinanceDataState, *, key: str) -> None:
+    if not state.has_demo:
+        return
+    notice(
+        "The finance records here are synthetic DEMO DATA for a fictional business, not real figures. "
+        "Remove them before adding your own records.",
+        title="DEMO DATA",
+        tone="warning",
+    )
+    if can_edit(ctx):
+        remove_demo_button(services, ctx, key=key)
+
+
+def remove_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    with st.popover("Remove demo data", icon=":material/delete:"):
+        st.write("This deletes every DEMO DATA transaction and invoice for this business. Your own records are not affected.")
+        if st.button("Yes, remove demo data", key=f"{key}_confirm_remove_demo", type="primary"):
+            with st.spinner("Removing demo data…"):
+                services.finance.remove_demo_data(ctx)
+            flash("Demo data removed.")
+            st.rerun()
+
+
+def load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    if st.button(
+        "Load DEMO DATA",
+        key=key,
+        icon=":material/science:",
+        help="Adds 6 months of synthetic transactions and 5 invoices, all labelled DEMO DATA. You can remove them at any time.",
+    ):
+        with st.spinner("Loading demo data…"):
+            count = services.finance.load_demo_data(ctx)
+        flash(f"Loaded {count} DEMO DATA transactions and 5 demo invoices.")
+        st.rerun()
+
+
+def demo_block_notice(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    notice(DEMO_BLOCK_MESSAGE, title="DEMO DATA loaded", tone="warning")
+    remove_demo_button(services, ctx, key=key)
+
+
+def _clean_multiselect(key: str, options: list) -> None:
+    """Drop stale selections (e.g. a category that no longer exists after deleting an import)."""
+    if key in st.session_state:
+        st.session_state[key] = [v for v in st.session_state[key] if v in options]
+
+
+def filter_bar(
+    bounds: tuple[date, date] | None,
+    categories: list[str],
+    *,
+    key: str,
+    with_types: bool = False,
+) -> TransactionFilter:
+    if bounds is None:
+        return TransactionFilter()
+    low, high = bounds
+    columns = st.columns([2, 2, 2] if with_types else [1, 1], gap="small")
+
+    # Keyed by the data range, so the default range follows newly imported data.
+    period = columns[0].date_input(
+        "Date range",
+        value=(low, high),
+        min_value=low,
+        max_value=high,
+        format="DD/MM/YYYY",
+        key=f"{key}_dates_{low}_{high}",
+    )
+    if isinstance(period, tuple):
+        start = period[0] if period else low
+        end = period[1] if len(period) > 1 else high
+    else:
+        start, end = period, high
+
+    cat_key = f"{key}_categories"
+    _clean_multiselect(cat_key, categories)
+    chosen = columns[1].multiselect("Categories", categories, key=cat_key, placeholder="All categories")
+
+    types: list[TransactionType] = []
+    if with_types:
+        type_key = f"{key}_types"
+        _clean_multiselect(type_key, list(TransactionType))
+        types = columns[2].multiselect(
+            "Transaction types", list(TransactionType), key=type_key, format_func=lambda t: t.label, placeholder="All types"
+        )
+    return TransactionFilter(start, end, frozenset(chosen), frozenset(types))
+
+
+def period_label(flt: TransactionFilter) -> str:
+    if flt.start and flt.end:
+        return f"{flt.start:%d %b %Y} – {flt.end:%d %b %Y}"
+    return "All dates"
+
+
+def money(paise: int, decimals: int = 0) -> str:
+    return format_inr(paise, decimals=decimals)
+
+
+EFFECT_SHORT = {
+    ProfitEffect.REVENUE: "+ Revenue",
+    ProfitEffect.REVENUE_REDUCTION: "− Revenue",
+    ProfitEffect.EXPENSE: "+ Expenses",
+    ProfitEffect.EXPENSE_REDUCTION: "− Expenses",
+    ProfitEffect.EXCLUDED: "Not in profit",
+}

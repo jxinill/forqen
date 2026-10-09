@@ -16,6 +16,21 @@ def get_services() -> AppServices:
     return build_services()
 
 
+SESSION_PAGES = "fq_pages"
+
+
+def register_pages(pages: dict[str, st.Page]) -> None:
+    """Remember this run's navigation pages by url path, for in-app links."""
+    st.session_state[SESSION_PAGES] = pages
+
+
+def page_link(url_path: str, label: str, icon: str | None = None) -> None:
+    """Link to another page, keeping the session (demo user, business) intact."""
+    page = st.session_state.get(SESSION_PAGES, {}).get(url_path)
+    if page is not None:
+        st.page_link(page, label=label, icon=icon)
+
+
 def flash(message: str) -> None:
     """Queue a success message to show after the next rerun."""
     st.session_state[SESSION_FLASH] = message

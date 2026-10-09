@@ -21,6 +21,7 @@ from forqen.data.repositories import (
     AuditLogRepository,
     BusinessRepository,
     MembershipRepository,
+    TenantScopedRepository,
     UserRepository,
 )
 from forqen.errors import ConfigurationError, NotFoundError, PermissionDeniedError
@@ -57,6 +58,10 @@ class BusinessContext:
 
     def audit_log(self) -> AuditLogRepository:
         return AuditLogRepository(self._db, self.business.id)
+
+    def repository[R: TenantScopedRepository](self, repo_cls: type[R]) -> R:
+        """A tenant-scoped repository bound to this business (the only way modules get one)."""
+        return repo_cls(self._db, self.business.id)
 
 
 class AccessControl:

@@ -10,6 +10,8 @@ borderColor = "#E2E8F0"
 # Demo mode has no login, so only accept connections from this computer.
 [server]
 address = "localhost"
+# Finance AI import limit (MB). The importer also enforces this.
+maxUploadSize = 10
 
 [client]
 toolbarMode = "minimal"

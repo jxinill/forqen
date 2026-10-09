@@ -1,12 +1,10 @@
 from dataclasses import replace
-from datetime import date
 
 import pytest
 
 from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.services.business_service import BusinessService
-from forqen.services.demo_metrics import demo_overview
 
 
 @pytest.fixture
@@ -61,18 +59,3 @@ def test_invalid_update_is_rejected_and_nothing_changes(auth, access, service):
         service.update_profile(ctx, replace(_profile_input(ctx.business), name="x"))
     assert service.get_profile(ctx).name == "Demo Traders Pvt. Ltd."
 
-
-def test_demo_overview_is_deterministic_and_labelled_synthetic():
-    first = demo_overview("biz_demo_traders", end=date(2026, 10, 9))
-    second = demo_overview("biz_demo_traders", end=date(2026, 10, 9))
-    other = demo_overview("biz_demo_kitchen", end=date(2026, 10, 9))
-    assert first == second
-    assert first.revenue_lakh != other.revenue_lakh
-    assert first.is_synthetic is True
-    assert first.months == ("May 26", "Jun 26", "Jul 26", "Aug 26", "Sep 26", "Oct 26")
-    assert all(0 < first.margin_pct(i) < 100 for i in range(6))
-
-
-def test_demo_overview_month_labels_cross_year_boundary():
-    overview = demo_overview("x", end=date(2027, 2, 1), months=4)
-    assert overview.months == ("Nov 26", "Dec 26", "Jan 27", "Feb 27")

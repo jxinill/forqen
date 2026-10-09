@@ -7,6 +7,8 @@ __pycache__/
 .venv/
 
 # Local data and secrets — never commit
-data/
+# Leading slash: only the top-level data folder (the SQLite database), not the forqen/data package.
+/data/
+*.db
 .env
 .streamlit/secrets.toml

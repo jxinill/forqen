@@ -28,16 +28,32 @@ These rules are enforced by `tests/test_architecture.py`. Because only `forqen/f
 4. Services take a `BusinessContext` and call `ctx.require(Permission.X)` before acting.
 5. "Business not found" and "no access" return the same error, so business ids cannot be probed.
 
-When Finance AI adds tables (accounts, invoices, ...), each gets a `business_id` column and a `TenantScopedRepository` subclass. Tests in `tests/test_access_control.py` show the pattern to copy.
+Finance AI follows this pattern: every finance table has `business_id`, and `FinanceRepository` is a `TenantScopedRepository` obtained via `ctx.repository(FinanceRepository)`. New modules should do the same. `tests/test_access_control.py` and `tests/finance/test_service.py` show the isolation tests to copy.
 
 ## Adding or building a module
 
 1. The module is already listed in `forqen/modules/registry.py`. Change its `status` when work starts.
 2. Create `forqen/modules/<key>/` for its services and repositories (following the layer rules above).
 3. Create its page in `forqen/frontend/pages/<key>.py` with `render(services, ctx)`.
-4. Register the page in `MODULE_PAGES` in `forqen/frontend/pages/__init__.py`.
+4. Register its pages in `MODULE_PAGES` in `forqen/frontend/pages/__init__.py`. The module gets its own sidebar section (see `pages/finance/__init__.py`).
 
 Navigation, dashboard cards and status badges update automatically.
+
+## Finance AI module (example of a built module)
+
+```
+forqen/modules/finance/          pure Python + pandas, no Streamlit
+  money.py          integer paise, Indian formatting
+  models.py         TransactionType -> ProfitEffect rules, invoices, payments
+  calculations.py   totals, monthly trend, categories, invoice status, receivables (pure functions)
+  insights.py       InsightEngine interface + RuleBasedInsightEngine
+  importer.py       read CSV/XLSX, column mapping, validation, duplicate fingerprints, ImportPlan
+  repository.py     FinanceRepository(TenantScopedRepository): all finance SQL
+  service.py        FinanceService: permission checks, demo-data separation, audit log
+forqen/frontend/pages/finance/   Streamlit pages: overview, import, transactions, invoices
+```
+
+Finance tables (migration 2) all carry `business_id`. `UNIQUE (business_id, fingerprint)` on transactions is the database-level guard against double-counting imports. See [FINANCE_AI.md](FINANCE_AI.md).
 
 ## Database migrations
 

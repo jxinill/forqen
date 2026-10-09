@@ -25,9 +25,14 @@ TOKENS: dict[str, str] = {
     "warning": "#B45309",
     "warning-soft": "#FFFBEB",
     "warning-border": "#FDE68A",
+    "danger": "#B91C1C",
+    "danger-soft": "#FEF2F2",
+    "danger-border": "#FECACA",
 }
 
 CHART_SERIES = {"Revenue": TOKENS["primary"], "Expenses": "#94A3B8"}
+CHART_PROFIT = TOKENS["success"]
+CHART_LOSS = TOKENS["danger"]
 
 _CSS = """
 :root { %(variables)s }
@@ -86,7 +91,7 @@ section[data-testid="stSidebar"] { border-right: 1px solid var(--fq-border); }
   overflow-wrap: break-word; }
 
 /* Metric row: wraps to 2x2 or 1 column when space is tight */
-.st-key-fq-metrics > div { flex: 1 1 200px; min-width: 200px; }
+[class*="st-key-fq-metrics"] > div { flex: 1 1 200px; min-width: 200px; }
 
 /* Lists (checklists, activity) */
 .fq-list { list-style: none; padding: 0; margin: 0; }
@@ -103,6 +108,21 @@ section[data-testid="stSidebar"] { border-right: 1px solid var(--fq-border); }
   color: var(--fq-muted); background: var(--fq-surface); }
 .fq-empty .glyph { font-size: 1.6rem; color: var(--fq-primary); }
 .fq-empty h3 { color: var(--fq-ink); font-size: 1.1rem; margin: 8px 0 4px; padding: 0; }
+
+/* Insight cards */
+.fq-insight { border: 1px solid var(--fq-border); border-left-width: 4px; border-radius: 10px;
+  background: var(--fq-surface); padding: 12px 16px; margin-bottom: 10px; }
+.fq-insight.warning { border-left-color: var(--fq-warning); }
+.fq-insight.positive { border-left-color: var(--fq-success); }
+.fq-insight.info { border-left-color: var(--fq-primary); }
+.fq-insight-title { font-weight: 600; color: var(--fq-ink); margin: 0 0 4px; font-size: .95rem; }
+.fq-insight-body { color: var(--fq-muted); margin: 0; font-size: .86rem; line-height: 1.5; }
+.fq-insight-kind { font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin: 0 0 4px; }
+.fq-insight.warning .fq-insight-kind { color: var(--fq-warning); }
+.fq-insight.positive .fq-insight-kind { color: var(--fq-success); }
+.fq-insight.info .fq-insight-kind { color: var(--fq-primary); }
+
+.fq-badge.danger { background: var(--fq-danger-soft); color: var(--fq-danger); border-color: var(--fq-danger-border); }
 
 /* Sidebar */
 .fq-sidebar-label { font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
