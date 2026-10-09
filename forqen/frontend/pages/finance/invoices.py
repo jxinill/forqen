@@ -16,7 +16,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
 from ...state import flash, show_flash
-from .common import can_edit, demo_banner, money
+from .common import finance_eyebrow, can_edit, demo_banner, money
 
 
 def _table(views: list[InvoiceView]) -> pd.DataFrame:
@@ -185,7 +185,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
         "Invoices & payments",
         "Track what customers owe you. Outstanding and overdue amounts are calculated automatically.",
-        eyebrow="Finance AI",
+        eyebrow=finance_eyebrow(ctx),
     )
     if ctx is None:
         empty_state("No business selected", "You are not a member of any business yet.")
@@ -218,7 +218,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         if views:
             _list_tab(services, ctx, views)
         else:
-            empty_state("No invoices yet", "Add your first invoice to start tracking payments.", glyph="₹")
+            empty_state(
+                f"No invoices in {ctx.business.name}",
+                "Invoices belong to one business. Add one here, or switch business in the sidebar to see others.",
+                glyph="₹",
+            )
     if not editable:
         return
     with tabs[1]:

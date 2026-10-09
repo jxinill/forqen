@@ -13,7 +13,7 @@ from forqen.services.auth import BusinessContext
 from ...design.components import badge, empty_state, page_header, section_title
 from ...design.formatting import timestamp
 from ...state import flash, page_link, show_flash
-from .common import EFFECT_SHORT, can_edit, demo_banner, filter_bar, money
+from .common import finance_eyebrow, EFFECT_SHORT, can_edit, demo_banner, filter_bar, money
 
 
 def _table(txns: list[Transaction]) -> pd.DataFrame:
@@ -77,7 +77,7 @@ def _import_history(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Transactions", "Your records exactly as imported. These are the values every calculation uses.", eyebrow="Finance AI")
+    page_header("Transactions", "Your records exactly as imported. These are the values every calculation uses.", eyebrow=finance_eyebrow(ctx))
     if ctx is None:
         empty_state("No business selected", "You are not a member of any business yet.")
         return

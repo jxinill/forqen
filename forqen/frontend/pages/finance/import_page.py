@@ -36,7 +36,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, page_header
 from ...state import page_link, show_flash
-from .common import can_edit, demo_block_notice, read_only_notice
+from .common import finance_eyebrow, can_edit, demo_block_notice, read_only_notice
 
 NOT_IN_FILE = "— Not in my file —"
 CHOOSE = "— Choose a type —"
@@ -315,7 +315,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
         "Import financial records",
         "Upload a CSV or Excel file of your transactions. You will check every row before anything is saved.",
-        eyebrow="Finance AI",
+        eyebrow=finance_eyebrow(ctx),
     )
     if ctx is None:
         empty_state("No business selected", "You are not a member of any business yet.")

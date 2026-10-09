@@ -9,6 +9,7 @@ from forqen.app_factory import AppServices, build_services
 SESSION_USER_ID = "fq_demo_user_id"
 SESSION_BUSINESS_ID = "fq_business_id"
 SESSION_FLASH = "fq_flash"
+SESSION_REMEMBERED = "fq_remembered_business"  # avoids re-saving the same preference on every rerun
 
 
 @st.cache_resource(show_spinner="Starting Forqen…")

@@ -141,6 +141,20 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX idx_finance_payments_invoice ON finance_invoice_payments (business_id, invoice_id)",
         ),
     ),
+    (
+        3,  # Per-user preferences, e.g. the last business used, so it survives app restarts.
+        (
+            """
+            CREATE TABLE user_preferences (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                pref_key TEXT NOT NULL,
+                pref_value TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, pref_key)
+            )
+            """,
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

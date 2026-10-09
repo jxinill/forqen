@@ -23,6 +23,11 @@ DISCLAIMER = (
 )
 
 
+def finance_eyebrow(ctx: BusinessContext | None) -> str:
+    """Page eyebrow naming the active business, so it is always clear whose records are shown."""
+    return f"Finance AI · {ctx.business.name}" if ctx else "Finance AI"
+
+
 def can_edit(ctx: BusinessContext) -> bool:
     return ctx.can(Permission.FINANCE_EDIT)
 

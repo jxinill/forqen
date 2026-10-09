@@ -12,7 +12,7 @@ from forqen.services.auth import BusinessContext
 from ...design.components import badge, empty_state, insight_card, notice, page_header, section_title
 from ...state import page_link, show_flash
 from .charts import expense_category_chart, net_profit_chart, revenue_expense_chart
-from .common import DISCLAIMER, can_edit, demo_banner, filter_bar, load_demo_button, money, period_label
+from .common import finance_eyebrow, DISCLAIMER, can_edit, demo_banner, filter_bar, load_demo_button, money, period_label
 
 
 def _rules_table() -> pd.DataFrame:
@@ -44,7 +44,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
         "Finance overview",
         "Profit, spending and money owed to you, calculated from your records.",
-        eyebrow="Finance AI",
+        eyebrow=finance_eyebrow(ctx),
         badge_html=badge("Available", "primary", dot=True),
     )
     if ctx is None:

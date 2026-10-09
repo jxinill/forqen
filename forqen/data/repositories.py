@@ -134,6 +134,20 @@ class MembershipRepository:
             ).fetchone()
         return Role(row["role"]) if row else None
 
+    def most_recently_active_business(self, user_id: str) -> str | None:
+        """The business where this user last did something (per the audit log), among their memberships."""
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                """
+                SELECT a.business_id FROM audit_log a
+                JOIN memberships m ON m.business_id = a.business_id AND m.user_id = a.user_id
+                WHERE a.user_id = ?
+                ORDER BY a.id DESC LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+        return row["business_id"] if row else None
+
     def businesses_for_user(self, user_id: str) -> list[tuple[BusinessProfile, Role]]:
         with self._db.transaction() as conn:
             rows = conn.execute(
@@ -146,6 +160,29 @@ class MembershipRepository:
                 (user_id,),
             ).fetchall()
         return [(_to_business(row), Role(row["member_role"])) for row in rows]
+
+
+class UserPreferenceRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def get(self, user_id: str, key: str) -> str | None:
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                "SELECT pref_value FROM user_preferences WHERE user_id = ? AND pref_key = ?", (user_id, key)
+            ).fetchone()
+        return row["pref_value"] if row else None
+
+    def set(self, user_id: str, key: str, value: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO user_preferences (user_id, pref_key, pref_value, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id, pref_key) DO UPDATE SET pref_value = excluded.pref_value,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, key, value, utc_now()),
+            )
 
 
 class TenantScopedRepository:

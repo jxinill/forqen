@@ -22,11 +22,15 @@ from forqen.data.repositories import (
     BusinessRepository,
     MembershipRepository,
     TenantScopedRepository,
+    UserPreferenceRepository,
     UserRepository,
 )
 from forqen.errors import ConfigurationError, NotFoundError, PermissionDeniedError
 from forqen.models.business import BusinessProfile
 from forqen.models.identity import Permission, Role, User, role_has_permission
+
+
+LAST_BUSINESS_PREF = "last_business_id"
 
 
 @dataclass(frozen=True)
@@ -69,9 +73,27 @@ class AccessControl:
         self._db = db
         self._memberships = MembershipRepository(db)
         self._businesses = BusinessRepository(db)
+        self._preferences = UserPreferenceRepository(db)
 
     def accessible_businesses(self, principal: Principal) -> list[tuple[BusinessProfile, Role]]:
         return self._memberships.businesses_for_user(principal.user.id)
+
+    def preferred_business(self, principal: Principal) -> str | None:
+        """The business to open for a new session: the one the user last selected, else the one
+        they were last active in. Only returned while the user is still a member of it."""
+        user_id = principal.user.id
+        for candidate in (
+            self._preferences.get(user_id, LAST_BUSINESS_PREF),
+            self._memberships.most_recently_active_business(user_id),
+        ):
+            if candidate and self._memberships.get_role(user_id, candidate) is not None:
+                return candidate
+        return None
+
+    def remember_business(self, principal: Principal, business_id: str) -> None:
+        if self._memberships.get_role(principal.user.id, business_id) is None:
+            raise PermissionDeniedError("You do not have access to this business.")
+        self._preferences.set(principal.user.id, LAST_BUSINESS_PREF, business_id)
 
     def open_business(self, principal: Principal, business_id: str) -> BusinessContext:
         """Return a context for `business_id`, or raise PermissionDeniedError.
