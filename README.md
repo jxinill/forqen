@@ -148,5 +148,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer rules and how to 
 ## Troubleshooting
 
 - **"DLL load failed … An Application Control policy has blocked this file"**: Windows Smart App Control blocks some newly released compiled packages. `pandas` is pinned to 2.2.3 for this reason. If you set up the project before Finance AI, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` again to add `openpyxl`. Avoid upgrading compiled packages without testing that they still import.
+- **Records seem to be missing**: every business has its own transactions and invoices. Check the business shown in the sidebar and in each Finance page header. After a restart Forqen reopens the business you last used.
 - **Port 8501 already in use**: another Streamlit app is running. Stop it, or add `--server.port 8502` to the run command.
 - **"Forqen could not start"**: a `.env` value is invalid. The message names the variable; compare it with `.env.example`.
