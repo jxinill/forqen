@@ -1,0 +1,206 @@
+"""Application settings, loaded from environment variables and an optional `.env` file.
+
+Precedence: real environment variables > `.env` file > built-in defaults.
+API keys are read only from the environment or `.env` (which is git-ignored), never from
+code, and are excluded from `repr()` so they cannot leak into logs or the UI.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+
+from forqen.errors import ConfigurationError
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
+DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "forqen.db"
+
+_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+_TRUE = {"1", "true", "yes", "on"}
+_FALSE = {"0", "false", "no", "off"}
+
+
+class Environment(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+    PRODUCTION = "production"
+
+
+class AuthMode(StrEnum):
+    DEMO = "demo"  # No authentication. Local development only.
+    OIDC = "oidc"  # Planned — see docs/AUTH_PLAN.md.
+
+
+class AIProviderName(StrEnum):
+    NONE = "none"
+    OLLAMA = "ollama"
+    OPENAI_COMPATIBLE = "openai_compatible"
+
+
+_DEFAULT_AI_BASE_URLS = {AIProviderName.OLLAMA: "http://localhost:11434"}
+
+
+@dataclass(frozen=True)
+class AISettings:
+    provider: AIProviderName = AIProviderName.NONE
+    model: str = ""
+    base_url: str = ""
+    api_key: str | None = field(default=None, repr=False)
+    timeout_seconds: float = 30.0
+
+    @property
+    def enabled(self) -> bool:
+        return self.provider is not AIProviderName.NONE
+
+    def safe_summary(self) -> dict[str, str]:
+        """Settings suitable for display. The API key is reported only as set / not set."""
+        return {
+            "Provider": self.provider.value,
+            "Model": self.model or "—",
+            "Base URL": self.base_url or "—",
+            "API key": "set" if self.api_key else "not set",
+            "Timeout": f"{self.timeout_seconds:g} s",
+        }
+
+
+@dataclass(frozen=True)
+class Settings:
+    env: Environment = Environment.DEVELOPMENT
+    auth_mode: AuthMode = AuthMode.DEMO
+    database_path: Path = DEFAULT_DATABASE_PATH
+    seed_demo_data: bool = True
+    log_level: str = "INFO"
+    ai: AISettings = field(default_factory=AISettings)
+
+    @property
+    def is_production(self) -> bool:
+        return self.env is Environment.PRODUCTION
+
+
+def parse_env_file(path: Path) -> dict[str, str]:
+    """Parse a simple `.env` file: KEY=VALUE lines, `#` comments, optional quotes."""
+    values: dict[str, str] = {}
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if not sep or not key:
+            raise ConfigurationError(f"{path.name}, line {lineno}: expected KEY=VALUE.")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        values[key] = value
+    return values
+
+
+def _resolve_env_file(environ: Mapping[str, str]) -> Path | None:
+    override = environ.get("FORQEN_ENV_FILE")
+    if override is None:
+        return DEFAULT_ENV_FILE
+    return Path(override) if override.strip() else None
+
+
+def _choice[E: StrEnum](values: Mapping[str, str], key: str, enum_cls: type[E], default: E) -> E:
+    raw = values.get(key, "").strip().lower()
+    if not raw:
+        return default
+    try:
+        return enum_cls(raw)
+    except ValueError:
+        allowed = ", ".join(member.value for member in enum_cls)
+        raise ConfigurationError(f"{key}={raw!r} is not valid. Use one of: {allowed}.") from None
+
+
+def _bool(values: Mapping[str, str], key: str, default: bool) -> bool:
+    raw = values.get(key, "").strip().lower()
+    if not raw:
+        return default
+    if raw in _TRUE:
+        return True
+    if raw in _FALSE:
+        return False
+    raise ConfigurationError(f"{key} must be true or false, not {raw!r}.")
+
+
+def _positive_float(values: Mapping[str, str], key: str, default: float) -> float:
+    raw = values.get(key, "").strip()
+    if not raw:
+        return default
+    try:
+        number = float(raw)
+    except ValueError:
+        raise ConfigurationError(f"{key} must be a number, not {raw!r}.") from None
+    if number <= 0:
+        raise ConfigurationError(f"{key} must be greater than zero.")
+    return number
+
+
+def _load_ai_settings(values: Mapping[str, str]) -> AISettings:
+    provider = _choice(values, "FORQEN_AI_PROVIDER", AIProviderName, AIProviderName.NONE)
+    model = values.get("FORQEN_AI_MODEL", "").strip()
+    base_url = values.get("FORQEN_AI_BASE_URL", "").strip() or _DEFAULT_AI_BASE_URLS.get(provider, "")
+    base_url = base_url.rstrip("/")
+    api_key = values.get("FORQEN_AI_API_KEY", "").strip() or None
+    timeout = _positive_float(values, "FORQEN_AI_TIMEOUT_SECONDS", 30.0)
+
+    if provider is AIProviderName.NONE:
+        return AISettings(timeout_seconds=timeout)
+    if not model:
+        raise ConfigurationError("FORQEN_AI_MODEL is required when FORQEN_AI_PROVIDER is set.")
+    if not base_url:
+        raise ConfigurationError(f"FORQEN_AI_BASE_URL is required for provider {provider.value!r}.")
+    if not base_url.startswith(("http://", "https://")):
+        raise ConfigurationError("FORQEN_AI_BASE_URL must start with http:// or https://.")
+    return AISettings(provider, model, base_url, api_key, timeout)
+
+
+def load_settings(
+    environ: Mapping[str, str] | None = None,
+    env_file: Path | None | bool = True,
+) -> Settings:
+    """Build validated settings.
+
+    `environ` defaults to `os.environ`. `env_file=True` means "use FORQEN_ENV_FILE, or the
+    project `.env`"; pass a path to use a specific file, or None to skip `.env` entirely.
+    """
+    environ = os.environ if environ is None else environ
+    if env_file is True:
+        env_file = _resolve_env_file(environ)
+
+    values: dict[str, str] = {}
+    if isinstance(env_file, Path) and env_file.is_file():
+        values.update(parse_env_file(env_file))
+    values.update(environ)
+
+    env = _choice(values, "FORQEN_ENV", Environment, Environment.DEVELOPMENT)
+    auth_mode = _choice(values, "FORQEN_AUTH_MODE", AuthMode, AuthMode.DEMO)
+    if env is Environment.PRODUCTION and auth_mode is AuthMode.DEMO:
+        raise ConfigurationError(
+            "FORQEN_AUTH_MODE=demo has no authentication and cannot run with FORQEN_ENV=production."
+        )
+
+    db_raw = values.get("FORQEN_DATABASE_PATH", "").strip()
+    database_path = Path(db_raw) if db_raw else DEFAULT_DATABASE_PATH
+    if not database_path.is_absolute():
+        database_path = PROJECT_ROOT / database_path
+
+    log_level = (values.get("FORQEN_LOG_LEVEL", "").strip() or "INFO").upper()
+    if log_level not in _LOG_LEVELS:
+        raise ConfigurationError(f"FORQEN_LOG_LEVEL must be one of: {', '.join(sorted(_LOG_LEVELS))}.")
+
+    return Settings(
+        env=env,
+        auth_mode=auth_mode,
+        database_path=database_path,
+        seed_demo_data=_bool(values, "FORQEN_SEED_DEMO_DATA", default=env is not Environment.PRODUCTION),
+        log_level=log_level,
+        ai=_load_ai_settings(values),
+    )

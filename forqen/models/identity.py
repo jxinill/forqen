@@ -1,0 +1,89 @@
+"""Users, roles and permissions.
+
+Access is granted per business through a membership with one role. Each role maps to a
+fixed set of permissions; anything not listed is denied.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    ADMIN = "admin"
+    ACCOUNTANT = "accountant"
+    VIEWER = "viewer"
+
+    @property
+    def label(self) -> str:
+        return self.value.title()
+
+
+class Permission(StrEnum):
+    BUSINESS_VIEW = "business:view"
+    BUSINESS_EDIT = "business:edit"
+    MEMBERS_MANAGE = "members:manage"
+    AUDIT_VIEW = "audit:view"
+    FINANCE_VIEW = "finance:view"
+    FINANCE_EDIT = "finance:edit"
+
+    @property
+    def label(self) -> str:
+        return _PERMISSION_LABELS[self]
+
+
+_PERMISSION_LABELS = {
+    Permission.BUSINESS_VIEW: "view the business profile",
+    Permission.BUSINESS_EDIT: "edit the business profile",
+    Permission.MEMBERS_MANAGE: "manage team members",
+    Permission.AUDIT_VIEW: "view the activity log",
+    Permission.FINANCE_VIEW: "view finance data",
+    Permission.FINANCE_EDIT: "edit finance data",
+}
+
+# Initial role design; revisit when Finance AI (Phase 1) adds real finance records.
+ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
+    Role.OWNER: frozenset(Permission),
+    Role.ADMIN: frozenset(
+        {
+            Permission.BUSINESS_VIEW,
+            Permission.BUSINESS_EDIT,
+            Permission.MEMBERS_MANAGE,
+            Permission.AUDIT_VIEW,
+            Permission.FINANCE_VIEW,
+        }
+    ),
+    Role.ACCOUNTANT: frozenset(
+        {
+            Permission.BUSINESS_VIEW,
+            Permission.AUDIT_VIEW,
+            Permission.FINANCE_VIEW,
+            Permission.FINANCE_EDIT,
+        }
+    ),
+    Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW}),
+}
+
+
+def role_has_permission(role: Role, permission: Permission) -> bool:
+    return permission in ROLE_PERMISSIONS.get(role, frozenset())
+
+
+@dataclass(frozen=True)
+class User:
+    id: str
+    email: str
+    display_name: str
+
+    @property
+    def first_name(self) -> str:
+        return self.display_name.split()[0] if self.display_name.strip() else self.email
+
+
+@dataclass(frozen=True)
+class Membership:
+    user_id: str
+    business_id: str
+    role: Role

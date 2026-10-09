@@ -1,0 +1,4 @@
+# Runtime dependencies (all free and open source).
+streamlit>=1.50,<2
+# Pinned: pandas 3.x DLLs are blocked by Windows Smart App Control on the dev laptop.
+pandas==2.2.3

@@ -1,0 +1,107 @@
+from pathlib import Path
+
+import pytest
+
+from forqen.config import (
+    PROJECT_ROOT,
+    AIProviderName,
+    AuthMode,
+    Environment,
+    load_settings,
+    parse_env_file,
+)
+from forqen.errors import ConfigurationError
+
+
+def test_defaults_run_without_any_configuration():
+    settings = load_settings(environ={}, env_file=None)
+    assert settings.env is Environment.DEVELOPMENT
+    assert settings.auth_mode is AuthMode.DEMO
+    assert settings.seed_demo_data is True
+    assert settings.ai.provider is AIProviderName.NONE
+    assert settings.ai.enabled is False
+    assert settings.database_path == PROJECT_ROOT / "data" / "forqen.db"
+
+
+def test_production_refuses_demo_auth():
+    with pytest.raises(ConfigurationError, match="no authentication"):
+        load_settings(environ={"FORQEN_ENV": "production"}, env_file=None)
+
+
+def test_production_does_not_seed_demo_data_by_default():
+    settings = load_settings(
+        environ={"FORQEN_ENV": "production", "FORQEN_AUTH_MODE": "oidc"}, env_file=None
+    )
+    assert settings.seed_demo_data is False
+
+
+def test_invalid_choice_lists_allowed_values():
+    with pytest.raises(ConfigurationError, match="ollama"):
+        load_settings(environ={"FORQEN_AI_PROVIDER": "magic"}, env_file=None)
+
+
+def test_relative_database_path_resolves_against_project_root():
+    settings = load_settings(environ={"FORQEN_DATABASE_PATH": "data/other.db"}, env_file=None)
+    assert settings.database_path == PROJECT_ROOT / "data" / "other.db"
+
+
+def test_ollama_gets_default_base_url_but_needs_model():
+    with pytest.raises(ConfigurationError, match="FORQEN_AI_MODEL"):
+        load_settings(environ={"FORQEN_AI_PROVIDER": "ollama"}, env_file=None)
+    settings = load_settings(
+        environ={"FORQEN_AI_PROVIDER": "ollama", "FORQEN_AI_MODEL": "llama3.2"}, env_file=None
+    )
+    assert settings.ai.base_url == "http://localhost:11434"
+
+
+def test_openai_compatible_requires_base_url():
+    with pytest.raises(ConfigurationError, match="BASE_URL"):
+        load_settings(
+            environ={"FORQEN_AI_PROVIDER": "openai_compatible", "FORQEN_AI_MODEL": "m"},
+            env_file=None,
+        )
+
+
+def test_api_key_never_appears_in_repr_or_summary():
+    secret = "sk-test-not-a-real-key-123"
+    settings = load_settings(
+        environ={
+            "FORQEN_AI_PROVIDER": "openai_compatible",
+            "FORQEN_AI_MODEL": "m",
+            "FORQEN_AI_BASE_URL": "https://example.invalid/v1",
+            "FORQEN_AI_API_KEY": secret,
+        },
+        env_file=None,
+    )
+    assert settings.ai.api_key == secret
+    assert secret not in repr(settings)
+    assert secret not in str(settings.ai.safe_summary())
+    assert settings.ai.safe_summary()["API key"] == "set"
+
+
+def test_env_file_is_parsed_and_overridden_by_environment(tmp_path: Path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# comment\nFORQEN_LOG_LEVEL=debug\nexport FORQEN_SEED_DEMO_DATA='false'\n"
+        'FORQEN_AI_MODEL="from-file"\n',
+        encoding="utf-8",
+    )
+    settings = load_settings(environ={"FORQEN_LOG_LEVEL": "WARNING"}, env_file=env_file)
+    assert settings.log_level == "WARNING"
+    assert settings.seed_demo_data is False
+
+
+def test_malformed_env_file_line_is_reported(tmp_path: Path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("NOT_A_PAIR\n", encoding="utf-8")
+    with pytest.raises(ConfigurationError, match="line 1"):
+        parse_env_file(env_file)
+
+
+def test_env_file_can_be_disabled_via_environment(tmp_path: Path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("FORQEN_LOG_LEVEL=nonsense\n", encoding="utf-8")
+    settings = load_settings(environ={"FORQEN_ENV_FILE": ""})
+    assert settings.log_level == "INFO"
+    with pytest.raises(ConfigurationError):
+        load_settings(environ={"FORQEN_ENV_FILE": str(env_file)})

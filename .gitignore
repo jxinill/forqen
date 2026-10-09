@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment
+.venv/
+
+# Local data and secrets — never commit
+data/
+.env
+.streamlit/secrets.toml

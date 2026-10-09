@@ -1,0 +1,111 @@
+"""Identity and access control.
+
+* `Principal`      — who is making the request.
+* `AccessControl`  — the only way to obtain a `BusinessContext`; it verifies membership.
+* `BusinessContext`— proof that the principal may act within one business, with their role.
+                     Services take a context and call `require()` before acting.
+* `DemoAuthProvider` — picks a seeded demo user. It is NOT authentication: there is no
+                     password or identity verification, and it refuses to run in production.
+
+Real authentication (OIDC) is planned in docs/AUTH_PLAN.md and will produce the same
+`Principal`, so access control and services do not change when it is added.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from forqen.config import AuthMode, Settings
+from forqen.data.database import Database
+from forqen.data.repositories import (
+    AuditLogRepository,
+    BusinessRepository,
+    MembershipRepository,
+    UserRepository,
+)
+from forqen.errors import ConfigurationError, NotFoundError, PermissionDeniedError
+from forqen.models.business import BusinessProfile
+from forqen.models.identity import Permission, Role, User, role_has_permission
+
+
+@dataclass(frozen=True)
+class Principal:
+    user: User
+    authenticated: bool
+    auth_mode: AuthMode
+
+    @property
+    def is_demo(self) -> bool:
+        return self.auth_mode is AuthMode.DEMO
+
+
+@dataclass(frozen=True)
+class BusinessContext:
+    principal: Principal
+    business: BusinessProfile
+    role: Role
+    _db: Database = field(repr=False, compare=False)
+
+    def can(self, permission: Permission) -> bool:
+        return role_has_permission(self.role, permission)
+
+    def require(self, permission: Permission) -> None:
+        if not self.can(permission):
+            raise PermissionDeniedError(
+                f"Your role ({self.role.label}) does not allow you to {permission.label}."
+            )
+
+    def audit_log(self) -> AuditLogRepository:
+        return AuditLogRepository(self._db, self.business.id)
+
+
+class AccessControl:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+        self._memberships = MembershipRepository(db)
+        self._businesses = BusinessRepository(db)
+
+    def accessible_businesses(self, principal: Principal) -> list[tuple[BusinessProfile, Role]]:
+        return self._memberships.businesses_for_user(principal.user.id)
+
+    def open_business(self, principal: Principal, business_id: str) -> BusinessContext:
+        """Return a context for `business_id`, or raise PermissionDeniedError.
+
+        A missing business and a business the user cannot access produce the same error,
+        so the response does not reveal which business ids exist.
+        """
+        role = self._memberships.get_role(principal.user.id, business_id)
+        if role is None:
+            raise PermissionDeniedError("You do not have access to this business.")
+        try:
+            business = self._businesses.get(business_id)
+        except NotFoundError:
+            raise PermissionDeniedError("You do not have access to this business.") from None
+        return BusinessContext(principal=principal, business=business, role=role, _db=self._db)
+
+
+class DemoAuthProvider:
+    """Development-only identity picker. Provides no security whatsoever."""
+
+    mode = AuthMode.DEMO
+
+    def __init__(self, settings: Settings, db: Database) -> None:
+        if settings.is_production:
+            raise ConfigurationError("Demo authentication cannot be used in production.")
+        self._users = UserRepository(db)
+
+    def available_users(self) -> list[User]:
+        return self._users.list_all()
+
+    def sign_in(self, user_id: str) -> Principal:
+        user = self._users.get(user_id)
+        return Principal(user=user, authenticated=False, auth_mode=AuthMode.DEMO)
+
+
+def create_auth_provider(settings: Settings, db: Database) -> DemoAuthProvider:
+    if settings.auth_mode is AuthMode.DEMO:
+        return DemoAuthProvider(settings, db)
+    raise ConfigurationError(
+        f"FORQEN_AUTH_MODE={settings.auth_mode.value} is planned but not implemented yet. "
+        "See docs/AUTH_PLAN.md."
+    )
