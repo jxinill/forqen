@@ -171,6 +171,13 @@ class DocumentService:
                                details=f"Saved {doc.doc_type.label.lower()} {doc.file_name} for reference.")  # fmt: skip
         return document_id
 
+    def latest_bank_balance(self, ctx: BusinessContext) -> StoredDocument | None:
+        """The bank statement with the latest period end that reports a closing balance, if any."""
+        ctx.require(Permission.FINANCE_VIEW)
+        statements = [d for d in self._repo(ctx).list_documents()
+                      if d.doc_type.value == "bank_statement" and d.closing_balance_paise is not None and d.records_imported > 0]
+        return max(statements, key=lambda d: (d.period_end.isoformat() if d.period_end else d.created_at[:10], d.id), default=None)
+
     def documents(self, ctx: BusinessContext) -> list[StoredDocument]:
         ctx.require(Permission.FINANCE_VIEW)
         return self._repo(ctx).list_documents()

@@ -18,7 +18,7 @@ from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.services.auth import BusinessContext
 
 from ..state import register_pages
-from . import business_profile, home, module_overview, settings
+from . import business_profile, help, home, module_overview, settings
 from .finance import FINANCE_PAGES, SubPage
 
 logger = logging.getLogger("forqen.frontend")
@@ -55,26 +55,27 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
     def overview_page(spec: ModuleSpec) -> st.Page:
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
-    sections: dict[str, list[st.Page]] = {
-        "Forqen AI": [page(home.render, "Home · AI assistant", "auto_awesome", "home", default=True)]
-    }
+    # Main group (no header), like the reference: Home followed by the built modules' pages.
+    main: list[st.Page] = [page(home.render, "Home", "home", "home", default=True)]
     building: list[st.Page] = []
     planned: list[st.Page] = []
     for spec in list_modules():
         if spec.key in MODULE_PAGES:
-            sections[spec.name] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]]
+            main.extend(page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key])
         elif spec.status is ModuleStatus.PLANNED:
             planned.append(overview_page(spec))
         else:
             building.append(overview_page(spec))
+    sections: dict[str, list[st.Page]] = {"": main}
+    sections["Workspace"] = [
+        page(settings.render, "Settings", "settings", "settings"),
+        page(help.render, "Help Center", "help", "help"),
+        page(business_profile.render, "Business Profile", "storefront", "business-profile"),
+    ]
     if building:
         sections["Building now"] = building
     if planned:
-        sections["Planned modules"] = planned
-    sections["Workspace"] = [
-        page(business_profile.render, "Business profile", "storefront", "business-profile"),
-        page(settings.render, "Settings", "tune", "settings"),
-    ]
+        sections["Coming soon"] = planned
 
     register_pages({p.url_path: p for pages in sections.values() for p in pages})
     return sections

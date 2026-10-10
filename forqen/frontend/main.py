@@ -30,7 +30,6 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
         st.session_state[SESSION_USER_ID] = users[0].id
 
     with container:
-        st.divider()
         st.html(badge("Demo mode · no login", "warning", dot=True))
         st.selectbox(
             "View as demo user",
@@ -77,7 +76,7 @@ def run() -> None:
         page_title="Forqen",
         page_icon=str(ICON),
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     apply_theme()
 
@@ -89,8 +88,9 @@ def run() -> None:
         st.stop()
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
-    business_box = st.sidebar.container()
-    identity_box = st.sidebar.container()
+    side_card = st.sidebar.container(key="fq-side-card")
+    business_box = side_card.container()
+    identity_box = side_card.container()
 
     try:
         principal = _sidebar_identity(identity_box, services)
@@ -99,4 +99,4 @@ def run() -> None:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
 
-    st.navigation(build_navigation(services, ctx)).run()
+    st.navigation(build_navigation(services, ctx), expanded=True).run()

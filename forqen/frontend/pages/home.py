@@ -1,12 +1,15 @@
-"""Home: the AI-first entry point.
+"""Home dashboard: the AI assistant card beside verified KPI cards and charts.
 
-The conversation (AI-written explanations) is visually separate from verified figures: every
-assistant answer is labelled, shows a grounding check, and lists the verified data it used.
+Layout follows the Forqen dashboard reference: AI Assistant card (left) beside two KPI cards and a
+trend chart (right), then a summary card, expense breakdown and monthly profit. Every figure comes
+from the existing finance calculations for the selected period; nothing is invented. The AI
+conversation is visually separate from the verified figures.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+from html import escape
 from typing import Any
 
 import pandas as pd
@@ -15,55 +18,47 @@ import streamlit as st
 from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
 from forqen.assistant.assistant import AnswerMode, AssistantAnswer
+from forqen.assistant.periods import Period, PeriodName, resolve_period
+from forqen.errors import ForqenError
 from forqen.models.identity import Permission
+from forqen.modules.finance.calculations import TransactionFilter
+from forqen.modules.finance.metrics.sources import previous_period
 from forqen.services.auth import BusinessContext
 
-from ..design.brand import logo_img, mark_img
+from ..design.brand import logo_img
 from ..design.components import badge, empty_state
 from ..state import page_link, switch_to
+from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
 
 SUGGESTED_PROMPTS = (
     "Analyse my financial performance.",
     "Explain my revenue and expenses.",
-    "Identify unusual transactions.",
     "Review my outstanding invoices.",
-    "Calculate my advertising performance.",
-    "Generate a monthly financial report.",
+    "Identify unusual transactions.",
 )
-TOOLS = (
-    ("finance", "Finance overview", ":material/monitoring:", "Profit, trends and money owed"),
-    ("finance-transactions", "Transactions", ":material/receipt:", "Every record and its source"),
-    ("finance-invoices", "Invoices", ":material/receipt_long:", "What customers owe you"),
-    ("finance-metrics", "Metrics Center", ":material/calculate:", "49 business calculators"),
-    ("finance-insights", "Financial insights", ":material/lightbulb:", "Rule-based observations"),
-    ("finance-import", "Upload documents", ":material/upload_file:", "Statements, CSV, Excel, PDF"),
-)
+PERIOD_CHOICES = (
+    PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
+    PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
+)  # fmt: skip
 INBOX = "fq_doc_inbox"
 PENDING = "fq_pending_prompt"
+
+
+def _icon(name: str) -> str:
+    return f'<span class="msr">{name}</span>'
 
 
 def _chat_key(ctx: BusinessContext) -> str:
     return f"fq_chat_{ctx.business.id}"
 
 
-def _greeting(name: str) -> str:
+def _greeting() -> str:
     hour = datetime.now().hour
-    part = "morning" if hour < 12 else "afternoon" if hour < 17 else "evening"
-    return f"Good {part}, {name}"
+    return "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
 
 
-def _ai_status(services: AppServices) -> str:
-    ai = services.ai
-    if ai.available:
-        where = "sends summaries to an external service" if ai.external else "runs on this computer"
-        return badge(f"AI: {ai.label}", "success", dot=True) + badge(where, "neutral")
-    reason = getattr(ai, "reason", "")
-    short = "AI not configured — add GEMINI_API_KEY in .env" if "GEMINI_API_KEY" in reason or not ai.model else "AI not available"
-    return badge(short, "warning", dot=True) + badge("Verified figures still work", "neutral")
-
-
-# ------------------------------------------------------------------ answers
+# ------------------------------------------------------------------ assistant answers (unchanged behaviour)
 
 
 def _mode_badges(answer: AssistantAnswer) -> str:
@@ -115,50 +110,6 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
         )
 
 
-# ------------------------------------------------------------------ page sections
-
-
-def _glance(services: AppServices, ctx: BusinessContext) -> None:
-    if not ctx.can(Permission.FINANCE_VIEW):
-        return
-    state = services.finance.data_state(ctx)
-    st.html('<div class="fq-section">Your business at a glance' + badge("Verified · from your records", "success") + "</div>")
-    if state.is_empty:
-        empty_state("No financial records yet", "Upload a bank statement or import a transactions file to get started.", glyph="₹")
-        return
-    overview = services.finance.overview(ctx)
-    t, r = overview.totals, overview.receivables
-    period = (f"{overview.date_bounds[0]:%d %b %Y} – {overview.date_bounds[1]:%d %b %Y}" if overview.date_bounds else "")
-    cells = [("Revenue", t.revenue_paise), ("Expenses", t.expenses_paise),
-             ("Net loss" if t.net_profit_paise < 0 else "Net profit", t.net_profit_paise),
-             ("Owed by customers", r.outstanding_paise)]  # fmt: skip
-    html = "".join(f'<div class="cell"><div class="k">{k}</div><div class="v{" neg" if v < 0 else ""}">{money(v)}</div></div>'
-                   for k, v in cells)  # fmt: skip
-    st.html(f'<div class="fq-glance">{html}</div>')
-    st.caption(f"All records · {period}" + (" · includes DEMO DATA" if state.has_demo else "") +
-               " · same calculations as the Finance overview")  # fmt: skip
-
-
-def _tools() -> None:
-    st.html('<div class="fq-section">Financial tools</div>')
-    columns = st.columns(3, gap="small")
-    for i, (url, title, icon, description) in enumerate(TOOLS):
-        with columns[i % 3], st.container(border=True):
-            page_link(url, title, icon)
-            st.caption(description)
-
-
-def _hero(services: AppServices, ctx: BusinessContext) -> None:
-    st.html(
-        f'<div class="fq-hero">{logo_img(52)}'
-        f'<div class="greeting">{_greeting(ctx.principal.user.first_name)} · {ctx.business.name}</div>'
-        "<h1>What would you like to understand about your business?</h1>"
-        "<p>Forqen helps you understand and manage your finances. Ask a question in plain English and get answers "
-        "built from your own verified records — or attach a bank statement to add it.</p>"
-        f'<div class="fq-ai-status">{_ai_status(services)}</div></div>'
-    )
-
-
 def _handle(services: AppServices, ctx: BusinessContext, submitted: Any, share_names: bool) -> None:
     files = list(getattr(submitted, "files", None) or [])
     text = getattr(submitted, "text", submitted) if submitted is not None else None
@@ -182,56 +133,278 @@ def _handle(services: AppServices, ctx: BusinessContext, submitted: Any, share_n
     st.rerun()
 
 
+# ------------------------------------------------------------------ top of page
+
+
+def _go_to_search() -> None:
+    query = str(st.session_state.get("fq_search_q", "")).strip()
+    if query:
+        st.session_state["fin_txn_search"] = query
+        st.session_state["fq_search_q"] = ""
+        st.session_state["fq_go_search"] = True
+
+
+def _top_bar(ctx: BusinessContext) -> None:
+    left, _, right = st.columns([5, 3, 3], vertical_alignment="center")
+    with left, st.container(key="fq-search"):
+        st.text_input("Search", key="fq_search_q", placeholder="Search transactions…", label_visibility="collapsed",
+                      on_change=_go_to_search, help="Searches descriptions and customer/supplier names on the Transactions page.")  # fmt: skip
+    user = ctx.principal.user
+    initials = "".join(part[0] for part in user.display_name.split()[:2]).upper() or "U"
+    right.html(f'<div class="fq-avatar"><span class="name">{escape(user.display_name)} · {escape(ctx.role.label)}</span>'
+               f'<span class="pic">{escape(initials)}</span></div>')  # fmt: skip
+    if st.session_state.pop("fq_go_search", False):
+        switch_to("finance-transactions")
+
+
+_SHORT_NAMES = {
+    PeriodName.ALL: "All dates", PeriodName.THIS_MONTH: "This month", PeriodName.LAST_MONTH: "Last month",
+    PeriodName.LAST_3_MONTHS: "Last 3 months", PeriodName.LAST_6_MONTHS: "Last 6 months",
+    PeriodName.THIS_FINANCIAL_YEAR: "This FY", PeriodName.LAST_FINANCIAL_YEAR: "Last FY",
+}  # fmt: skip
+
+
+def _period_label(period: Period, bounds, name: PeriodName | None = None) -> str:
+    start, end = period.start, period.end
+    if start is None and bounds:
+        start, end = bounds
+    short = _SHORT_NAMES.get(name, period.label.split(",")[0]) if name else period.label.split(",")[0]
+    if start and end:
+        return f"{short} · {start:%d %b} – {end:%d %b %Y}"
+    return short
+
+
+def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period:
+    left, right = st.columns([2.5, 1.5], vertical_alignment="bottom")
+    left.html(f'<div class="fq-hello"><h1>Hello, {escape(ctx.principal.user.first_name)}</h1>'
+              f'<p>{_greeting()}! Here\'s what\'s happening with {escape(ctx.business.name.rstrip("."))}.</p></div>')  # fmt: skip
+    today = services.finance.today()
+    periods = {name: resolve_period(name.value, today) for name in PERIOD_CHOICES}
+    choice = right.selectbox("Reporting period", list(periods), key="fq_home_period", label_visibility="collapsed",
+                             format_func=lambda n: _period_label(periods[n], bounds, n))  # fmt: skip
+    return periods[choice]
+
+
+# ------------------------------------------------------------------ AI assistant card
+
+
+def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
+    submitted: Any = None
+    with st.container(key="fq-ai-card"):
+        if services.ai.available:
+            status = f'<span class="fq-live"><span class="msr" style="font-size:13px">bolt</span>{escape(services.ai.name.label.split()[-1])} · Ready</span>'
+        else:
+            status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI not configured</span>'
+        st.html(
+            f'<div class="fq-ai-head"><div class="fq-ai-title"><span class="ic">{_icon("auto_awesome")}</span>AI Assistant</div>{status}</div>'
+            "<h2>What would you like to understand about your business?</h2>"
+            '<p class="lead">Ask about revenue, expenses, invoices or cash, or attach a bank statement. Answers are built '
+            "from your verified records.</p>"
+        )
+        prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
+        for prompt in SUGGESTED_PROMPTS:
+            if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
+                submitted = prompt
+        value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
+                              key="fq_home_chat")  # fmt: skip
+        if services.ai.available:
+            note = "Summarised figures only are sent to the AI · names hidden" if not services.settings.ai.share_names else (
+                "Summarised figures are sent to the AI")  # fmt: skip
+        else:
+            note = getattr(services.ai, "reason", "") and "Add GEMINI_API_KEY in .env for AI answers · verified figures still work"
+        st.html(f'<div class="fq-ai-note">{escape(note or "Verified figures still work without AI")}</div>')
+    return submitted or value
+
+
+# ------------------------------------------------------------------ KPI cards and charts
+
+
+def _change(current: int, previous: int | None) -> str:
+    if previous is None or previous == 0:
+        return ""
+    pct = (current - previous) / abs(previous) * 100
+    return f'<span class="fq-delta {"up" if pct >= 0 else "down"}">{pct:+.1f}%</span>'
+
+
+def _kpi(title: str, icon: str, value: int | None, delta_html: str, sub: str) -> str:
+    shown = money(value) if value is not None else "—"
+    negative = " neg" if value is not None and value < 0 else ""
+    return (f'<div class="fq-kpi"><div class="head"><span class="l"><span class="ic">{_icon(icon)}</span>{escape(title)}</span>'
+            f'</div><div class="row"><span class="v{negative}">{shown}</span>{delta_html}</div><div class="sub">{escape(sub)}</div></div>')  # fmt: skip
+
+
+def _card_head(title: str, icon: str, right: str = "") -> str:
+    return (f'<div class="fq-cardhead"><span class="l"><span class="ic">{_icon(icon)}</span>{escape(title)}</span>'
+            f'<span class="r">{escape(right)}</span></div>')  # fmt: skip
+
+
+def _no_data(text: str) -> None:
+    st.html(f'<div class="fq-empty" style="padding:22px 16px"><p>{escape(text)}</p></div>')
+
+
+def _dashboard(services: AppServices, ctx: BusinessContext, period: Period, bounds) -> dict[str, Any]:
+    flt = TransactionFilter(period.start, period.end)
+    overview = services.finance.overview(ctx, flt)
+    previous = None
+    start, end = period.start, period.end
+    if start and end:
+        prev_start, prev_end = previous_period(start, end)
+        prev = services.finance.overview(ctx, TransactionFilter(prev_start, prev_end)).totals
+        previous = prev if prev.transaction_count else None
+    elif bounds:
+        start, end = bounds
+    return {"overview": overview, "previous": previous, "start": start, "end": end}
+
+
+def _kpi_cards(data: dict[str, Any], period: Period) -> None:
+    totals, previous = data["overview"].totals, data["previous"]
+    has = totals.transaction_count > 0
+    compare = "vs previous period of equal length" if previous else (
+        "no records in the previous period to compare" if period.start else "all recorded dates")  # fmt: skip
+    k1, k2 = st.columns(2, gap="small")
+    k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
+                 _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
+                 compare if has else "No transactions in this period"))  # fmt: skip
+    label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
+    k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
+                 _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
+                 (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
+                 if has else "No transactions in this period"))  # fmt: skip
+
+
+def _trend_card(data: dict[str, Any]) -> None:
+    monthly = data["overview"].monthly
+    with st.container(border=True, key="fq-card-trend"):
+        st.html(_card_head("Revenue & expenses", "show_chart", "Monthly · verified"))
+        if len(monthly) >= 1 and data["overview"].totals.transaction_count:
+            st.altair_chart(trend_area_chart(monthly), width="stretch")
+        else:
+            _no_data("Import transactions or upload a bank statement to see your monthly trend.")
+
+
+def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, Any]) -> None:
+    receivables = data["overview"].receivables
+    lines = [("receipt_long", "Owed by customers", f"{receivables.open_count} open invoice(s) · as of today",
+              money(receivables.outstanding_paise) if receivables.has_invoices else "No invoices", not receivables.has_invoices,
+              False)]  # fmt: skip
+    if receivables.has_invoices:
+        lines.append(("schedule", "Overdue", f"{receivables.overdue_count} invoice(s) past due",
+                      money(receivables.overdue_paise), False, receivables.overdue_paise > 0))  # fmt: skip
+    if data["start"] and data["end"] and data["overview"].totals.transaction_count:
+        try:
+            figures = services.metrics.imported_figures(ctx, data["start"], data["end"])
+            cash_in, cash_out = figures.get("cash_inflows"), figures.get("cash_outflows")
+            if cash_in and cash_out:
+                net = int((cash_in.value - cash_out.value) * 100)
+                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", money(net), False, net < 0))
+        except ForqenError:
+            pass
+    statement = services.documents.latest_bank_balance(ctx)
+    if statement is not None:
+        when = f"{statement.period_end:%d %b %Y}" if statement.period_end else "latest statement"
+        lines.append(("account_balance", "Bank balance", f"per statement · {when}", money(statement.closing_balance_paise), False,
+                      statement.closing_balance_paise < 0))  # fmt: skip
+    html = "".join(
+        f'<div class="line"><span class="k"><span class="ic">{_icon(icon)}</span><span>{escape(title)}<small>{escape(sub)}</small></span></span>'
+        f'<span class="v{" muted" if muted else ""}{" neg" if negative else ""}">{escape(value)}</span></div>'
+        for icon, title, sub, value, muted, negative in lines
+    )  # fmt: skip
+    with st.container(border=True, key="fq-card-summary"):
+        st.html(_card_head("Cash & receivables", "account_balance_wallet", "Verified"))
+        st.html(f'<div class="fq-acc">{html}</div>')
+        page_link("finance-invoices", "Open invoices", ":material/arrow_forward:")
+
+
+def _expense_card(data: dict[str, Any]) -> None:
+    categories = data["overview"].categories
+    with st.container(border=True, key="fq-card-expenses"):
+        st.html(_card_head("Expense breakdown", "donut_large"))
+        if not categories:
+            _no_data("No expenses in this period.")
+            return
+        chart, legend = expense_donut(categories, size=128)
+        row = st.container(horizontal=True, wrap=True, gap="medium", vertical_alignment="center", key="fq-donut-row")
+        row.altair_chart(chart, width="content")
+        row.html('<ul class="fq-legend">' + "".join(
+            f'<li><span class="n"><span class="dot" style="background:{colour}"></span><span class="t">{escape(name)}</span></span>'
+            f"<span>{share}</span></li>" for name, share, colour in legend) + "</ul>")  # fmt: skip
+
+
+def _profit_card(data: dict[str, Any]) -> None:
+    monthly = data["overview"].monthly
+    with st.container(border=True, key="fq-card-profit"):
+        st.html(_card_head("Monthly profit", "bar_chart"))
+        if not monthly or not data["overview"].totals.transaction_count:
+            _no_data("No transactions in this period.")
+            return
+        st.altair_chart(profit_bars(monthly), width="stretch")
+
+
+# ------------------------------------------------------------------ page
+
+
+def _conversation(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], share_names: bool) -> None:
+    with st.container(border=True, key="fq-conv"):
+        head, settings_col, new_col = st.columns([6, 2, 2], vertical_alignment="center")
+        head.html(_card_head("Conversation with Forqen AI", "forum", "AI answers are labelled; verified data is listed under each"))
+        with settings_col.popover("AI settings", icon=":material/tune:"):
+            st.toggle("Share customer and supplier names with the AI provider", value=share_names, key="fq_share_names",
+                      help="Off by default: names are replaced with labels like “Customer A” before anything is sent.")  # fmt: skip
+            st.caption("The assistant can read your records and suggest actions. It cannot change records or make payments.")
+        if new_col.button("New conversation", icon=":material/add_comment:", width="stretch"):
+            chat.clear()
+            st.rerun()
+        for message in chat:
+            if message["role"] == "user":
+                with st.chat_message("user"):
+                    st.markdown(message["text"])
+            else:
+                with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+                    _render_answer(message["answer"], services, message.get("shared_names", False))
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is None:
-        st.html(f'<div class="fq-hero">{logo_img(52)}<h1>Welcome to Forqen</h1></div>')
+        st.html(f'<div style="text-align:center;padding:3rem 0 1rem">{logo_img(48)}</div>')
         empty_state("No business yet", "You are not a member of any business. Ask an owner to invite you.")
         return
 
     chat: list[dict[str, Any]] = st.session_state.setdefault(_chat_key(ctx), [])
-    share_default = services.settings.ai.share_names
-    share_names = bool(st.session_state.get("fq_share_names", share_default))
+    share_names = bool(st.session_state.get("fq_share_names", services.settings.ai.share_names))
     pending = st.session_state.pop(PENDING, None)
-    submitted: Any = pending
+    can_view = ctx.can(Permission.FINANCE_VIEW)
+    bounds = services.finance.filter_options(ctx)[0] if can_view else None
 
-    if not chat:
-        _hero(services, ctx)
-        with st.container(key="fq-chat-box"):
-            value = st.chat_input(
-                "Ask about revenue, expenses, invoices, cash… or attach a statement",
-                accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000, key="fq_home_chat",
-            )  # fmt: skip
-        submitted = submitted or value
-        prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-prompts", horizontal_alignment="center")
-        for prompt in SUGGESTED_PROMPTS:
-            if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
-                submitted = prompt
-        _handle(services, ctx, submitted, share_names)
-        _glance(services, ctx)
-        _tools()
-        return
+    _top_bar(ctx)
+    period = _greeting_row(services, ctx, bounds)
+    data = _dashboard(services, ctx, period, bounds) if can_view else None
 
-    top = st.columns([6, 2, 2], vertical_alignment="center")
-    top[0].html(f'<div style="display:flex;gap:10px;align-items:center">{mark_img(26)}'
-                f'<span style="font-weight:700;font-size:1.15rem">Forqen AI</span>'
-                f'<span style="color:var(--fq-muted);font-size:.85rem">· {ctx.business.name}</span></div>')  # fmt: skip
-    with top[1].popover("AI settings", icon=":material/tune:"):
-        st.html(_ai_status(services))
-        st.toggle("Share customer and supplier names with the AI provider", value=share_names, key="fq_share_names",
-                  help="Off by default: names are replaced with labels like “Customer A” before anything is sent.")  # fmt: skip
-        st.caption("The assistant can read your records and suggest actions. It cannot change records or make payments.")
-    if top[2].button("New conversation", icon=":material/add_comment:", width="stretch"):
-        chat.clear()
-        st.rerun()
-
-    for message in chat:
-        if message["role"] == "user":
-            with st.chat_message("user"):
-                st.markdown(message["text"])
+    left, right = st.columns([1.05, 1.35], gap="medium")
+    with left:
+        submitted = _ai_card(services, ctx)
+    with right:
+        if data:
+            _kpi_cards(data, period)
+            _trend_card(data)
         else:
-            with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-                _render_answer(message["answer"], services, message.get("shared_names", False))
+            empty_state("Finance access needed", "Your role cannot view finance figures.")
 
-    value = st.chat_input("Ask a follow-up question or attach a statement", accept_file=True,
-                          file_type=["csv", "xlsx", "pdf"], max_chars=2000, key="fq_home_chat_follow")  # fmt: skip
-    _handle(services, ctx, submitted or value, share_names)
+    _handle(services, ctx, pending or submitted, share_names)
+    if chat:
+        _conversation(services, ctx, chat, share_names)
+
+    if data:
+        if data["overview"].state.is_empty:
+            empty_state("No financial records yet", "Upload a bank statement or import a transactions file to fill this dashboard "
+                        "with your own verified figures.", glyph="₹")  # fmt: skip
+            page_link("finance-import", "Upload documents", ":material/upload_file:")
+        c1, c2, c3 = st.columns([1.05, 0.7, 0.65], gap="medium")
+        with c1:
+            _summary_card(services, ctx, data)
+        with c2:
+            _expense_card(data)
+        with c3:
+            _profit_card(data)
+        if data["overview"].state.has_demo:
+            st.caption("Figures include DEMO DATA.")
+        st.caption(f"All figures: {_period_label(period, bounds)} · same calculations as the Finance overview.")

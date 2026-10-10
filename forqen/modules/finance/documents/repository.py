@@ -45,6 +45,7 @@ class StoredDocument:
     records_imported: int
     created_at: str
     created_by: str | None
+    closing_balance_paise: int | None = None
 
 
 def _paise(value: Decimal | None) -> int | None:
@@ -116,7 +117,7 @@ class DocumentRepository(FinanceRepository):
                 date.fromisoformat(r["period_start"]) if r["period_start"] else None,
                 date.fromisoformat(r["period_end"]) if r["period_end"] else None,
                 r["reconciliation"], json.loads(r["summary_json"]),
-                r["records_imported"], r["created_at"], r["created_by_name"],
+                r["records_imported"], r["created_at"], r["created_by_name"], r["closing_balance_paise"],
             )
             for r in rows
         ]  # fmt: skip

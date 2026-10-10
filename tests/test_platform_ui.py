@@ -29,21 +29,68 @@ def text(at) -> str:
     return html(at) + "\n".join(m.value for m in at.markdown) + "\n".join(c.value for c in at.caption)
 
 
-def test_home_is_the_default_page_with_hero_prompts_and_tools():
+def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
     at = AppTest.from_file(APP, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     page = html(at)
     assert "What would you like to understand about your business?" in page
-    assert "data:image/png;base64" in page  # the provided Forqen logo
-    assert "AI not configured" in page and "Verified figures still work" in page
+    assert "AI Assistant" in page and "AI not configured" in page
+    assert "Hello, Asha" in page
     labels = [b.label for b in at.button]
     for prompt in ("Analyse my financial performance.", "Explain my revenue and expenses.", "Identify unusual transactions.",
-                   "Review my outstanding invoices.", "Calculate my advertising performance.",
-                   "Generate a monthly financial report."):  # fmt: skip
+                   "Review my outstanding invoices."):  # fmt: skip
         assert prompt in labels
     assert len(at.get("chat_input")) == 1
-    assert "No financial records yet" in page  # no invented numbers
+    # Empty business: no invented numbers anywhere.
+    assert "No financial records yet" in page and "No transactions in this period" in page
+    assert page.count('class=\\"v\\">—</span>') == 2  # both KPI cards show "—", not a number
+
+
+def _home_with_data(period: str) -> None:
+    from datetime import date
+
+    import streamlit as st
+
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages import home
+    from forqen.frontend.state import get_services
+
+    apply_theme()
+    services = get_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
+    if services.finance.data_state(ctx).is_empty:
+        services.finance.load_demo_data(ctx)
+    st.session_state.setdefault("fq_home_period", period)
+    home.render(services, ctx)
+
+
+def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
+    from forqen.assistant.periods import PeriodName
+    from forqen.modules.finance.calculations import TransactionFilter
+
+    at = AppTest.from_function(_home_with_data, args=(PeriodName.LAST_MONTH,), default_timeout=30)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    page = html(at)
+    # Expected figures from the same calculation engine, for September 2026 (last month).
+    from datetime import date
+
+    from forqen.app_factory import build_services
+    from forqen.modules.finance.money import format_inr
+
+    services = build_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
+    sept = services.finance.overview(ctx, TransactionFilter(date(2026, 9, 1), date(2026, 9, 30))).totals
+    assert format_inr(sept.revenue_paise) in page and format_inr(sept.net_profit_paise) in page
+    assert "vs previous period of equal length" in page and 'class=\\"fq-delta' in page  # August data exists → real comparison
+    assert "Expense breakdown" in page and "Monthly profit" in page and "Cash &amp; receivables" in page
+
+    at = AppTest.from_function(_home_with_data, args=(PeriodName.ALL,), default_timeout=30)
+    at.run()
+    assert 'class=\\"fq-delta' not in html(at)  # no previous period for "all dates" → no invented % change
 
 
 def _page(page_name: str, seed: str) -> None:

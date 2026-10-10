@@ -20,10 +20,10 @@ class SubPage:
 
 
 FINANCE_PAGES: tuple[SubPage, ...] = (
-    SubPage("Finance overview", "monitoring", "finance", overview.render),
+    SubPage("Finance Overview", "monitoring", "finance", overview.render),
     SubPage("Transactions", "receipt", "finance-transactions", transactions.render),
-    SubPage("Invoices & payments", "receipt_long", "finance-invoices", invoices.render),
+    SubPage("Invoices", "receipt_long", "finance-invoices", invoices.render),
     SubPage("Metrics Center", "calculate", "finance-metrics", metrics_center.render),
-    SubPage("Financial insights", "lightbulb", "finance-insights", insights.render),
-    SubPage("Documents & imports", "upload_file", "finance-import", documents.render),
+    SubPage("Financial Insights", "lightbulb", "finance-insights", insights.render),
+    SubPage("Documents & Imports", "description", "finance-import", documents.render),
 )
