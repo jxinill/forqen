@@ -1,0 +1,136 @@
+"""Tenant-scoped storage for the shared customer and product records."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterable
+
+from forqen.models.parties import Customer, CustomerDraft, CustomerType, Product, ProductDraft, Unit, name_key
+
+from .database import utc_now
+from .repositories import TenantScopedRepository
+
+
+def _customer(row: sqlite3.Row) -> Customer:
+    return Customer(row["id"], row["name"], row["phone"], row["city"], CustomerType(row["customer_type"]), row["created_at"],
+                    bool(row["is_demo"]))  # fmt: skip
+
+
+def _product(row: sqlite3.Row) -> Product:
+    return Product(row["id"], row["name"], row["sku"], Unit(row["unit"]), row["category"], row["default_price_paise"],
+                   row["created_at"], bool(row["is_demo"]))  # fmt: skip
+
+
+class CustomerRepository(TenantScopedRepository):
+    def list(self) -> list[Customer]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM customers WHERE business_id = ? ORDER BY name COLLATE NOCASE, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        return [_customer(r) for r in rows]
+
+    def get(self, customer_id: int) -> Customer | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT * FROM customers WHERE business_id = ? AND id = ?", (self.business_id, customer_id)).fetchone()
+        return _customer(row) if row else None
+
+    def find(self, name: str, conn: sqlite3.Connection | None = None) -> Customer | None:
+        """The customer with this name, ignoring case and extra spaces. An exact-name match wins; otherwise the
+        oldest of the normalised matches (several can exist after migrating invoice names that differed in case)."""
+
+        def run(c: sqlite3.Connection) -> Customer | None:
+            row = c.execute(
+                "SELECT * FROM customers WHERE business_id = ? AND name_key = ? ORDER BY (name = ? OR name = ?) DESC, id LIMIT 1",
+                (self.business_id, name_key(name), name or "", " ".join((name or "").split())),
+            ).fetchone()
+            return _customer(row) if row else None
+
+        if conn is not None:
+            return run(conn)
+        with self._db.transaction() as c:
+            return run(c)
+
+    def create(self, draft: CustomerDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
+        now = utc_now()
+        sql = ("INSERT INTO customers (business_id, name, name_key, phone, city, customer_type, is_demo, created_at, updated_at) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
+        values = (self.business_id, draft.name, name_key(draft.name), draft.phone, draft.city, str(draft.customer_type),
+                  int(is_demo), now, now)  # fmt: skip
+        if conn is not None:
+            return int(conn.execute(sql, values).lastrowid)
+        with self._db.transaction() as c:
+            return int(c.execute(sql, values).lastrowid)
+
+    def find_or_create(self, name: str, conn: sqlite3.Connection, *, is_demo: bool = False) -> tuple[int, bool]:
+        """(customer id, created?) using normalised name matching. No fuzzy matching."""
+        existing = self.find(name, conn)
+        if existing:
+            return existing.id, False
+        return self.create(CustomerDraft(name).validated(), is_demo=is_demo, conn=conn), True
+
+    def update(self, customer_id: int, draft: CustomerDraft) -> None:
+        with self._db.transaction() as conn:
+            conn.execute(
+                "UPDATE customers SET name = ?, name_key = ?, phone = ?, city = ?, customer_type = ?, updated_at = ? "
+                "WHERE business_id = ? AND id = ?",
+                (draft.name, name_key(draft.name), draft.phone, draft.city, str(draft.customer_type), utc_now(),
+                 self.business_id, customer_id),
+            )  # fmt: skip
+
+    def name_variants(self) -> list[list[Customer]]:
+        """Groups of customers whose names differ only by case or spacing (not merged automatically)."""
+        groups: dict[str, list[Customer]] = {}
+        for customer in self.list():
+            groups.setdefault(name_key(customer.name), []).append(customer)
+        return [g for g in groups.values() if len(g) > 1]
+
+    def unlinked_invoice_numbers(self) -> list[str]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT invoice_number FROM finance_invoices WHERE business_id = ? AND customer_id IS NULL "
+                                "ORDER BY invoice_number", (self.business_id,)).fetchall()  # fmt: skip
+        return [r[0] for r in rows]
+
+    def delete_all(self, conn: sqlite3.Connection, *, demo_only: bool = True) -> int:
+        where = "business_id = ?" + (" AND is_demo = 1" if demo_only else "")
+        return conn.execute(f"DELETE FROM customers WHERE {where}", (self.business_id,)).rowcount  # noqa: S608
+
+
+class ProductRepository(TenantScopedRepository):
+    def list(self) -> list[Product]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM products WHERE business_id = ? ORDER BY name COLLATE NOCASE, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        return [_product(r) for r in rows]
+
+    def find(self, name: str, conn: sqlite3.Connection | None = None) -> Product | None:
+        def run(c: sqlite3.Connection) -> Product | None:
+            row = c.execute(
+                "SELECT * FROM products WHERE business_id = ? AND name_key = ? ORDER BY (name = ?) DESC, id LIMIT 1",
+                (self.business_id, name_key(name), " ".join((name or "").split())),
+            ).fetchone()
+            return _product(row) if row else None
+
+        if conn is not None:
+            return run(conn)
+        with self._db.transaction() as c:
+            return run(c)
+
+    def create(self, draft: ProductDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
+        now = utc_now()
+        sql = ("INSERT INTO products (business_id, name, name_key, sku, unit, category, default_price_paise, is_demo, "
+               "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
+        values = (self.business_id, draft.name, name_key(draft.name), draft.sku, str(draft.unit), draft.category,
+                  draft.default_price_paise, int(is_demo), now, now)  # fmt: skip
+        if conn is not None:
+            return int(conn.execute(sql, values).lastrowid)
+        with self._db.transaction() as c:
+            return int(c.execute(sql, values).lastrowid)
+
+    def create_many(self, drafts: Iterable[ProductDraft], conn: sqlite3.Connection, *, is_demo: bool = False) -> dict[str, int]:
+        return {d.name: self.create(d, is_demo=is_demo, conn=conn) for d in drafts}
+
+    def delete_all(self, conn: sqlite3.Connection, *, demo_only: bool = True) -> int:
+        where = "business_id = ?" + (" AND is_demo = 1" if demo_only else "")
+        return conn.execute(f"DELETE FROM products WHERE {where}", (self.business_id,)).rowcount  # noqa: S608
+
+
+__all__ = ["CustomerRepository", "ProductRepository"]

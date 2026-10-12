@@ -360,6 +360,8 @@ class Invoice:
     amount_paise: int
     paid_paise: int
     is_demo: bool
+    customer_id: int | None = None  # shared customer record (forqen/data/parties.py)
+    order_id: int | None = None  # the Sales order this invoice bills, if any
 
 
 @dataclass(frozen=True)

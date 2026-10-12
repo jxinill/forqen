@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
+from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
@@ -218,7 +219,10 @@ class FinanceService:
             raise ValidationError("Amount already paid must be between zero and the invoice amount.")
         if clean.issue_date > self.today():
             raise ValidationError("Issue date cannot be in the future.")
+        new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         invoice_id = repo.create_invoice(clean)
+        if new_customer:
+            self._audit(ctx, "customer.created", f"Added customer {clean.customer_name} from invoice {clean.invoice_number}.")
         if amount_paid_paise:
             repo.add_payment(
                 invoice_id,
@@ -230,7 +234,10 @@ class FinanceService:
     def update_invoice(self, ctx: BusinessContext, invoice_id: int, draft: InvoiceDraft) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         clean = draft.validated()
+        new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         self._repo(ctx).update_invoice(invoice_id, clean)
+        if new_customer:
+            self._audit(ctx, "customer.created", f"Added customer {clean.customer_name} from invoice {clean.invoice_number}.")
         self._audit(ctx, "finance.invoice_updated", f"Updated invoice {clean.invoice_number}.")
 
     def delete_invoice(self, ctx: BusinessContext, invoice_id: int) -> None:

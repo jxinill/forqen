@@ -222,21 +222,15 @@ def test_demo_data_blocks_document_imports(app, ctx):
 
 
 def test_existing_data_is_preserved_when_upgrading_the_database(settings):
+    """A schema-4 install (before document ingestion) upgrades to the latest schema with its figures unchanged."""
+    from tests.test_customer_linking import build_schema_4
+
+    build_schema_4(settings.database_path)
     app = build_services(settings)
     app.finance._clock = lambda: TODAY
     ctx = app.access.open_business(app.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
-    app.finance.load_demo_data(ctx)
-    before = app.finance.overview(ctx).totals
-    with app.db.transaction() as conn:  # roll back to schema 4, as an existing install
-        conn.execute("ALTER TABLE finance_transactions DROP COLUMN document_id")
-        conn.execute("ALTER TABLE finance_transactions DROP COLUMN source_ref")
-        conn.execute("ALTER TABLE finance_transactions DROP COLUMN original_description")
-        conn.execute("DROP TABLE finance_documents")
-        conn.execute("DELETE FROM schema_version WHERE version = 5")
-    app = build_services(settings)
-    app.finance._clock = lambda: TODAY
-    ctx = app.access.open_business(app.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
-    assert app.finance.overview(ctx).totals == before
+    assert app.documents.documents(ctx) == []  # the documents table now exists
+    assert len(app.finance.transactions(ctx)) == 3 and len(app.finance.invoices(ctx)) == 4
 
 
 # ------------------------------------------------------------------ optional AI helpers

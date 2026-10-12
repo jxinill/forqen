@@ -15,7 +15,7 @@ import logging
 import sqlite3
 import uuid
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,8 +24,41 @@ from forqen.errors import DatabaseError
 
 logger = logging.getLogger(__name__)
 
-# Each migration is (version, statements). Never edit an applied migration; add a new one.
-MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+def _link_invoice_customers(conn: sqlite3.Connection) -> None:
+    """Create one shared customer per distinct exact invoice customer name in each business and link those
+    invoices to it. Names that differ only by case or spacing stay separate customers (no guessing);
+    `forqen.services.parties.customer_link_report` lists them for review. Recorded in each audit log."""
+    now = utc_now()
+    rows = conn.execute(
+        "SELECT business_id, customer_name, MIN(is_demo) AS all_demo, COUNT(*) AS n FROM finance_invoices "
+        "GROUP BY business_id, customer_name ORDER BY business_id, customer_name"
+    ).fetchall()
+    per_business: dict[str, list[int]] = {}
+    for business_id, name, all_demo, n in rows:
+        conn.execute(
+            "INSERT INTO customers (business_id, name, name_key, customer_type, is_demo, created_at, updated_at) "
+            "VALUES (?, ?, ?, 'not_set', ?, ?, ?)",
+            (business_id, name, " ".join(name.split()).casefold(), all_demo, now, now),
+        )
+        counts = per_business.setdefault(business_id, [0, 0])
+        counts[0] += 1
+        counts[1] += n
+    conn.execute(
+        "UPDATE finance_invoices SET customer_id = (SELECT c.id FROM customers c WHERE c.business_id = "
+        "finance_invoices.business_id AND c.name = finance_invoices.customer_name) WHERE customer_id IS NULL"
+    )
+    for business_id, (customers, invoices) in per_business.items():
+        conn.execute(
+            "INSERT INTO audit_log (business_id, user_id, action, details, created_at) VALUES (?, NULL, ?, ?, ?)",
+            (business_id, "customers.linked_from_invoices",
+             f"Created {customers} customer record(s) from existing invoice names (exact match) and linked "
+             f"{invoices} invoice(s). Customer type set to Not set.", now),
+        )  # fmt: skip
+
+
+# Each migration is (version, steps). A step is an SQL statement or a function taking the connection.
+# Never edit an applied migration; add a new one.
+MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], ...]], ...] = (
     (
         1,
         (
@@ -215,6 +248,101 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "ALTER TABLE finance_transactions ADD COLUMN original_description TEXT NOT NULL DEFAULT ''",
         ),
     ),
+    (
+        6,  # Customers and products: shared, business-owned records (Sales, Finance, later Inventory).
+        (
+            """
+            CREATE TABLE customers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                name_key TEXT NOT NULL,
+                phone TEXT NOT NULL DEFAULT '',
+                city TEXT NOT NULL DEFAULT '',
+                customer_type TEXT NOT NULL DEFAULT 'not_set',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, name)
+            )
+            """,
+            "CREATE INDEX customers_by_key ON customers (business_id, name_key)",
+            """
+            CREATE TABLE products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                name_key TEXT NOT NULL,
+                sku TEXT NOT NULL DEFAULT '',
+                unit TEXT NOT NULL DEFAULT 'piece',
+                category TEXT NOT NULL DEFAULT '',
+                default_price_paise INTEGER CHECK (default_price_paise IS NULL OR default_price_paise >= 0),
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, name)
+            )
+            """,
+            "CREATE INDEX products_by_key ON products (business_id, name_key)",
+        ),
+    ),
+    (
+        7,  # Sales orders and lines; invoices can point to their customer and order.
+        (
+            """
+            CREATE TABLE sales_import_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                source_name TEXT NOT NULL,
+                file_sha256 TEXT NOT NULL DEFAULT '',
+                shape TEXT NOT NULL,
+                rows_in_file INTEGER NOT NULL,
+                orders_imported INTEGER NOT NULL,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE sales_orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+                order_date TEXT NOT NULL,
+                channel TEXT NOT NULL,
+                status TEXT NOT NULL,
+                reference TEXT NOT NULL DEFAULT '',
+                total_paise INTEGER NOT NULL CHECK (total_paise >= 0),
+                has_lines INTEGER NOT NULL,
+                fingerprint TEXT NOT NULL,
+                batch_id INTEGER REFERENCES sales_import_batches(id) ON DELETE CASCADE,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, fingerprint)
+            )
+            """,
+            "CREATE INDEX sales_orders_by_date ON sales_orders (business_id, order_date)",
+            """
+            CREATE TABLE sales_order_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                order_id INTEGER NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+                line_no INTEGER NOT NULL,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+                quantity TEXT NOT NULL,
+                unit_price_paise INTEGER NOT NULL CHECK (unit_price_paise >= 0),
+                line_total_paise INTEGER NOT NULL CHECK (line_total_paise >= 0),
+                UNIQUE (order_id, line_no)
+            )
+            """,
+            "ALTER TABLE finance_invoices ADD COLUMN customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL",
+            "ALTER TABLE finance_invoices ADD COLUMN order_id INTEGER REFERENCES sales_orders(id) ON DELETE SET NULL",
+        ),
+    ),
+    (
+        8,  # Link existing invoices to shared customers (exact names; variants are reported, never merged).
+        (_link_invoice_customers,),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -332,7 +460,10 @@ class SQLiteDatabase(Database):
                 if version <= current:
                     continue
                 for statement in statements:
-                    conn.execute(statement)
+                    if callable(statement):
+                        statement(conn)
+                    else:
+                        conn.execute(statement)
                 conn.execute("INSERT INTO schema_version (version) VALUES (?)", (version,))
                 logger.info("Applied database migration %s", version)
                 current = version
