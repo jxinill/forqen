@@ -5,6 +5,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from forqen.config import PROJECT_ROOT
+from forqen.data.seed import DEMO_BUSINESSES, DEMO_MEMBERSHIPS
 from forqen.frontend.state import SESSION_BUSINESS_ID, SESSION_USER_ID
 
 APP = str(PROJECT_ROOT / "app.py")
@@ -32,7 +33,9 @@ def test_dashboard_without_finance_records_invents_no_figures():
     assert not at.error
     assert len(at.metric) == 0  # no made-up numbers
     business = at.selectbox(key=SESSION_BUSINESS_ID)
-    assert business.options == ["Demo Spice Kitchen", "Demo Traders Pvt. Ltd."]
+    names = {business_id: profile.name for business_id, profile in DEMO_BUSINESSES}
+    ashas = sorted(names[b] for user, b, _ in DEMO_MEMBERSHIPS if user == "usr_demo_asha")
+    assert business.options == ashas and "Demo New Shop" in ashas
 
 
 def test_switching_demo_user_changes_visible_businesses():

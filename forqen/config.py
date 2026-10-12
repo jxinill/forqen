@@ -89,6 +89,7 @@ class Settings:
     auth_mode: AuthMode = AuthMode.DEMO
     database_path: Path = DEFAULT_DATABASE_PATH
     seed_demo_data: bool = True
+    seed_demo_finance: bool = False  # 12 months of synthetic finance data for the demo businesses at startup
     log_level: str = "INFO"
     ai: AISettings = field(default_factory=AISettings)
 
@@ -224,6 +225,8 @@ def load_settings(
         auth_mode=auth_mode,
         database_path=database_path,
         seed_demo_data=_bool(values, "FORQEN_SEED_DEMO_DATA", default=env is not Environment.PRODUCTION),
+        # Off in tests (they seed explicitly with a fixed date) and in production.
+        seed_demo_finance=_bool(values, "FORQEN_SEED_DEMO_FINANCE", default=env is Environment.DEVELOPMENT),
         log_level=log_level,
         ai=_load_ai_settings(values),
     )
