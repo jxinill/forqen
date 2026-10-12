@@ -1,0 +1,140 @@
+"""Pure Sales calculations. "Sales booked" = the totals of completed orders placed in the period (cancelled orders are
+excluded). This counts orders placed; Finance counts money received, so the two can differ.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from forqen.models.parties import Customer, Product, Unit
+
+from .models import Channel, Order
+
+
+@dataclass(frozen=True)
+class SalesTotals:
+    booked_paise: int
+    orders: int
+    cancelled_orders: int
+    totals_only_orders: int  # orders imported as totals with no line items
+
+    @property
+    def average_order_paise(self) -> int | None:
+        return round(self.booked_paise / self.orders) if self.orders else None
+
+
+@dataclass(frozen=True)
+class MonthlySales:
+    month: date
+    booked_paise: int
+    orders: int
+
+    @property
+    def label(self) -> str:
+        return f"{self.month:%b %Y}"
+
+
+@dataclass(frozen=True)
+class ChannelSales:
+    channel: Channel
+    booked_paise: int
+    orders: int
+    share_pct: float
+
+
+@dataclass(frozen=True)
+class CustomerSales:
+    customer_id: int | None
+    name: str
+    booked_paise: int
+    orders: int
+    last_order: date | None
+
+
+@dataclass(frozen=True)
+class ProductSales:
+    product_id: int
+    name: str
+    unit: Unit
+    quantity: Decimal
+    booked_paise: int
+    orders: int
+
+
+def booked(orders: Iterable[Order]) -> list[Order]:
+    return [o for o in orders if o.is_booked]
+
+
+def in_period(orders: Iterable[Order], start: date | None, end: date | None) -> list[Order]:
+    return [o for o in orders if (start is None or o.order_date >= start) and (end is None or o.order_date <= end)]
+
+
+def totals(orders: Sequence[Order]) -> SalesTotals:
+    done = booked(orders)
+    return SalesTotals(sum(o.total_paise for o in done), len(done), len(orders) - len(done), sum(not o.has_lines for o in done))
+
+
+def monthly(orders: Sequence[Order]) -> list[MonthlySales]:
+    months: dict[date, list[int]] = {}
+    for o in booked(orders):
+        bucket = months.setdefault(o.order_date.replace(day=1), [0, 0])
+        bucket[0] += o.total_paise
+        bucket[1] += 1
+    return [MonthlySales(m, v[0], v[1]) for m, v in sorted(months.items())]
+
+
+def by_channel(orders: Sequence[Order]) -> list[ChannelSales]:
+    done = booked(orders)
+    total = sum(o.total_paise for o in done)
+    groups: dict[Channel, list[int]] = {}
+    for o in done:
+        bucket = groups.setdefault(o.channel, [0, 0])
+        bucket[0] += o.total_paise
+        bucket[1] += 1
+    rows = [ChannelSales(c, v[0], v[1], v[0] / total * 100 if total else 0.0) for c, v in groups.items()]
+    return sorted(rows, key=lambda r: (-r.booked_paise, r.channel.value))
+
+
+def customer_sales(orders: Sequence[Order], customers: Sequence[Customer] = ()) -> list[CustomerSales]:
+    """Every known customer (including those with no orders yet), plus walk-in orders as one row, largest first."""
+    stats: dict[int | None, list] = {c.id: [c.name, 0, 0, None] for c in customers}
+    for o in booked(orders):
+        row = stats.setdefault(o.customer_id, [o.customer_name or "Walk-in / no customer", 0, 0, None])
+        row[1] += o.total_paise
+        row[2] += 1
+        row[3] = o.order_date if row[3] is None or o.order_date > row[3] else row[3]
+    out = [CustomerSales(cid, v[0], v[1], v[2], v[3]) for cid, v in stats.items()]
+    return sorted(out, key=lambda r: (-r.booked_paise, r.name.lower()))
+
+
+def product_sales(orders: Sequence[Order], products: Sequence[Product] = ()) -> list[ProductSales]:
+    """Quantities and Sales booked from order lines (totals-only orders have no lines, so they are not included)."""
+    stats: dict[int, list] = {p.id: [p.name, p.unit, Decimal(0), 0, 0] for p in products}
+    for o in booked(orders):
+        for line in o.lines:
+            row = stats.setdefault(line.product_id, [line.product_name, line.unit, Decimal(0), 0, 0])
+            row[2] += line.quantity
+            row[3] += line.line_total_paise
+            row[4] += 1
+    out = [ProductSales(pid, v[0], v[1], v[2], v[3], v[4]) for pid, v in stats.items()]
+    return sorted(out, key=lambda r: (-r.booked_paise, r.name.lower()))
+
+
+def previous_period(start: date, end: date) -> tuple[date, date]:
+    """The period of the same length immediately before [start, end]."""
+    days = (end - start).days + 1
+    return start - timedelta(days=days), start - timedelta(days=1)
+
+
+def change_pct(current: int, previous: int) -> float | None:
+    """Percentage change, only when there is a non-zero previous figure to compare with."""
+    return None if previous <= 0 else (current - previous) / previous * 100
+
+
+__all__ = [
+    "ChannelSales", "CustomerSales", "MonthlySales", "ProductSales", "SalesTotals", "booked", "by_channel", "change_pct",
+    "customer_sales", "in_period", "monthly", "previous_period", "product_sales", "totals",
+]  # fmt: skip

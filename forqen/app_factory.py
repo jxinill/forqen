@@ -18,6 +18,7 @@ from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
+from forqen.modules.sales.service import SalesService
 from forqen.services.auth import AccessControl, DemoAuthProvider, create_auth_provider
 from forqen.services.business_service import BusinessService
 from forqen.services.parties import PartiesService
@@ -35,6 +36,7 @@ class AppServices:
     ai: AIProvider
     documents: DocumentService
     parties: PartiesService
+    sales: SalesService
     assistant: Assistant
 
 
@@ -74,6 +76,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
         assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
         parties=PartiesService(),
+        sales=SalesService(clock=finance.today),  # same clock as Finance
     )
     if settings.seed_demo_data and settings.seed_demo_finance:
         seed_demo_finance(services)
