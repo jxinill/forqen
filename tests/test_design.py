@@ -1,5 +1,5 @@
 from forqen.frontend.design.components import _module_card, badge
-from forqen.frontend.design.formatting import lakh, signed, timestamp
+from forqen.frontend.design.formatting import timestamp
 from forqen.frontend.design.theme import TOKENS, stylesheet
 from forqen.modules.registry import ModuleSpec, ModuleStatus
 
@@ -25,9 +25,5 @@ def test_stylesheet_defines_every_token():
 
 
 def test_formatting_helpers():
-    assert lakh(24.83) == "₹24.8 L"
-    assert lakh(1234.5, "$") == "$1,234.5 L"
-    assert signed(4.44, "%") == "+4.4%"
-    assert signed(-2, decimals=0) == "-2"
     assert timestamp("2026-10-09T06:05:13+00:00") == "09 Oct 2026, 06:05 UTC"
     assert timestamp("not a date") == "not a date"

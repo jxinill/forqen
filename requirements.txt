@@ -2,3 +2,9 @@
 streamlit>=1.50,<2
 # Pinned: pandas 3.x DLLs are blocked by Windows Smart App Control on the dev laptop.
 pandas==2.2.3
+# Reads Excel (.xlsx) uploads in Finance AI. Pure Python.
+openpyxl>=3.1,<4
+# Google's official Gen AI SDK, for the optional Gemini assistant.
+google-genai>=1.0,<3
+# Reads text-based PDF statements. Pure Python.
+pypdf>=5,<7

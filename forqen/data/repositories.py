@@ -1,0 +1,232 @@
+"""Repositories: the only code that writes SQL.
+
+Two kinds:
+* Platform repositories (users, businesses, memberships) look records up by explicit id.
+  Services call them only after an access check (see services/auth.py).
+* Tenant-scoped repositories hold data that belongs to one business. They are bound to a
+  single `business_id` at construction and every query filters on it, so code holding one
+  cannot read or write another business's records.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+from forqen.data.database import Database, utc_now
+from forqen.errors import NotFoundError
+from forqen.models.audit import AuditEntry
+from forqen.models.business import BusinessProfile, BusinessProfileInput, BusinessType
+from forqen.models.identity import Role, User
+
+
+def _to_business(row: sqlite3.Row) -> BusinessProfile:
+    return BusinessProfile(
+        id=row["id"],
+        name=row["name"],
+        country_code=row["country_code"],
+        currency_code=row["currency_code"],
+        business_type=BusinessType(row["business_type"]),
+        state=row["state"],
+        city=row["city"],
+        is_demo=bool(row["is_demo"]),
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _to_user(row: sqlite3.Row) -> User:
+    return User(id=row["id"], email=row["email"], display_name=row["display_name"])
+
+
+class UserRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def create(self, user: User) -> User:
+        with self._db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO users (id, email, display_name, created_at) VALUES (?, ?, ?, ?)",
+                (user.id, user.email.lower(), user.display_name, utc_now()),
+            )
+        return user
+
+    def get(self, user_id: str) -> User:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("User not found.")
+        return _to_user(row)
+
+    def list_all(self) -> list[User]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM users ORDER BY display_name").fetchall()
+        return [_to_user(row) for row in rows]
+
+
+class BusinessRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def create(self, business_id: str, data: BusinessProfileInput, *, is_demo: bool = False) -> BusinessProfile:
+        clean = data.validated()
+        now = utc_now()
+        with self._db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO businesses (id, name, country_code, currency_code, business_type,
+                                        state, city, is_demo, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    business_id, clean.name, clean.country_code, clean.currency_code,
+                    str(clean.business_type), clean.state, clean.city, int(is_demo), now, now,
+                ),
+            )  # fmt: skip
+        return self.get(business_id)
+
+    def get(self, business_id: str) -> BusinessProfile:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT * FROM businesses WHERE id = ?", (business_id,)).fetchone()
+        if row is None:
+            raise NotFoundError("Business not found.")
+        return _to_business(row)
+
+    def update(self, business_id: str, data: BusinessProfileInput) -> BusinessProfile:
+        clean = data.validated()
+        with self._db.transaction() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE businesses
+                SET name = ?, country_code = ?, currency_code = ?, business_type = ?,
+                    state = ?, city = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    clean.name, clean.country_code, clean.currency_code, str(clean.business_type),
+                    clean.state, clean.city, utc_now(), business_id,
+                ),
+            )  # fmt: skip
+        if cursor.rowcount == 0:
+            raise NotFoundError("Business not found.")
+        return self.get(business_id)
+
+    def count(self) -> int:
+        with self._db.transaction() as conn:
+            return conn.execute("SELECT COUNT(*) FROM businesses").fetchone()[0]
+
+
+class MembershipRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def add(self, user_id: str, business_id: str, role: Role) -> None:
+        with self._db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO memberships (user_id, business_id, role, created_at) VALUES (?, ?, ?, ?)",
+                (user_id, business_id, str(role), utc_now()),
+            )
+
+    def get_role(self, user_id: str, business_id: str) -> Role | None:
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                "SELECT role FROM memberships WHERE user_id = ? AND business_id = ?",
+                (user_id, business_id),
+            ).fetchone()
+        return Role(row["role"]) if row else None
+
+    def most_recently_active_business(self, user_id: str) -> str | None:
+        """The business where this user last did something (per the audit log), among their memberships."""
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                """
+                SELECT a.business_id FROM audit_log a
+                JOIN memberships m ON m.business_id = a.business_id AND m.user_id = a.user_id
+                WHERE a.user_id = ?
+                ORDER BY a.id DESC LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+        return row["business_id"] if row else None
+
+    def businesses_for_user(self, user_id: str) -> list[tuple[BusinessProfile, Role]]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT b.*, m.role AS member_role
+                FROM memberships m JOIN businesses b ON b.id = m.business_id
+                WHERE m.user_id = ?
+                ORDER BY b.name
+                """,
+                (user_id,),
+            ).fetchall()
+        return [(_to_business(row), Role(row["member_role"])) for row in rows]
+
+
+class UserPreferenceRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def get(self, user_id: str, key: str) -> str | None:
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                "SELECT pref_value FROM user_preferences WHERE user_id = ? AND pref_key = ?", (user_id, key)
+            ).fetchone()
+        return row["pref_value"] if row else None
+
+    def set(self, user_id: str, key: str, value: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO user_preferences (user_id, pref_key, pref_value, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id, pref_key) DO UPDATE SET pref_value = excluded.pref_value,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, key, value, utc_now()),
+            )
+
+
+class TenantScopedRepository:
+    """Base class for repositories of business-owned data.
+
+    Subclasses must include `business_id = ?` (bound to `self.business_id`) in every query.
+    Obtain instances through `BusinessContext`, which is only issued after an access check.
+    """
+
+    def __init__(self, db: Database, business_id: str) -> None:
+        if not business_id:
+            raise ValueError("A tenant-scoped repository requires a business_id.")
+        self._db = db
+        self.business_id = business_id
+
+
+class AuditLogRepository(TenantScopedRepository):
+    def record(self, action: str, *, user_id: str | None = None, details: str = "") -> None:
+        with self._db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO audit_log (business_id, user_id, action, details, created_at) VALUES (?, ?, ?, ?, ?)",
+                (self.business_id, user_id, action, details, utc_now()),
+            )
+
+    def recent(self, limit: int = 10) -> list[AuditEntry]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT a.*, u.display_name AS actor_name
+                FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+                WHERE a.business_id = ?
+                ORDER BY a.id DESC LIMIT ?
+                """,
+                (self.business_id, max(1, min(limit, 100))),
+            ).fetchall()
+        return [
+            AuditEntry(
+                id=row["id"],
+                business_id=row["business_id"],
+                user_id=row["user_id"],
+                action=row["action"],
+                details=row["details"],
+                created_at=row["created_at"],
+                actor_name=row["actor_name"],
+            )
+            for row in rows
+        ]

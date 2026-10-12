@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).resolve().parent.parent / "forqen"
-NON_UI_LAYERS = ["models", "data", "services", "ai", "modules", "config.py", "errors.py", "app_factory.py"]
+NON_UI_LAYERS = ["models", "data", "services", "ai", "assistant", "modules", "config.py", "errors.py", "app_factory.py"]
 
 
 def _imports(path: Path) -> set[str]:
@@ -28,7 +28,8 @@ def _files(layer: str) -> list[Path]:
 @pytest.mark.parametrize("layer", NON_UI_LAYERS)
 def test_backend_layers_do_not_depend_on_the_ui(layer):
     for path in _files(layer):
-        bad = {name for name in _imports(path) if name.split(".")[0] in {"streamlit", "pandas", "altair"}
+        # pandas is allowed (file parsing in the finance importer); UI libraries are not.
+        bad = {name for name in _imports(path) if name.split(".")[0] in {"streamlit", "altair"}
                or name.startswith("forqen.frontend")}  # fmt: skip
         assert not bad, f"{path.relative_to(PACKAGE)} imports UI code: {bad}"
 

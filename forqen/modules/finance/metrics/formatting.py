@@ -1,0 +1,101 @@
+"""Currencies and consistent display precision for metric results.
+
+Precision rules: money 2 decimals · percentages 2 decimals · multiples and ratios 2 decimals ·
+days and months 1 decimal · units 2 decimals · counts whole numbers.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
+
+from ..money import MINUS, group_indian
+
+
+@dataclass(frozen=True)
+class Currency:
+    code: str
+    symbol: str
+    name: str
+    indian_grouping: bool = False
+
+
+CURRENCIES: dict[str, Currency] = {
+    "INR": Currency("INR", "₹", "Indian rupee", indian_grouping=True),
+    "USD": Currency("USD", "$", "US dollar"),
+    "EUR": Currency("EUR", "€", "Euro"),
+    "GBP": Currency("GBP", "£", "British pound"),
+    "AED": Currency("AED", "AED ", "UAE dirham"),
+    "SGD": Currency("SGD", "S$", "Singapore dollar"),
+}
+DEFAULT_CURRENCY = "INR"
+
+
+class Unit(StrEnum):
+    MONEY = "money"
+    PERCENT = "percent"
+    MULTIPLE = "multiple"  # e.g. ROAS 3.50x
+    RATIO = "ratio"  # e.g. current ratio 1.75
+    DAYS = "days"
+    MONTHS = "months"
+    UNITS = "units"
+    COUNT = "count"
+
+    @property
+    def label(self) -> str:
+        return {
+            "money": "Amount", "percent": "Percentage", "multiple": "Multiple (x)", "ratio": "Ratio",
+            "days": "Days", "months": "Months", "units": "Units", "count": "Count",
+        }[self.value]  # fmt: skip
+
+
+def quantize(value: Decimal, places: int) -> Decimal:
+    return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def _grouped(value: Decimal, places: int, indian: bool) -> str:
+    text = f"{quantize(abs(value), places):f}"
+    whole, _, fraction = text.partition(".")
+    whole = group_indian(whole) if indian else f"{int(whole):,}"
+    return whole + (f".{fraction}" if fraction else "")
+
+
+class Formatter:
+    def __init__(self, currency: str = DEFAULT_CURRENCY) -> None:
+        if currency not in CURRENCIES:
+            raise ValueError(f"Unsupported currency {currency!r}.")
+        self.currency = CURRENCIES[currency]
+
+    def money(self, value: Decimal | int) -> str:
+        value = Decimal(value)
+        text = f"{self.currency.symbol}{_grouped(value, 2, self.currency.indian_grouping)}"
+        return f"{MINUS}{text}" if quantize(value, 2) < 0 else text
+
+    def number(self, value: Decimal | int, places: int = 2) -> str:
+        value = Decimal(value)
+        text = _grouped(value, places, self.currency.indian_grouping)
+        return f"{MINUS}{text}" if quantize(value, places) < 0 else text
+
+    def pct(self, value: Decimal) -> str:
+        return f"{self.number(value, 2)}%"
+
+    def value(self, value: Decimal, unit: Unit) -> str:
+        match unit:
+            case Unit.MONEY:
+                return self.money(value)
+            case Unit.PERCENT:
+                return self.pct(value)
+            case Unit.MULTIPLE:
+                return f"{self.number(value, 2)}x"
+            case Unit.RATIO:
+                return self.number(value, 2)
+            case Unit.DAYS:
+                return f"{self.number(value, 1)} days"
+            case Unit.MONTHS:
+                return f"{self.number(value, 1)} months"
+            case Unit.UNITS:
+                return f"{self.number(value, 2)} units"
+            case Unit.COUNT:
+                return self.number(value, 0)
+        raise ValueError(unit)

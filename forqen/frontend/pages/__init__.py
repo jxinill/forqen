@@ -1,7 +1,8 @@
 """Page registry and navigation.
 
-Navigation is generated from the module registry. When a module gets a real page, add it
-to `MODULE_PAGES` (key -> render function); until then the generic module overview is used.
+Navigation is generated from the module registry. A built module registers its pages in
+`MODULE_PAGES` (module key -> sub-pages) and gets its own sidebar section. Modules without
+pages yet use the generic module overview.
 """
 
 from __future__ import annotations
@@ -16,14 +17,16 @@ from forqen.errors import ForqenError, PermissionDeniedError
 from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.services.auth import BusinessContext
 
-from . import business_profile, dashboard, module_overview, settings
+from ..state import register_pages
+from . import business_profile, help, home, module_overview, settings
+from .finance import FINANCE_PAGES, SubPage
 
 logger = logging.getLogger("forqen.frontend")
 
 PageRenderer = Callable[[AppServices, BusinessContext | None], None]
 
-# Built modules register their pages here, e.g. {"finance": finance.render}.
-MODULE_PAGES: dict[str, PageRenderer] = {}
+# Built modules register their pages here.
+MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES}
 
 
 def guarded(services: AppServices, render: Callable[[], None]) -> None:
@@ -42,13 +45,6 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
                 st.exception(exc)
 
 
-def _module_renderer(spec: ModuleSpec) -> PageRenderer:
-    custom = MODULE_PAGES.get(spec.key)
-    if custom:
-        return custom
-    return lambda services, ctx: module_overview.render(services, ctx, spec)
-
-
 def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict[str, list[st.Page]]:
     def page(render: PageRenderer, title: str, icon: str, url_path: str, *, default: bool = False) -> st.Page:
         def run_page() -> None:
@@ -56,19 +52,30 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
 
         return st.Page(run_page, title=title, icon=f":material/{icon}:", url_path=url_path, default=default)
 
-    modules = list_modules()
-    building = [m for m in modules if m.status is not ModuleStatus.PLANNED]
-    planned = [m for m in modules if m.status is ModuleStatus.PLANNED]
+    def overview_page(spec: ModuleSpec) -> st.Page:
+        return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
-    def module_pages(specs: list[ModuleSpec]) -> list[st.Page]:
-        return [page(_module_renderer(m), m.name, m.nav_icon, m.key) for m in specs]
+    # Main group (no header), like the reference: Home followed by the built modules' pages.
+    main: list[st.Page] = [page(home.render, "Home", "home", "home", default=True)]
+    building: list[st.Page] = []
+    planned: list[st.Page] = []
+    for spec in list_modules():
+        if spec.key in MODULE_PAGES:
+            main.extend(page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key])
+        elif spec.status is ModuleStatus.PLANNED:
+            planned.append(overview_page(spec))
+        else:
+            building.append(overview_page(spec))
+    sections: dict[str, list[st.Page]] = {"": main}
+    sections["Workspace"] = [
+        page(settings.render, "Settings", "settings", "settings"),
+        page(help.render, "Help Center", "help", "help"),
+        page(business_profile.render, "Business Profile", "storefront", "business-profile"),
+    ]
+    if building:
+        sections["Building now"] = building
+    if planned:
+        sections["Coming soon"] = planned
 
-    return {
-        "Overview": [page(dashboard.render, "Dashboard", "space_dashboard", "dashboard", default=True)],
-        "Building now": module_pages(building),
-        "Planned modules": module_pages(planned),
-        "Workspace": [
-            page(business_profile.render, "Business profile", "storefront", "business-profile"),
-            page(settings.render, "Platform settings", "tune", "settings"),
-        ],
-    }
+    register_pages({p.url_path: p for pages in sections.values() for p in pages})
+    return sections

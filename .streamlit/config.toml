@@ -1,15 +1,22 @@
 # Base theme. Keep these colours in sync with forqen/frontend/design/theme.py.
 [theme]
-base = "light"
-primaryColor = "#4F46E5"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
+base = "dark"
+primaryColor = "#6366F1"
+backgroundColor = "#0B0F14"
+secondaryBackgroundColor = "#111827"
+textColor = "#F8FAFB"
+borderColor = "#1F2733"
+baseRadius = "10px"
+
+[theme.sidebar]
+backgroundColor = "#0E131B"
+secondaryBackgroundColor = "#111827"
 
 # Demo mode has no login, so only accept connections from this computer.
 [server]
 address = "localhost"
+# Upload limit (MB). The importers also enforce this.
+maxUploadSize = 10
 
 [client]
 toolbarMode = "minimal"

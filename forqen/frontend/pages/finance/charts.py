@@ -1,0 +1,200 @@
+"""Altair charts for Finance AI. Data comes from forqen.modules.finance.calculations."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import altair as alt
+import pandas as pd
+
+from forqen.modules.finance.calculations import CategoryRow, MonthlyRow
+from forqen.modules.finance.money import format_inr
+
+from ...design.theme import CATEGORY_COLOURS, CHART_LOSS, CHART_PROFIT, CHART_SERIES, TOKENS
+
+_AXIS = {"labelColor": TOKENS["subtle"], "titleColor": TOKENS["subtle"], "gridColor": "#1A2230", "domain": False,
+         "tickColor": "#1A2230", "labelFontSize": 11, "titleFontSize": 11, "gridDash": [3, 3]}
+
+
+def money_unit(max_abs_paise: int) -> tuple[int, str]:
+    """Pick a readable unit for an axis: ₹ lakh, ₹ thousand or ₹."""
+    if max_abs_paise >= 1_00_000 * 100:
+        return 1_00_000 * 100, "₹ lakh"
+    if max_abs_paise >= 1_000 * 100:
+        return 1_000 * 100, "₹ thousand"
+    return 100, "₹"
+
+
+def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt.Chart:
+    divisor, unit = money_unit(max((max(m.revenue_paise, m.expenses_paise) for m in monthly), default=0))
+    order = [m.label for m in monthly]
+    rows = [
+        {"Month": m.label, "Series": series, "Value": paise / divisor, "Amount": format_inr(paise)}
+        for m in monthly
+        for series, paise in (("Revenue", m.revenue_paise), ("Expenses", m.expenses_paise))
+    ]
+    return (
+        alt.Chart(pd.DataFrame(rows))
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X("Month:N", sort=order, axis=alt.Axis(labelAngle=0, title=None, **_AXIS)),
+            xOffset=alt.XOffset("Series:N", sort=list(CHART_SERIES)),
+            y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=5, **_AXIS)),
+            color=alt.Color(
+                "Series:N",
+                scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Series:N"), alt.Tooltip("Amount:N")],
+        )
+        .properties(height=height)
+    )
+
+
+def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt.Chart:
+    divisor, unit = money_unit(max((abs(m.net_profit_paise) for m in monthly), default=0))
+    order = [m.label for m in monthly]
+    rows = [
+        {
+            "Month": m.label,
+            "Value": m.net_profit_paise / divisor,
+            "Result": "Profit" if m.net_profit_paise >= 0 else "Loss",
+            "Amount": format_inr(m.net_profit_paise),
+        }
+        for m in monthly
+    ]
+    bars = (
+        alt.Chart(pd.DataFrame(rows))
+        .mark_bar(cornerRadius=3)
+        .encode(
+            x=alt.X("Month:N", sort=order, axis=alt.Axis(labelAngle=0, title=None, **_AXIS)),
+            y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=5, **_AXIS)),
+            color=alt.Color(
+                "Result:N",
+                scale=alt.Scale(domain=["Profit", "Loss"], range=[CHART_PROFIT, CHART_LOSS]),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Result:N"), alt.Tooltip("Amount:N", title="Net")],
+        )
+    )
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=TOKENS["muted"], strokeWidth=1).encode(y="y:Q")
+    return (bars + zero).properties(height=height)
+
+
+def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8) -> alt.Chart:
+    shown = list(categories[:limit])
+    rest = categories[limit:]
+    if rest:
+        other = sum(c.amount_paise for c in rest)
+        shown.append(CategoryRow(f"Other ({len(rest)} categories)", other, sum(c.share_pct for c in rest)))
+    divisor, unit = money_unit(max((c.amount_paise for c in shown), default=0))
+    rows = [
+        {
+            "Category": c.category,
+            "Value": c.amount_paise / divisor,
+            "Amount": format_inr(c.amount_paise),
+            "Share": f"{c.share_pct:.1f}%",
+        }
+        for c in shown
+    ]
+    return (
+        alt.Chart(pd.DataFrame(rows))
+        .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4, color=TOKENS["primary"])
+        .encode(
+            y=alt.Y("Category:N", sort=[r["Category"] for r in rows], axis=alt.Axis(title=None, labelLimit=180, **_AXIS)),
+            x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
+            tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N", title="Share of expenses")],
+        )
+        .properties(height=max(120, 34 * len(rows)))
+    )
+
+
+# ------------------------------------------------------------------ dashboard charts (Home)
+
+
+def _month_short(m: MonthlyRow) -> str:
+    return m.month.strftime("%b %y")
+
+
+def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
+    """Vega label expression: "Sep" when all months are in one year, otherwise "Sep 26"."""
+    return "substring(datum.value, 0, 3)" if len({m.month.year for m in monthly}) <= 1 else "datum.value"
+
+
+def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt.Chart:
+    """Revenue (green) and expenses (indigo) as smooth lines with soft gradient fills."""
+    divisor, unit = money_unit(max((max(m.revenue_paise, m.expenses_paise) for m in monthly), default=0))
+    order = [_month_short(m) for m in monthly]
+    rows = [
+        {"Month": _month_short(m), "Series": series, "Value": paise / divisor, "Amount": format_inr(paise)}
+        for m in monthly
+        for series, paise in (("Revenue", m.revenue_paise), ("Expenses", m.expenses_paise))
+    ]
+    x_axis = alt.Axis(labelAngle=0, title=None, grid=False, labelExpr=_month_label_expr(monthly),
+                      **{k: v for k, v in _AXIS.items() if k != "gridDash"})
+    base = alt.Chart(pd.DataFrame(rows)).encode(
+        x=alt.X("Month:N", sort=order, axis=x_axis),
+        y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
+        tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Series:N"), alt.Tooltip("Amount:N")],
+    )
+    areas = [
+        base.transform_filter(alt.datum.Series == series).mark_area(
+            interpolate="monotone", opacity=0.28,
+            color=alt.Gradient(gradient="linear", x1=1, x2=1, y1=1, y2=0,
+                               stops=[alt.GradientStop(color="rgba(11,15,20,0)", offset=0), alt.GradientStop(color=colour, offset=1)]),
+        )
+        for series, colour in CHART_SERIES.items()
+    ]  # fmt: skip
+    lines = base.mark_line(interpolate="monotone", strokeWidth=2.4, point=alt.OverlayMarkDef(size=26, filled=True)).encode(
+        color=alt.Color("Series:N", scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
+                        legend=alt.Legend(orient="top", direction="horizontal", title=None, labelColor=TOKENS["muted"],
+                                          symbolType="circle", offset=4)),
+    )  # fmt: skip
+    return alt.layer(*areas, lines).properties(height=height).configure_view(strokeWidth=0)
+
+
+def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: int = 170) -> tuple[alt.Chart, list[tuple[str, str, str]]]:
+    """Donut of expense categories (top `limit` + Other) and legend rows (name, share, colour)."""
+    shown = list(categories[:limit])
+    rest = categories[limit:]
+    if rest:
+        shown.append(CategoryRow("Other", sum(c.amount_paise for c in rest), sum(c.share_pct for c in rest)))
+    colours = list(CATEGORY_COLOURS[: len(shown)])
+    total = sum(c.amount_paise for c in shown)
+    rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_inr(c.amount_paise), "Share": f"{c.share_pct:.1f}%"}
+            for c in shown]  # fmt: skip
+    data = pd.DataFrame(rows)
+    ring = alt.Chart(data).mark_arc(innerRadius=size * 0.32, outerRadius=size * 0.46, cornerRadius=4, padAngle=0.02).encode(
+        theta=alt.Theta("Value:Q", stack=True),
+        color=alt.Color("Category:N", scale=alt.Scale(domain=[c.category for c in shown], range=colours), legend=None),
+        order=alt.Order("Value:Q", sort="descending"),
+        tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
+    )  # fmt: skip
+    label = alt.Chart(pd.DataFrame({"t": [format_inr(total)]})).mark_text(
+        fontSize=15, fontWeight=700, color=TOKENS["ink"]).encode(text="t:N")  # fmt: skip
+    chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
+    legend = [(c.category, f"{c.share_pct:.1f}%", colour) for c, colour in zip(shown, colours, strict=True)]
+    return chart, legend
+
+
+def profit_bars(monthly: Sequence[MonthlyRow], *, height: int = 190) -> alt.Chart:
+    """Monthly net profit: purple gradient bars, red for loss months."""
+    divisor, unit = money_unit(max((abs(m.net_profit_paise) for m in monthly), default=0))
+    order = [_month_short(m) for m in monthly]
+    rows = [{"Month": _month_short(m), "Value": m.net_profit_paise / divisor, "Result": "Profit" if m.net_profit_paise >= 0 else "Loss",
+             "Amount": format_inr(m.net_profit_paise)} for m in monthly]  # fmt: skip
+    base = alt.Chart(pd.DataFrame(rows)).encode(
+        x=alt.X("Month:N", sort=order, axis=alt.Axis(labelAngle=0, title=None, grid=False,
+                                                     labelExpr=_month_label_expr(monthly),
+                                                     **{k: v for k, v in _AXIS.items() if k != "gridDash"})),
+        y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
+        tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Result:N"), alt.Tooltip("Amount:N", title="Net")],
+    )
+    profit = base.transform_filter(alt.datum.Result == "Profit").mark_bar(
+        cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=14,
+        color=alt.Gradient(gradient="linear", x1=1, x2=1, y1=1, y2=0,
+                           stops=[alt.GradientStop(color="#312E81", offset=0), alt.GradientStop(color=CHART_PROFIT, offset=1)]),
+    )  # fmt: skip
+    loss = base.transform_filter(alt.datum.Result == "Loss").mark_bar(cornerRadiusBottomLeft=4, cornerRadiusBottomRight=4,
+                                                                       size=14, color=CHART_LOSS)  # fmt: skip
+    return alt.layer(profit, loss).properties(height=height).configure_view(strokeWidth=0)

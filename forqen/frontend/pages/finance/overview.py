@@ -1,0 +1,142 @@
+"""Finance overview: calculated metrics, charts, rule-based insights and calculation rules."""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+from forqen.app_factory import AppServices
+from forqen.modules.finance.models import ProfitEffect, TransactionType
+from forqen.services.auth import BusinessContext
+
+from ...design.components import badge, empty_state, insight_card, notice, page_header, section_title
+from ...state import page_link, show_flash
+from .charts import expense_category_chart, net_profit_chart, revenue_expense_chart
+from .common import finance_eyebrow, DISCLAIMER, can_edit, demo_banner, filter_bar, load_demo_button, money, period_label
+
+
+def _rules_table() -> pd.DataFrame:
+    return pd.DataFrame(
+        [{"Transaction type": t.label, "Effect": t.effect.label, "What it means": t.description} for t in TransactionType]
+    )
+
+
+def render_calculation_rules() -> None:
+    with st.expander("How these numbers are calculated", icon=":material/calculate:"):
+        st.markdown(
+            "- **Revenue** = Income − Refunds to customers\n"
+            "- **Expenses** = Expense − Refunds from suppliers\n"
+            "- **Net profit (or loss)** = Revenue − Expenses\n"
+            "- **Profit margin** = Net profit ÷ Revenue × 100. Shown only when revenue is above zero.\n"
+            "- Every transaction counts on its date, whether it is marked Paid or Pending.\n"
+            "- Money moving in or out is **not** automatically revenue or expense. The transaction type decides, "
+            "and owner money, loans, asset purchases, tax payments and transfers are left out of profit.\n"
+            "- **Invoices are not revenue.** They only drive *Outstanding* and *Overdue*. A payment on an invoice "
+            "counts as revenue only if you choose to add it as an income transaction, and then exactly once.\n"
+            "- Months are calendar months. Insights compare complete months only.\n"
+            "- Amounts are calculated in whole paise, so totals are exact."
+        )
+        st.dataframe(_rules_table(), hide_index=True, width="stretch")
+        st.caption(DISCLAIMER)
+
+
+def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    page_header(
+        "Finance overview",
+        "Profit, spending and money owed to you, calculated from your records.",
+        eyebrow=finance_eyebrow(ctx),
+        badge_html=badge("Available", "primary", dot=True),
+    )
+    if ctx is None:
+        empty_state("No business selected", "You are not a member of any business yet.")
+        return
+    show_flash()
+
+    state = services.finance.data_state(ctx)
+    demo_banner(services, ctx, state, key="fin_overview")
+    if state.is_empty:
+        empty_state(
+            "No financial records yet",
+            "Import a CSV or Excel file of your transactions, or add your invoices, to see revenue, "
+            "expenses, profit and insights here.",
+            glyph="₹",
+        )
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            page_link("finance-import", "Import records", ":material/upload_file:")
+        with c2:
+            page_link("finance-invoices", "Add invoices", ":material/receipt_long:")
+        with c3:
+            if can_edit(ctx):
+                load_demo_button(services, ctx, key="fin_overview_load_demo")
+        render_calculation_rules()
+        return
+
+    notice(DISCLAIMER, title="Management overview", tone="neutral")
+    bounds, categories = services.finance.filter_options(ctx)
+    flt = filter_bar(bounds, categories, key="fin_overview")
+    with st.spinner("Calculating…"):
+        overview = services.finance.overview(ctx, flt)
+    totals = overview.totals
+
+    section_title("Profit and loss", badge_html=badge("Calculated", "primary"))
+    st.caption(f"{period_label(flt)} · {totals.transaction_count:,} transactions" + (" · selected categories" if flt.categories else ""))
+    pl = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics")
+    pl.metric("Revenue", money(totals.revenue_paise), border=True,
+              help=f"Income {money(totals.income_paise)} − refunds to customers {money(totals.refunds_to_customers_paise)}")
+    pl.metric("Expenses", money(totals.expenses_paise), border=True,
+              help=f"Expenses {money(totals.expense_paise)} − refunds from suppliers {money(totals.refunds_from_suppliers_paise)}")
+    pl.metric("Net loss" if totals.net_profit_paise < 0 else "Net profit", money(totals.net_profit_paise), border=True,
+              help="Revenue − Expenses")
+    margin = totals.profit_margin_pct
+    pl.metric("Profit margin", "—" if margin is None else f"{margin:.1f}%", border=True,
+              help="Net profit ÷ Revenue × 100" if margin is not None else "Needs revenue above zero in the selected period.")  # fmt: skip
+
+    receivables = overview.receivables
+    section_title("Money owed to you", badge_html=badge("Calculated · as of today", "primary"))
+    st.caption("From your invoices. Not affected by the date or category filters.")
+    rc = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-receivables")
+    rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
+              help=f"Unpaid balance across {receivables.open_count} open invoice(s).")
+    rc.metric("Overdue invoices", money(receivables.overdue_paise), border=True,
+              delta=f"{receivables.overdue_count} invoice(s) past due" if receivables.overdue_count else None,
+              delta_color="inverse", delta_arrow="off",
+              help="Unpaid balance of invoices whose due date has passed.")  # fmt: skip
+    if not receivables.has_invoices:
+        page_link("finance-invoices", "Add invoices to track receivables", ":material/receipt_long:")
+
+    if totals.transaction_count == 0:
+        empty_state("No transactions match these filters", "Widen the date range or clear the category filter.", glyph="⌕")
+    else:
+        section_title("Trends")
+        left, right = st.columns(2, gap="medium")
+        with left, st.container(border=True):
+            st.markdown("**Monthly revenue vs expenses**")
+            st.altair_chart(revenue_expense_chart(overview.monthly), width="stretch")
+        with right, st.container(border=True):
+            st.markdown("**Monthly net profit or loss**")
+            st.altair_chart(net_profit_chart(overview.monthly), width="stretch")
+
+        left, right = st.columns([3, 2], gap="medium")
+        with left, st.container(border=True):
+            st.markdown("**Expenses by category**")
+            if overview.categories:
+                st.altair_chart(expense_category_chart(overview.categories), width="stretch")
+            else:
+                st.caption("No expenses in the selected period.")
+        with right, st.container(border=True):
+            st.markdown("**Not counted in profit**")
+            excluded = [(t, totals.excluded_paise.get(t, 0)) for t in TransactionType if t.effect is ProfitEffect.EXCLUDED]
+            rows = [{"Type": t.label, "Amount": money(v)} for t, v in excluded if v]
+            if rows:
+                st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+            else:
+                st.caption("None in the selected period.")
+            st.caption("Owner money, loans, asset purchases, tax payments and transfers are shown here for reference.")
+
+    section_title("Insights", badge_html=badge("Rule-based", "neutral"))
+    st.caption("Generated from your records with transparent rules. Each one shows the comparison behind it.")
+    for insight in overview.insights:
+        insight_card(insight.kind.value, insight.title, insight.explanation)
+
+    render_calculation_rules()

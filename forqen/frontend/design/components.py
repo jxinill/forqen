@@ -18,7 +18,7 @@ from forqen.modules.registry import ModuleSpec, ModuleStatus
 
 from .formatting import timestamp
 
-Tone = Literal["success", "warning", "primary", "neutral", "info"]
+Tone = Literal["success", "warning", "primary", "neutral", "info", "danger"]
 
 
 def _render(markup: str) -> None:
@@ -58,21 +58,12 @@ def notice(message: str, *, title: str | None = None, tone: Literal["warning", "
     _render(f'<div class="fq-notice {tone}"><div>{heading}{escape(message)}</div></div>')
 
 
-def demo_data_notice() -> None:
-    notice(
-        "Every figure on this page is synthetic, generated for a fictional business. "
-        "No real financial data is connected.",
-        title="Demo data",
-        tone="warning",
-    )
-
-
 def section_title(text: str, *, badge_html: str = "") -> None:
     _render(f'<div class="fq-section">{escape(text)}{badge_html}</div>')
 
 
 def _module_card(spec: ModuleSpec) -> str:
-    featured = spec.status is ModuleStatus.IN_DEVELOPMENT
+    featured = spec.status is not ModuleStatus.PLANNED
     return (
         f'<div class="fq-card{" featured" if featured else ""}">'
         f'<div class="fq-card-icon">{escape(spec.card_icon)}</div>'
@@ -102,6 +93,20 @@ def checklist(items: Sequence[str], *, done: bool = False) -> None:
 _ACTION_LABELS = {
     "business.created": "Business created",
     "business.profile_updated": "Business profile updated",
+    "finance.import": "Transactions imported",
+    "finance.import_deleted": "Import deleted",
+    "finance.demo_loaded": "Demo data loaded",
+    "finance.demo_removed": "Demo data removed",
+    "finance.invoice_created": "Invoice added",
+    "finance.invoice_updated": "Invoice updated",
+    "finance.invoice_deleted": "Invoice deleted",
+    "finance.payment_recorded": "Payment recorded",
+    "finance.payment_deleted": "Payment deleted",
+    "finance.metric_saved": "Calculation saved",
+    "finance.metric_deleted": "Saved calculation deleted",
+    "finance.document_imported": "Document imported",
+    "finance.document_saved": "Document saved for reference",
+    "finance.transaction_classified": "Transaction classified",
 }
 
 
@@ -119,6 +124,18 @@ def activity_list(entries: Sequence[AuditEntry]) -> None:
             f'<span class="meta">{escape(timestamp(entry.created_at))}</span></li>'
         )
     _render(f'<ul class="fq-list">{"".join(rows)}</ul>')
+
+
+_INSIGHT_KIND_LABELS = {"warning": "Needs attention", "positive": "Good news", "info": "Observation"}
+
+
+def insight_card(kind: str, title: str, explanation: str) -> None:
+    label = _INSIGHT_KIND_LABELS.get(kind, "Observation")
+    _render(
+        f'<div class="fq-insight {escape(kind)}"><p class="fq-insight-kind">{label}</p>'
+        f'<p class="fq-insight-title">{escape(title)}</p>'
+        f'<p class="fq-insight-body">{escape(explanation)}</p></div>'
+    )
 
 
 def empty_state(title: str, body: str, *, glyph: str = "◇") -> None:

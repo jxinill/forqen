@@ -1,0 +1,444 @@
+"""SQL for the Finance AI tables. Every query is filtered by this repository's business_id."""
+
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from datetime import date
+
+from forqen.data.database import utc_now
+from forqen.data.repositories import TenantScopedRepository
+from forqen.errors import NotFoundError, ValidationError
+
+from .importer import ExistingRecords, ImportPlan, OpenInvoice, PlannedRow
+from .models import (
+    FinanceDataState,
+    ImportBatch,
+    ImportResult,
+    Invoice,
+    InvoiceDraft,
+    Payment,
+    PaymentDraft,
+    PaymentStatus,
+    Transaction,
+    TransactionDraft,
+    TransactionSource,
+    TransactionType,
+    normalise_key,
+)
+from .money import format_inr
+
+
+def _to_transaction(row: sqlite3.Row) -> Transaction:
+    return Transaction(
+        id=row["id"],
+        date=date.fromisoformat(row["txn_date"]),
+        description=row["description"],
+        category=row["category"],
+        txn_type=TransactionType(row["txn_type"]),
+        amount_paise=row["amount_paise"],
+        counterparty=row["counterparty"],
+        payment_status=PaymentStatus(row["payment_status"]),
+        source=TransactionSource(row["source"]),
+        is_demo=bool(row["is_demo"]),
+        batch_id=row["batch_id"],
+        invoice_id=row["invoice_id"],
+        invoice_number=row["invoice_number"] or "",
+        document_id=row["document_id"],
+        document_name=row["document_name"] or "",
+        source_ref=row["source_ref"],
+        original_description=row["original_description"],
+    )
+
+
+def _to_invoice(row: sqlite3.Row) -> Invoice:
+    return Invoice(
+        id=row["id"],
+        invoice_number=row["invoice_number"],
+        customer_name=row["customer_name"],
+        issue_date=date.fromisoformat(row["issue_date"]),
+        due_date=date.fromisoformat(row["due_date"]),
+        amount_paise=row["amount_paise"],
+        paid_paise=row["paid_paise"],
+        is_demo=bool(row["is_demo"]),
+    )
+
+
+_INVOICE_SELECT = """
+    SELECT i.*, COALESCE((SELECT SUM(p.amount_paise) FROM finance_invoice_payments p
+                          WHERE p.invoice_id = i.id AND p.business_id = i.business_id), 0) AS paid_paise
+    FROM finance_invoices i
+    WHERE i.business_id = ?
+"""
+
+
+class FinanceRepository(TenantScopedRepository):
+    # ---------------------------------------------------------------- reads
+
+    def data_state(self) -> FinanceDataState:
+        with self._db.transaction() as conn:
+            txns = dict(
+                conn.execute(
+                    "SELECT is_demo, COUNT(*) FROM finance_transactions WHERE business_id = ? GROUP BY is_demo",
+                    (self.business_id,),
+                ).fetchall()
+            )
+            invoices = dict(
+                conn.execute(
+                    "SELECT is_demo, COUNT(*) FROM finance_invoices WHERE business_id = ? GROUP BY is_demo",
+                    (self.business_id,),
+                ).fetchall()
+            )
+        return FinanceDataState(txns.get(0, 0), txns.get(1, 0), invoices.get(0, 0), invoices.get(1, 0))
+
+    def list_transactions(self) -> list[Transaction]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT t.*, i.invoice_number, d.file_name AS document_name
+                FROM finance_transactions t
+                LEFT JOIN finance_invoices i ON i.id = t.invoice_id AND i.business_id = t.business_id
+                LEFT JOIN finance_documents d ON d.id = t.document_id AND d.business_id = t.business_id
+                WHERE t.business_id = ?
+                ORDER BY t.txn_date, t.id
+                """,
+                (self.business_id,),
+            ).fetchall()
+        return [_to_transaction(r) for r in rows]
+
+    def list_invoices(self) -> list[Invoice]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(_INVOICE_SELECT + " ORDER BY i.issue_date DESC, i.id DESC", (self.business_id,)).fetchall()
+        return [_to_invoice(r) for r in rows]
+
+    def get_invoice(self, invoice_id: int, conn: sqlite3.Connection | None = None) -> Invoice:
+        def query(c: sqlite3.Connection) -> sqlite3.Row | None:
+            return c.execute(_INVOICE_SELECT + " AND i.id = ?", (self.business_id, invoice_id)).fetchone()
+
+        if conn is not None:
+            row = query(conn)
+        else:
+            with self._db.transaction() as c:
+                row = query(c)
+        if row is None:
+            raise NotFoundError("Invoice not found.")
+        return _to_invoice(row)
+
+    def list_payments(self, invoice_id: int) -> list[Payment]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM finance_invoice_payments
+                WHERE business_id = ? AND invoice_id = ? ORDER BY payment_date, id
+                """,
+                (self.business_id, invoice_id),
+            ).fetchall()
+        return [
+            Payment(r["id"], r["invoice_id"], date.fromisoformat(r["payment_date"]), r["amount_paise"], r["note"], r["transaction_id"])
+            for r in rows
+        ]
+
+    def list_batches(self) -> list[ImportBatch]:
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT b.*, u.display_name AS created_by_name
+                FROM finance_import_batches b LEFT JOIN users u ON u.id = b.created_by
+                WHERE b.business_id = ? ORDER BY b.id DESC
+                """,
+                (self.business_id,),
+            ).fetchall()
+        return [
+            ImportBatch(r["id"], r["source_name"], r["rows_in_file"], r["rows_imported"], bool(r["is_demo"]), r["created_at"], r["created_by_name"])
+            for r in rows
+        ]
+
+    def existing_records(self) -> ExistingRecords:
+        with self._db.transaction() as conn:
+            fingerprints = frozenset(
+                r[0] for r in conn.execute("SELECT fingerprint FROM finance_transactions WHERE business_id = ?", (self.business_id,))
+            )
+            payments = {
+                (date.fromisoformat(r["payment_date"]), r["amount_paise"]): r["invoice_number"]
+                for r in conn.execute(
+                    """
+                    SELECT p.payment_date, p.amount_paise, i.invoice_number
+                    FROM finance_invoice_payments p JOIN finance_invoices i ON i.id = p.invoice_id
+                    WHERE p.business_id = ?
+                    """,
+                    (self.business_id,),
+                )
+            }
+            open_invoices = {
+                r["number_key"]: OpenInvoice(r["id"], r["invoice_number"], r["amount_paise"] - r["paid_paise"])
+                for r in conn.execute(_INVOICE_SELECT, (self.business_id,))
+                if r["amount_paise"] - r["paid_paise"] > 0
+            }
+        return ExistingRecords(fingerprints, payments, open_invoices)
+
+    # ---------------------------------------------------------------- transactions
+
+    def _insert_transaction(
+        self,
+        conn: sqlite3.Connection,
+        draft: TransactionDraft,
+        *,
+        fingerprint: str,
+        source: TransactionSource,
+        is_demo: bool,
+        batch_id: int | None = None,
+        invoice_id: int | None = None,
+        document_id: int | None = None,
+        source_ref: str = "",
+        original_description: str = "",
+    ) -> int:
+        cursor = conn.execute(
+            """
+            INSERT INTO finance_transactions (business_id, txn_date, description, category, txn_type,
+                amount_paise, counterparty, payment_status, invoice_id, batch_id, source, fingerprint,
+                is_demo, created_at, document_id, source_ref, original_description)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                self.business_id, draft.date.isoformat(), draft.description, draft.category, draft.txn_type.value,
+                draft.amount_paise, draft.counterparty, draft.payment_status.value, invoice_id, batch_id,
+                source.value, fingerprint, int(is_demo), utc_now(), document_id, source_ref, original_description,
+            ),
+        )  # fmt: skip
+        return int(cursor.lastrowid)
+
+    def _insert_payment(
+        self, conn: sqlite3.Connection, invoice_id: int, payment_date: date, amount_paise: int, note: str, transaction_id: int | None
+    ) -> int:
+        invoice = self.get_invoice(invoice_id, conn)
+        outstanding = invoice.amount_paise - invoice.paid_paise
+        if amount_paise > outstanding:
+            raise ValidationError(
+                f"Payment of {format_inr(amount_paise, decimals=2)} is more than the "
+                f"{format_inr(outstanding, decimals=2)} still due on invoice {invoice.invoice_number}."
+            )
+        cursor = conn.execute(
+            """
+            INSERT INTO finance_invoice_payments (business_id, invoice_id, payment_date, amount_paise, note,
+                transaction_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (self.business_id, invoice_id, payment_date.isoformat(), amount_paise, note, transaction_id, utc_now()),
+        )
+        return int(cursor.lastrowid)
+
+    def insert_import(
+        self,
+        plan: ImportPlan,
+        *,
+        user_id: str | None,
+        is_demo: bool = False,
+        source: TransactionSource = TransactionSource.IMPORT,
+    ) -> ImportResult:
+        """Save a whole import atomically. Rows whose fingerprint already exists are skipped,
+        so importing the same file twice never double-counts."""
+        with self._db.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            return self._insert_import(conn, plan, user_id=user_id, is_demo=is_demo, source=source)
+
+    def _insert_import(
+        self,
+        conn: sqlite3.Connection,
+        plan: ImportPlan,
+        *,
+        user_id: str | None,
+        is_demo: bool,
+        source: TransactionSource,
+    ) -> ImportResult:
+        batch_id = int(
+            conn.execute(
+                """
+                INSERT INTO finance_import_batches (business_id, source_name, file_sha256, rows_in_file,
+                    is_demo, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (self.business_id, plan.source_name, plan.file_sha256, plan.rows_in_file, int(is_demo), user_id, utc_now()),
+            ).lastrowid
+        )
+        existing = {
+            r[0] for r in conn.execute("SELECT fingerprint FROM finance_transactions WHERE business_id = ?", (self.business_id,))
+        }
+        imported = skipped = 0
+        for planned in plan.rows:
+            if planned.fingerprint in existing:
+                skipped += 1
+                continue
+            txn_id = self._insert_transaction(
+                conn, planned.draft, fingerprint=planned.fingerprint, source=source,
+                is_demo=is_demo, batch_id=batch_id, invoice_id=planned.invoice_id, document_id=plan.document_id,
+                source_ref=planned.source_ref, original_description=planned.original_description,
+            )  # fmt: skip
+            if planned.invoice_id is not None:
+                self._insert_payment(
+                    conn, planned.invoice_id, planned.draft.date, planned.draft.amount_paise,
+                    f"From import: {plan.source_name}", txn_id,
+                )  # fmt: skip
+            existing.add(planned.fingerprint)
+            imported += 1
+        conn.execute("UPDATE finance_import_batches SET rows_imported = ? WHERE id = ?", (imported, batch_id))
+        if imported == 0:
+            conn.execute("DELETE FROM finance_import_batches WHERE id = ?", (batch_id,))
+        return ImportResult(batch_id, imported, skipped)
+
+    def reclassify(self, transaction_id: int, txn_type: TransactionType, category: str) -> None:
+        """Change a transaction's type and category (e.g. classifying a bank movement). The stored
+        fingerprint is unchanged, so re-importing the source still recognises it as a duplicate."""
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                "SELECT invoice_id, txn_type FROM finance_transactions WHERE business_id = ? AND id = ?",
+                (self.business_id, transaction_id),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("Transaction not found.")
+            if row["invoice_id"] is not None and txn_type is not TransactionType.INCOME:
+                raise ValidationError("This transaction is an invoice payment, so it must stay Income.")
+            if TransactionType(row["txn_type"]).cash_direction != txn_type.cash_direction:
+                raise ValidationError("The new type must keep the same direction of money (in or out).")
+            conn.execute(
+                "UPDATE finance_transactions SET txn_type = ?, category = ? WHERE business_id = ? AND id = ?",
+                (txn_type.value, category, self.business_id, transaction_id),
+            )
+
+    def delete_batch(self, batch_id: int) -> int:
+        with self._db.transaction() as conn:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM finance_transactions WHERE business_id = ? AND batch_id = ?",
+                (self.business_id, batch_id),
+            ).fetchone()[0]
+            cursor = conn.execute(
+                "DELETE FROM finance_import_batches WHERE business_id = ? AND id = ?", (self.business_id, batch_id)
+            )
+            if cursor.rowcount == 0:
+                raise NotFoundError("Import not found.")
+        return count
+
+    # ---------------------------------------------------------------- invoices
+
+    def create_invoice(self, draft: InvoiceDraft, *, is_demo: bool = False) -> int:
+        now = utc_now()
+        with self._db.transaction() as conn:
+            self._ensure_number_free(conn, draft.invoice_number)
+            cursor = conn.execute(
+                """
+                INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
+                    due_date, amount_paise, is_demo, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
+                    draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
+                ),
+            )  # fmt: skip
+        return int(cursor.lastrowid)
+
+    def _ensure_number_free(self, conn: sqlite3.Connection, number: str, except_id: int | None = None) -> None:
+        row = conn.execute(
+            "SELECT id FROM finance_invoices WHERE business_id = ? AND number_key = ?",
+            (self.business_id, normalise_key(number)),
+        ).fetchone()
+        if row and row["id"] != except_id:
+            raise ValidationError(f"Invoice number {number} already exists.")
+
+    def update_invoice(self, invoice_id: int, draft: InvoiceDraft) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = self.get_invoice(invoice_id, conn)
+            if draft.amount_paise < current.paid_paise:
+                raise ValidationError(
+                    f"The amount cannot be less than the {format_inr(current.paid_paise, decimals=2)} already paid."
+                )
+            self._ensure_number_free(conn, draft.invoice_number, except_id=invoice_id)
+            conn.execute(
+                """
+                UPDATE finance_invoices SET invoice_number = ?, number_key = ?, customer_name = ?, issue_date = ?,
+                    due_date = ?, amount_paise = ?, updated_at = ?
+                WHERE business_id = ? AND id = ?
+                """,
+                (
+                    draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
+                    draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, utc_now(),
+                    self.business_id, invoice_id,
+                ),
+            )  # fmt: skip
+
+    def delete_invoice(self, invoice_id: int) -> None:
+        """Deletes the invoice and its payments. Linked income transactions are kept (they are
+        real receipts) but lose their invoice link."""
+        with self._db.transaction() as conn:
+            cursor = conn.execute(
+                "DELETE FROM finance_invoices WHERE business_id = ? AND id = ?", (self.business_id, invoice_id)
+            )
+            if cursor.rowcount == 0:
+                raise NotFoundError("Invoice not found.")
+
+    def add_payment(self, invoice_id: int, payment: PaymentDraft) -> int:
+        with self._db.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            invoice = self.get_invoice(invoice_id, conn)
+            txn_id = None
+            if payment.add_as_income:
+                draft = TransactionDraft(
+                    date=payment.payment_date,
+                    description=f"Payment received for invoice {invoice.invoice_number}",
+                    category=payment.income_category,
+                    txn_type=TransactionType.INCOME,
+                    amount_paise=payment.amount_paise,
+                    counterparty=invoice.customer_name,
+                    payment_status=PaymentStatus.PAID,
+                    invoice_number=invoice.invoice_number,
+                )
+                txn_id = self._insert_transaction(
+                    conn, draft, fingerprint=f"invoice-payment:{invoice_id}:{uuid.uuid4().hex}",
+                    source=TransactionSource.INVOICE_PAYMENT, is_demo=invoice.is_demo, invoice_id=invoice_id,
+                )  # fmt: skip
+            return self._insert_payment(conn, invoice_id, payment.payment_date, payment.amount_paise, payment.note, txn_id)
+
+    def delete_payment(self, payment_id: int) -> None:
+        with self._db.transaction() as conn:
+            row = conn.execute(
+                """
+                SELECT p.transaction_id, t.source FROM finance_invoice_payments p
+                LEFT JOIN finance_transactions t ON t.id = p.transaction_id
+                WHERE p.business_id = ? AND p.id = ?
+                """,
+                (self.business_id, payment_id),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError("Payment not found.")
+            conn.execute("DELETE FROM finance_invoice_payments WHERE business_id = ? AND id = ?", (self.business_id, payment_id))
+            if row["transaction_id"] is not None:
+                if row["source"] == TransactionSource.INVOICE_PAYMENT.value:
+                    conn.execute(
+                        "DELETE FROM finance_transactions WHERE business_id = ? AND id = ?", (self.business_id, row["transaction_id"])
+                    )
+                else:  # an imported receipt: keep the transaction, drop only the invoice link
+                    conn.execute(
+                        "UPDATE finance_transactions SET invoice_id = NULL WHERE business_id = ? AND id = ?",
+                        (self.business_id, row["transaction_id"]),
+                    )
+
+    def insert_demo_invoice(self, draft: InvoiceDraft, paid_paise: int, payment_date: date) -> None:
+        invoice_id = self.create_invoice(draft, is_demo=True)
+        if paid_paise:
+            with self._db.transaction() as conn:
+                self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", None)
+
+    # ---------------------------------------------------------------- demo data
+
+    def delete_demo_data(self) -> int:
+        with self._db.transaction() as conn:
+            removed = conn.execute(
+                "SELECT COUNT(*) FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,)
+            ).fetchone()[0]
+            conn.execute("DELETE FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,))
+            conn.execute("DELETE FROM finance_import_batches WHERE business_id = ? AND is_demo = 1", (self.business_id,))
+            conn.execute("DELETE FROM finance_invoices WHERE business_id = ? AND is_demo = 1", (self.business_id,))
+        return removed
+
+
+__all__ = ["FinanceRepository", "PlannedRow"]

@@ -12,10 +12,12 @@ from forqen.services.auth import BusinessContext, Principal
 from .design.components import badge, sidebar_label
 from .design.theme import apply_theme
 from .pages import build_navigation
-from .state import SESSION_BUSINESS_ID, SESSION_USER_ID, get_services
+from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_USER_ID, get_services
 
-LOGO = PROJECT_ROOT / "assets" / "forqen-logo.svg"
-MARK = PROJECT_ROOT / "assets" / "forqen-mark.svg"
+BRAND = PROJECT_ROOT / "assets" / "brand"
+LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
+MARK = BRAND / "forqen-mark-white.png"
+ICON = BRAND / "forqen-icon.png"
 
 
 def _sidebar_identity(container, services: AppServices) -> Principal:
@@ -28,7 +30,6 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
         st.session_state[SESSION_USER_ID] = users[0].id
 
     with container:
-        st.divider()
         st.html(badge("Demo mode · no login", "warning", dot=True))
         st.selectbox(
             "View as demo user",
@@ -50,7 +51,10 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             return None
         names = {business.id: business.name for business, _ in options}
         if st.session_state.get(SESSION_BUSINESS_ID) not in names:
-            st.session_state[SESSION_BUSINESS_ID] = options[0][0].id
+            # New session (e.g. after a restart) or a business the user can no longer access:
+            # reopen the business they last used rather than whichever sorts first.
+            preferred = services.access.preferred_business(principal)
+            st.session_state[SESSION_BUSINESS_ID] = preferred if preferred in names else options[0][0].id
         st.selectbox(
             "Business",
             list(names),
@@ -59,6 +63,10 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             label_visibility="collapsed",
         )
         ctx = services.access.open_business(principal, st.session_state[SESSION_BUSINESS_ID])
+        remembered_key = f"{SESSION_REMEMBERED}_{principal.user.id}"
+        if st.session_state.get(remembered_key) != ctx.business.id:
+            services.access.remember_business(principal, ctx.business.id)
+            st.session_state[remembered_key] = ctx.business.id
         st.caption(f"{ctx.business.location} · {ctx.role.label}")
     return ctx
 
@@ -66,9 +74,9 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
 def run() -> None:
     st.set_page_config(
         page_title="Forqen",
-        page_icon=str(MARK),
+        page_icon=str(ICON),
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     apply_theme()
 
@@ -80,8 +88,9 @@ def run() -> None:
         st.stop()
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
-    business_box = st.sidebar.container()
-    identity_box = st.sidebar.container()
+    side_card = st.sidebar.container(key="fq-side-card")
+    business_box = side_card.container()
+    identity_box = side_card.container()
 
     try:
         principal = _sidebar_identity(identity_box, services)
@@ -90,4 +99,4 @@ def run() -> None:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
 
-    st.navigation(build_navigation(services, ctx)).run()
+    st.navigation(build_navigation(services, ctx), expanded=True).run()

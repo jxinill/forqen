@@ -39,9 +39,17 @@ class AIProviderName(StrEnum):
     NONE = "none"
     OLLAMA = "ollama"
     OPENAI_COMPATIBLE = "openai_compatible"
+    GEMINI = "gemini"
+
+    @property
+    def label(self) -> str:
+        return {"none": "None", "ollama": "Ollama (local)", "openai_compatible": "OpenAI-compatible",
+                "gemini": "Google Gemini"}[self.value]  # fmt: skip
 
 
 _DEFAULT_AI_BASE_URLS = {AIProviderName.OLLAMA: "http://localhost:11434"}
+# Google's current stable Flash model (Gemini API models page, Oct 2026). Override with FORQEN_AI_MODEL.
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 
 @dataclass(frozen=True)
@@ -51,10 +59,18 @@ class AISettings:
     base_url: str = ""
     api_key: str | None = field(default=None, repr=False)
     timeout_seconds: float = 30.0
+    share_names: bool = False  # send customer/supplier names to the AI provider (off by default)
 
     @property
     def enabled(self) -> bool:
         return self.provider is not AIProviderName.NONE
+
+    @property
+    def missing_requirement(self) -> str | None:
+        """Why a selected provider cannot run yet (e.g. no API key), or None."""
+        if self.provider is AIProviderName.GEMINI and not self.api_key:
+            return "Gemini is selected but GEMINI_API_KEY is not set. Add it to your .env file and restart Forqen."
+        return None
 
     def safe_summary(self) -> dict[str, str]:
         """Settings suitable for display. The API key is reported only as set / not set."""
@@ -144,22 +160,29 @@ def _positive_float(values: Mapping[str, str], key: str, default: float) -> floa
 
 
 def _load_ai_settings(values: Mapping[str, str]) -> AISettings:
-    provider = _choice(values, "FORQEN_AI_PROVIDER", AIProviderName, AIProviderName.NONE)
+    gemini_key = values.get("GEMINI_API_KEY", "").strip() or None
+    # Convenience: a GEMINI_API_KEY with no explicit provider selects Gemini.
+    default_provider = AIProviderName.GEMINI if gemini_key else AIProviderName.NONE
+    provider = _choice(values, "FORQEN_AI_PROVIDER", AIProviderName, default_provider)
     model = values.get("FORQEN_AI_MODEL", "").strip()
     base_url = values.get("FORQEN_AI_BASE_URL", "").strip() or _DEFAULT_AI_BASE_URLS.get(provider, "")
     base_url = base_url.rstrip("/")
     api_key = values.get("FORQEN_AI_API_KEY", "").strip() or None
     timeout = _positive_float(values, "FORQEN_AI_TIMEOUT_SECONDS", 30.0)
+    share_names = _bool(values, "FORQEN_AI_SHARE_NAMES", default=False)
 
     if provider is AIProviderName.NONE:
         return AISettings(timeout_seconds=timeout)
+    if provider is AIProviderName.GEMINI:
+        # A missing key is not fatal: the app runs and explains how to configure AI.
+        return AISettings(provider, model or DEFAULT_GEMINI_MODEL, "", gemini_key or api_key, timeout, share_names)
     if not model:
         raise ConfigurationError("FORQEN_AI_MODEL is required when FORQEN_AI_PROVIDER is set.")
     if not base_url:
         raise ConfigurationError(f"FORQEN_AI_BASE_URL is required for provider {provider.value!r}.")
     if not base_url.startswith(("http://", "https://")):
         raise ConfigurationError("FORQEN_AI_BASE_URL must start with http:// or https://.")
-    return AISettings(provider, model, base_url, api_key, timeout)
+    return AISettings(provider, model, base_url, api_key, timeout, share_names)
 
 
 def load_settings(

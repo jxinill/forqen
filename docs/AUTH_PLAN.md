@@ -48,3 +48,5 @@ Because there is no authentication, the authorisation rules can be bypassed by s
 - [ ] Data Processing terms for any external AI provider. Prefer local models (Ollama) for financial data where possible
 - [ ] Review against India's Digital Personal Data Protection Act, 2023 (consent, purpose limitation, breach notification)
 - [ ] Penetration test or security review
+- [ ] Encrypt the local database and stored documents (`data/documents/`) at rest; define retention and deletion
+- [ ] Data-processing agreement for any external AI provider (e.g. Google Gemini); keep name redaction on by default
