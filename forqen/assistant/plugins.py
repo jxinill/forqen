@@ -1,0 +1,17 @@
+"""The explicit list of assistant plugins. Adding a module to the assistant means adding one line here."""
+
+from __future__ import annotations
+
+from forqen.modules.finance.assistant_plugin import finance_manifest
+from forqen.modules.finance.documents.service import DocumentService
+from forqen.modules.finance.metrics.service import MetricsService
+from forqen.modules.finance.service import FinanceService
+
+from .core import ToolRegistry
+
+
+def build_registry(finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None) -> ToolRegistry:
+    registry = ToolRegistry()
+    registry.register(finance_manifest(finance, metrics, documents))
+    # Sales AI, Inventory AI and Admin AI are coming soon; they register here once they have real tools.
+    return registry

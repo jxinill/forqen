@@ -1,6 +1,7 @@
 """Guards the layer boundaries described in docs/ARCHITECTURE.md."""
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -44,3 +45,19 @@ def test_frontend_does_not_use_repositories_directly():
     for path in _files("frontend"):
         bad = {name for name in _imports(path) if name.startswith("forqen.data")}
         assert not bad, f"{path.relative_to(PACKAGE)} bypasses services: {bad}"
+
+
+def test_assistant_core_never_imports_modules():
+    """The core is module-agnostic: modules plug in through manifests listed in forqen/assistant/plugins.py."""
+    core = _files("assistant/core")
+    assert core, "forqen/assistant/core is missing"
+    for path in core:
+        bad = {name for name in _imports(path) if name.startswith(("forqen.modules", "forqen.assistant.plugins"))}
+        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
+
+
+def test_assistant_core_never_names_a_module():
+    for path in _files("assistant/core"):
+        # "financial year" is the shared Indian calendar (1 April – 31 March), not a module.
+        text = path.read_text(encoding="utf-8").lower()
+        assert not re.search(r"finance", text), f"{path.relative_to(PACKAGE)} mentions a specific module"

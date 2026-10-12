@@ -2,17 +2,16 @@ from datetime import date
 
 import pytest
 
-from forqen.ai.providers import ToolCall
-from forqen.assistant.grounding import unverified_figures
-from forqen.assistant.periods import comparison_pair, resolve_period
-from forqen.assistant.router import detect_period, route
+from forqen.assistant.core.grounding import unverified_figures
+from forqen.assistant.core.periods import comparison_pair, resolve_period
+from forqen.assistant.core.router import detect_period, route
 from forqen.errors import ValidationError
 
 from .conftest import TODAY
 
 
-def run(tools, ctx, name, **args):
-    return tools.run(ctx, ToolCall(name, args))
+def run(registry, ctx, name, *, share_names=False, **args):
+    return registry.run(ctx, f"finance.{name}", args, share_names=share_names)
 
 
 def facts(result):
@@ -53,8 +52,8 @@ def test_financial_year_in_january_and_custom_periods():
 # ------------------------------------------------------------------ tools
 
 
-def test_compare_periods_finds_the_category_that_increased_most(tools, seeded):
-    result = run(tools, seeded, "compare_periods")
+def test_compare_periods_finds_the_category_that_increased_most(registry, seeded):
+    result = run(registry, seeded, "compare_periods")
     f = facts(result)
     assert f["Revenue change"] == "−₹20,000 (-20.0%)"
     assert f["Expenses change"] == "+₹15,000 (+28.8%)"
@@ -62,54 +61,54 @@ def test_compare_periods_finds_the_category_that_increased_most(tools, seeded):
     assert "complete months" in result.period
 
 
-def test_receivables_and_redaction(tools, seeded):
-    result = tools.run(seeded, ToolCall("get_receivables", {}))
+def test_receivables_and_redaction(registry, seeded):
+    result = run(registry, seeded, "get_receivables")
     assert facts(result) == {"Outstanding": "₹15,000", "Overdue": "₹15,000", "Open invoices": "1", "Overdue invoices": "1"}
     assert result.rows[0]["customer"] == "Customer A"
-    shared = tools.run(seeded, ToolCall("get_receivables", {}), share_names=True)
+    shared = run(registry, seeded, "get_receivables", share_names=True)
     assert shared.rows[0]["customer"] == "Beta Stores"
 
 
-def test_advertising_uses_records_and_never_invents_attributed_revenue(tools, seeded):
-    result = run(tools, seeded, "get_advertising_performance", period="last_month")
+def test_advertising_uses_records_and_never_invents_attributed_revenue(registry, seeded):
+    result = run(registry, seeded, "get_advertising_performance", period="last_month")
     f = facts(result)
     assert f["Ad spend"] == "₹25,000" and f["Ad spend as % of revenue"] == "31.2%"
     assert "ROAS" not in " ".join(f) and "attributed revenue" in result.missing[0]
-    with_platform = run(tools, seeded, "get_advertising_performance", period="last_month", attributed_revenue=75000, clicks=5000)
+    with_platform = run(registry, seeded, "get_advertising_performance", period="last_month", attributed_revenue=75000, clicks=5000)
     f = facts(with_platform)
     assert f["Return on ad spend (ROAS)"] == "3.00x" and f["Cost per click (CPC)"] == "₹5.00"
     assert all(fact.kind == "provided" for fact in with_platform.facts if "ROAS" in fact.label)
 
 
-def test_calculate_metric_uses_the_metrics_center_engine(tools, seeded):
-    result = run(tools, seeded, "calculate_metric", metric_key="cash_runway",
+def test_calculate_metric_uses_the_metrics_center_engine(registry, seeded):
+    result = run(registry, seeded, "calculate_metric", metric_key="cash_runway",
                  inputs=[{"name": "available_cash", "value": 240000}, {"name": "monthly_net_burn", "value": 20000}])  # fmt: skip
     assert facts(result)["Cash runway"] == "12.0 months"
-    no_burn = run(tools, seeded, "calculate_metric", metric_key="cash_runway",
+    no_burn = run(registry, seeded, "calculate_metric", metric_key="cash_runway",
                   inputs=[{"name": "available_cash", "value": 1}, {"name": "monthly_net_burn", "value": 0}])  # fmt: skip
     assert "not available" in facts(no_burn)["Cash runway"] and no_burn.missing
-    assert run(tools, seeded, "calculate_metric", metric_key="nope", inputs=[]).error
+    assert run(registry, seeded, "calculate_metric", metric_key="nope", inputs=[]).error
 
 
-def test_missing_data_is_reported_not_zero(tools, ctx):
-    result = run(tools, ctx, "get_financial_summary", period="last_month")
+def test_missing_data_is_reported_not_zero(registry, ctx):
+    result = run(registry, ctx, "get_financial_summary", period="last_month")
     assert result.facts == () and "No transactions are recorded" in result.missing[0]
-    assert "No invoices" in tools.run(ctx, ToolCall("get_receivables", {})).missing[0]
-    assert run(tools, ctx, "compare_periods").missing
+    assert "No invoices" in run(registry, ctx, "get_receivables").missing[0]
+    assert run(registry, ctx, "compare_periods").missing
 
 
-def test_unusual_transactions_tool(tools, seeded, finance):
-    result = run(tools, seeded, "find_unusual_transactions", period="all")
+def test_unusual_transactions_tool(registry, seeded, finance):
+    result = run(registry, seeded, "find_unusual_transactions", period="all")
     assert facts(result)["Transactions checked"] == "9"
 
 
-def test_bad_arguments_and_unknown_tools_are_errors_not_crashes(tools, seeded):
-    assert tools.run(seeded, ToolCall("drop_tables", {})).error
-    assert "Unknown period" in run(tools, seeded, "get_financial_summary", period="forever").error
+def test_bad_arguments_and_unknown_tools_are_errors_not_crashes(registry, seeded):
+    assert registry.run(seeded, "drop_tables", {}, share_names=False).error
+    assert "Unknown period" in run(registry, seeded, "get_financial_summary", period="forever").error
 
 
-def test_coverage(tools, seeded):
-    f = facts(run(tools, seeded, "get_data_coverage"))
+def test_coverage(registry, seeded):
+    f = facts(run(registry, seeded, "get_data_coverage"))
     assert f["Transactions"] == "9" and f["Invoices"] == "1" and f["Date range"] == "05 Aug 2026 – 09 Sep 2026"
 
 
@@ -128,14 +127,14 @@ def test_coverage(tools, seeded):
                                                  "get_receivables", "get_financial_insights", "get_monthly_trend"]),
     ],
 )
-def test_router(question, expected):
-    assert [c.name for c in route(question)] == expected
+def test_router(question, expected, registry, ctx):
+    assert [c.name for c in route(question, registry, ctx)] == [f"finance.{name}" for name in expected]
 
 
-def test_router_periods():
+def test_router_periods(registry, ctx):
     assert detect_period("revenue last month").value == "last_month"
     assert detect_period("profit this financial year").value == "this_financial_year"
-    assert route("revenue last month")[0].arguments == {"period": "last_month"}
+    assert route("revenue last month", registry, ctx)[0].arguments == {"period": "last_month"}
 
 
 # ------------------------------------------------------------------ grounding

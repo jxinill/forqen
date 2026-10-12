@@ -1,0 +1,167 @@
+"""The tool registry: the only way the assistant core learns about modules and their tools.
+
+Checks made here, centrally, so no plugin can skip them:
+- every tool is namespaced by its module, unique, and explicitly read-only;
+- modules that are coming soon are never offered or run;
+- a tool is offered to the planner, routed to and run only if the business context's role has the
+  tool's permission (and every tool receives that same business context, so data stays tenant-scoped);
+- each run gets a fresh name redactor created here; plugins never see the sharing setting.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import replace
+from typing import Any
+
+from forqen.ai.providers import ToolSpec as ProviderTool
+from forqen.errors import ForqenError
+from forqen.services.auth import BusinessContext
+
+from .contracts import TOOL_NAME, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
+
+logger = logging.getLogger(__name__)
+
+WIRE_SEPARATOR = "__"
+
+
+def wire_name(name: str) -> str:
+    """The name sent to AI providers for a namespaced tool: "sales.get_pipeline" → "sales__get_pipeline".
+
+    Providers such as OpenAI-compatible APIs do not accept dots in function names. Tool names never
+    contain a double underscore (see TOOL_NAME), so the mapping is reversible; `ToolRegistry.resolve`
+    is the reverse.
+    """
+    return name.replace(".", WIRE_SEPARATOR, 1)
+
+
+class RegistryError(ValueError):
+    """A module manifest breaks the plugin contract."""
+
+
+class ToolRegistry:
+    def __init__(self) -> None:
+        self._modules: list[ModuleManifest] = []
+        self._tools: dict[str, tuple[ModuleManifest, ToolSpec]] = {}
+        self._wire: dict[str, str] = {}
+
+    # ------------------------------------------------------------------ registration
+
+    def register(self, manifest: ModuleManifest) -> None:
+        if not re.fullmatch(r"[a-z][a-z0-9]*", manifest.id):
+            raise RegistryError(f"Module id {manifest.id!r} must be lower-case letters and digits.")
+        if any(m.id == manifest.id for m in self._modules):
+            raise RegistryError(f"Module {manifest.id!r} is already registered.")
+        names = [t.name for t in manifest.tools]
+        for tool in manifest.tools:
+            if not TOOL_NAME.fullmatch(tool.name) or tool.namespace != manifest.id:
+                raise RegistryError(f"Tool {tool.name!r} must be named '{manifest.id}.<snake_case_name>'.")
+            if tool.read_only is not True:
+                raise RegistryError(f"Tool {tool.name!r} is not marked read-only. Assistant tools may only read data.")
+            if tool.name in self._tools or names.count(tool.name) > 1:
+                raise RegistryError(f"Tool {tool.name!r} is registered twice.")
+            if not callable(tool.handler):
+                raise RegistryError(f"Tool {tool.name!r} has no handler.")
+        known = set(names)
+        for rule in manifest.routes:
+            unknown = set(rule.tools) - known
+            if unknown:
+                raise RegistryError(f"Route {rule.pattern!r} in {manifest.id!r} names tools it does not define: {sorted(unknown)}")
+        if set(manifest.default_tools) - known:
+            raise RegistryError(f"Default tools of {manifest.id!r} must be its own tools.")
+        self._modules.append(manifest)
+        for tool in manifest.tools:
+            self._tools[tool.name] = (manifest, tool)
+            self._wire[wire_name(tool.name)] = tool.name
+
+    # ------------------------------------------------------------------ queries
+
+    def modules(self) -> list[ModuleManifest]:
+        """Available modules, in registration order. Coming-soon modules are skipped."""
+        return [m for m in self._modules if m.status is ModuleStatus.AVAILABLE]
+
+    def tools_for(self, ctx: BusinessContext) -> list[ToolSpec]:
+        """Tools this business context may use: available modules only, filtered by the role's permissions."""
+        return [t for m in self.modules() for t in m.tools if ctx.can(t.required_permission)]
+
+    def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
+        return [ProviderTool(wire_name(t.name), t.description, t.parameters) for t in self.tools_for(ctx)]
+
+    def resolve(self, name: str) -> ToolSpec | None:
+        """The available tool for an internal ("module.tool") or wire ("module__tool") name, else None."""
+        entry = self._tools.get(self._wire.get(name, name))
+        if entry is None or entry[0].status is not ModuleStatus.AVAILABLE:
+            return None
+        return entry[1]
+
+    def is_permitted(self, ctx: BusinessContext, name: str) -> bool:
+        tool = self.resolve(name)
+        return tool is not None and ctx.can(tool.required_permission)
+
+    # ------------------------------------------------------------------ running
+
+    def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool) -> ToolResult:
+        tool = self.resolve(name)
+        if tool is None:
+            return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
+        try:
+            ctx.require(tool.required_permission)
+            result = tool.handler(ctx, dict(arguments or {}), Redactor(share_names))
+        except ForqenError as exc:
+            return ToolResult(tool.name, tool.name, error=exc.user_message)
+        return replace(result, tool=tool.name)
+
+    # ------------------------------------------------------------------ privacy safety net
+
+    def leaking_tools(self, ctx: BusinessContext, results: Sequence[ToolResult]) -> list[str]:
+        """Tools whose results contain a raw customer or supplier name from this business's records.
+
+        Called before results go to an AI provider while name sharing is off. Fails closed: if the
+        names cannot be read, every result is treated as leaking.
+        """
+        try:
+            names = self._party_names(ctx)
+        except Exception:  # noqa: BLE001 - fail closed on any error
+            logger.warning("Could not read customer and supplier names for the privacy check; withholding data from the AI.")
+            return [r.tool for r in results] or ["(privacy check)"]
+        if not names:
+            return []
+        pattern = re.compile("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in sorted(names, key=len, reverse=True)),
+                             re.IGNORECASE)  # fmt: skip
+        fixed = [p for m in self.modules() for p in m.fixed_phrases]
+        ignore = re.compile("|".join(re.escape(p) for p in fixed), re.IGNORECASE) if fixed else None
+        return [r.tool for r in results if pattern.search(_scan_text(r, ignore))]
+
+    def _party_names(self, ctx: BusinessContext) -> set[str]:
+        names: set[str] = set()
+        for module in self.modules():
+            if module.party_names is None or not any(ctx.can(t.required_permission) for t in module.tools):
+                continue
+            names.update(_scannable(module.party_names(ctx)))
+        return names
+
+
+def _scan_text(result: ToolResult, ignore: re.Pattern[str] | None) -> str:
+    """Everything a result sends to the model except its fixed calculation text (formulas written in code,
+    whose ordinary words such as "Owner" or "tax" would otherwise collide with party names) and the
+    modules' declared fixed phrases."""
+    payload = result.payload()
+    payload.pop("calculation", None)
+    text = json.dumps(payload, ensure_ascii=False)
+    return ignore.sub(" ", text) if ignore else text
+
+
+def _scannable(names: Iterable[str]) -> set[str]:
+    out = set()
+    for name in names:
+        name = (name or "").strip()
+        # Very short names would match ordinary words; names shaped like replacement labels are labels.
+        if len(name) >= 3 and not Redactor.LABEL.fullmatch(name):
+            out.add(name)
+    return out
+
+
+__all__ = ["RegistryError", "ToolRegistry", "wire_name"]

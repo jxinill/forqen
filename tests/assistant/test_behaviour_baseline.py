@@ -6,9 +6,12 @@ every figure and row, the grounding result, the answer label, and the exact prom
 definitions sent to the AI provider.
 
 The snapshot was recorded before the assistant was split into a module-agnostic core with plugins.
-The only difference allowed since then is the tool-name namespacing
-(`get_receivables` → `finance.get_receivables` internally / `finance__get_receivables` on the wire),
-which `_normalise` reverses. Anything else that changes fails this test.
+Only two differences are allowed since then; anything else that changes fails this test:
+1. tool-name namespacing (`get_receivables` → `finance.get_receivables` internally /
+   `finance__get_receivables` on the wire), which `_normalise` reverses;
+2. a privacy fix (Phase 2.0): the overdue-invoice insight used to send the raw customer name to the AI
+   with name sharing off. In exactly the cases listed in `PRIVACY_FIXES` that name is now the
+   redactor's label.
 
 To re-record deliberately: set FORQEN_UPDATE_BASELINE=1 and run this file.
 """
@@ -36,6 +39,11 @@ BASE_TOOLS = (
     "get_receivables", "find_unusual_transactions", "get_advertising_performance", "calculate_metric",
     "get_financial_insights", "get_data_coverage", "get_reported_statements",
 )  # fmt: skip
+# case id → (text in the recorded snapshot, text now). Applied to the expected snapshot before comparing.
+PRIVACY_FIXES = {
+    case: ("INV-7 (Beta Stores)", "INV-7 (Customer A)")
+    for case in ("off-insights", "ai-trend-insights", "ai-duplicate-and-cap")
+}
 _RENAMED = re.compile(r"\bfinance(?:__|\.)(" + "|".join(BASE_TOOLS) + r")\b")
 
 
@@ -261,4 +269,10 @@ def test_assistant_behaviour_matches_the_baseline(services):
     assert sorted(current) == sorted(expected), "The set of baseline questions changed"
     for case_id in expected:
         got = json.loads(json.dumps(current[case_id], ensure_ascii=False))  # same JSON types as the snapshot
-        assert got == expected[case_id], f"Assistant behaviour changed for case {case_id!r}"
+        want = expected[case_id]
+        if case_id in PRIVACY_FIXES:
+            old, new = PRIVACY_FIXES[case_id]
+            recorded = json.dumps(want, ensure_ascii=False)
+            assert old in recorded, f"{case_id}: the recorded leak is no longer in the snapshot"
+            want = json.loads(recorded.replace(old, new))
+        assert got == want, f"Assistant behaviour changed for case {case_id!r}"

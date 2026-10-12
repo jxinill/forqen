@@ -67,7 +67,7 @@ def _home_with_data(period: str) -> None:
 
 
 def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
-    from forqen.assistant.periods import PeriodName
+    from forqen.assistant.core.periods import PeriodName
     from forqen.modules.finance.calculations import TransactionFilter
 
     at = AppTest.from_function(_home_with_data, args=(PeriodName.LAST_MONTH,), default_timeout=30)

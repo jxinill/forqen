@@ -210,9 +210,7 @@ def test_profit_and_loss_is_saved_for_reference_only(app, ctx):
     assert app.finance.transactions(ctx) == []
     [stored] = app.documents.documents(ctx)
     assert {item["label"] for item in stored.summary["reported"]} >= {"Revenue", "Net profit"}
-    from forqen.ai.providers import ToolCall
-
-    result = app.assistant.tools.run(ctx, ToolCall("get_reported_statements", {}))
+    result = app.assistant.registry.run(ctx, "finance.get_reported_statements", {}, share_names=False)
     assert result.rows[0]["document"] == "pnl.pdf" and "NOT verified" in result.source
 
 

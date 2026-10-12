@@ -1,33 +1,43 @@
-"""The Financial Assistant orchestrator: plan → retrieve verified data → explain → check grounding."""
+"""The assistant orchestrator: plan → retrieve verified data → explain → check grounding.
+
+Module-agnostic: tools, routing rules and module-specific prompt wording all come from the
+`ToolRegistry`. With a single module registered the prompts are exactly that module's assistant.
+"""
 
 from __future__ import annotations
 
+import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 from forqen.ai.providers import AIProvider, ChatMessage, ToolCall
 from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
 
+from .contracts import ToolResult
 from .grounding import unverified_figures
+from .registry import ToolRegistry
 from .router import route
-from .tools import AssistantTools, ToolResult, results_payload
 
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_CALLS = 6
 HISTORY_TURNS = 6
+GENERAL_ROLE = "business assistant"  # when several modules are available
+GENERAL_EXAMPLE = "what is a profit margin?"
+PRIVACY_BLOCK = ("a privacy check found a customer or supplier name in the data, so nothing was sent to the AI. "
+                 "Your verified figures are shown instead")  # fmt: skip
 
-PLANNER_PROMPT = """You are the planning step of Forqen, a financial assistant for small and medium-sized businesses in India.
+PLANNER_PROMPT = """You are the planning step of Forqen, {role} for small and medium-sized businesses in India.
 Decide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.
-- Call every tool needed (at most {max_calls}). Prefer specific periods: "last month" = previous complete calendar month.
-- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.
-- If the question is general knowledge (e.g. "what is ROAS?") and needs no business data, answer briefly in text instead.
+{modules}- Call every tool needed (at most {max_calls}). Prefer specific periods: "last month" = previous complete calendar month.
+{module_rules}- If the question is general knowledge (e.g. "{example}") and needs no business data, answer briefly in text instead.
 Today's date is {today}. Amounts are in Indian rupees (INR)."""
 
-ANSWER_PROMPT = """You are Forqen's financial assistant for a small business owner in India. Write the answer to the user's question.
+ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
    Copy amounts exactly as written (₹ with Indian digit grouping).
@@ -37,18 +47,19 @@ Rules — these are strict:
    **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·
    **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).
 5. Values marked "provided" came from the user; values marked "estimate" are estimates — say so.
-6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.
-7. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.
+{module_rules}{last}. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.
 
 VERIFIED DATA (JSON from Forqen's calculations):
 {data}"""
+
+_CORE_DATA_WORDS = ("my ", "our ", "last month", "this month", "report")
 
 
 class AnswerMode(StrEnum):
     AI = "ai"  # model-written explanation grounded in tool results
     AI_GENERAL = "ai_general"  # model answered a general question without business data
     OFFLINE = "offline"  # no AI available: verified figures only
-    AI_ERROR = "ai_error"  # AI failed: verified figures only, with the error
+    AI_ERROR = "ai_error"  # AI failed or was withheld: verified figures only, with the reason
 
 
 @dataclass(frozen=True)
@@ -67,10 +78,48 @@ class AssistantAnswer:
         return self.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL)
 
 
+def results_payload(results: Sequence[ToolResult]) -> str:
+    return json.dumps([r.payload() for r in results], ensure_ascii=False, indent=1)
+
+
 @dataclass
-class FinancialAssistant:
+class Assistant:
     provider: AIProvider
-    tools: AssistantTools
+    registry: ToolRegistry
+    clock: Callable[[], date]  # the same clock as the modules' calculations
+
+    # ------------------------------------------------------------------ prompts
+
+    def _role(self) -> str:
+        modules = self.registry.modules()
+        return modules[0].assistant_role if len(modules) == 1 and modules[0].assistant_role else GENERAL_ROLE
+
+    def planner_prompt(self, today: date) -> str:
+        modules = self.registry.modules()
+        role = self._role()
+        listing = ""
+        if len(modules) > 1:
+            listing = "Areas you can look into:\n" + "".join(f"- {m.name}: {m.description}\n" for m in modules)
+        example = next((m.general_example for m in modules if m.general_example), GENERAL_EXAMPLE)
+        return PLANNER_PROMPT.format(
+            role=f"{'an' if role[:1] in 'aeiou' else 'a'} {role}", modules=listing, max_calls=MAX_TOOL_CALLS,
+            module_rules="".join(f"- {rule}\n" for m in modules for rule in m.planner_rules),
+            example=example, today=today.isoformat(),
+        )  # fmt: skip
+
+    def answer_prompt(self, results: Sequence[ToolResult]) -> str:
+        rules = [rule for m in self.registry.modules() for rule in m.answer_rules]
+        return ANSWER_PROMPT.format(
+            role=self._role(), module_rules="".join(f"{i}. {rule}\n" for i, rule in enumerate(rules, start=6)),
+            last=6 + len(rules), data=results_payload(results),
+        )  # fmt: skip
+
+    def needs_data(self, question: str) -> bool:
+        text = f" {question.lower()} "
+        words = _CORE_DATA_WORDS + tuple(w for m in self.registry.modules() for w in m.data_keywords)
+        return any(word in text for word in words)
+
+    # ------------------------------------------------------------------ answering
 
     def _history(self, history: Sequence[ChatMessage]) -> list[ChatMessage]:
         return [m for m in history if m.role in ("user", "assistant")][-HISTORY_TURNS * 2 :]
@@ -80,7 +129,7 @@ class FinancialAssistant:
         for call in calls:
             if not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
-        return tuple(self.tools.run(ctx, call, share_names=share_names) for call in unique[:MAX_TOOL_CALLS])
+        return tuple(self.registry.run(ctx, c.name, c.arguments, share_names=share_names) for c in unique[:MAX_TOOL_CALLS])
 
     def answer(
         self,
@@ -93,32 +142,33 @@ class FinancialAssistant:
         question = question.strip()
         if not question:
             raise ValueError("Empty question")
-        today = self.tools.today()  # same clock as every calculation
+        today = self.clock()
 
         if not self.provider.available:
-            results = self._run(ctx, route(question), share_names)
+            results = self._run(ctx, route(question, self.registry, ctx), share_names)
             return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
                                    AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
 
         messages = [*self._history(history), ChatMessage("user", question)]
         try:
-            plan = self.provider.chat(
-                messages,
-                system=PLANNER_PROMPT.format(max_calls=MAX_TOOL_CALLS, today=today.isoformat()),
-                tools=self.tools.specs,
-            )
+            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.registry.provider_tools(ctx))
             planned_by = "ai"
             calls = list(plan.tool_calls)
             if not calls:
-                if plan.text and not _needs_data(question):
+                if plan.text and not self.needs_data(question):
                     return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label,
                                            planned_by="ai")  # fmt: skip
-                calls, planned_by = route(question), "rules"
+                calls, planned_by = route(question, self.registry, ctx), "rules"
             results = self._run(ctx, calls, share_names)
-            reply = self.provider.chat(messages, system=ANSWER_PROMPT.format(data=results_payload(results)))
+            if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
+                logger.warning("Withheld data from the AI: result of %s contained a customer or supplier name while "
+                               "name sharing is off.", ", ".join(sorted(set(leaks))))  # fmt: skip
+                return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
+                                       provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by=planned_by)  # fmt: skip
+            reply = self.provider.chat(messages, system=self.answer_prompt(results))
         except AIProviderError as exc:
             logger.info("Assistant fell back to verified figures: %s", exc.user_message)
-            results = self._run(ctx, route(question), share_names)
+            results = self._run(ctx, route(question, self.registry, ctx), share_names)
             return AssistantAnswer(question, offline_text(results, exc.user_message), AnswerMode.AI_ERROR, results,
                                    provider_label=self.provider.label, error=exc.user_message, planned_by="rules")  # fmt: skip
 
@@ -128,15 +178,6 @@ class FinancialAssistant:
             unverified=tuple(unverified_figures(reply.text, verified_texts)),
             provider_label=self.provider.label, planned_by=planned_by,
         )  # fmt: skip
-
-
-_DATA_WORDS = ("my ", "our ", "revenue", "expense", "profit", "invoice", "sales", "spend", "spent", "cash", "last month",
-               "this month", "transactions", "customers", "report")  # fmt: skip
-
-
-def _needs_data(question: str) -> bool:
-    text = f" {question.lower()} "
-    return any(word in text for word in _DATA_WORDS)
 
 
 def offline_text(results: Sequence[ToolResult], reason: str = "") -> str:

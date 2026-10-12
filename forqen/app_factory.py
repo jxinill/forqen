@@ -6,8 +6,8 @@ import logging
 from dataclasses import dataclass
 
 from forqen.ai.providers import AIProvider, create_ai_provider
-from forqen.assistant.assistant import FinancialAssistant
-from forqen.assistant.tools import AssistantTools, reported_statements_tool
+from forqen.assistant.core import Assistant
+from forqen.assistant.plugins import build_registry
 from forqen.config import Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.seed import seed_demo_data
@@ -30,7 +30,7 @@ class AppServices:
     metrics: MetricsService
     ai: AIProvider
     documents: DocumentService
-    assistant: FinancialAssistant
+    assistant: Assistant
 
 
 def configure_logging(level: str) -> None:
@@ -58,5 +58,5 @@ def build_services(settings: Settings | None = None) -> AppServices:
         ai=(ai := create_ai_provider(settings.ai)),
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
-        assistant=FinancialAssistant(ai, AssistantTools(finance, metrics, extra=[reported_statements_tool(documents)])),
+        assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
     )
