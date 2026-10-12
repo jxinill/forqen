@@ -17,8 +17,8 @@ import streamlit as st
 
 from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
-from forqen.assistant.assistant import AnswerMode, AssistantAnswer
-from forqen.assistant.periods import Period, PeriodName, resolve_period
+from forqen.assistant.core import AnswerMode, AssistantAnswer
+from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
 from forqen.modules.finance.calculations import TransactionFilter

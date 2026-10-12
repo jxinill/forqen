@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import httpx
 import pytest
 
 from forqen.config import Environment, Settings
@@ -34,3 +35,30 @@ def auth(settings: Settings, seeded_db: SQLiteDatabase) -> DemoAuthProvider:
 @pytest.fixture
 def access(seeded_db: SQLiteDatabase) -> AccessControl:
     return AccessControl(seeded_db)
+
+
+GEMINI_HOST = "generativelanguage.googleapis.com"
+
+
+@pytest.fixture(autouse=True, scope="session")
+def no_real_gemini_calls():
+    """No test may call the real Gemini API: any HTTP request to it fails the test run loudly."""
+    real_send, real_async_send = httpx.Client.send, httpx.AsyncClient.send
+
+    def guard(request):
+        if request.url.host == GEMINI_HOST:
+            raise RuntimeError(f"Tests must not call the real Gemini API ({request.url.host}).")
+
+    def send(self, request, *args, **kwargs):
+        guard(request)
+        return real_send(self, request, *args, **kwargs)
+
+    async def async_send(self, request, *args, **kwargs):
+        guard(request)
+        return await real_async_send(self, request, *args, **kwargs)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(httpx.Client, "send", send)
+    mp.setattr(httpx.AsyncClient, "send", async_send)
+    yield
+    mp.undo()

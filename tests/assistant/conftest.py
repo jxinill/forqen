@@ -3,7 +3,8 @@ from datetime import date
 import pytest
 
 from forqen.ai.providers import AIProvider, AIReply
-from forqen.assistant.tools import AssistantTools
+from forqen.assistant.core import Assistant
+from forqen.assistant.plugins import build_registry
 from forqen.config import AIProviderName
 from forqen.errors import AIProviderError
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
@@ -38,8 +39,14 @@ def finance():
 
 
 @pytest.fixture
-def tools(finance):
-    return AssistantTools(finance, MetricsService(finance))
+def registry(finance):
+    return build_registry(finance, MetricsService(finance))
+
+
+@pytest.fixture
+def assistant(registry, finance):
+    """Builds the assistant around a given provider, with the same clock as the calculations."""
+    return lambda provider: Assistant(provider, registry, clock=finance.today)
 
 
 @pytest.fixture

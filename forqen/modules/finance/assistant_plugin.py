@@ -1,0 +1,444 @@
+"""Finance AI as an assistant plugin: its read-only tools, routing rules and prompt wording.
+
+Each tool retrieves only what it needs and computes figures with the existing Finance AI
+functions (FinanceService.overview, calculations, insights, anomalies, the Metrics Center
+engine). Results carry the period, data source and calculation used. Customer and supplier
+names go through the core's redactor, which replaces them with neutral labels unless the user
+chooses to share them.
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+from typing import Any
+
+from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
+from forqen.assistant.core.periods import Period, PeriodName, comparison_pair, resolve_period
+from forqen.models.identity import Permission
+from forqen.modules.finance.anomalies import find_unusual_transactions
+from forqen.modules.finance.calculations import (
+    TransactionFilter,
+    compute_totals,
+    expense_breakdown,
+    filter_transactions,
+)
+from forqen.modules.finance.documents.service import DocumentService, figures_from_documents
+from forqen.modules.finance.metrics.catalog import METRICS_BY_KEY
+from forqen.modules.finance.metrics.service import MetricsService
+from forqen.modules.finance.metrics.sources import suggest_ad_categories
+from forqen.modules.finance.models import ProfitEffect, TransactionType
+from forqen.modules.finance.money import format_inr
+from forqen.modules.finance.service import FinanceService
+from forqen.services.auth import BusinessContext
+
+MODULE_ID = "finance"
+MAX_ROWS = 12
+RECORDS_SOURCE = "Your Forqen transaction records (imported files, uploaded statements and invoice payments)"
+
+
+def _money(paise: int) -> str:
+    return format_inr(paise)
+
+
+def _pct(value: float | Decimal | None) -> str:
+    return "not available" if value is None else f"{value:.1f}%"
+
+
+def _decimal(value: float | Decimal | None) -> Decimal | None:
+    """Typed copy of a percentage for Fact.amount. Converts through str, never Decimal(float).
+
+    TODO: the finance calculations return some percentages (e.g. profit margin) as floats; return
+    Decimal natively in a later phase and drop this conversion.
+    """
+    if value is None or isinstance(value, Decimal):
+        return value
+    return Decimal(str(value))
+
+
+def _name(tool: str) -> str:
+    return f"{MODULE_ID}.{tool}"
+
+
+PERIOD_PARAM = {
+    "type": "string",
+    "enum": [p.value for p in PeriodName],
+    "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. "
+    "Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+}
+DATE_PARAMS = {
+    "start_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"},
+    "end_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"},
+}
+NO_PARAMS: dict[str, Any] = {"type": "object", "properties": {}}
+
+
+def _period_schema(extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    return {"type": "object", "properties": {"period": PERIOD_PARAM, **DATE_PARAMS, **(extra or {})}, "required": ["period"]}
+
+
+class FinanceTools:
+    """The handlers behind the Finance tools. Every handler only reads data."""
+
+    def __init__(self, finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None) -> None:
+        self._finance = finance
+        self._metrics = metrics
+        self._documents = documents
+
+    # ------------------------------------------------------------------ helpers
+
+    def _period(self, args: dict[str, Any]) -> Period:
+        return resolve_period(args.get("period"), self._finance.today(), args.get("start_date"), args.get("end_date"))
+
+    def _txns(self, ctx: BusinessContext, period: Period):
+        return filter_transactions(self._finance.transactions(ctx), TransactionFilter(period.start, period.end))
+
+    @staticmethod
+    def _no_data(tool: str, title: str, period: Period) -> ToolResult:
+        return ToolResult(tool, title, period.describe(), RECORDS_SOURCE,
+                          missing=(f"No transactions are recorded for {period.describe()}.",))  # fmt: skip
+
+    def party_names(self, ctx: BusinessContext) -> list[str]:
+        """Raw customer and supplier names in this business's records, for the core's leak check.
+
+        Names that are also a category or a transaction-type word (e.g. a counterparty called "Owner"
+        next to the type "Owner investment") are business vocabulary rather than identities and are left out.
+        """
+        txns = self._finance.transactions(ctx)
+        vocabulary = [t.category.lower() for t in txns] + [t.label.lower() for t in TransactionType]
+        names = {t.counterparty for t in txns} | {v.invoice.customer_name for v in self._finance.invoices(ctx)}
+        out = []
+        for name in names:
+            name = (name or "").strip()
+            word = re.compile(rf"(?<!\w){re.escape(name.lower())}(?!\w)")
+            if name and not any(word.search(v) for v in vocabulary):
+                out.append(name)
+        return out
+
+    # ------------------------------------------------------------------ tools
+
+    def summary(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        overview = self._finance.overview(ctx, TransactionFilter(period.start, period.end))
+        t = overview.totals
+        if t.transaction_count == 0:
+            return self._no_data(_name("get_financial_summary"), "Financial summary", period)
+        facts = [
+            Fact("Revenue", _money(t.revenue_paise), amount=t.revenue_paise),
+            Fact("Expenses", _money(t.expenses_paise), amount=t.expenses_paise),
+            Fact("Net profit" if t.net_profit_paise >= 0 else "Net loss", _money(t.net_profit_paise), amount=t.net_profit_paise),
+            Fact("Profit margin", _pct(t.profit_margin_pct), amount=_decimal(t.profit_margin_pct)),
+            Fact("Transactions", str(t.transaction_count), amount=t.transaction_count),
+        ]
+        for txn_type, paise in sorted(t.excluded_paise.items(), key=lambda kv: -kv[1]):
+            facts.append(Fact(f"Not counted in profit: {txn_type.label}", _money(paise), amount=paise))
+        state = overview.state
+        missing = ("Records include DEMO DATA, not real figures.",) if state.has_demo else ()
+        return ToolResult(
+            _name("get_financial_summary"), "Financial summary", period.describe(), RECORDS_SOURCE,
+            "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; "
+            "Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, "
+            "transfers and uncategorised bank movements are excluded.",
+            tuple(facts), missing=missing,
+        )  # fmt: skip
+
+    def compare(self, ctx, args, names: Redactor) -> ToolResult:
+        latest, before = comparison_pair(self._finance.today())
+        all_txns = self._finance.transactions(ctx)
+        a = filter_transactions(all_txns, TransactionFilter(latest.start, latest.end))
+        b = filter_transactions(all_txns, TransactionFilter(before.start, before.end))
+        if not a or not b:
+            missing = [f"No transactions recorded in {p.label}." for p, txns in ((latest, a), (before, b)) if not txns]
+            return ToolResult(_name("compare_periods"), "Month-on-month comparison", f"{before.label} vs {latest.label}",
+                              RECORDS_SOURCE, missing=tuple(missing))  # fmt: skip
+        ta, tb = compute_totals(a), compute_totals(b)
+
+        def change(new: int, old: int) -> str:
+            diff = new - old
+            pct = f" ({diff / old * 100:+.1f}%)" if old > 0 else ""
+            return f"{_money(diff) if diff < 0 else '+' + _money(diff)}{pct}"
+
+        facts = [
+            Fact(f"Revenue {latest.label}", _money(ta.revenue_paise), amount=ta.revenue_paise),
+            Fact(f"Revenue {before.label}", _money(tb.revenue_paise), amount=tb.revenue_paise),
+            Fact("Revenue change", change(ta.revenue_paise, tb.revenue_paise), amount=ta.revenue_paise - tb.revenue_paise),
+            Fact(f"Expenses {latest.label}", _money(ta.expenses_paise), amount=ta.expenses_paise),
+            Fact(f"Expenses {before.label}", _money(tb.expenses_paise), amount=tb.expenses_paise),
+            Fact("Expenses change", change(ta.expenses_paise, tb.expenses_paise), amount=ta.expenses_paise - tb.expenses_paise),
+            Fact(f"Net profit {latest.label}", _money(ta.net_profit_paise), amount=ta.net_profit_paise),
+            Fact(f"Net profit {before.label}", _money(tb.net_profit_paise), amount=tb.net_profit_paise),
+            Fact("Net profit change", change(ta.net_profit_paise, tb.net_profit_paise),
+                 amount=ta.net_profit_paise - tb.net_profit_paise),
+        ]  # fmt: skip
+        ca = {c.category: c.amount_paise for c in expense_breakdown(a)}
+        cb = {c.category: c.amount_paise for c in expense_breakdown(b)}
+        moves = sorted(({"category": k, latest.label: _money(ca.get(k, 0)), before.label: _money(cb.get(k, 0)),
+                         "change": change(ca.get(k, 0), cb.get(k, 0)), "_d": ca.get(k, 0) - cb.get(k, 0)}
+                        for k in set(ca) | set(cb)), key=lambda r: -abs(r["_d"]))  # fmt: skip
+        rows = tuple({k: v for k, v in r.items() if k != "_d"} for r in moves[:MAX_ROWS])
+        return ToolResult(
+            _name("compare_periods"), "Month-on-month comparison", f"{before.label} vs {latest.label} (complete months)",
+            RECORDS_SOURCE, "Same definitions as the Finance overview; category changes are net expenses per category.",
+            tuple(facts), rows,
+        )  # fmt: skip
+
+    def expenses(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        txns = self._txns(ctx, period)
+        if not txns:
+            return self._no_data(_name("get_expense_breakdown"), "Expenses by category", period)
+        rows = tuple({"category": c.category, "amount": _money(c.amount_paise), "share": f"{c.share_pct:.1f}%"}
+                     for c in expense_breakdown(txns)[:MAX_ROWS])  # fmt: skip
+        total = compute_totals(txns).expenses_paise
+        return ToolResult(_name("get_expense_breakdown"), "Expenses by category", period.describe(), RECORDS_SOURCE,
+                          "Per category: Expense − Refunds from suppliers.",
+                          (Fact("Total expenses", _money(total), amount=total),), rows)  # fmt: skip
+
+    def revenue(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        txns = self._txns(ctx, period)
+        if not txns:
+            return self._no_data(_name("get_revenue_breakdown"), "Revenue breakdown", period)
+        by_cat: dict[str, int] = {}
+        by_customer: dict[str, int] = {}
+        for t in txns:
+            sign = {ProfitEffect.REVENUE: 1, ProfitEffect.REVENUE_REDUCTION: -1}.get(t.txn_type.effect)
+            if sign:
+                by_cat[t.category] = by_cat.get(t.category, 0) + sign * t.amount_paise
+                label = names(t.counterparty, "Customer")
+                by_customer[label] = by_customer.get(label, 0) + sign * t.amount_paise
+        total = compute_totals(txns).revenue_paise
+        rows = [{"category": k, "revenue": _money(v)} for k, v in sorted(by_cat.items(), key=lambda kv: -kv[1])]
+        rows += [{"customer": k, "revenue": _money(v)} for k, v in sorted(by_customer.items(), key=lambda kv: -kv[1])[:5]]
+        source = RECORDS_SOURCE + names.when_redacted("; customer names replaced with labels for privacy")
+        return ToolResult(_name("get_revenue_breakdown"), "Revenue breakdown", period.describe(), source,
+                          "Income − Refunds to customers, grouped by category and by customer.",
+                          (Fact("Total revenue", _money(total), amount=total),), tuple(rows))  # fmt: skip
+
+    def trend(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        overview = self._finance.overview(ctx, TransactionFilter(period.start, period.end))
+        if not overview.monthly:
+            return self._no_data(_name("get_monthly_trend"), "Monthly trend", period)
+        rows = tuple({"month": m.label, "revenue": _money(m.revenue_paise), "expenses": _money(m.expenses_paise),
+                      "net_profit": _money(m.net_profit_paise)} for m in overview.monthly[-MAX_ROWS:])  # fmt: skip
+        return ToolResult(_name("get_monthly_trend"), "Monthly trend", period.describe(), RECORDS_SOURCE,
+                          "Calendar months; same definitions as the Finance overview.", rows=rows)  # fmt: skip
+
+    def receivables(self, ctx, args, names: Redactor) -> ToolResult:
+        views = self._finance.invoices(ctx)
+        today = self._finance.today()
+        open_views = [v for v in views if v.outstanding_paise > 0]
+        source = "Your Forqen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
+        if not views:
+            return ToolResult(_name("get_receivables"), "Money owed to you", f"As of {today:%d %b %Y}", source,
+                              missing=("No invoices have been added in Forqen.",))  # fmt: skip
+        overdue = [v for v in open_views if v.days_overdue > 0]
+        outstanding_paise = sum(v.outstanding_paise for v in open_views)
+        overdue_paise = sum(v.outstanding_paise for v in overdue)
+        facts = (
+            Fact("Outstanding", _money(outstanding_paise), amount=outstanding_paise),
+            Fact("Overdue", _money(overdue_paise), amount=overdue_paise),
+            Fact("Open invoices", str(len(open_views)), amount=len(open_views)),
+            Fact("Overdue invoices", str(len(overdue)), amount=len(overdue)),
+        )
+        rows = tuple({"invoice": v.invoice.invoice_number, "customer": names(v.invoice.customer_name, "Customer"),
+                      "outstanding": _money(v.outstanding_paise), "status": v.status_label, "days_overdue": v.days_overdue}
+                     for v in sorted(open_views, key=lambda v: -v.days_overdue)[:MAX_ROWS])  # fmt: skip
+        return ToolResult(_name("get_receivables"), "Money owed to you", f"As of {today:%d %b %Y}", source,
+                          "Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.",
+                          facts, rows)  # fmt: skip
+
+    def unusual(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        txns = self._txns(ctx, period)
+        if not txns:
+            return self._no_data(_name("find_unusual_transactions"), "Unusual transactions", period)
+        found = find_unusual_transactions(txns)
+        rows = tuple({"date": a.transaction.date.isoformat(), "type": a.transaction.txn_type.label,
+                      "category": a.transaction.category, "amount": _money(a.transaction.amount_paise),
+                      "counterparty": names(a.transaction.counterparty), "reason": a.reason}
+                     for a in found[:MAX_ROWS])  # fmt: skip
+        return ToolResult(_name("find_unusual_transactions"), "Unusual transactions", period.describe(), RECORDS_SOURCE,
+                          "Rules: > 3× the category median (with ≥ 5 to compare); one expense > 25% of all expenses; "
+                          "same date, amount, type and counterparty recorded twice.",
+                          (Fact("Transactions checked", str(len(txns)), amount=len(txns)),
+                           Fact("Flagged", str(len(found)), amount=len(found))), rows)  # fmt: skip
+
+    def advertising(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        txns = self._txns(ctx, period)
+        tool = _name("get_advertising_performance")
+        if not txns:
+            return self._no_data(tool, "Advertising performance", period)
+        categories = suggest_ad_categories({t.category for t in txns})
+        if not categories:
+            return ToolResult(tool, "Advertising performance", period.describe(), RECORDS_SOURCE,
+                              missing=("No expense category looks like advertising (e.g. Marketing, Ads). "
+                                       "Tell me which category holds ad spend, or record ad spend under a Marketing category.",))  # fmt: skip
+        ad = compute_totals([t for t in txns if t.category in categories]).expenses_paise
+        revenue = compute_totals(txns).revenue_paise
+        share = ad / revenue * 100 if revenue > 0 else None
+        facts = [Fact("Ad spend", _money(ad), amount=ad), Fact("Total revenue", _money(revenue), amount=revenue),
+                 Fact("Ad spend as % of revenue", _pct(share), amount=_decimal(share))]  # fmt: skip
+        spend = Decimal(ad) / 100
+        provided = {k: args[k] for k in ("attributed_revenue", "clicks", "impressions", "conversions") if args.get(k) is not None}
+        computed = []
+        for key, inputs in (
+            ("roas", {"attributed_revenue": provided.get("attributed_revenue"), "ad_spend": spend}),
+            ("cpc", {"ad_spend": spend, "clicks": provided.get("clicks")}),
+            ("ctr", {"clicks": provided.get("clicks"), "impressions": provided.get("impressions")}),
+            ("cpa", {"ad_spend": spend, "conversions": provided.get("conversions")}),
+        ):
+            if all(v is not None for v in inputs.values()):
+                result = self._metrics.calculate(key, inputs)
+                value = result.display if result.is_available else f"not available: {result.message}"
+                computed.append(Fact(METRICS_BY_KEY[key].name, value, "provided"))
+        missing = [] if "attributed_revenue" in provided else [
+            "ROAS needs attributed revenue from your ad platform (e.g. Meta Ads or Google Ads Manager); it is not in your records."]
+        return ToolResult(tool, "Advertising performance", period.describe(),
+                          f"{RECORDS_SOURCE}; ad spend = expenses in {', '.join(sorted(categories))}"
+                          + ("; platform figures as stated by you" if provided else ""),
+                          "Ad spend % = ad spend ÷ revenue. ROAS = attributed revenue ÷ ad spend (attributed revenue is not "
+                          "necessarily extra revenue, and ROAS is not profit).",
+                          tuple(facts + computed), missing=tuple(missing))  # fmt: skip
+
+    def calculate_metric(self, ctx, args, names: Redactor) -> ToolResult:
+        key = str(args.get("metric_key", ""))
+        metric = METRICS_BY_KEY.get(key)
+        if metric is None:
+            return ToolResult(_name("calculate_metric"), "Metric", error=f"Unknown metric “{key}”.")
+        inputs = {str(item.get("name")): item.get("value") for item in args.get("inputs") or [] if isinstance(item, dict)}
+        result = self._metrics.calculate(key, inputs)
+        facts = [Fact(spec.label, str(inputs[spec.key]), "provided") for spec in metric.inputs if spec.key in inputs]
+        facts.append(Fact(metric.name, result.display if result.is_available else f"not available ({result.status.label})",
+                          "estimate" if metric.always_estimate else "provided"))  # fmt: skip
+        missing = () if result.is_available else (result.message,)
+        return ToolResult(_name("calculate_metric"), metric.name, "", "Values stated by you in this conversation",
+                          metric.formula, tuple(facts), missing=missing)  # fmt: skip
+
+    def insights(self, ctx, args, names: Redactor) -> ToolResult:
+        period = self._period(args)
+        overview = self._finance.overview(ctx, TransactionFilter(period.start, period.end))
+        # Insight texts are written for the owner and can name a customer (e.g. the oldest overdue invoice);
+        # replace those names with the redactor's labels before the text leaves this tool.
+        parties = sorted(self.party_names(ctx), key=len, reverse=True)
+        pattern = re.compile("|".join(rf"(?<!\w){re.escape(p)}(?!\w)" for p in parties)) if parties else None
+
+        def private(text: str) -> str:
+            return pattern.sub(lambda m: names(m.group(0), "Customer"), text) if pattern else text
+
+        rows = tuple({"kind": i.kind.value, "observation": private(i.title), "basis": private(i.explanation)}
+                     for i in overview.insights)  # fmt: skip
+        return ToolResult(_name("get_financial_insights"), "Rule-based insights", period.describe(), RECORDS_SOURCE,
+                          "Transparent rules: ≥ 10% month-on-month changes, loss months, categories ≥ 35% of expenses, overdue invoices.",
+                          rows=rows)  # fmt: skip
+
+    def coverage(self, ctx, args, names: Redactor) -> ToolResult:
+        txns = self._finance.transactions(ctx)
+        state = self._finance.data_state(ctx)
+        unclassified = [t for t in txns if t.txn_type in (TransactionType.UNCATEGORISED_IN, TransactionType.UNCATEGORISED_OUT)]
+        invoices = state.real_invoices + state.demo_invoices
+        facts = [Fact("Transactions", str(len(txns)), amount=len(txns)), Fact("Invoices", str(invoices), amount=invoices)]
+        if txns:
+            facts.insert(0, Fact("Date range", f"{min(t.date for t in txns):%d %b %Y} – {max(t.date for t in txns):%d %b %Y}"))
+        if unclassified:
+            facts.append(Fact("Unclassified bank movements (not in profit)", f"{len(unclassified)} totalling "
+                              f"{_money(sum(t.amount_paise for t in unclassified))}"))  # fmt: skip
+        if state.has_demo:
+            facts.append(Fact("Note", "Some records are DEMO DATA"))
+        return ToolResult(_name("get_data_coverage"), "Data available", f"As of {self._finance.today():%d %b %Y}",
+                          RECORDS_SOURCE, facts=tuple(facts), missing=() if txns else ("No transactions recorded yet.",))  # fmt: skip
+
+    def reported_statements(self, ctx, args, names: Redactor) -> ToolResult:
+        """Totals from uploaded summary documents (e.g. P&L statements), clearly labelled as reported."""
+        rows = tuple(figures_from_documents(self._documents.documents(ctx))) if self._documents else ()
+        return ToolResult(
+            _name("get_reported_statements"), "Figures reported in uploaded documents", "As stated in each document",
+            "Uploaded summary documents (e.g. profit and loss statements). These totals are as reported in the "
+            "document and are NOT verified against your transactions.", rows=rows,
+            missing=() if rows else ("No profit and loss or summary documents have been uploaded.",),
+        )  # fmt: skip
+
+
+def finance_manifest(finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None) -> ModuleManifest:
+    tools = FinanceTools(finance, metrics, documents)
+    view = Permission.FINANCE_VIEW
+
+    def tool(name: str, description: str, handler, parameters: dict[str, Any], *, takes_period: bool = True) -> ToolSpec:
+        return ToolSpec(_name(name), description, handler, view, read_only=True, parameters=parameters, takes_period=takes_period)
+
+    specs = [
+        tool("get_financial_summary", "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+             tools.summary, _period_schema()),
+        tool("compare_periods", "Compare the two most recent complete calendar months (revenue, expenses, net profit and the "
+             "expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+             tools.compare, NO_PARAMS, takes_period=False),
+        tool("get_expense_breakdown", "Expenses by category for a period, largest first, with shares.", tools.expenses, _period_schema()),
+        tool("get_revenue_breakdown", "Revenue by category and largest customers for a period.", tools.revenue, _period_schema()),
+        tool("get_monthly_trend", "Month-by-month revenue, expenses and net profit for a period.", tools.trend, _period_schema()),
+        tool("get_receivables", "Outstanding and overdue customer invoices as of today, with ageing.", tools.receivables, NO_PARAMS,
+             takes_period=False),
+        tool("find_unusual_transactions", "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+             tools.unusual, _period_schema()),
+        tool("get_advertising_performance", "Advertising spend from the user's records (marketing/ads categories) and its share "
+             "of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+             tools.advertising, _period_schema({
+                 "attributed_revenue": {"type": "number", "description": "Ad-platform attributed revenue stated by the user"},
+                 "clicks": {"type": "number"}, "impressions": {"type": "number"}, "conversions": {"type": "number"},
+             })),
+        tool("calculate_metric", "Calculate a Metrics Center metric from values the user stated in the conversation. "
+             f"metric_key is one of: {', '.join(sorted(METRICS_BY_KEY))}.", tools.calculate_metric,
+             {"type": "object", "properties": {
+                 "metric_key": {"type": "string"},
+                 "inputs": {"type": "array", "items": {"type": "object", "properties": {
+                     "name": {"type": "string"}, "value": {"type": "number"}}, "required": ["name", "value"]}},
+             }, "required": ["metric_key", "inputs"]}, takes_period=False),
+        tool("get_financial_insights", "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+             tools.insights, _period_schema()),
+        tool("get_data_coverage", "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+             tools.coverage, NO_PARAMS, takes_period=False),
+        tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
+             "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
+    ]  # fmt: skip
+
+    def route(pattern: str, *names: str) -> RouteRule:
+        return RouteRule(pattern, tuple(_name(n) for n in names))
+
+    return ModuleManifest(
+        id=MODULE_ID,
+        name="Finance AI",
+        description="Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend "
+        "and business metrics, from the business's own records.",
+        status=ModuleStatus.AVAILABLE,
+        tools=tuple(specs),
+        assistant_role="financial assistant",
+        general_example="what is ROAS?",
+        planner_rules=(
+            "Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.",
+        ),
+        answer_rules=(
+            "Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.",
+        ),
+        data_keywords=("revenue", "expense", "profit", "invoice", "sales", "spend", "spent", "cash", "transactions", "customers"),
+        routes=(
+            route(r"report|summar|overall|overview|performance|how (am i|are we|is my business) doing|health",
+                  "get_financial_summary", "compare_periods", "get_expense_breakdown", "get_receivables", "get_financial_insights"),
+            route(r"unusual|anomal|suspicious|odd|strange|duplicate", "find_unusual_transactions"),
+            route(r"invoice|outstanding|receivable|owe|overdue|unpaid|collect", "get_receivables"),
+            route(r"\badvert|\bads?\b|roas|marketing|campaign|\bcpc\b|\bctr\b", "get_advertising_performance"),
+            route(r"compare|versus|\bvs\.?\b|previous month|month.on.month|increase|decrease|grew|fell|drop|why", "compare_periods"),
+            route(r"expense|spend|spent|cost|categor", "get_expense_breakdown"),
+            route(r"revenue|sales|income|earn|customer", "get_financial_summary", "get_revenue_breakdown"),
+            route(r"profit|loss|margin", "get_financial_summary"),
+            route(r"trend|monthly|each month|by month", "get_monthly_trend"),
+            route(r"insight|observation|risk|warning", "get_financial_insights"),
+            route(r"what data|which data|coverage|how many transactions|date range", "get_data_coverage"),
+        ),  # fmt: skip
+        default_tools=(_name("get_financial_summary"),),
+        party_names=tools.party_names,
+        fixed_phrases=("Meta Ads", "Google Ads Manager"),  # named in the advertising tool's guidance
+    )
+
+
+__all__ = ["FinanceTools", "finance_manifest"]
