@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 from forqen.ai.providers import AIProvider, create_ai_provider
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
-from forqen.config import Settings, load_settings
+from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
 from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
@@ -39,12 +41,21 @@ def configure_logging(level: str) -> None:
     logging.getLogger("forqen").setLevel(level)
 
 
+def migration_backup_dir(settings: Settings) -> Path | None:
+    """Where to back up before migrating: data/backups next to the database, but never for test
+    environments or databases in the system's temporary folder."""
+    path = Path(settings.database_path).resolve()
+    if settings.env is Environment.TEST or path.is_relative_to(Path(tempfile.gettempdir()).resolve()):
+        return None
+    return path.parent / "backups"
+
+
 def build_services(settings: Settings | None = None) -> AppServices:
     settings = settings or load_settings()
     configure_logging(settings.log_level)
 
     db = SQLiteDatabase(settings.database_path)
-    db.migrate()
+    db.migrate(backup_dir=migration_backup_dir(settings))
     if settings.seed_demo_data:
         seed_demo_data(db)
 

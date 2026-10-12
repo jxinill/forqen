@@ -218,6 +218,8 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
+MIGRATION_BACKUP_PREFIX = "forqen-pre-migration-"
+KEEP_MIGRATION_BACKUPS = 10
 
 
 def utc_now() -> str:
@@ -235,8 +237,11 @@ class Database(ABC):
     def transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
 
     @abstractmethod
-    def migrate(self) -> int:
-        """Apply pending migrations and return the resulting schema version."""
+    def migrate(self, *, backup_dir: Path | None = None) -> int:
+        """Apply pending migrations and return the resulting schema version.
+
+        With `backup_dir`, an existing database that has data is backed up there before any pending
+        migration runs (see `backup_before_migrating`)."""
 
     @property
     @abstractmethod
@@ -278,7 +283,48 @@ class SQLiteDatabase(Database):
         finally:
             conn.close()
 
-    def migrate(self) -> int:
+    def schema_version(self) -> int:
+        """Current schema version without changing anything (0 for a new or empty file)."""
+        if not self.path.is_file():
+            return 0
+        with self.transaction() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'").fetchone():
+                return 0
+            return conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()[0]
+
+    def _has_data(self) -> bool:
+        with self.transaction() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'businesses'").fetchone():
+                return False
+            return conn.execute("SELECT COUNT(*) FROM businesses").fetchone()[0] > 0
+
+    def backup_before_migrating(self, backup_dir: Path, *, now: datetime | None = None) -> Path | None:
+        """Copy the database to `backup_dir` if it has data and migrations are pending. Returns the copy's path.
+
+        Only backups made here (named forqen-pre-migration-...) are pruned, keeping the newest
+        KEEP_MIGRATION_BACKUPS; other files in the folder are never touched."""
+        current, latest = self.schema_version(), MIGRATIONS[-1][0]
+        if current == 0 or current >= latest or not self._has_data():
+            return None
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+        target = backup_dir / f"{MIGRATION_BACKUP_PREFIX}v{current}-to-v{latest}-{stamp}.db"
+        source, copy = sqlite3.connect(self.path), sqlite3.connect(target)
+        try:
+            source.backup(copy)
+        finally:
+            copy.close()
+            source.close()
+        logger.warning("Backed up the database before migrating from schema %s to %s: %s", current, latest, target)
+        old = sorted(backup_dir.glob(f"{MIGRATION_BACKUP_PREFIX}*.db"), key=lambda f: (f.stat().st_mtime, f.name), reverse=True)
+        for stale in old[KEEP_MIGRATION_BACKUPS:]:
+            stale.unlink()
+            logger.info("Removed old pre-migration backup %s", stale)
+        return target
+
+    def migrate(self, *, backup_dir: Path | None = None) -> int:
+        if backup_dir is not None:
+            self.backup_before_migrating(backup_dir)
         with self.transaction() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
             current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()[0]
