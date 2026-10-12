@@ -15,6 +15,7 @@ GUIDES = (
     ("Uploading documents", "DOCUMENTS.md"),
     ("Finance AI & calculations", "FINANCE_AI.md"),
     ("Metrics Center", "METRICS_CENTER.md"),
+    ("Sales", "SALES.md"),
     ("Security & login plan", "AUTH_PLAN.md"),
 )
 

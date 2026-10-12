@@ -1,0 +1,47 @@
+"""Sales charts in the shared chart style."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import altair as alt
+import pandas as pd
+
+from forqen.modules.finance.money import format_inr
+from forqen.modules.sales.calculations import ChannelSales, MonthlySales
+
+from ...design.theme import CATEGORY_COLOURS, TOKENS
+from ..finance.charts import _AXIS, money_unit
+
+
+def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> alt.Chart:
+    divisor, unit = money_unit(max((m.booked_paise for m in monthly), default=0))
+    frame = pd.DataFrame([{"Month": m.label, "Sales booked": m.booked_paise / divisor, "Label": format_inr(m.booked_paise),
+                           "Orders": m.orders} for m in monthly])  # fmt: skip
+    return (
+        alt.Chart(frame)
+        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=TOKENS["primary"])
+        .encode(
+            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **_AXIS)),
+            y=alt.Y("Sales booked:Q", title=f"Sales booked ({unit})", axis=alt.Axis(**_AXIS)),
+            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Orders:Q")],
+        )
+        .properties(height=height)
+    )
+
+
+def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt.Chart:
+    frame = pd.DataFrame([{"Channel": c.channel.label, "Share": round(c.share_pct, 1), "Label": format_inr(c.booked_paise),
+                           "Orders": c.orders} for c in channels])  # fmt: skip
+    return (
+        alt.Chart(frame)
+        .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
+        .encode(
+            y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
+            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS)),
+            color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
+            tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Share:Q", title="Share %"),
+                     alt.Tooltip("Orders:Q")],
+        )
+        .properties(height=height)
+    )

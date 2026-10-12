@@ -35,6 +35,11 @@ class ModuleSpec:
     planned_capabilities: tuple[str, ...]
     required_permission: Permission | None = None
 
+    @property
+    def section_title(self) -> str:
+        """Sidebar heading for a built module: "Finance AI" -> "Finance"."""
+        return self.name.removesuffix(" AI")
+
 
 MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(
@@ -57,16 +62,16 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(
         key="sales",
         name="Sales AI",
-        summary="Lead tracking, pipeline insight and AI-suggested follow-ups.",
-        status=ModuleStatus.PLANNED,
-        phase=2,
+        summary="Orders, customers and products: what sold, to whom and through which channel.",
+        status=ModuleStatus.AVAILABLE,
+        phase=3,
         nav_icon="trending_up",
         card_icon="↗",
+        required_permission=Permission.SALES_VIEW,
         planned_capabilities=(
-            "Customer and lead records",
-            "Sales pipeline with stages",
-            "Quotations that convert into Finance AI invoices",
-            "AI follow-up suggestions and lead scoring",
+            "Orders with items, customers and products, imported from CSV or Excel",
+            "Sales booked by period, channel, product and customer",
+            "Later: Sales tools for the AI assistant, quotations that convert into invoices, follow-up suggestions",
         ),
     ),
     ModuleSpec(
