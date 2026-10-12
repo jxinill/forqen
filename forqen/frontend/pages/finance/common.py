@@ -6,6 +6,8 @@ from datetime import date
 
 import streamlit as st
 
+from forqen.demo.loader import load_demo, remove_demo
+
 from forqen.app_factory import AppServices
 from forqen.models.identity import Permission
 from forqen.modules.finance.calculations import TransactionFilter
@@ -55,10 +57,11 @@ def demo_banner(services: AppServices, ctx: BusinessContext, state: FinanceDataS
 
 def remove_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
     with st.popover("Remove demo data", icon=":material/delete:"):
-        st.write("This deletes every DEMO DATA transaction and invoice for this business. Your own records are not affected.")
+        st.write("This deletes every DEMO DATA record for this business: transactions, invoices, sales orders and the demo "
+                 "customers and products. Your own records are not affected.")
         if st.button("Yes, remove demo data", key=f"{key}_confirm_remove_demo", type="primary"):
             with st.spinner("Removing demo data…"):
-                services.finance.remove_demo_data(ctx)
+                remove_demo(services, ctx)
             flash("Demo data removed.")
             st.rerun()
 
@@ -68,11 +71,12 @@ def load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -
         "Load DEMO DATA",
         key=key,
         icon=":material/science:",
-        help="Adds 6 months of synthetic transactions and 5 invoices, all labelled DEMO DATA. You can remove them at any time.",
+        help="Adds 12 months of synthetic finance and sales records suited to this type of business, all labelled DEMO DATA. "
+        "You can remove them at any time.",
     ):
         with st.spinner("Loading demo data…"):
-            count = services.finance.load_demo_data(ctx)
-        flash(f"Loaded {count} DEMO DATA transactions and 5 demo invoices.")
+            result = load_demo(services, ctx)
+        flash(f"Loaded DEMO DATA: {result.transactions} transactions, {result.invoices} invoices and {result.orders} sales orders.")
         st.rerun()
 
 

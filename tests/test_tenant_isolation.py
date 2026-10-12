@@ -18,7 +18,7 @@ from forqen.ai.providers import AIProvider, AIReply, ToolCall
 from forqen.assistant.core import AnswerMode
 from forqen.config import AIProviderName
 from forqen.modules.finance.calculations import TransactionFilter
-from forqen.modules.finance.demo_profiles import DemoProfile
+from forqen.demo.profiles import DemoProfile
 
 TODAY = date(2026, 10, 9)
 TRADERS, KITCHEN, NEW_SHOP = "biz_demo_traders", "biz_demo_kitchen", "biz_demo_newshop"

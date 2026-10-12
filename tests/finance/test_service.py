@@ -6,7 +6,7 @@ import pytest
 
 from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.modules.finance.calculations import TransactionFilter
-from forqen.modules.finance.demo_profiles import generate, profile_for
+from forqen.demo.profiles import generate, profile_for
 from forqen.modules.finance.importer import ParseOptions, RowStatus, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft, InvoiceStatus, PaymentDraft
 

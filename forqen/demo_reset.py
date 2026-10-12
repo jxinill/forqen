@@ -1,4 +1,4 @@
-"""Replace the demo businesses' finance records with freshly generated demo data.
+"""Replace the demo businesses' finance and sales records (and their customers and products) with fresh demo data.
 
 Used by `tools/reset_demo_data.py`. Guardrails:
 - Only businesses that are positively identified as seeded demo businesses are touched: the id is
@@ -19,14 +19,15 @@ from pathlib import Path
 from forqen.config import Settings
 from forqen.data.repositories import AuditLogRepository
 from forqen.data.seed import DEMO_BUSINESSES, DEMO_FINANCE_BUSINESSES, DEMO_OWNER, EMPTY_DEMO_BUSINESS
-from forqen.modules.finance.demo_profiles import generate, profile_for
+from forqen.demo.profiles import generate, profile_for
 
 logger = logging.getLogger(__name__)
 
-# Per-business finance tables, children first (so a delete never orphans a row).
+# Per-business Finance and Sales tables plus the shared customers and products, children first
+# (so a delete never orphans a row or trips a foreign key).
 FINANCE_TABLES = (
-    "finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
-    "finance_documents", "finance_saved_metrics",
+    "sales_order_lines", "finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
+    "sales_orders", "sales_import_batches", "finance_documents", "finance_saved_metrics", "customers", "products",
 )  # fmt: skip
 TARGETS = (*DEMO_FINANCE_BUSINESSES, EMPTY_DEMO_BUSINESS)
 _SEEDED = dict(DEMO_BUSINESSES)
@@ -44,6 +45,9 @@ class BusinessReset:
     delete_counts: dict[str, int] = field(default_factory=dict)
     insert_transactions: int = 0
     insert_invoices: int = 0
+    insert_orders: int = 0
+    insert_customers: int = 0
+    insert_products: int = 0
 
     @property
     def rows_to_delete(self) -> int:
@@ -63,7 +67,8 @@ class ResetPlan:
             lines.append(f"{b.name} [{b.business_id}]{state}")
             deletions = ", ".join(f"{n} {t.removeprefix('finance_')}" for t, n in b.delete_counts.items() if n) or "nothing"
             lines.append(f"  delete: {deletions}  ({b.rows_to_delete} rows)")
-            lines.append(f"  insert: {b.insert_transactions} transactions, {b.insert_invoices} invoices"
+            lines.append(f"  insert: {b.insert_transactions} transactions, {b.insert_invoices} invoices, {b.insert_orders} sales orders, "
+                         f"{b.insert_customers} customers, {b.insert_products} products"
                          + ("  (left empty on purpose)" if b.business_id == EMPTY_DEMO_BUSINESS else ""))  # fmt: skip
         lines.append("")
         lines.append("Every other business is left exactly as it is.")
@@ -102,7 +107,8 @@ def _planned(business_id: str, name: str, business_type: str, as_of: date, *, ex
     if business_id == EMPTY_DEMO_BUSINESS:
         return BusinessReset(business_id, name, exists, counts)
     dataset = generate(profile_for(business_type), as_of)
-    return BusinessReset(business_id, name, exists, counts, len(dataset.transactions), len(dataset.invoices))
+    return BusinessReset(business_id, name, exists, counts, len(dataset.transactions), len(dataset.invoices), len(dataset.orders),
+                         len(dataset.customers), len(dataset.products))  # fmt: skip
 
 
 def backup_database(database: Path, backup_dir: Path, now: datetime | None = None) -> Path:
@@ -123,6 +129,7 @@ def backup_database(database: Path, backup_dir: Path, now: datetime | None = Non
 def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: datetime | None = None) -> Path:
     """Back up, then replace the demo businesses' finance records. Returns the backup path."""
     from forqen.app_factory import build_services
+    from forqen.demo.loader import load_demo
 
     current = plan_reset(plan.database, plan.as_of)  # re-check: refuses if anything changed since the dry run
     if current != plan:
@@ -140,11 +147,12 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     for b in plan.businesses:
         ctx = services.access.open_business(owner, b.business_id)
         if b.business_id != EMPTY_DEMO_BUSINESS:
-            services.finance.load_demo_data(ctx)
+            load_demo(services, ctx)
         AuditLogRepository(services.db, b.business_id).record(
             "demo.reset", user_id=None,
-            details=f"Demo finance data reset by tools/reset_demo_data.py: removed {b.rows_to_delete} rows, loaded "
-                    f"{b.insert_transactions} transactions and {b.insert_invoices} invoices (up to {plan.as_of:%d %b %Y}). "
+            details=f"Demo data reset by tools/reset_demo_data.py: removed {b.rows_to_delete} rows, loaded "
+                    f"{b.insert_transactions} transactions, {b.insert_invoices} invoices, {b.insert_orders} sales orders, "
+                    f"{b.insert_customers} customers and {b.insert_products} products (up to {plan.as_of:%d %b %Y}). "
                     f"Backup: {backup.name}.",
         )  # fmt: skip
     logger.info("Demo data reset applied; backup at %s", backup)

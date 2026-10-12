@@ -44,7 +44,6 @@ from .models import (
 )
 from .money import format_inr
 from .repository import FinanceRepository
-from .demo_profiles import generate, profile_for
 
 DEMO_BLOCK_MESSAGE = (
     "This business has DEMO DATA loaded. Remove the demo data first, so demo and real figures never mix."
@@ -180,16 +179,22 @@ class FinanceService:
 
     # ------------------------------------------------------------------ demo data
 
-    def load_demo_data(self, ctx: BusinessContext, *, include_sentinels: bool = False) -> int:
-        """Loads 12 months of synthetic DEMO DATA suited to the business type, ending today.
+    def load_demo_data(self, ctx: BusinessContext, *, include_sentinels: bool = False, dataset=None,
+                       order_ids: dict[str, int] | None = None) -> int:  # fmt: skip
+        """Loads 12 months of synthetic DEMO DATA suited to the business type, ending today: the Finance part.
 
-        `include_sentinels` adds an isolation-test marker record; only tenant-isolation tests use it.
+        Normally called by `forqen.demo.loader.load_demo`, which also loads the Sales orders and passes the
+        dataset plus each invoice's order id. `include_sentinels` adds an isolation-test marker record.
         """
         ctx.require(Permission.FINANCE_EDIT)
         repo = self._repo(ctx)
         if not repo.data_state().is_empty:
             raise ValidationError("Demo data can only be loaded into a business with no finance records.")
-        dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels)
+        if dataset is None:
+            from forqen.demo.profiles import generate, profile_for  # shared demo generator (finance and sales)
+
+            dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels)
+        order_ids = order_ids or {}
         counts: dict[str, int] = {}
         rows = []
         for draft in dataset.transactions:
@@ -199,7 +204,7 @@ class FinanceService:
         plan = ImportPlan("DEMO DATA (synthetic)", "", len(rows), tuple(rows))
         result = repo.insert_import(plan, user_id=ctx.principal.user.id, is_demo=True, source=TransactionSource.DEMO)
         for invoice in dataset.invoices:
-            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on)
+            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on, order_ids.get(invoice.draft.invoice_number))
         self._audit(ctx, "finance.demo_loaded", f"Loaded DEMO DATA ({dataset.profile.value} profile): "
                     f"{result.imported} transactions and {len(dataset.invoices)} invoices.")  # fmt: skip
         return result.imported

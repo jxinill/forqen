@@ -84,16 +84,18 @@ def build_services(settings: Settings | None = None) -> AppServices:
 
 
 def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False) -> list[str]:
-    """Load 12 months of synthetic DEMO DATA (ending today, by the finance clock) into each demo business
-    that is a demo business and still has no finance records. Returns the business ids that were filled."""
+    """Load 12 months of synthetic DEMO DATA (Finance and Sales, ending today by the finance clock) into each
+    demo business that is still empty. Returns the business ids that were filled."""
+    from forqen.demo.loader import load_demo
+
     owner = services.auth.sign_in(DEMO_OWNER)
     filled = []
     for business_id in DEMO_FINANCE_BUSINESSES:
         if not BusinessRepository(services.db).exists(business_id) or                 MembershipRepository(services.db).get_role(owner.user.id, business_id) is None:
             continue
         ctx = services.access.open_business(owner, business_id)
-        if ctx.business.is_demo and services.finance.data_state(ctx).is_empty:
-            services.finance.load_demo_data(ctx, include_sentinels=include_sentinels)
+        if ctx.business.is_demo and services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
+            load_demo(services, ctx, include_sentinels=include_sentinels)
             filled.append(business_id)
     if filled:
         logging.getLogger(__name__).info("Loaded demo finance data into %s", ", ".join(filled))
