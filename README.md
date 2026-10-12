@@ -141,10 +141,10 @@ Forqen/
 │   ├── data/                  # Database interface, SQLite, migrations, repositories, demo seed
 │   ├── services/              # Business logic: access control, business profile
 │   ├── ai/                    # AI providers behind one interface (Gemini, Ollama, OpenAI-compatible)
-│   ├── assistant/             # AI Financial Assistant: read-only tools, orchestration, grounding check
+│   ├── assistant/             # AI assistant: core/ (planner, router, grounding, privacy checks) + plugins.py (module list)
 │   ├── modules/
 │   │   ├── registry.py        # The list of modules and their status
-│   │   └── finance/           # Finance AI: money, models, calculations, insights, importer, repository, service
+│   │   └── finance/           # Finance AI: money, models, calculations, insights, importer, repository, service, assistant_plugin
 │   │       ├── metrics/       # Metrics Center: engine, catalog of 49 metrics, imported-data sources, saved calculations
 │   │       └── documents/     # Document ingestion: read, classify, extract, review, import
 │   └── frontend/              # Streamlit only

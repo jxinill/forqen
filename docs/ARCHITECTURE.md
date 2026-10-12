@@ -36,6 +36,7 @@ Finance AI follows this pattern: every finance table has `business_id`, and `Fin
 2. Create `forqen/modules/<key>/` for its services and repositories (following the layer rules above).
 3. Create its page in `forqen/frontend/pages/<key>.py` with `render(services, ctx)`.
 4. Register its pages in `MODULE_PAGES` in `forqen/frontend/pages/__init__.py`. The module gets its own sidebar section (see `pages/finance/__init__.py`).
+5. To make its data available to the Home assistant, write an assistant plugin (`forqen/modules/<key>/assistant_plugin.py`) that returns a `ModuleManifest` with read-only tools, and add it to `build_registry()` in `forqen/assistant/plugins.py`. The assistant core never changes for a new module. See [AI_ASSISTANT.md](AI_ASSISTANT.md#how-modules-plug-in).
 
 Navigation, dashboard cards and status badges update automatically.
 

@@ -1,4 +1,4 @@
-# Forqen AI Financial Assistant
+# Forqen AI Assistant
 
 The **Home** page is a chat with an assistant that answers questions from your own verified records.
 
@@ -13,7 +13,22 @@ The **Home** page is a chat with an assistant that answers questions from your o
 
 The model never runs SQL or code, cannot change records and cannot make payments.
 
+## How modules plug in
+
+The assistant is split into a module-agnostic **core** and **plugins**:
+
+- `forqen/assistant/core/` holds the planner, the rule-based router, the summariser, the grounding check, period handling and the privacy checks. It never imports or names a module (an architecture test enforces this).
+- Each module describes itself in a `ModuleManifest`: an id, a short description for the planner, its status (`available` or `coming_soon`), its read-only `ToolSpec`s, its routing rules, and the module-specific wording for the prompts.
+- `forqen/assistant/plugins.py` → `build_registry()` is the one explicit list of plugins. Finance AI (`forqen/modules/finance/assistant_plugin.py`) is the first.
+- The `ToolRegistry` checks every manifest centrally. Tool names are namespaced (`finance.get_receivables`) and unique, every tool must be explicitly read-only, coming-soon modules are never offered, and each tool is offered and run only if the user's role has its `required_permission`.
+- AI providers see `finance__get_receivables` (some providers do not allow dots in function names). `wire_name()` maps one way and `ToolRegistry.resolve()` maps back.
+- Tool results carry each figure as display text plus a typed `amount` (integer paise or `Decimal`, never a float), with the period, source and calculation it came from.
+
+To add a module to the assistant: write its manifest and tools in the module's package, then add one `registry.register(...)` line to `build_registry()`. No core change is needed (`tests/assistant/test_plugin_system.py` proves this with a test-only second module).
+
 ## Tools
+
+Finance AI tools (all prefixed `finance.`):
 
 | Tool | What it returns |
 |---|---|
@@ -47,6 +62,7 @@ The SDK is called through `forqen/ai/providers.py` (`GeminiProvider`). The same 
 
 - Sent to the provider: your question, recent conversation turns, and **summarised** tool results.
 - Not sent: individual transactions, descriptions, or the database. Customer and supplier names are replaced with labels ("Customer A") unless you turn on **AI settings → Share names**, or set `FORQEN_AI_SHARE_NAMES=true`.
+- **Fail-closed name check.** While name sharing is off, the core scans the summarised results for the business's customer and supplier names (each plugin lists them) before anything is sent to the AI. If one is found, nothing is sent: the answer shows the verified figures labelled "no AI", and a warning is logged naming the tool responsible, never the customer. If the names cannot be read, the check also blocks.
 - Document text is sent only when you ask for AI help on a document and tick the consent box.
 - API keys are read from the environment and are never shown or logged. Logs record only the provider, model and number of tools.
 
