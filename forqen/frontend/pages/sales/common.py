@@ -16,7 +16,7 @@ from ...design.components import empty_state, notice
 from ...state import flash, page_link
 
 BOOKED_HELP = (
-    "**Sales booked** counts the orders placed in the period (completed orders, on their order date). "
+    "Sales booked counts the orders placed in the period (completed orders, on their order date). "
     "Finance counts the money actually received. The two can differ: orders sold on credit are booked now and "
     "paid later, part payments and unpaid invoices are still booked, and cancelled orders are not counted at all."
 )
