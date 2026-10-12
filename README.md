@@ -178,3 +178,7 @@ Forqen is a local prototype. Before it holds real customer data it needs:
 - **Records seem to be missing**: every business has its own transactions and invoices. Check the business shown in the sidebar and in each Finance page header. After a restart Forqen reopens the business you last used.
 - **Port 8501 already in use**: another Streamlit app is running. Stop it, or add `--server.port 8502` to the run command.
 - **"Forqen could not start"**: a `.env` value is invalid. The message names the variable; compare it with `.env.example`.
+
+## Known issues
+
+- **Intermittent test collection error in `tests/assistant/test_gemini_provider.py`**: very occasionally the first full `pytest` run fails with `1 error during collection` in this file before any test runs. Seen once on 2026-10-12, on the first run after the machine had been idle; that file then passed on its own (14 passed) and the next full runs passed (533 passed). Suspected cause: Windows Smart App Control scanning the compiled packages that `google-genai` loads on first import (not confirmed — the error text was not captured). A rerun clears it. If it happens again, save the output (`... -m pytest > logs/pytest-run.txt 2>&1`; `logs/` is git-ignored) so the real error can be diagnosed.

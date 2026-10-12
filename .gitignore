@@ -12,3 +12,6 @@ __pycache__/
 *.db
 .env
 .streamlit/secrets.toml
+
+# Local test/run logs
+/logs/
