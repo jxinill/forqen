@@ -107,7 +107,8 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 | `FORQEN_ENV` | `development` | `development`, `test` or `production` |
 | `FORQEN_AUTH_MODE` | `demo` | `demo` (no login). `oidc` is planned. **`demo` is refused in production** |
 | `FORQEN_DATABASE_PATH` | `data/forqen.db` | SQLite file (relative to the project folder) |
-| `FORQEN_SEED_DEMO_DATA` | `true` (dev) | Load fictional businesses and users into an empty database |
+| `FORQEN_SEED_DEMO_DATA` | `true` (dev) | Add the fictional demo businesses and users (any that are missing) |
+| `FORQEN_SEED_DEMO_FINANCE` | `true` (dev only) | Fill Demo Traders and Demo Spice Kitchen with 12 months of synthetic finance data, ending today, when they have no records |
 | `FORQEN_LOG_LEVEL` | `INFO` | Logging verbosity |
 | `GEMINI_API_KEY` | — | Google Gemini API key. Setting it selects Gemini automatically |
 | `FORQEN_AI_PROVIDER` | `none` (or `gemini` when a key is set) | `none`, `gemini`, `ollama` or `openai_compatible` |
@@ -123,10 +124,27 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 
 | Demo user | Access |
 |---|---|
-| Asha Rao | Owner of Demo Traders Pvt. Ltd. and Demo Spice Kitchen |
+| Asha Rao | Owner of Demo Traders Pvt. Ltd., Demo Spice Kitchen and Demo New Shop |
 | Ravi Menon | Accountant at Demo Traders Pvt. Ltd. (can import and manage invoices; cannot edit the profile) |
 | Meera Shah | Viewer at Demo Spice Kitchen (read-only, including finance) |
 | Neha Gupta | Owner of Demo Textiles LLP. Nobody else can see this business |
+
+### Demo data
+
+Each demo business has its own generated, fictional data (`forqen/modules/finance/demo_profiles.py`), so their figures differ and any data leaking between businesses would be visible:
+
+- **Demo Traders Pvt. Ltd.**: wholesale electrical and hardware. B2B invoices on 30–60 day credit, late and seriously overdue customers, a Diwali-season peak, stock purchases.
+- **Demo Spice Kitchen**: restaurant and cloud kitchen. Daily cash and UPI takings, weekend peaks, a monsoon dip, delivery-platform commissions, occasional catering invoices.
+- **Demo New Shop**: no records, to show empty states.
+
+Both stocked businesses include a few deliberate anomalies (a supplier paid twice, one unusually large repair) for Financial Insights to find. All of it is labelled DEMO DATA.
+
+To replace the demo businesses' records in an existing database (for example, one that has the same file imported into both), run the reset tool. It does a dry run unless you add `--apply`, refuses anything it cannot positively identify as a demo business, backs up to `data/backups/` first, and records the reset in the activity log. Stop the app before applying.
+
+```powershell
+.\.venv\Scripts\python.exe tools\reset_demo_data.py
+.\.venv\Scripts\python.exe tools\reset_demo_data.py --apply
+```
 
 ## Project structure
 
