@@ -117,3 +117,10 @@ def test_model_and_name_sharing_are_configurable():
                                       "FORQEN_AI_SHARE_NAMES": "true"}, env_file=None)  # fmt: skip
     assert settings.ai.model == "gemini-3.7-flash" and settings.ai.share_names is True
     assert load_settings(environ={}, env_file=None).ai.provider is AIProviderName.NONE
+
+
+def test_the_test_suite_cannot_reach_the_real_gemini_api():
+    import httpx
+
+    with pytest.raises(RuntimeError, match="must not call the real Gemini API"):
+        httpx.Client().get("https://generativelanguage.googleapis.com/v1beta/models")
