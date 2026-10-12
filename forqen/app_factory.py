@@ -10,7 +10,8 @@ from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.config import Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
-from forqen.data.seed import seed_demo_data
+from forqen.data.repositories import BusinessRepository, MembershipRepository
+from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
@@ -47,7 +48,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
     if settings.seed_demo_data:
         seed_demo_data(db)
 
-    return AppServices(
+    services = AppServices(
         settings=settings,
         db=db,
         auth=create_auth_provider(settings, db),
@@ -60,3 +61,23 @@ def build_services(settings: Settings | None = None) -> AppServices:
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
         assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
     )
+    if settings.seed_demo_data and settings.seed_demo_finance:
+        seed_demo_finance(services)
+    return services
+
+
+def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False) -> list[str]:
+    """Load 12 months of synthetic DEMO DATA (ending today, by the finance clock) into each demo business
+    that is a demo business and still has no finance records. Returns the business ids that were filled."""
+    owner = services.auth.sign_in(DEMO_OWNER)
+    filled = []
+    for business_id in DEMO_FINANCE_BUSINESSES:
+        if not BusinessRepository(services.db).exists(business_id) or                 MembershipRepository(services.db).get_role(owner.user.id, business_id) is None:
+            continue
+        ctx = services.access.open_business(owner, business_id)
+        if ctx.business.is_demo and services.finance.data_state(ctx).is_empty:
+            services.finance.load_demo_data(ctx, include_sentinels=include_sentinels)
+            filled.append(business_id)
+    if filled:
+        logging.getLogger(__name__).info("Loaded demo finance data into %s", ", ".join(filled))
+    return filled

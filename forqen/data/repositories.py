@@ -114,6 +114,10 @@ class BusinessRepository:
         with self._db.transaction() as conn:
             return conn.execute("SELECT COUNT(*) FROM businesses").fetchone()[0]
 
+    def exists(self, business_id: str) -> bool:
+        with self._db.transaction() as conn:
+            return conn.execute("SELECT 1 FROM businesses WHERE id = ?", (business_id,)).fetchone() is not None
+
 
 class MembershipRepository:
     def __init__(self, db: Database) -> None:

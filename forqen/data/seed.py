@@ -40,7 +40,17 @@ DEMO_BUSINESSES: tuple[tuple[str, BusinessProfileInput], ...] = (
         "biz_demo_textiles",
         BusinessProfileInput("Demo Textiles LLP", "IN", "INR", BusinessType.MANUFACTURING, "Gujarat", "Surat"),
     ),
+    (  # deliberately left with no records, to show empty states
+        "biz_demo_newshop",
+        BusinessProfileInput("Demo New Shop", "IN", "INR", BusinessType.RETAIL, "Maharashtra", "Nashik"),
+    ),
 )  # fmt: skip
+
+# Demo businesses that get 12 months of synthetic finance data when the app starts (see seed_demo_finance).
+# Traders is loaded last so a fresh install opens on it (the most recent activity).
+DEMO_FINANCE_BUSINESSES: tuple[str, ...] = ("biz_demo_kitchen", "biz_demo_traders")
+EMPTY_DEMO_BUSINESS = "biz_demo_newshop"
+DEMO_OWNER = "usr_demo_asha"
 
 DEMO_MEMBERSHIPS: tuple[tuple[str, str, Role], ...] = (
     ("usr_demo_asha", "biz_demo_traders", Role.OWNER),
@@ -48,26 +58,36 @@ DEMO_MEMBERSHIPS: tuple[tuple[str, str, Role], ...] = (
     ("usr_demo_ravi", "biz_demo_traders", Role.ACCOUNTANT),
     ("usr_demo_meera", "biz_demo_kitchen", Role.VIEWER),
     ("usr_demo_neha", "biz_demo_textiles", Role.OWNER),
+    ("usr_demo_asha", "biz_demo_newshop", Role.OWNER),
 )
 
 
 def seed_demo_data(db: Database) -> bool:
-    """Insert demo data into an empty database. Returns False if data already exists."""
-    businesses = BusinessRepository(db)
-    if businesses.count() > 0:
-        return False
+    """Add any missing demo users, businesses and memberships. Returns True if anything was added.
 
+    Idempotent: existing rows are never changed, so a database created by an older version gains
+    newly added demo businesses (e.g. Demo New Shop) without touching anything already there.
+    """
+    added = 0
     users = UserRepository(db)
+    known_users = {u.id for u in users.list_all()}
     for user in DEMO_USERS:
-        users.create(user)
+        if user.id not in known_users:
+            users.create(user)
+            added += 1
+    businesses = BusinessRepository(db)
     for business_id, profile in DEMO_BUSINESSES:
-        businesses.create(business_id, profile, is_demo=True)
-        AuditLogRepository(db, business_id).record(
-            "business.created", details="Synthetic demo business created by the seed script."
-        )
+        if not businesses.exists(business_id):
+            businesses.create(business_id, profile, is_demo=True)
+            AuditLogRepository(db, business_id).record(
+                "business.created", details="Synthetic demo business created by the seed script."
+            )
+            added += 1
     memberships = MembershipRepository(db)
     for user_id, business_id, role in DEMO_MEMBERSHIPS:
-        memberships.add(user_id, business_id, role)
-
-    logger.info("Seeded %d demo businesses and %d demo users", len(DEMO_BUSINESSES), len(DEMO_USERS))
-    return True
+        if memberships.get_role(user_id, business_id) is None:
+            memberships.add(user_id, business_id, role)
+            added += 1
+    if added:
+        logger.info("Seeded %d missing demo users, businesses or memberships", added)
+    return added > 0

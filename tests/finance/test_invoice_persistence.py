@@ -154,7 +154,10 @@ def test_full_app_restart_keeps_business_and_shows_invoices(settings, monkeypatc
 
     first = AppTest.from_file(app, default_timeout=30)
     first.run()
-    assert first.selectbox(key="fq_business_id").value == "biz_demo_kitchen"  # alphabetical first, nothing remembered
+    services, asha = restart(settings)
+    alphabetical_first = services.access.accessible_businesses(asha)[0][0].id
+    assert first.selectbox(key="fq_business_id").value == alphabetical_first  # nothing remembered yet
+    assert alphabetical_first != "biz_demo_traders"  # so the switch below is a real change
     first.selectbox(key="fq_business_id").set_value("biz_demo_traders").run()
 
     services, asha = restart(settings)

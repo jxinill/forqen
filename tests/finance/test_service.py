@@ -6,6 +6,7 @@ import pytest
 
 from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.modules.finance.calculations import TransactionFilter
+from forqen.modules.finance.demo_profiles import generate, profile_for
 from forqen.modules.finance.importer import ParseOptions, RowStatus, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft, InvoiceStatus, PaymentDraft
 
@@ -194,11 +195,13 @@ def test_imported_income_linked_to_invoice_pays_it(finance, owner_ctx):
 
 def test_demo_data_is_labelled_and_kept_separate(finance, owner_ctx):
     loaded = finance.load_demo_data(owner_ctx)
+    expected = generate(profile_for(owner_ctx.business.business_type), finance.today())
     state = finance.data_state(owner_ctx)
-    assert loaded > 60 and state.has_demo and not state.has_real
+    assert loaded == len(expected.transactions) and state.has_demo and not state.has_real
     assert all(t.is_demo for t in finance.transactions(owner_ctx))
+    assert len(finance.invoices(owner_ctx)) == len(expected.invoices)
     assert all(v.invoice.is_demo for v in finance.invoices(owner_ctx))
-    assert len(finance.overview(owner_ctx).monthly) == 6
+    assert len(finance.overview(owner_ctx).monthly) == len(expected.months) == 12
 
     with pytest.raises(ValidationError, match="DEMO DATA"):
         do_import(finance, owner_ctx, THREE_MONTHS)

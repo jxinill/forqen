@@ -174,7 +174,7 @@ class FinanceTools:
         cb = {c.category: c.amount_paise for c in expense_breakdown(b)}
         moves = sorted(({"category": k, latest.label: _money(ca.get(k, 0)), before.label: _money(cb.get(k, 0)),
                          "change": change(ca.get(k, 0), cb.get(k, 0)), "_d": ca.get(k, 0) - cb.get(k, 0)}
-                        for k in set(ca) | set(cb)), key=lambda r: -abs(r["_d"]))  # fmt: skip
+                        for k in set(ca) | set(cb)), key=lambda r: (-abs(r["_d"]), r["category"]))  # ties: by name, stable
         rows = tuple({k: v for k, v in r.items() if k != "_d"} for r in moves[:MAX_ROWS])
         return ToolResult(
             _name("compare_periods"), "Month-on-month comparison", f"{before.label} vs {latest.label} (complete months)",

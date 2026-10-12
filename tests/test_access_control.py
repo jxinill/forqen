@@ -4,6 +4,7 @@ import pytest
 
 from forqen.config import Environment, Settings
 from forqen.data.repositories import AuditLogRepository
+from forqen.data.seed import DEMO_MEMBERSHIPS
 from forqen.errors import ConfigurationError, PermissionDeniedError
 from forqen.models.identity import Permission, Role
 from forqen.services.auth import DemoAuthProvider
@@ -12,7 +13,9 @@ from forqen.services.auth import DemoAuthProvider
 def test_users_only_see_their_own_businesses(auth, access):
     asha = auth.sign_in("usr_demo_asha")
     neha = auth.sign_in("usr_demo_neha")
-    assert {b.id for b, _ in access.accessible_businesses(asha)} == {"biz_demo_traders", "biz_demo_kitchen"}
+    expected = {business for user, business, _ in DEMO_MEMBERSHIPS if user == "usr_demo_asha"}
+    assert expected == {"biz_demo_traders", "biz_demo_kitchen", "biz_demo_newshop"}
+    assert {b.id for b, _ in access.accessible_businesses(asha)} == expected
     assert {b.id for b, _ in access.accessible_businesses(neha)} == {"biz_demo_textiles"}
 
 
