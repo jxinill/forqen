@@ -74,9 +74,9 @@ def build_services(settings: Settings | None = None) -> AppServices:
         ai=(ai := create_ai_provider(settings.ai)),
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
-        assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
+        sales=(sales := SalesService(clock=finance.today)),  # same clock as Finance
+        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales), clock=finance.today),
         parties=PartiesService(),
-        sales=SalesService(clock=finance.today),  # same clock as Finance
     )
     if settings.seed_demo_data and settings.seed_demo_finance:
         seed_demo_finance(services)
