@@ -276,9 +276,23 @@ def test_with_every_module_registered_existing_answers_are_unchanged(services):
         assert _without_prompts(current[case_id]) == _without_prompts(expected[case_id]), f"Case {case_id!r} changed"
 
 
+def _whole_rupees(text: str) -> str:
+    """'₹26,649.50' -> '₹26,650': money as shown before the display rule (one precision per view), rounded half up."""
+    from decimal import ROUND_HALF_UP, Decimal
+
+    from forqen.models.money import group_indian
+
+    def whole(m: re.Match) -> str:
+        rupees = Decimal(m.group(1).replace(",", "") + m.group(2)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        return "₹" + group_indian(str(rupees))
+
+    return re.sub(r"₹(\d{1,3}(?:,\d{2,3})*)(\.\d{2})", whole, text)
+
+
 def test_shared_redactor_changed_only_label_letters_in_two_cases():
     """Phase 3.1: one redactor per answer (instead of one per tool) re-lettered customer labels in exactly two
-    recorded cases. Everything else in those cases is unchanged."""
+    recorded cases. Everything else in those cases is unchanged, apart from money shown with paise under the later
+    display rule (one precision per view), which is undone here by rounding to whole rupees."""
     before = json.loads((SNAPSHOT.parent / "labels_before_shared_redactor.json").read_text(encoding="utf-8"))
     current = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert sorted(before) == ["ai-duplicate-and-cap", "ai-kitchen-receivables-unusual"]
@@ -287,7 +301,7 @@ def test_shared_redactor_changed_only_label_letters_in_two_cases():
         new = current[case_id]
         assert old != new
         assert label.sub(r"\1 ?", json.dumps(old, ensure_ascii=False, sort_keys=True)) == \
-            label.sub(r"\1 ?", json.dumps(new, ensure_ascii=False, sort_keys=True))
+            label.sub(r"\1 ?", _whole_rupees(json.dumps(new, ensure_ascii=False, sort_keys=True)))
         letters = {m.group(0).split()[-1] for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         names = {m.group(0) for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         assert len(letters) == len(names)  # no two different labels share a letter any more (e.g. "Customer A" / "Party A")

@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.models.money import money_view
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
@@ -43,11 +44,12 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                + (f" · {totals.cancelled_orders:,} cancelled order(s) not counted" if totals.cancelled_orders else "")
                + ("" if overview.previous else " · no earlier period with orders to compare"))  # fmt: skip
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-sales")
-    row.metric("Sales booked", money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
-               help="Total of completed orders placed in the period.")  # fmt: skip
-    row.metric("Orders", f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
-    row.metric("Average order value (Sales booked)", money(totals.average_order_paise), border=True,
-               help="Sales booked ÷ number of completed orders.")  # fmt: skip
+    with money_view((totals.booked_paise, totals.average_order_paise)):  # one card group, one precision
+        row.metric("Sales booked", money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
+                   help="Total of completed orders placed in the period.")  # fmt: skip
+        row.metric("Orders", f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
+        row.metric("Average order value (Sales booked)", money(totals.average_order_paise), border=True,
+                   help="Sales booked ÷ number of completed orders.")  # fmt: skip
     if totals.totals_only_orders:
         st.caption(f"{totals.totals_only_orders:,} order(s) were imported as totals only, without items, so they count in "
                    "Sales booked but not in the product figures.")  # fmt: skip
@@ -68,15 +70,17 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     with left, st.container(border=True):
         st.markdown("**Top products** · Sales booked")
         if overview.top_products:
-            st.dataframe(pd.DataFrame([{"Product": p.name, "Quantity sold": f"{quantity(p.quantity)} {p.unit.label}",
-                                        "Sales booked": money(p.booked_paise)} for p in overview.top_products]),
-                         hide_index=True, width="stretch")  # fmt: skip
+            with money_view(p.booked_paise for p in overview.top_products):
+                rows = [{"Product": p.name, "Quantity sold": f"{quantity(p.quantity)} {p.unit.label}",
+                         "Sales booked": money(p.booked_paise)} for p in overview.top_products]  # fmt: skip
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
             st.caption("No item-level orders in this period (totals-only imports have no products).")
     with right, st.container(border=True):
         st.markdown("**Top customers** · Sales booked")
         if overview.top_customers:
-            st.dataframe(pd.DataFrame([{"Customer": c.name, "Orders": c.orders, "Sales booked": money(c.booked_paise)}
-                                       for c in overview.top_customers]), hide_index=True, width="stretch")  # fmt: skip
+            with money_view(c.booked_paise for c in overview.top_customers):
+                rows = [{"Customer": c.name, "Orders": c.orders, "Sales booked": money(c.booked_paise)} for c in overview.top_customers]
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
             st.caption("No orders from named customers in this period (walk-in and counter sales have no customer).")

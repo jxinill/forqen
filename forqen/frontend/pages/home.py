@@ -21,6 +21,7 @@ from forqen.assistant.core import AnswerMode, AssistantAnswer
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
+from forqen.models.money import money_view
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.metrics.sources import previous_period
 from forqen.services.auth import BusinessContext
@@ -275,14 +276,15 @@ def _kpi_cards(data: dict[str, Any], period: Period) -> None:
     compare = "vs previous period of equal length" if previous else (
         "no records in the previous period to compare" if period.start else "all recorded dates")  # fmt: skip
     k1, k2 = st.columns(2, gap="small")
-    k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
-                 _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
-                 compare if has else "No transactions in this period"))  # fmt: skip
-    label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
-    k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
-                 _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
-                 (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
-                 if has else "No transactions in this period"))  # fmt: skip
+    with money_view((totals.revenue_paise, totals.net_profit_paise) if has else ()):  # one card group, one precision
+        k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
+                     _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
+                     compare if has else "No transactions in this period"))  # fmt: skip
+        label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
+        k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
+                     _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
+                     (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
+                     if has else "No transactions in this period"))  # fmt: skip
 
 
 def _trend_card(data: dict[str, Any]) -> None:
@@ -298,25 +300,27 @@ def _trend_card(data: dict[str, Any]) -> None:
 def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, Any]) -> None:
     receivables = data["overview"].receivables
     lines = [("receipt_long", "Owed by customers", f"{receivables.open_count} open invoice(s) · as of today",
-              money(receivables.outstanding_paise) if receivables.has_invoices else "No invoices", not receivables.has_invoices,
+              receivables.outstanding_paise if receivables.has_invoices else "No invoices", not receivables.has_invoices,
               False)]  # fmt: skip
     if receivables.has_invoices:
         lines.append(("schedule", "Overdue", f"{receivables.overdue_count} invoice(s) past due",
-                      money(receivables.overdue_paise), False, receivables.overdue_paise > 0))  # fmt: skip
+                      receivables.overdue_paise, False, receivables.overdue_paise > 0))  # fmt: skip
     if data["start"] and data["end"] and data["overview"].totals.transaction_count:
         try:
             figures = services.metrics.imported_figures(ctx, data["start"], data["end"])
             cash_in, cash_out = figures.get("cash_inflows"), figures.get("cash_outflows")
             if cash_in and cash_out:
                 net = int((cash_in.value - cash_out.value) * 100)
-                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", money(net), False, net < 0))
+                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", net, False, net < 0))
         except ForqenError:
             pass
     statement = services.documents.latest_bank_balance(ctx)
     if statement is not None:
         when = f"{statement.period_end:%d %b %Y}" if statement.period_end else "latest statement"
-        lines.append(("account_balance", "Bank balance", f"per statement · {when}", money(statement.closing_balance_paise), False,
+        lines.append(("account_balance", "Bank balance", f"per statement · {when}", statement.closing_balance_paise, False,
                       statement.closing_balance_paise < 0))  # fmt: skip
+    with money_view(v for *_, v, _m, _n in lines if isinstance(v, int)):  # one card, one precision
+        lines = [(*line[:3], money(line[3]) if isinstance(line[3], int) else line[3], *line[4:]) for line in lines]
     html = "".join(
         f'<div class="line"><span class="k"><span class="ic">{_icon(icon)}</span><span>{escape(title)}<small>{escape(sub)}</small></span></span>'
         f'<span class="v{" muted" if muted else ""}{" neg" if negative else ""}">{escape(value)}</span></div>'

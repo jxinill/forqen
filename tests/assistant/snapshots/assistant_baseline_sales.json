@@ -737,7 +737,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_by_channel\",\n  \"title\": \"Sales booked by channel\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Share = channel's Sales booked ÷ all Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,092\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"channel\": \"B2B\",\n    \"sales_booked\": \"₹63,18,898\",\n    \"orders\": 64,\n    \"share\": \"60.1%\"\n   },\n   {\n    \"channel\": \"Counter\",\n    \"sales_booked\": \"₹18,03,180\",\n    \"orders\": 118,\n    \"share\": \"17.1%\"\n   },\n   {\n    \"channel\": \"WhatsApp\",\n    \"sales_booked\": \"₹15,20,966\",\n    \"orders\": 16,\n    \"share\": \"14.5%\"\n   },\n   {\n    \"channel\": \"Phone\",\n    \"sales_booked\": \"₹8,77,048\",\n    \"orders\": 10,\n    \"share\": \"8.3%\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_by_channel\",\n  \"title\": \"Sales booked by channel\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Share = channel's Sales booked ÷ all Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"channel\": \"B2B\",\n    \"sales_booked\": \"₹63,18,898.00\",\n    \"orders\": 64,\n    \"share\": \"60.1%\"\n   },\n   {\n    \"channel\": \"Counter\",\n    \"sales_booked\": \"₹18,03,180.00\",\n    \"orders\": 118,\n    \"share\": \"17.1%\"\n   },\n   {\n    \"channel\": \"WhatsApp\",\n    \"sales_booked\": \"₹15,20,965.50\",\n    \"orders\": 16,\n    \"share\": \"14.5%\"\n   },\n   {\n    \"channel\": \"Phone\",\n    \"sales_booked\": \"₹8,77,048.00\",\n    \"orders\": 10,\n    \"share\": \"8.3%\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -748,7 +748,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹1,05,20,092",
+      "₹1,05,20,091.50",
       "verified"
      ]
     ],
@@ -758,25 +758,25 @@
      {
       "channel": "B2B",
       "orders": 64,
-      "sales_booked": "₹63,18,898",
+      "sales_booked": "₹63,18,898.00",
       "share": "60.1%"
      },
      {
       "channel": "Counter",
       "orders": 118,
-      "sales_booked": "₹18,03,180",
+      "sales_booked": "₹18,03,180.00",
       "share": "17.1%"
      },
      {
       "channel": "WhatsApp",
       "orders": 16,
-      "sales_booked": "₹15,20,966",
+      "sales_booked": "₹15,20,965.50",
       "share": "14.5%"
      },
      {
       "channel": "Phone",
       "orders": 10,
-      "sales_booked": "₹8,77,048",
+      "sales_booked": "₹8,77,048.00",
       "share": "8.3%"
      }
     ],
@@ -785,7 +785,7 @@
     "tool": "sales.get_sales_by_channel"
    }
   ],
-  "text": "**What your records show**\n₹1,05,20,092",
+  "text": "**What your records show**\n₹1,05,20,091.50",
   "unverified": []
  },
  "ai-s-compare-traders": {
@@ -1526,7 +1526,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"Sales booked: period comparison\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Change = Last month, September 2026 − Last 3 complete months, overall and for the products and named customers that changed most. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked Last month, September 2026\",\n    \"value\": \"₹9,41,094\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked Last 3 complete months\",\n    \"value\": \"₹24,83,509\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹15,42,415 (-62.1%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last month, September 2026\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last 3 complete months\",\n    \"value\": \"56\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Conduit bend 20 mm\",\n    \"Last month, September 2026\": \"₹11,899\",\n    \"Last 3 complete months\": \"₹1,30,178\",\n    \"change\": \"−₹1,18,279 (-90.9%)\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"Last month, September 2026\": \"₹7,375\",\n    \"Last 3 complete months\": \"₹1,22,075\",\n    \"change\": \"−₹1,14,700 (-94.0%)\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"Last month, September 2026\": \"₹44,315\",\n    \"Last 3 complete months\": \"₹1,54,855\",\n    \"change\": \"−₹1,10,540 (-71.4%)\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"Last month, September 2026\": \"₹0\",\n    \"Last 3 complete months\": \"₹1,09,255\",\n    \"change\": \"−₹1,09,255 (-100.0%)\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"Last month, September 2026\": \"₹1,21,930\",\n    \"Last 3 complete months\": \"₹2,22,760\",\n    \"change\": \"−₹1,00,830 (-45.3%)\"\n   },\n   {\n    \"product\": \"Binding wire (GI)\",\n    \"Last month, September 2026\": \"₹18,723\",\n    \"Last 3 complete months\": \"₹1,15,966\",\n    \"change\": \"−₹97,243 (-83.9%)\"\n   },\n   {\n    \"customer\": \"Customer A\",\n    \"Last month, September 2026\": \"₹1,64,622\",\n    \"Last 3 complete months\": \"₹4,62,700\",\n    \"change\": \"−₹2,98,078 (-64.4%)\"\n   },\n   {\n    \"customer\": \"Customer B\",\n    \"Last month, September 2026\": \"₹61,150\",\n    \"Last 3 complete months\": \"₹3,29,283\",\n    \"change\": \"−₹2,68,133 (-81.4%)\"\n   },\n   {\n    \"customer\": \"Customer C\",\n    \"Last month, September 2026\": \"₹2,08,479\",\n    \"Last 3 complete months\": \"₹4,41,721\",\n    \"change\": \"−₹2,33,242 (-52.8%)\"\n   },\n   {\n    \"customer\": \"Customer D\",\n    \"Last month, September 2026\": \"₹82,611\",\n    \"Last 3 complete months\": \"₹2,60,562\",\n    \"change\": \"−₹1,77,951 (-68.3%)\"\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"Last month, September 2026\": \"₹1,56,841\",\n    \"Last 3 complete months\": \"₹3,18,102\",\n    \"change\": \"−₹1,61,261 (-50.7%)\"\n   },\n   {\n    \"customer\": \"Customer F\",\n    \"Last month, September 2026\": \"₹65,004\",\n    \"Last 3 complete months\": \"₹2,00,287\",\n    \"change\": \"−₹1,35,283 (-67.5%)\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"Sales booked: period comparison\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Change = Last month, September 2026 − Last 3 complete months, overall and for the products and named customers that changed most. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked Last month, September 2026\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked Last 3 complete months\",\n    \"value\": \"₹24,83,508.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹15,42,415.00 (-62.1%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last month, September 2026\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last 3 complete months\",\n    \"value\": \"56\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Conduit bend 20 mm\",\n    \"Last month, September 2026\": \"₹11,899.00\",\n    \"Last 3 complete months\": \"₹1,30,178.00\",\n    \"change\": \"−₹1,18,279.00 (-90.9%)\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"Last month, September 2026\": \"₹7,375.00\",\n    \"Last 3 complete months\": \"₹1,22,075.00\",\n    \"change\": \"−₹1,14,700.00 (-94.0%)\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"Last month, September 2026\": \"₹44,315.00\",\n    \"Last 3 complete months\": \"₹1,54,855.00\",\n    \"change\": \"−₹1,10,540.00 (-71.4%)\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"Last month, September 2026\": \"₹0.00\",\n    \"Last 3 complete months\": \"₹1,09,255.00\",\n    \"change\": \"−₹1,09,255.00 (-100.0%)\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"Last month, September 2026\": \"₹1,21,930.00\",\n    \"Last 3 complete months\": \"₹2,22,760.00\",\n    \"change\": \"−₹1,00,830.00 (-45.3%)\"\n   },\n   {\n    \"product\": \"Binding wire (GI)\",\n    \"Last month, September 2026\": \"₹18,722.50\",\n    \"Last 3 complete months\": \"₹1,15,965.50\",\n    \"change\": \"−₹97,243.00 (-83.9%)\"\n   },\n   {\n    \"customer\": \"Customer A\",\n    \"Last month, September 2026\": \"₹1,64,622.00\",\n    \"Last 3 complete months\": \"₹4,62,700.00\",\n    \"change\": \"−₹2,98,078.00 (-64.4%)\"\n   },\n   {\n    \"customer\": \"Customer B\",\n    \"Last month, September 2026\": \"₹61,150.00\",\n    \"Last 3 complete months\": \"₹3,29,283.00\",\n    \"change\": \"−₹2,68,133.00 (-81.4%)\"\n   },\n   {\n    \"customer\": \"Customer C\",\n    \"Last month, September 2026\": \"₹2,08,478.50\",\n    \"Last 3 complete months\": \"₹4,41,720.50\",\n    \"change\": \"−₹2,33,242.00 (-52.8%)\"\n   },\n   {\n    \"customer\": \"Customer D\",\n    \"Last month, September 2026\": \"₹82,611.00\",\n    \"Last 3 complete months\": \"₹2,60,562.00\",\n    \"change\": \"−₹1,77,951.00 (-68.3%)\"\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"Last month, September 2026\": \"₹1,56,841.00\",\n    \"Last 3 complete months\": \"₹3,18,102.00\",\n    \"change\": \"−₹1,61,261.00 (-50.7%)\"\n   },\n   {\n    \"customer\": \"Customer F\",\n    \"Last month, September 2026\": \"₹65,004.00\",\n    \"Last 3 complete months\": \"₹2,00,287.00\",\n    \"change\": \"−₹1,35,283.00 (-67.5%)\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -1537,17 +1537,17 @@
     "facts": [
      [
       "Sales booked Last month, September 2026",
-      "₹9,41,094",
+      "₹9,41,093.50",
       "verified"
      ],
      [
       "Sales booked Last 3 complete months",
-      "₹24,83,509",
+      "₹24,83,508.50",
       "verified"
      ],
      [
       "Change in Sales booked",
-      "−₹15,42,415 (-62.1%)",
+      "−₹15,42,415.00 (-62.1%)",
       "verified"
      ],
      [
@@ -1565,75 +1565,75 @@
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "Last 3 complete months": "₹1,30,178",
-      "Last month, September 2026": "₹11,899",
-      "change": "−₹1,18,279 (-90.9%)",
+      "Last 3 complete months": "₹1,30,178.00",
+      "Last month, September 2026": "₹11,899.00",
+      "change": "−₹1,18,279.00 (-90.9%)",
       "product": "Conduit bend 20 mm"
      },
      {
-      "Last 3 complete months": "₹1,22,075",
-      "Last month, September 2026": "₹7,375",
-      "change": "−₹1,14,700 (-94.0%)",
+      "Last 3 complete months": "₹1,22,075.00",
+      "Last month, September 2026": "₹7,375.00",
+      "change": "−₹1,14,700.00 (-94.0%)",
       "product": "PVC conduit pipe 25 mm (3 m)"
      },
      {
-      "Last 3 complete months": "₹1,54,855",
-      "Last month, September 2026": "₹44,315",
-      "change": "−₹1,10,540 (-71.4%)",
+      "Last 3 complete months": "₹1,54,855.00",
+      "Last month, September 2026": "₹44,315.00",
+      "change": "−₹1,10,540.00 (-71.4%)",
       "product": "Copper wire 1.5 sq mm (90 m roll)"
      },
      {
-      "Last 3 complete months": "₹1,09,255",
-      "Last month, September 2026": "₹0",
-      "change": "−₹1,09,255 (-100.0%)",
+      "Last 3 complete months": "₹1,09,255.00",
+      "Last month, September 2026": "₹0.00",
+      "change": "−₹1,09,255.00 (-100.0%)",
       "product": "RCCB 40A 30mA"
      },
      {
-      "Last 3 complete months": "₹2,22,760",
-      "Last month, September 2026": "₹1,21,930",
-      "change": "−₹1,00,830 (-45.3%)",
+      "Last 3 complete months": "₹2,22,760.00",
+      "Last month, September 2026": "₹1,21,930.00",
+      "change": "−₹1,00,830.00 (-45.3%)",
       "product": "LED panel 12W"
      },
      {
-      "Last 3 complete months": "₹1,15,966",
-      "Last month, September 2026": "₹18,723",
-      "change": "−₹97,243 (-83.9%)",
+      "Last 3 complete months": "₹1,15,965.50",
+      "Last month, September 2026": "₹18,722.50",
+      "change": "−₹97,243.00 (-83.9%)",
       "product": "Binding wire (GI)"
      },
      {
-      "Last 3 complete months": "₹4,62,700",
-      "Last month, September 2026": "₹1,64,622",
-      "change": "−₹2,98,078 (-64.4%)",
+      "Last 3 complete months": "₹4,62,700.00",
+      "Last month, September 2026": "₹1,64,622.00",
+      "change": "−₹2,98,078.00 (-64.4%)",
       "customer": "Customer A"
      },
      {
-      "Last 3 complete months": "₹3,29,283",
-      "Last month, September 2026": "₹61,150",
-      "change": "−₹2,68,133 (-81.4%)",
+      "Last 3 complete months": "₹3,29,283.00",
+      "Last month, September 2026": "₹61,150.00",
+      "change": "−₹2,68,133.00 (-81.4%)",
       "customer": "Customer B"
      },
      {
-      "Last 3 complete months": "₹4,41,721",
-      "Last month, September 2026": "₹2,08,479",
-      "change": "−₹2,33,242 (-52.8%)",
+      "Last 3 complete months": "₹4,41,720.50",
+      "Last month, September 2026": "₹2,08,478.50",
+      "change": "−₹2,33,242.00 (-52.8%)",
       "customer": "Customer C"
      },
      {
-      "Last 3 complete months": "₹2,60,562",
-      "Last month, September 2026": "₹82,611",
-      "change": "−₹1,77,951 (-68.3%)",
+      "Last 3 complete months": "₹2,60,562.00",
+      "Last month, September 2026": "₹82,611.00",
+      "change": "−₹1,77,951.00 (-68.3%)",
       "customer": "Customer D"
      },
      {
-      "Last 3 complete months": "₹3,18,102",
-      "Last month, September 2026": "₹1,56,841",
-      "change": "−₹1,61,261 (-50.7%)",
+      "Last 3 complete months": "₹3,18,102.00",
+      "Last month, September 2026": "₹1,56,841.00",
+      "change": "−₹1,61,261.00 (-50.7%)",
       "customer": "Customer E"
      },
      {
-      "Last 3 complete months": "₹2,00,287",
-      "Last month, September 2026": "₹65,004",
-      "change": "−₹1,35,283 (-67.5%)",
+      "Last 3 complete months": "₹2,00,287.00",
+      "Last month, September 2026": "₹65,004.00",
+      "change": "−₹1,35,283.00 (-67.5%)",
       "customer": "Customer F"
      }
     ],
@@ -1642,7 +1642,7 @@
     "tool": "sales.compare_periods"
    }
   ],
-  "text": "**What your records show**\n₹9,41,094; ₹24,83,509; −₹15,42,415 (-62.1%)",
+  "text": "**What your records show**\n₹9,41,093.50; ₹24,83,508.50; −₹15,42,415.00 (-62.1%)",
   "unverified": []
  },
  "ai-s-empty-newshop": {
@@ -5543,7 +5543,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,094\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,814\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,567 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,813.98\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,566.50 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -5554,7 +5554,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹9,41,094",
+      "₹9,41,093.50",
       "verified"
      ],
      [
@@ -5564,7 +5564,7 @@
      ],
      [
       "Average order value",
-      "₹44,814",
+      "₹44,813.98",
       "verified"
      ],
      [
@@ -5574,7 +5574,7 @@
      ],
      [
       "Value of cancelled orders (not counted)",
-      "₹0",
+      "₹0.00",
       "verified"
      ],
      [
@@ -5589,12 +5589,12 @@
      ],
      [
       "Sales booked in the previous period",
-      "₹8,00,527",
+      "₹8,00,527.00",
       "verified"
      ],
      [
       "Change in Sales booked",
-      "+₹1,40,567 (+17.6%)",
+      "+₹1,40,566.50 (+17.6%)",
       "verified"
      ],
      [
@@ -5611,7 +5611,7 @@
     "tool": "sales.get_sales_summary"
    }
   ],
-  "text": "**What your records show**\n₹9,41,094; 21; ₹44,814",
+  "text": "**What your records show**\n₹9,41,093.50; 21; ₹44,813.98",
   "unverified": []
  },
  "ai-s-top-customers-shared": {
@@ -6352,7 +6352,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_customers\",\n  \"title\": \"Top customers\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"A customer ranking is shown only when at least 3 named customers ordered and they account for at least 20% of Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,092\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked from named customers\",\n    \"value\": \"₹87,16,912\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked with no named customer\",\n    \"value\": \"₹18,03,180\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Share from named customers\",\n    \"value\": \"82.9%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Named customers who ordered\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"customer\": \"Deccan Switchgear Traders\",\n    \"sales_booked\": \"₹15,17,469\",\n    \"orders\": 15,\n    \"last_order\": \"2026-10-09\"\n   },\n   {\n    \"rank\": 2,\n    \"customer\": \"Shree Ganesh Electricals\",\n    \"sales_booked\": \"₹14,24,137\",\n    \"orders\": 15,\n    \"last_order\": \"2026-09-19\"\n   },\n   {\n    \"rank\": 3,\n    \"customer\": \"Kothrud Hardware Mart\",\n    \"sales_booked\": \"₹13,31,823\",\n    \"orders\": 14,\n    \"last_order\": \"2026-09-07\"\n   },\n   {\n    \"rank\": 4,\n    \"customer\": \"Moraya Electric Works\",\n    \"sales_booked\": \"₹11,40,881\",\n    \"orders\": 12,\n    \"last_order\": \"2026-10-07\"\n   },\n   {\n    \"rank\": 5,\n    \"customer\": \"Patil Construction Co.\",\n    \"sales_booked\": \"₹10,67,731\",\n    \"orders\": 11,\n    \"last_order\": \"2026-09-13\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_customers\",\n  \"title\": \"Top customers\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"A customer ranking is shown only when at least 3 named customers ordered and they account for at least 20% of Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked from named customers\",\n    \"value\": \"₹87,16,911.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked with no named customer\",\n    \"value\": \"₹18,03,180.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Share from named customers\",\n    \"value\": \"82.9%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Named customers who ordered\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"customer\": \"Deccan Switchgear Traders\",\n    \"sales_booked\": \"₹15,17,468.50\",\n    \"orders\": 15,\n    \"last_order\": \"2026-10-09\"\n   },\n   {\n    \"rank\": 2,\n    \"customer\": \"Shree Ganesh Electricals\",\n    \"sales_booked\": \"₹14,24,136.50\",\n    \"orders\": 15,\n    \"last_order\": \"2026-09-19\"\n   },\n   {\n    \"rank\": 3,\n    \"customer\": \"Kothrud Hardware Mart\",\n    \"sales_booked\": \"₹13,31,823.00\",\n    \"orders\": 14,\n    \"last_order\": \"2026-09-07\"\n   },\n   {\n    \"rank\": 4,\n    \"customer\": \"Moraya Electric Works\",\n    \"sales_booked\": \"₹11,40,881.00\",\n    \"orders\": 12,\n    \"last_order\": \"2026-10-07\"\n   },\n   {\n    \"rank\": 5,\n    \"customer\": \"Patil Construction Co.\",\n    \"sales_booked\": \"₹10,67,730.50\",\n    \"orders\": 11,\n    \"last_order\": \"2026-09-13\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -6363,17 +6363,17 @@
     "facts": [
      [
       "Sales booked",
-      "₹1,05,20,092",
+      "₹1,05,20,091.50",
       "verified"
      ],
      [
       "Sales booked from named customers",
-      "₹87,16,912",
+      "₹87,16,911.50",
       "verified"
      ],
      [
       "Sales booked with no named customer",
-      "₹18,03,180",
+      "₹18,03,180.00",
       "verified"
      ],
      [
@@ -6395,35 +6395,35 @@
       "last_order": "2026-10-09",
       "orders": 15,
       "rank": 1,
-      "sales_booked": "₹15,17,469"
+      "sales_booked": "₹15,17,468.50"
      },
      {
       "customer": "Shree Ganesh Electricals",
       "last_order": "2026-09-19",
       "orders": 15,
       "rank": 2,
-      "sales_booked": "₹14,24,137"
+      "sales_booked": "₹14,24,136.50"
      },
      {
       "customer": "Kothrud Hardware Mart",
       "last_order": "2026-09-07",
       "orders": 14,
       "rank": 3,
-      "sales_booked": "₹13,31,823"
+      "sales_booked": "₹13,31,823.00"
      },
      {
       "customer": "Moraya Electric Works",
       "last_order": "2026-10-07",
       "orders": 12,
       "rank": 4,
-      "sales_booked": "₹11,40,881"
+      "sales_booked": "₹11,40,881.00"
      },
      {
       "customer": "Patil Construction Co.",
       "last_order": "2026-09-13",
       "orders": 11,
       "rank": 5,
-      "sales_booked": "₹10,67,731"
+      "sales_booked": "₹10,67,730.50"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
@@ -6431,7 +6431,7 @@
     "tool": "sales.get_top_customers"
    }
   ],
-  "text": "**What your records show**\n₹1,05,20,092; ₹87,16,912; ₹18,03,180",
+  "text": "**What your records show**\n₹1,05,20,091.50; ₹87,16,911.50; ₹18,03,180.00",
   "unverified": []
  },
  "ai-s-top-customers-traders": {
@@ -7172,7 +7172,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_customers\",\n  \"title\": \"Top customers\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"A customer ranking is shown only when at least 3 named customers ordered and they account for at least 20% of Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,092\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked from named customers\",\n    \"value\": \"₹87,16,912\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked with no named customer\",\n    \"value\": \"₹18,03,180\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Share from named customers\",\n    \"value\": \"82.9%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Named customers who ordered\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"customer\": \"Customer A\",\n    \"sales_booked\": \"₹15,17,469\",\n    \"orders\": 15,\n    \"last_order\": \"2026-10-09\"\n   },\n   {\n    \"rank\": 2,\n    \"customer\": \"Customer B\",\n    \"sales_booked\": \"₹14,24,137\",\n    \"orders\": 15,\n    \"last_order\": \"2026-09-19\"\n   },\n   {\n    \"rank\": 3,\n    \"customer\": \"Customer C\",\n    \"sales_booked\": \"₹13,31,823\",\n    \"orders\": 14,\n    \"last_order\": \"2026-09-07\"\n   },\n   {\n    \"rank\": 4,\n    \"customer\": \"Customer D\",\n    \"sales_booked\": \"₹11,40,881\",\n    \"orders\": 12,\n    \"last_order\": \"2026-10-07\"\n   },\n   {\n    \"rank\": 5,\n    \"customer\": \"Customer E\",\n    \"sales_booked\": \"₹10,67,731\",\n    \"orders\": 11,\n    \"last_order\": \"2026-09-13\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_customers\",\n  \"title\": \"Top customers\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"A customer ranking is shown only when at least 3 named customers ordered and they account for at least 20% of Sales booked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked from named customers\",\n    \"value\": \"₹87,16,911.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked with no named customer\",\n    \"value\": \"₹18,03,180.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Share from named customers\",\n    \"value\": \"82.9%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Named customers who ordered\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"customer\": \"Customer A\",\n    \"sales_booked\": \"₹15,17,468.50\",\n    \"orders\": 15,\n    \"last_order\": \"2026-10-09\"\n   },\n   {\n    \"rank\": 2,\n    \"customer\": \"Customer B\",\n    \"sales_booked\": \"₹14,24,136.50\",\n    \"orders\": 15,\n    \"last_order\": \"2026-09-19\"\n   },\n   {\n    \"rank\": 3,\n    \"customer\": \"Customer C\",\n    \"sales_booked\": \"₹13,31,823.00\",\n    \"orders\": 14,\n    \"last_order\": \"2026-09-07\"\n   },\n   {\n    \"rank\": 4,\n    \"customer\": \"Customer D\",\n    \"sales_booked\": \"₹11,40,881.00\",\n    \"orders\": 12,\n    \"last_order\": \"2026-10-07\"\n   },\n   {\n    \"rank\": 5,\n    \"customer\": \"Customer E\",\n    \"sales_booked\": \"₹10,67,730.50\",\n    \"orders\": 11,\n    \"last_order\": \"2026-09-13\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -7183,17 +7183,17 @@
     "facts": [
      [
       "Sales booked",
-      "₹1,05,20,092",
+      "₹1,05,20,091.50",
       "verified"
      ],
      [
       "Sales booked from named customers",
-      "₹87,16,912",
+      "₹87,16,911.50",
       "verified"
      ],
      [
       "Sales booked with no named customer",
-      "₹18,03,180",
+      "₹18,03,180.00",
       "verified"
      ],
      [
@@ -7215,35 +7215,35 @@
       "last_order": "2026-10-09",
       "orders": 15,
       "rank": 1,
-      "sales_booked": "₹15,17,469"
+      "sales_booked": "₹15,17,468.50"
      },
      {
       "customer": "Customer B",
       "last_order": "2026-09-19",
       "orders": 15,
       "rank": 2,
-      "sales_booked": "₹14,24,137"
+      "sales_booked": "₹14,24,136.50"
      },
      {
       "customer": "Customer C",
       "last_order": "2026-09-07",
       "orders": 14,
       "rank": 3,
-      "sales_booked": "₹13,31,823"
+      "sales_booked": "₹13,31,823.00"
      },
      {
       "customer": "Customer D",
       "last_order": "2026-10-07",
       "orders": 12,
       "rank": 4,
-      "sales_booked": "₹11,40,881"
+      "sales_booked": "₹11,40,881.00"
      },
      {
       "customer": "Customer E",
       "last_order": "2026-09-13",
       "orders": 11,
       "rank": 5,
-      "sales_booked": "₹10,67,731"
+      "sales_booked": "₹10,67,730.50"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels",
@@ -7251,7 +7251,7 @@
     "tool": "sales.get_top_customers"
    }
   ],
-  "text": "**What your records show**\n₹1,05,20,092; ₹87,16,912; ₹18,03,180",
+  "text": "**What your records show**\n₹1,05,20,091.50; ₹87,16,911.50; ₹18,03,180.00",
   "unverified": []
  },
  "ai-s-top-products-qty-kitchen": {
@@ -9714,7 +9714,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_by_weekday\",\n  \"title\": \"Sales booked by day of the week\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Average per day = that weekday's Sales booked ÷ number of those weekdays from 01 Sep 2026 to 30 Sep 2026. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Weekend share (Saturday and Sunday)\",\n    \"value\": \"34.2%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Busiest day on average\",\n    \"value\": \"Saturday\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"day\": \"Monday\",\n    \"sales_booked\": \"₹70,120\",\n    \"orders\": 108,\n    \"average_per_day\": \"₹17,530\"\n   },\n   {\n    \"day\": \"Tuesday\",\n    \"sales_booked\": \"₹78,060\",\n    \"orders\": 108,\n    \"average_per_day\": \"₹15,612\"\n   },\n   {\n    \"day\": \"Wednesday\",\n    \"sales_booked\": \"₹77,605\",\n    \"orders\": 111,\n    \"average_per_day\": \"₹15,521\"\n   },\n   {\n    \"day\": \"Thursday\",\n    \"sales_booked\": \"₹67,240\",\n    \"orders\": 104,\n    \"average_per_day\": \"₹16,810\"\n   },\n   {\n    \"day\": \"Friday\",\n    \"sales_booked\": \"₹68,250\",\n    \"orders\": 99,\n    \"average_per_day\": \"₹17,063\"\n   },\n   {\n    \"day\": \"Saturday\",\n    \"sales_booked\": \"₹94,270\",\n    \"orders\": 145,\n    \"average_per_day\": \"₹23,568\"\n   },\n   {\n    \"day\": \"Sunday\",\n    \"sales_booked\": \"₹93,150\",\n    \"orders\": 138,\n    \"average_per_day\": \"₹23,288\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_by_weekday\",\n  \"title\": \"Sales booked by day of the week\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Average per day = that weekday's Sales booked ÷ number of those weekdays from 01 Sep 2026 to 30 Sep 2026. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Weekend share (Saturday and Sunday)\",\n    \"value\": \"34.2%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Busiest day on average\",\n    \"value\": \"Saturday\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"day\": \"Monday\",\n    \"sales_booked\": \"₹70,120.00\",\n    \"orders\": 108,\n    \"average_per_day\": \"₹17,530.00\"\n   },\n   {\n    \"day\": \"Tuesday\",\n    \"sales_booked\": \"₹78,060.00\",\n    \"orders\": 108,\n    \"average_per_day\": \"₹15,612.00\"\n   },\n   {\n    \"day\": \"Wednesday\",\n    \"sales_booked\": \"₹77,605.00\",\n    \"orders\": 111,\n    \"average_per_day\": \"₹15,521.00\"\n   },\n   {\n    \"day\": \"Thursday\",\n    \"sales_booked\": \"₹67,240.00\",\n    \"orders\": 104,\n    \"average_per_day\": \"₹16,810.00\"\n   },\n   {\n    \"day\": \"Friday\",\n    \"sales_booked\": \"₹68,250.00\",\n    \"orders\": 99,\n    \"average_per_day\": \"₹17,062.50\"\n   },\n   {\n    \"day\": \"Saturday\",\n    \"sales_booked\": \"₹94,270.00\",\n    \"orders\": 145,\n    \"average_per_day\": \"₹23,567.50\"\n   },\n   {\n    \"day\": \"Sunday\",\n    \"sales_booked\": \"₹93,150.00\",\n    \"orders\": 138,\n    \"average_per_day\": \"₹23,287.50\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -9725,7 +9725,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹5,48,695",
+      "₹5,48,695.00",
       "verified"
      ],
      [
@@ -9743,46 +9743,46 @@
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "average_per_day": "₹17,530",
+      "average_per_day": "₹17,530.00",
       "day": "Monday",
       "orders": 108,
-      "sales_booked": "₹70,120"
+      "sales_booked": "₹70,120.00"
      },
      {
-      "average_per_day": "₹15,612",
+      "average_per_day": "₹15,612.00",
       "day": "Tuesday",
       "orders": 108,
-      "sales_booked": "₹78,060"
+      "sales_booked": "₹78,060.00"
      },
      {
-      "average_per_day": "₹15,521",
+      "average_per_day": "₹15,521.00",
       "day": "Wednesday",
       "orders": 111,
-      "sales_booked": "₹77,605"
+      "sales_booked": "₹77,605.00"
      },
      {
-      "average_per_day": "₹16,810",
+      "average_per_day": "₹16,810.00",
       "day": "Thursday",
       "orders": 104,
-      "sales_booked": "₹67,240"
+      "sales_booked": "₹67,240.00"
      },
      {
-      "average_per_day": "₹17,063",
+      "average_per_day": "₹17,062.50",
       "day": "Friday",
       "orders": 99,
-      "sales_booked": "₹68,250"
+      "sales_booked": "₹68,250.00"
      },
      {
-      "average_per_day": "₹23,568",
+      "average_per_day": "₹23,567.50",
       "day": "Saturday",
       "orders": 145,
-      "sales_booked": "₹94,270"
+      "sales_booked": "₹94,270.00"
      },
      {
-      "average_per_day": "₹23,288",
+      "average_per_day": "₹23,287.50",
       "day": "Sunday",
       "orders": 138,
-      "sales_booked": "₹93,150"
+      "sales_booked": "₹93,150.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
@@ -9790,7 +9790,7 @@
     "tool": "sales.get_sales_by_weekday"
    }
   ],
-  "text": "**What your records show**\n₹5,48,695; 34.2%; Saturday",
+  "text": "**What your records show**\n₹5,48,695.00; 34.2%; Saturday",
   "unverified": []
  },
  "off-s-busiest-kitchen": {
@@ -9807,7 +9807,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹68,38,975",
+      "₹68,38,975.00",
       "verified"
      ],
      [
@@ -9825,46 +9825,46 @@
     "period": "All recorded dates",
     "rows": [
      {
-      "average_per_day": "₹17,116",
+      "average_per_day": "₹17,116.33",
       "day": "Monday",
       "orders": 1177,
-      "sales_booked": "₹8,38,700"
+      "sales_booked": "₹8,38,700.00"
      },
      {
-      "average_per_day": "₹17,056",
+      "average_per_day": "₹17,056.22",
       "day": "Tuesday",
       "orders": 1179,
-      "sales_booked": "₹8,35,755"
+      "sales_booked": "₹8,35,755.00"
      },
      {
-      "average_per_day": "₹17,190",
+      "average_per_day": "₹17,189.59",
       "day": "Wednesday",
       "orders": 1177,
-      "sales_booked": "₹8,42,290"
+      "sales_booked": "₹8,42,290.00"
      },
      {
-      "average_per_day": "₹17,006",
+      "average_per_day": "₹17,006.43",
       "day": "Thursday",
       "orders": 1225,
-      "sales_booked": "₹8,33,315"
+      "sales_booked": "₹8,33,315.00"
      },
      {
-      "average_per_day": "₹19,186",
+      "average_per_day": "₹19,186.43",
       "day": "Friday",
       "orders": 1205,
-      "sales_booked": "₹9,40,135"
+      "sales_booked": "₹9,40,135.00"
      },
      {
-      "average_per_day": "₹26,107",
+      "average_per_day": "₹26,107.04",
       "day": "Saturday",
       "orders": 1705,
-      "sales_booked": "₹12,79,245"
+      "sales_booked": "₹12,79,245.00"
      },
      {
-      "average_per_day": "₹25,909",
+      "average_per_day": "₹25,908.88",
       "day": "Sunday",
       "orders": 1715,
-      "sales_booked": "₹12,69,535"
+      "sales_booked": "₹12,69,535.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
@@ -9872,7 +9872,7 @@
     "tool": "sales.get_sales_by_weekday"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales booked by day of the week** · All recorded dates\n- Sales booked: ₹68,38,975\n- Weekend share (Saturday and Sunday): 37.3%\n- Busiest day on average: Saturday\n- day: Monday · sales booked: ₹8,38,700 · orders: 1177 · average per day: ₹17,116\n- day: Tuesday · sales booked: ₹8,35,755 · orders: 1179 · average per day: ₹17,056\n- day: Wednesday · sales booked: ₹8,42,290 · orders: 1177 · average per day: ₹17,190\n- day: Thursday · sales booked: ₹8,33,315 · orders: 1225 · average per day: ₹17,006\n- day: Friday · sales booked: ₹9,40,135 · orders: 1205 · average per day: ₹19,186\n- day: Saturday · sales booked: ₹12,79,245 · orders: 1705 · average per day: ₹26,107\n- day: Sunday · sales booked: ₹12,69,535 · orders: 1715 · average per day: ₹25,909",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales booked by day of the week** · All recorded dates\n- Sales booked: ₹68,38,975.00\n- Weekend share (Saturday and Sunday): 37.3%\n- Busiest day on average: Saturday\n- day: Monday · sales booked: ₹8,38,700.00 · orders: 1177 · average per day: ₹17,116.33\n- day: Tuesday · sales booked: ₹8,35,755.00 · orders: 1179 · average per day: ₹17,056.22\n- day: Wednesday · sales booked: ₹8,42,290.00 · orders: 1177 · average per day: ₹17,189.59\n- day: Thursday · sales booked: ₹8,33,315.00 · orders: 1225 · average per day: ₹17,006.43\n- day: Friday · sales booked: ₹9,40,135.00 · orders: 1205 · average per day: ₹19,186.43\n- day: Saturday · sales booked: ₹12,79,245.00 · orders: 1705 · average per day: ₹26,107.04\n- day: Sunday · sales booked: ₹12,69,535.00 · orders: 1715 · average per day: ₹25,908.88",
   "unverified": []
  },
  "off-s-channels-kitchen": {
@@ -10058,17 +10058,17 @@
     "facts": [
      [
       "Revenue",
-      "₹1,07,45,675",
+      "₹1,07,45,675.00",
       "verified"
      ],
      [
       "Expenses",
-      "₹96,41,248",
+      "₹96,41,248.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹11,04,427",
+      "₹11,04,427.00",
       "verified"
      ],
      [
@@ -10083,17 +10083,17 @@
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹5,28,750",
+      "₹5,28,750.00",
       "verified"
      ],
      [
       "Not counted in profit: Loan repayment",
-      "₹3,41,000",
+      "₹3,41,000.00",
       "verified"
      ],
      [
       "Not counted in profit: Owner investment",
-      "₹3,00,000",
+      "₹3,00,000.00",
       "verified"
      ]
     ],
@@ -10112,7 +10112,7 @@
     "facts": [
      [
       "Total revenue",
-      "₹1,07,45,675",
+      "₹1,07,45,675.00",
       "verified"
      ]
     ],
@@ -10121,31 +10121,31 @@
     "rows": [
      {
       "category": "Wholesale sales",
-      "revenue": "₹89,42,495"
+      "revenue": "₹89,42,495.00"
      },
      {
       "category": "Counter sales",
-      "revenue": "₹18,03,180"
+      "revenue": "₹18,03,180.00"
      },
      {
       "customer": "Customer A",
-      "revenue": "₹18,03,180"
+      "revenue": "₹18,03,180.00"
      },
      {
       "customer": "Customer D",
-      "revenue": "₹15,55,343"
+      "revenue": "₹15,55,343.00"
      },
      {
       "customer": "Customer B",
-      "revenue": "₹14,48,524"
+      "revenue": "₹14,48,523.50"
      },
      {
       "customer": "Customer I",
-      "revenue": "₹13,25,514"
+      "revenue": "₹13,25,514.00"
      },
      {
       "customer": "Customer E",
-      "revenue": "₹12,09,095"
+      "revenue": "₹12,09,095.00"
      }
     ],
     "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments); customer names replaced with labels for privacy",
@@ -10175,14 +10175,14 @@
       "days_since_last_order": 175,
       "last_order": "2026-04-17",
       "orders_in_earlier_window": 6,
-      "sales_booked_in_earlier_window": "₹6,84,822"
+      "sales_booked_in_earlier_window": "₹6,84,822.00"
      },
      {
       "customer": "Customer H",
       "days_since_last_order": 186,
       "last_order": "2026-04-06",
       "orders_in_earlier_window": 6,
-      "sales_booked_in_earlier_window": "₹4,83,596"
+      "sales_booked_in_earlier_window": "₹4,83,596.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels",
@@ -10190,7 +10190,7 @@
     "tool": "sales.get_lapsed_customers"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675\n- Expenses: ₹96,41,248\n- Net profit: ₹11,04,427\n- Profit margin: 10.3%\n- Transactions: 417\n- Not counted in profit: Tax payment: ₹5,28,750\n- Not counted in profit: Loan repayment: ₹3,41,000\n- Not counted in profit: Owner investment: ₹3,00,000\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675\n- category: Wholesale sales · revenue: ₹89,42,495\n- category: Counter sales · revenue: ₹18,03,180\n- customer: Customer A · revenue: ₹18,03,180\n- customer: Customer D · revenue: ₹15,55,343\n- customer: Customer B · revenue: ₹14,48,524\n- customer: Customer I · revenue: ₹13,25,514\n- customer: Customer E · revenue: ₹12,09,095\n\n**Customers who stopped buying** · As of 09 Oct 2026\n- Lapsed customers: 2\n- Regular customers in the earlier window: 8\n- customer: Customer G · orders in earlier window: 6 · sales booked in earlier window: ₹6,84,822 · last order: 2026-04-17 · days since last order: 175\n- customer: Customer H · orders in earlier window: 6 · sales booked in earlier window: ₹4,83,596 · last order: 2026-04-06 · days since last order: 186",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675.00\n- Expenses: ₹96,41,248.00\n- Net profit: ₹11,04,427.00\n- Profit margin: 10.3%\n- Transactions: 417\n- Not counted in profit: Tax payment: ₹5,28,750.00\n- Not counted in profit: Loan repayment: ₹3,41,000.00\n- Not counted in profit: Owner investment: ₹3,00,000.00\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675.00\n- category: Wholesale sales · revenue: ₹89,42,495.00\n- category: Counter sales · revenue: ₹18,03,180.00\n- customer: Customer A · revenue: ₹18,03,180.00\n- customer: Customer D · revenue: ₹15,55,343.00\n- customer: Customer B · revenue: ₹14,48,523.50\n- customer: Customer I · revenue: ₹13,25,514.00\n- customer: Customer E · revenue: ₹12,09,095.00\n\n**Customers who stopped buying** · As of 09 Oct 2026\n- Lapsed customers: 2\n- Regular customers in the earlier window: 8\n- customer: Customer G · orders in earlier window: 6 · sales booked in earlier window: ₹6,84,822.00 · last order: 2026-04-17 · days since last order: 175\n- customer: Customer H · orders in earlier window: 6 · sales booked in earlier window: ₹4,83,596.00 · last order: 2026-04-06 · days since last order: 186",
   "unverified": []
  },
  "off-s-orders-kitchen": {
@@ -10207,7 +10207,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹5,48,695",
+      "₹5,48,695.00",
       "verified"
      ],
      [
@@ -10217,7 +10217,7 @@
      ],
      [
       "Average order value",
-      "₹675",
+      "₹674.90",
       "verified"
      ],
      [
@@ -10227,7 +10227,7 @@
      ],
      [
       "Value of cancelled orders (not counted)",
-      "₹0",
+      "₹0.00",
       "verified"
      ],
      [
@@ -10242,12 +10242,12 @@
      ],
      [
       "Sales booked in the previous period",
-      "₹5,82,905",
+      "₹5,82,905.00",
       "verified"
      ],
      [
       "Change in Sales booked",
-      "−₹34,210 (-5.9%)",
+      "−₹34,210.00 (-5.9%)",
       "verified"
      ],
      [
@@ -10264,7 +10264,7 @@
     "tool": "sales.get_sales_summary"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales summary** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked: ₹5,48,695\n- Orders: 813\n- Average order value: ₹675\n- Cancelled orders (not counted): 0\n- Value of cancelled orders (not counted): ₹0\n- First order date: 2026-09-01\n- Last order date: 2026-09-30\n- Sales booked in the previous period: ₹5,82,905\n- Change in Sales booked: −₹34,210 (-5.9%)\n- Change in orders: +50",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales summary** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked: ₹5,48,695.00\n- Orders: 813\n- Average order value: ₹674.90\n- Cancelled orders (not counted): 0\n- Value of cancelled orders (not counted): ₹0.00\n- First order date: 2026-09-01\n- Last order date: 2026-09-30\n- Sales booked in the previous period: ₹5,82,905.00\n- Change in Sales booked: −₹34,210.00 (-5.9%)\n- Change in orders: +50",
   "unverified": []
  },
  "off-s-top-customers-kitchen": {
@@ -10436,7 +10436,7 @@
     "facts": [
      [
       "Sales booked from orders with items",
-      "₹9,41,094",
+      "₹9,41,093.50",
       "verified"
      ],
      [
@@ -10453,35 +10453,35 @@
       "product": "LED panel 12W",
       "quantity": "413 piece",
       "rank": 1,
-      "sales_booked": "₹1,21,930"
+      "sales_booked": "₹1,21,930.00"
      },
      {
       "orders": 5,
       "product": "Modular switch 6A",
       "quantity": "2241 piece",
       "rank": 2,
-      "sales_booked": "₹81,298"
+      "sales_booked": "₹81,298.00"
      },
      {
       "orders": 3,
       "product": "LED batten 20W",
       "quantity": "245 piece",
       "rank": 3,
-      "sales_booked": "₹78,190"
+      "sales_booked": "₹78,190.00"
      },
      {
       "orders": 2,
       "product": "Copper wire 2.5 sq mm (90 m roll)",
       "quantity": "26 roll",
       "rank": 4,
-      "sales_booked": "₹71,018"
+      "sales_booked": "₹71,018.00"
      },
      {
       "orders": 3,
       "product": "Modular plate 8-module",
       "quantity": "510 piece",
       "rank": 5,
-      "sales_booked": "₹68,280"
+      "sales_booked": "₹68,280.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
@@ -10489,7 +10489,7 @@
     "tool": "sales.get_top_products"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Top products by Sales booked** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked from orders with items: ₹9,41,094\n- Products sold: 21\n- rank: 1 · product: LED panel 12W · quantity: 413 piece · sales booked: ₹1,21,930 · orders: 9\n- rank: 2 · product: Modular switch 6A · quantity: 2241 piece · sales booked: ₹81,298 · orders: 5\n- rank: 3 · product: LED batten 20W · quantity: 245 piece · sales booked: ₹78,190 · orders: 3\n- rank: 4 · product: Copper wire 2.5 sq mm (90 m roll) · quantity: 26 roll · sales booked: ₹71,018 · orders: 2\n- rank: 5 · product: Modular plate 8-module · quantity: 510 piece · sales booked: ₹68,280 · orders: 3",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Top products by Sales booked** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked from orders with items: ₹9,41,093.50\n- Products sold: 21\n- rank: 1 · product: LED panel 12W · quantity: 413 piece · sales booked: ₹1,21,930.00 · orders: 9\n- rank: 2 · product: Modular switch 6A · quantity: 2241 piece · sales booked: ₹81,298.00 · orders: 5\n- rank: 3 · product: LED batten 20W · quantity: 245 piece · sales booked: ₹78,190.00 · orders: 3\n- rank: 4 · product: Copper wire 2.5 sq mm (90 m roll) · quantity: 26 roll · sales booked: ₹71,018.00 · orders: 2\n- rank: 5 · product: Modular plate 8-module · quantity: 510 piece · sales booked: ₹68,280.00 · orders: 3",
   "unverified": []
  },
  "off-s-viewer-weekends": {
@@ -10506,7 +10506,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹68,38,975",
+      "₹68,38,975.00",
       "verified"
      ],
      [
@@ -10524,46 +10524,46 @@
     "period": "All recorded dates",
     "rows": [
      {
-      "average_per_day": "₹17,116",
+      "average_per_day": "₹17,116.33",
       "day": "Monday",
       "orders": 1177,
-      "sales_booked": "₹8,38,700"
+      "sales_booked": "₹8,38,700.00"
      },
      {
-      "average_per_day": "₹17,056",
+      "average_per_day": "₹17,056.22",
       "day": "Tuesday",
       "orders": 1179,
-      "sales_booked": "₹8,35,755"
+      "sales_booked": "₹8,35,755.00"
      },
      {
-      "average_per_day": "₹17,190",
+      "average_per_day": "₹17,189.59",
       "day": "Wednesday",
       "orders": 1177,
-      "sales_booked": "₹8,42,290"
+      "sales_booked": "₹8,42,290.00"
      },
      {
-      "average_per_day": "₹17,006",
+      "average_per_day": "₹17,006.43",
       "day": "Thursday",
       "orders": 1225,
-      "sales_booked": "₹8,33,315"
+      "sales_booked": "₹8,33,315.00"
      },
      {
-      "average_per_day": "₹19,186",
+      "average_per_day": "₹19,186.43",
       "day": "Friday",
       "orders": 1205,
-      "sales_booked": "₹9,40,135"
+      "sales_booked": "₹9,40,135.00"
      },
      {
-      "average_per_day": "₹26,107",
+      "average_per_day": "₹26,107.04",
       "day": "Saturday",
       "orders": 1705,
-      "sales_booked": "₹12,79,245"
+      "sales_booked": "₹12,79,245.00"
      },
      {
-      "average_per_day": "₹25,909",
+      "average_per_day": "₹25,908.88",
       "day": "Sunday",
       "orders": 1715,
-      "sales_booked": "₹12,69,535"
+      "sales_booked": "₹12,69,535.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
@@ -10571,7 +10571,7 @@
     "tool": "sales.get_sales_by_weekday"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales booked by day of the week** · All recorded dates\n- Sales booked: ₹68,38,975\n- Weekend share (Saturday and Sunday): 37.3%\n- Busiest day on average: Saturday\n- day: Monday · sales booked: ₹8,38,700 · orders: 1177 · average per day: ₹17,116\n- day: Tuesday · sales booked: ₹8,35,755 · orders: 1179 · average per day: ₹17,056\n- day: Wednesday · sales booked: ₹8,42,290 · orders: 1177 · average per day: ₹17,190\n- day: Thursday · sales booked: ₹8,33,315 · orders: 1225 · average per day: ₹17,006\n- day: Friday · sales booked: ₹9,40,135 · orders: 1205 · average per day: ₹19,186\n- day: Saturday · sales booked: ₹12,79,245 · orders: 1705 · average per day: ₹26,107\n- day: Sunday · sales booked: ₹12,69,535 · orders: 1715 · average per day: ₹25,909",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Sales booked by day of the week** · All recorded dates\n- Sales booked: ₹68,38,975.00\n- Weekend share (Saturday and Sunday): 37.3%\n- Busiest day on average: Saturday\n- day: Monday · sales booked: ₹8,38,700.00 · orders: 1177 · average per day: ₹17,116.33\n- day: Tuesday · sales booked: ₹8,35,755.00 · orders: 1179 · average per day: ₹17,056.22\n- day: Wednesday · sales booked: ₹8,42,290.00 · orders: 1177 · average per day: ₹17,189.59\n- day: Thursday · sales booked: ₹8,33,315.00 · orders: 1225 · average per day: ₹17,006.43\n- day: Friday · sales booked: ₹9,40,135.00 · orders: 1205 · average per day: ₹19,186.43\n- day: Saturday · sales booked: ₹12,79,245.00 · orders: 1705 · average per day: ₹26,107.04\n- day: Sunday · sales booked: ₹12,69,535.00 · orders: 1715 · average per day: ₹25,908.88",
   "unverified": []
  },
  "x-bridge-invented": {
@@ -12261,47 +12261,47 @@
     "facts": [
      [
       "Revenue September 2026",
-      "₹7,34,793",
+      "₹7,34,793.00",
       "verified"
      ],
      [
       "Revenue August 2026",
-      "₹8,17,311",
+      "₹8,17,311.00",
       "verified"
      ],
      [
       "Revenue change",
-      "−₹82,518 (-10.1%)",
+      "−₹82,518.00 (-10.1%)",
       "verified"
      ],
      [
       "Expenses September 2026",
-      "₹8,82,319",
+      "₹8,82,319.00",
       "verified"
      ],
      [
       "Expenses August 2026",
-      "₹9,71,089",
+      "₹9,71,089.00",
       "verified"
      ],
      [
       "Expenses change",
-      "−₹88,770 (-9.1%)",
+      "−₹88,770.00 (-9.1%)",
       "verified"
      ],
      [
       "Net profit September 2026",
-      "−₹1,47,526",
+      "−₹1,47,526.00",
       "verified"
      ],
      [
       "Net profit August 2026",
-      "−₹1,53,778",
+      "−₹1,53,778.00",
       "verified"
      ],
      [
       "Net profit change",
-      "+₹6,252",
+      "+₹6,252.00",
       "verified"
      ]
     ],
@@ -12309,52 +12309,52 @@
     "period": "August 2026 vs September 2026 (complete months)",
     "rows": [
      {
-      "August 2026": "₹2,48,350",
-      "September 2026": "₹8,300",
+      "August 2026": "₹2,48,350.00",
+      "September 2026": "₹8,300.00",
       "category": "Repairs & maintenance",
-      "change": "−₹2,40,050 (-96.7%)"
+      "change": "−₹2,40,050.00 (-96.7%)"
      },
      {
-      "August 2026": "₹4,22,150",
-      "September 2026": "₹5,65,580",
+      "August 2026": "₹4,22,150.00",
+      "September 2026": "₹5,65,580.00",
       "category": "Stock purchases",
-      "change": "+₹1,43,430 (+34.0%)"
+      "change": "+₹1,43,430.00 (+34.0%)"
      },
      {
-      "August 2026": "₹16,120",
-      "September 2026": "₹22,690",
+      "August 2026": "₹16,120.00",
+      "September 2026": "₹22,690.00",
       "category": "Transport",
-      "change": "+₹6,570 (+40.8%)"
+      "change": "+₹6,570.00 (+40.8%)"
      },
      {
-      "August 2026": "₹11,170",
-      "September 2026": "₹12,450",
+      "August 2026": "₹11,170.00",
+      "September 2026": "₹12,450.00",
       "category": "Electricity",
-      "change": "+₹1,280 (+11.5%)"
+      "change": "+₹1,280.00 (+11.5%)"
      },
      {
-      "August 2026": "₹9,800",
-      "September 2026": "₹9,800",
+      "August 2026": "₹9,800.00",
+      "September 2026": "₹9,800.00",
       "category": "Finance costs",
-      "change": "+₹0 (+0.0%)"
+      "change": "+₹0.00 (+0.0%)"
      },
      {
-      "August 2026": "₹68,000",
-      "September 2026": "₹68,000",
+      "August 2026": "₹68,000.00",
+      "September 2026": "₹68,000.00",
       "category": "Rent",
-      "change": "+₹0 (+0.0%)"
+      "change": "+₹0.00 (+0.0%)"
      },
      {
-      "August 2026": "₹1,92,000",
-      "September 2026": "₹1,92,000",
+      "August 2026": "₹1,92,000.00",
+      "September 2026": "₹1,92,000.00",
       "category": "Salaries",
-      "change": "+₹0 (+0.0%)"
+      "change": "+₹0.00 (+0.0%)"
      },
      {
-      "August 2026": "₹3,499",
-      "September 2026": "₹3,499",
+      "August 2026": "₹3,499.00",
+      "September 2026": "₹3,499.00",
       "category": "Software & internet",
-      "change": "+₹0 (+0.0%)"
+      "change": "+₹0.00 (+0.0%)"
      }
     ],
     "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
@@ -12367,17 +12367,17 @@
     "facts": [
      [
       "Revenue",
-      "₹1,07,45,675",
+      "₹1,07,45,675.00",
       "verified"
      ],
      [
       "Expenses",
-      "₹96,41,248",
+      "₹96,41,248.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹11,04,427",
+      "₹11,04,427.00",
       "verified"
      ],
      [
@@ -12392,17 +12392,17 @@
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹5,28,750",
+      "₹5,28,750.00",
       "verified"
      ],
      [
       "Not counted in profit: Loan repayment",
-      "₹3,41,000",
+      "₹3,41,000.00",
       "verified"
      ],
      [
       "Not counted in profit: Owner investment",
-      "₹3,00,000",
+      "₹3,00,000.00",
       "verified"
      ]
     ],
@@ -12421,7 +12421,7 @@
     "facts": [
      [
       "Total revenue",
-      "₹1,07,45,675",
+      "₹1,07,45,675.00",
       "verified"
      ]
     ],
@@ -12430,31 +12430,31 @@
     "rows": [
      {
       "category": "Wholesale sales",
-      "revenue": "₹89,42,495"
+      "revenue": "₹89,42,495.00"
      },
      {
       "category": "Counter sales",
-      "revenue": "₹18,03,180"
+      "revenue": "₹18,03,180.00"
      },
      {
       "customer": "Customer A",
-      "revenue": "₹18,03,180"
+      "revenue": "₹18,03,180.00"
      },
      {
       "customer": "Customer D",
-      "revenue": "₹15,55,343"
+      "revenue": "₹15,55,343.00"
      },
      {
       "customer": "Customer B",
-      "revenue": "₹14,48,524"
+      "revenue": "₹14,48,523.50"
      },
      {
       "customer": "Customer I",
-      "revenue": "₹13,25,514"
+      "revenue": "₹13,25,514.00"
      },
      {
       "customer": "Customer E",
-      "revenue": "₹12,09,095"
+      "revenue": "₹12,09,095.00"
      }
     ],
     "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments); customer names replaced with labels for privacy",
@@ -12521,7 +12521,7 @@
     "tool": "insights.explain_booked_vs_received"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Month-on-month comparison** · August 2026 vs September 2026 (complete months)\n- Revenue September 2026: ₹7,34,793\n- Revenue August 2026: ₹8,17,311\n- Revenue change: −₹82,518 (-10.1%)\n- Expenses September 2026: ₹8,82,319\n- Expenses August 2026: ₹9,71,089\n- Expenses change: −₹88,770 (-9.1%)\n- Net profit September 2026: −₹1,47,526\n- Net profit August 2026: −₹1,53,778\n- Net profit change: +₹6,252\n- category: Repairs & maintenance · September 2026: ₹8,300 · August 2026: ₹2,48,350 · change: −₹2,40,050 (-96.7%)\n- category: Stock purchases · September 2026: ₹5,65,580 · August 2026: ₹4,22,150 · change: +₹1,43,430 (+34.0%)\n- category: Transport · September 2026: ₹22,690 · August 2026: ₹16,120 · change: +₹6,570 (+40.8%)\n- category: Electricity · September 2026: ₹12,450 · August 2026: ₹11,170 · change: +₹1,280 (+11.5%)\n- category: Finance costs · September 2026: ₹9,800 · August 2026: ₹9,800 · change: +₹0 (+0.0%)\n- category: Rent · September 2026: ₹68,000 · August 2026: ₹68,000 · change: +₹0 (+0.0%)\n- category: Salaries · September 2026: ₹1,92,000 · August 2026: ₹1,92,000 · change: +₹0 (+0.0%)\n- category: Software & internet · September 2026: ₹3,499 · August 2026: ₹3,499 · change: +₹0 (+0.0%)\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675\n- Expenses: ₹96,41,248\n- Net profit: ₹11,04,427\n- Profit margin: 10.3%\n- Transactions: 417\n- Not counted in profit: Tax payment: ₹5,28,750\n- Not counted in profit: Loan repayment: ₹3,41,000\n- Not counted in profit: Owner investment: ₹3,00,000\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675\n- category: Wholesale sales · revenue: ₹89,42,495\n- category: Counter sales · revenue: ₹18,03,180\n- customer: Customer A · revenue: ₹18,03,180\n- customer: Customer D · revenue: ₹15,55,343\n- customer: Customer B · revenue: ₹14,48,524\n- customer: Customer I · revenue: ₹13,25,514\n- customer: Customer E · revenue: ₹12,09,095\n\n**Why Sales booked differs from revenue received** · Custom period (01 Nov 2025 – 09 Oct 2026)\n- Sales booked: ₹1,05,20,091.50\n- Revenue received: ₹1,07,45,675.00\n- Gap (Sales booked minus revenue received): −₹2,25,583.50\n- Booked but still unpaid on invoices issued in the period: +₹14,80,302.50\n- Refunds to customers (reduce revenue, not orders): +₹14,600.00\n- Received for invoices issued earlier (received now, booked before): −₹17,20,486.00\n- Explained by these: −₹2,25,583.50\n- Not explained by these: ₹0.00\n- Cancelled orders (in neither figure): ₹1,67,820.00\n- Missing: The sales records cover 01 Nov 2025 – 09 Oct 2026, so this explains 01 Nov 2025 – 09 Oct 2026.",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Month-on-month comparison** · August 2026 vs September 2026 (complete months)\n- Revenue September 2026: ₹7,34,793.00\n- Revenue August 2026: ₹8,17,311.00\n- Revenue change: −₹82,518.00 (-10.1%)\n- Expenses September 2026: ₹8,82,319.00\n- Expenses August 2026: ₹9,71,089.00\n- Expenses change: −₹88,770.00 (-9.1%)\n- Net profit September 2026: −₹1,47,526.00\n- Net profit August 2026: −₹1,53,778.00\n- Net profit change: +₹6,252.00\n- category: Repairs & maintenance · September 2026: ₹8,300.00 · August 2026: ₹2,48,350.00 · change: −₹2,40,050.00 (-96.7%)\n- category: Stock purchases · September 2026: ₹5,65,580.00 · August 2026: ₹4,22,150.00 · change: +₹1,43,430.00 (+34.0%)\n- category: Transport · September 2026: ₹22,690.00 · August 2026: ₹16,120.00 · change: +₹6,570.00 (+40.8%)\n- category: Electricity · September 2026: ₹12,450.00 · August 2026: ₹11,170.00 · change: +₹1,280.00 (+11.5%)\n- category: Finance costs · September 2026: ₹9,800.00 · August 2026: ₹9,800.00 · change: +₹0.00 (+0.0%)\n- category: Rent · September 2026: ₹68,000.00 · August 2026: ₹68,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · September 2026: ₹1,92,000.00 · August 2026: ₹1,92,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · September 2026: ₹3,499.00 · August 2026: ₹3,499.00 · change: +₹0.00 (+0.0%)\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675.00\n- Expenses: ₹96,41,248.00\n- Net profit: ₹11,04,427.00\n- Profit margin: 10.3%\n- Transactions: 417\n- Not counted in profit: Tax payment: ₹5,28,750.00\n- Not counted in profit: Loan repayment: ₹3,41,000.00\n- Not counted in profit: Owner investment: ₹3,00,000.00\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675.00\n- category: Wholesale sales · revenue: ₹89,42,495.00\n- category: Counter sales · revenue: ₹18,03,180.00\n- customer: Customer A · revenue: ₹18,03,180.00\n- customer: Customer D · revenue: ₹15,55,343.00\n- customer: Customer B · revenue: ₹14,48,523.50\n- customer: Customer I · revenue: ₹13,25,514.00\n- customer: Customer E · revenue: ₹12,09,095.00\n\n**Why Sales booked differs from revenue received** · Custom period (01 Nov 2025 – 09 Oct 2026)\n- Sales booked: ₹1,05,20,091.50\n- Revenue received: ₹1,07,45,675.00\n- Gap (Sales booked minus revenue received): −₹2,25,583.50\n- Booked but still unpaid on invoices issued in the period: +₹14,80,302.50\n- Refunds to customers (reduce revenue, not orders): +₹14,600.00\n- Received for invoices issued earlier (received now, booked before): −₹17,20,486.00\n- Explained by these: −₹2,25,583.50\n- Not explained by these: ₹0.00\n- Cancelled orders (in neither figure): ₹1,67,820.00\n- Missing: The sales records cover 01 Nov 2025 – 09 Oct 2026, so this explains 01 Nov 2025 – 09 Oct 2026.",
   "unverified": []
  },
  "x-derived-auto-traders": {
@@ -13262,7 +13262,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,094\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,814\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,567 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹8,82,319\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹1,47,526\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-20.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"38\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹56,460\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"+₹2,06,300.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"+28.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"1.28×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,813.98\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,566.50 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹8,82,319.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹1,47,526.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-20.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"38\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹56,460.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"+₹2,06,300.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"+28.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"1.28×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -13273,7 +13273,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹9,41,094",
+      "₹9,41,093.50",
       "verified"
      ],
      [
@@ -13283,7 +13283,7 @@
      ],
      [
       "Average order value",
-      "₹44,814",
+      "₹44,813.98",
       "verified"
      ],
      [
@@ -13293,7 +13293,7 @@
      ],
      [
       "Value of cancelled orders (not counted)",
-      "₹0",
+      "₹0.00",
       "verified"
      ],
      [
@@ -13308,12 +13308,12 @@
      ],
      [
       "Sales booked in the previous period",
-      "₹8,00,527",
+      "₹8,00,527.00",
       "verified"
      ],
      [
       "Change in Sales booked",
-      "+₹1,40,567 (+17.6%)",
+      "+₹1,40,566.50 (+17.6%)",
       "verified"
      ],
      [
@@ -13335,17 +13335,17 @@
     "facts": [
      [
       "Revenue",
-      "₹7,34,793",
+      "₹7,34,793.00",
       "verified"
      ],
      [
       "Expenses",
-      "₹8,82,319",
+      "₹8,82,319.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹1,47,526",
+      "−₹1,47,526.00",
       "verified"
      ],
      [
@@ -13360,12 +13360,12 @@
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹56,460",
+      "₹56,460.00",
       "verified"
      ],
      [
       "Not counted in profit: Loan repayment",
-      "₹31,000",
+      "₹31,000.00",
       "verified"
      ]
     ],
@@ -13416,7 +13416,7 @@
     "tool": "core.derived_figures"
    }
   ],
-  "text": "**What your records show**\n₹9,41,094; 21; ₹44,814",
+  "text": "**What your records show**\n₹9,41,093.50; 21; ₹44,813.98",
   "unverified": []
  },
  "x-derived-explicit-kitchen": {
@@ -14157,7 +14157,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"813\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹675\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-30\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹5,82,905\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹34,210 (-5.9%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+50\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹5,80,010\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹4,62,430\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹1,17,580\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"20.3%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"93\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹17,940\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹5,80,010\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"−₹31,315\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"-5.4%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"0.95×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"813\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹674.90\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-30\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹5,82,905.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹34,210.00 (-5.9%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+50\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹5,80,010.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹4,62,430.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹1,17,580.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"20.3%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"93\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹17,940.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹5,48,695.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹5,80,010.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"−₹31,315.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"-5.4%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"0.95×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -14168,7 +14168,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹5,48,695",
+      "₹5,48,695.00",
       "verified"
      ],
      [
@@ -14178,7 +14178,7 @@
      ],
      [
       "Average order value",
-      "₹675",
+      "₹674.90",
       "verified"
      ],
      [
@@ -14188,7 +14188,7 @@
      ],
      [
       "Value of cancelled orders (not counted)",
-      "₹0",
+      "₹0.00",
       "verified"
      ],
      [
@@ -14203,12 +14203,12 @@
      ],
      [
       "Sales booked in the previous period",
-      "₹5,82,905",
+      "₹5,82,905.00",
       "verified"
      ],
      [
       "Change in Sales booked",
-      "−₹34,210 (-5.9%)",
+      "−₹34,210.00 (-5.9%)",
       "verified"
      ],
      [
@@ -14230,17 +14230,17 @@
     "facts": [
      [
       "Revenue",
-      "₹5,80,010",
+      "₹5,80,010.00",
       "verified"
      ],
      [
       "Expenses",
-      "₹4,62,430",
+      "₹4,62,430.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹1,17,580",
+      "₹1,17,580.00",
       "verified"
      ],
      [
@@ -14255,7 +14255,7 @@
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹17,940",
+      "₹17,940.00",
       "verified"
      ]
     ],
@@ -14274,17 +14274,17 @@
     "facts": [
      [
       "Sales booked",
-      "₹5,48,695",
+      "₹5,48,695.00",
       "verified"
      ],
      [
       "Revenue",
-      "₹5,80,010",
+      "₹5,80,010.00",
       "verified"
      ],
      [
       "Sales booked minus Revenue",
-      "−₹31,315",
+      "−₹31,315.00",
       "verified"
      ],
      [
@@ -14306,7 +14306,7 @@
     "tool": "core.derived_figures"
    }
   ],
-  "text": "**What your records show**\n₹5,48,695; 813; ₹675",
+  "text": "**What your records show**\n₹5,48,695.00; 813; ₹674.90",
   "unverified": []
  },
  "x-derived-refused-all-dates": {
@@ -15047,7 +15047,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,092\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"208\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹50,577\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹1,67,820\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2025-11-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-10-09\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹1,07,45,675\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹96,41,248\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹11,04,427\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"10.3%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"417\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹5,28,750\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹3,41,000\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Owner investment\",\n    \"value\": \"₹3,00,000\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"missing\": [\n   \"Cannot compare sales.get_sales_summary:Sales booked with finance.get_financial_summary:Revenue: one of them covers all recorded dates, which differ by module. Choose a specific period.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"208\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹50,577.36\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹1,67,820.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2025-11-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-10-09\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹1,07,45,675.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹96,41,248.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹11,04,427.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"10.3%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"417\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹5,28,750.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹3,41,000.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Owner investment\",\n    \"value\": \"₹3,00,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"missing\": [\n   \"Cannot compare sales.get_sales_summary:Sales booked with finance.get_financial_summary:Revenue: one of them covers all recorded dates, which differ by module. Choose a specific period.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -15058,7 +15058,7 @@
     "facts": [
      [
       "Sales booked",
-      "₹1,05,20,092",
+      "₹1,05,20,091.50",
       "verified"
      ],
      [
@@ -15068,7 +15068,7 @@
      ],
      [
       "Average order value",
-      "₹50,577",
+      "₹50,577.36",
       "verified"
      ],
      [
@@ -15078,7 +15078,7 @@
      ],
      [
       "Value of cancelled orders (not counted)",
-      "₹1,67,820",
+      "₹1,67,820.00",
       "verified"
      ],
      [
@@ -15105,17 +15105,17 @@
     "facts": [
      [
       "Revenue",
-      "₹1,07,45,675",
+      "₹1,07,45,675.00",
       "verified"
      ],
      [
       "Expenses",
-      "₹96,41,248",
+      "₹96,41,248.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹11,04,427",
+      "₹11,04,427.00",
       "verified"
      ],
      [
@@ -15130,17 +15130,17 @@
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹5,28,750",
+      "₹5,28,750.00",
       "verified"
      ],
      [
       "Not counted in profit: Loan repayment",
-      "₹3,41,000",
+      "₹3,41,000.00",
       "verified"
      ],
      [
       "Not counted in profit: Owner investment",
-      "₹3,00,000",
+      "₹3,00,000.00",
       "verified"
      ]
     ],
@@ -15167,7 +15167,7 @@
     "tool": "core.derived_figures"
    }
   ],
-  "text": "**What your records show**\n₹1,05,20,092; 208; ₹50,577",
+  "text": "**What your records show**\n₹1,05,20,091.50; 208; ₹50,577.36",
   "unverified": []
  },
  "x-labels-across-modules": {
@@ -15908,7 +15908,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹15,37,167\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹6,43,699\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"12\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-403\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹56,864\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 339\n   },\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹55,181\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹31,603\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹41,823\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹27,878\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹26,650\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   }\n  ]\n },\n {\n  \"tool\": \"sales.get_lapsed_customers\",\n  \"title\": \"Customers who stopped buying\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Lapsed = at least 3 completed orders between 09 Oct 2025 and 09 Aug 2026 (365 to 61 days before 09 Oct 2026), and none from 10 Aug 2026 to 09 Oct 2026 (the last 60 days). Customers without a name cannot be tracked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Lapsed customers\",\n    \"value\": \"2\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Regular customers in the earlier window\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"customer\": \"Customer D\",\n    \"orders_in_earlier_window\": 6,\n    \"sales_booked_in_earlier_window\": \"₹6,84,822\",\n    \"last_order\": \"2026-04-17\",\n    \"days_since_last_order\": 175\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"orders_in_earlier_window\": 6,\n    \"sales_booked_in_earlier_window\": \"₹4,83,596\",\n    \"last_order\": \"2026-04-06\",\n    \"days_since_last_order\": 186\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹15,37,166.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹6,43,699.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"12\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-403\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹56,864.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 339\n   },\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Customer A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   }\n  ]\n },\n {\n  \"tool\": \"sales.get_lapsed_customers\",\n  \"title\": \"Customers who stopped buying\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Lapsed = at least 3 completed orders between 09 Oct 2025 and 09 Aug 2026 (365 to 61 days before 09 Oct 2026), and none from 10 Aug 2026 to 09 Oct 2026 (the last 60 days). Customers without a name cannot be tracked. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Lapsed customers\",\n    \"value\": \"2\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Regular customers in the earlier window\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"customer\": \"Customer D\",\n    \"orders_in_earlier_window\": 6,\n    \"sales_booked_in_earlier_window\": \"₹6,84,822.00\",\n    \"last_order\": \"2026-04-17\",\n    \"days_since_last_order\": 175\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"orders_in_earlier_window\": 6,\n    \"sales_booked_in_earlier_window\": \"₹4,83,596.00\",\n    \"last_order\": \"2026-04-06\",\n    \"days_since_last_order\": 186\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -15919,12 +15919,12 @@
     "facts": [
      [
       "Outstanding",
-      "₹15,37,167",
+      "₹15,37,166.50",
       "verified"
      ],
      [
       "Overdue",
-      "₹6,43,699",
+      "₹6,43,699.00",
       "verified"
      ],
      [
@@ -15945,84 +15945,84 @@
       "customer": "Customer A",
       "days_overdue": 339,
       "invoice": "INV-DT-403",
-      "outstanding": "₹56,864",
+      "outstanding": "₹56,864.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer A",
       "days_overdue": 275,
       "invoice": "INV-DT-421",
-      "outstanding": "₹55,181",
+      "outstanding": "₹55,181.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer A",
       "days_overdue": 214,
       "invoice": "INV-DT-439",
-      "outstanding": "₹31,603",
+      "outstanding": "₹31,603.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer A",
       "days_overdue": 143,
       "invoice": "INV-DT-449",
-      "outstanding": "₹41,823",
+      "outstanding": "₹41,823.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer A",
       "days_overdue": 95,
       "invoice": "INV-DT-467",
-      "outstanding": "₹27,878",
+      "outstanding": "₹27,878.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer B",
       "days_overdue": 77,
       "invoice": "INV-DT-469",
-      "outstanding": "₹57,120",
+      "outstanding": "₹57,120.00",
       "status": "Overdue"
      },
      {
       "customer": "Customer B",
       "days_overdue": 62,
       "invoice": "INV-DT-474",
-      "outstanding": "₹62,350",
+      "outstanding": "₹62,350.00",
       "status": "Overdue"
      },
      {
       "customer": "Customer A",
       "days_overdue": 40,
       "invoice": "INV-DT-485",
-      "outstanding": "₹26,650",
+      "outstanding": "₹26,650.00",
       "status": "Overdue · part paid"
      },
      {
       "customer": "Customer B",
       "days_overdue": 36,
       "invoice": "INV-DT-487",
-      "outstanding": "₹42,248",
+      "outstanding": "₹42,248.00",
       "status": "Overdue"
      },
      {
       "customer": "Customer C",
       "days_overdue": 26,
       "invoice": "INV-DT-491",
-      "outstanding": "₹57,965",
+      "outstanding": "₹57,965.00",
       "status": "Overdue"
      },
      {
       "customer": "Customer C",
       "days_overdue": 6,
       "invoice": "INV-DT-504",
-      "outstanding": "₹65,004",
+      "outstanding": "₹65,004.00",
       "status": "Overdue"
      },
      {
       "customer": "Customer B",
       "days_overdue": 1,
       "invoice": "INV-DT-492",
-      "outstanding": "₹1,19,013",
+      "outstanding": "₹1,19,013.00",
       "status": "Overdue"
      }
     ],
@@ -16053,14 +16053,14 @@
       "days_since_last_order": 175,
       "last_order": "2026-04-17",
       "orders_in_earlier_window": 6,
-      "sales_booked_in_earlier_window": "₹6,84,822"
+      "sales_booked_in_earlier_window": "₹6,84,822.00"
      },
      {
       "customer": "Customer E",
       "days_since_last_order": 186,
       "last_order": "2026-04-06",
       "orders_in_earlier_window": 6,
-      "sales_booked_in_earlier_window": "₹4,83,596"
+      "sales_booked_in_earlier_window": "₹4,83,596.00"
      }
     ],
     "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels",
@@ -16068,7 +16068,7 @@
     "tool": "sales.get_lapsed_customers"
    }
   ],
-  "text": "**What your records show**\n₹15,37,167; ₹6,43,699; 20",
+  "text": "**What your records show**\n₹15,37,166.50; ₹6,43,699.00; 20",
   "unverified": []
  }
 }

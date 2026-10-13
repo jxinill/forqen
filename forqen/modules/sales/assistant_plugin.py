@@ -18,7 +18,7 @@ from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
-from forqen.models.money import format_inr
+from forqen.models.money import format_money
 from forqen.models.parties import name_key
 from forqen.services.auth import BusinessContext
 
@@ -47,7 +47,7 @@ def _name(tool: str) -> str:
 
 
 def _money(paise: int) -> str:
-    return format_inr(paise)
+    return format_money(paise)  # at the output's shared precision (the registry builds each output as one view)
 
 
 def _pct(part: int, whole: int) -> Decimal | None:

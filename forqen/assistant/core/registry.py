@@ -19,6 +19,7 @@ from typing import Any
 
 from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import ForqenError
+from forqen.models.money import no_view, one_view
 from forqen.services.auth import BusinessContext
 
 from .contracts import TOOL_NAME, ModuleKind, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
@@ -131,9 +132,12 @@ class ToolRegistry:
     # ------------------------------------------------------------------ running
 
     def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool = False,
-            redactor: Redactor | None = None) -> ToolResult:  # fmt: skip
+            redactor: Redactor | None = None, money_minimum: int = 0) -> ToolResult:  # fmt: skip
         """Run one tool for this business. Pass the answer's shared `redactor` so every tool in one answer gives the
-        same customer the same label; without one, a fresh redactor is created from `share_names`."""
+        same customer the same label; without one, a fresh redactor is created from `share_names`.
+
+        The output is one money view (forqen.models.money): every amount in it is shown at one precision, with paise
+        if any has paise (or if `money_minimum` is 2). Tools are read-only, so the handler may run twice to decide."""
         tool = self.resolve(name)
         if tool is None:
             return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
@@ -143,12 +147,13 @@ class ToolRegistry:
             for permission in tool.permissions:
                 ctx.require(permission)
             if manifest.kind is ModuleKind.BRIDGE:
-                result = tool.handler(ctx, dict(arguments or {}), names, self._invoker(ctx, manifest, names))
+                build = lambda: tool.handler(ctx, dict(arguments or {}), names, self._invoker(ctx, manifest, names))  # noqa: E731
             else:
-                result = tool.handler(ctx, dict(arguments or {}), names)
+                build = lambda: tool.handler(ctx, dict(arguments or {}), names)  # noqa: E731
+            result, decimals = one_view(build, minimum=money_minimum)
         except ForqenError as exc:
             return ToolResult(tool.name, tool.name, error=exc.user_message, business_id=ctx.business.id)
-        return replace(result, tool=tool.name, business_id=ctx.business.id)
+        return replace(result, tool=tool.name, business_id=ctx.business.id, money_decimals=decimals)
 
     def _invoker(self, ctx: BusinessContext, bridge: ModuleManifest, names: Redactor):
         """What a bridge gets instead of direct access: runs a declared module tool for the same business, with the
@@ -167,7 +172,8 @@ class ToolRegistry:
             if missing:
                 raise DependencyUnavailable(f"Your role ({ctx.role.label}) does not allow you to {missing[0].label}.")
             try:
-                result = tool.handler(ctx, dict(arguments or {}), names)
+                with no_view():  # the bridge reads amounts; these outputs are not part of the bridge's view
+                    result = tool.handler(ctx, dict(arguments or {}), names)
             except ForqenError as exc:
                 raise DependencyUnavailable(f"{name} could not run: {exc.user_message}") from None
             return replace(result, tool=tool.name, business_id=ctx.business.id)

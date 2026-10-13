@@ -32,14 +32,14 @@ TODAY = date(2026, 10, 9)
     [
         ("INR", Decimal("1234567.891"), Unit.MONEY, "₹12,34,567.89"),
         ("USD", Decimal("1234567.891"), Unit.MONEY, "$1,234,567.89"),
-        ("EUR", Decimal("-50"), Unit.MONEY, "−€50.00"),
+        ("EUR", Decimal("-50"), Unit.MONEY, "−€50"),  # whole units: no paise to show
         ("INR", Decimal("12.345"), Unit.PERCENT, "12.35%"),
         ("INR", Decimal("3.5"), Unit.MULTIPLE, "3.50x"),
         ("INR", Decimal("1.2"), Unit.RATIO, "1.20"),
         ("INR", Decimal("59.999"), Unit.DAYS, "60.0 days"),
         ("INR", Decimal("12.04"), Unit.MONTHS, "12.0 months"),
         ("INR", Decimal("333.3333"), Unit.UNITS, "333.33 units"),
-        ("INR", Decimal("-0.001"), Unit.MONEY, "₹0.00"),  # rounds to zero: no "negative zero"
+        ("INR", Decimal("-0.001"), Unit.MONEY, "₹0"),  # rounds to zero: no "negative zero"
     ],
 )
 def test_consistent_precision_and_currency_formatting(currency, value, unit, expected):

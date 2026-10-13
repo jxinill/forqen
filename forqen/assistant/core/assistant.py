@@ -139,9 +139,16 @@ class Assistant:
             if call not in compare and not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
         names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
-        results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in unique[:MAX_TOOL_CALLS])
+        calls = unique[:MAX_TOOL_CALLS]
+        results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
+        # One answer is one money view: if any output shows paise, every output in the answer shows paise.
+        decimals = max((r.money_decimals for r in results), default=0)
+        if decimals:
+            results = tuple(r if r.money_decimals == decimals else
+                            self.registry.run(ctx, c.name, c.arguments, redactor=names, money_minimum=decimals)
+                            for r, c in zip(results, calls, strict=True))  # fmt: skip
         pairs = [p for c in compare for p in requested_pairs(c.arguments)] + automatic_pairs(question, results)
-        derived = derive(results, pairs) if pairs else None
+        derived = derive(results, pairs, minimum=decimals) if pairs else None
         return results + ((derived,) if derived is not None else ())
 
     def answer(

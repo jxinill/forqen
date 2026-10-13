@@ -12,6 +12,7 @@ from forqen.app_factory import AppServices
 from forqen.models.identity import Permission
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.models import FinanceDataState, ProfitEffect, TransactionType
+from forqen.models.money import format_money
 from forqen.modules.finance.money import format_inr
 from forqen.modules.finance.service import DEMO_BLOCK_MESSAGE
 from forqen.services.auth import BusinessContext
@@ -138,8 +139,10 @@ def period_label(flt: TransactionFilter) -> str:
     return "All dates"
 
 
-def money(paise: int, decimals: int = 0) -> str:
-    return format_inr(paise, decimals=decimals)
+def money(paise: int, decimals: int | None = None) -> str:
+    """At the current money view's precision (wrap figures shown together in forqen.models.money.money_view), or at
+    a fixed number of decimals when given (exact amounts such as an invoice's own total)."""
+    return format_money(paise) if decimals is None else format_inr(paise, decimals=decimals)
 
 
 EFFECT_SHORT = {

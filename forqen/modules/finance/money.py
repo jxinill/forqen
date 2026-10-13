@@ -9,7 +9,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 # Shared money display and file amount parsing; re-exported here for Finance code.
-from forqen.models.money import MAX_AMOUNT_PAISE, MINUS, PAISE_PER_RUPEE, format_inr, group_indian  # noqa: F401
+from forqen.models.money import MAX_AMOUNT_PAISE, MINUS, PAISE_PER_RUPEE, format_inr, format_money, group_indian  # noqa: F401
 from forqen.services.importing.amounts import parse_amount
 
 

@@ -27,6 +27,20 @@ Modules never import each other (an architecture test enforces this). What they 
 - `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers and products, used by Finance invoices and Sales orders.
 - `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads and the Sales import.
 
+## Showing money
+
+Amounts are integer paise everywhere. One display rule, implemented once in `forqen/models/money.py`, applies to every
+module tool, page and assistant answer: **figures shown together in one view (a card group, a table, a chart, a tool
+output, an assistant answer) use one precision**. If any figure in the view has paise, all are shown with paise
+(₹3,64,445.50, ₹7,34,793.00); otherwise whole rupees. Figures are never rounded separately and then shown next to a
+figure computed from their exact values, so totals add up exactly as displayed.
+
+- `format_money(paise)` formats at the current view's precision (a figure on its own is a view of one).
+- Pages: `with money_view(amounts):` around a view, passing every amount it shows.
+- Tool outputs: the registry builds each one as a view (`one_view`); an answer is one view, so if one output in it has
+  paise, the others are rebuilt with paise. Charts and insight lists use `@as_one_view`.
+- Tests: `tests/assistant/test_figures_add_up.py` and the Finance Overview test in `tests/finance/test_finance_ui.py`.
+
 ## Multi-business data separation
 
 1. Every table holding business data has a non-null `business_id` column.

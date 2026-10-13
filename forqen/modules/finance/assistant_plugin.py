@@ -28,7 +28,7 @@ from forqen.modules.finance.metrics.catalog import METRICS_BY_KEY
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.metrics.sources import suggest_ad_categories
 from forqen.modules.finance.models import ProfitEffect, TransactionType
-from forqen.modules.finance.money import format_inr
+from forqen.models.money import format_money
 from forqen.modules.finance.service import FinanceService
 from forqen.services.auth import BusinessContext
 
@@ -38,7 +38,7 @@ RECORDS_SOURCE = "Your Forqen transaction records (imported files, uploaded stat
 
 
 def _money(paise: int) -> str:
-    return format_inr(paise)
+    return format_money(paise)  # at the output's shared precision (the registry builds each output as one view)
 
 
 def _pct(value: float | Decimal | None) -> str:

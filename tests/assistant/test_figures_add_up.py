@@ -1,13 +1,15 @@
-"""Figures shown together add up exactly as displayed (not only in exact paise), for every bridge and derived-figure
-output on the demo data. Rounding each figure to rupees separately once showed ₹1,02,48,900 − ₹1,06,13,345 as a gap
+"""Figures shown together add up exactly as displayed (not only in exact paise), for every bridge, derived-figure and
+module tool output on the demo data, and within one assistant answer. Rounding each figure to rupees separately once showed ₹1,02,48,900 − ₹1,06,13,345 as a gap
 of −₹3,64,446 (Traders, 12 months); sets with paise are now shown with paise."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from itertools import combinations
 
 import pytest
 
+from forqen.ai.providers import ToolCall
 from forqen.assistant.bridges.sales_finance import TOOL as BRIDGE
 from forqen.assistant.core import DERIVED_TOOL, FigureRef, derive
 from forqen.assistant.core.grounding import unverified_figures
@@ -140,3 +142,107 @@ def test_grounding_accepts_figures_as_displayed_with_paise_and_their_usual_round
                    "Sales booked was ₹1,02,48,899.50 and revenue received ₹1,06,13,345.00."):  # fmt: skip
         assert unverified_figures(answer, verified) == [], answer
     assert unverified_figures("The gap is ₹4,10,000.", verified) == ["₹4,10,000"]
+
+
+# ------------------------------------------------------------------ every module tool output (the app-wide display rule)
+
+MONEY_TOKEN = re.compile(r"[−-]?\+?₹\d{1,3}(?:,\d{2,3})*(?:\.\d{2})?")
+TOOL_PERIODS = [{"period": "last_month"}, {"period": "last_3_months"}, TWELVE_MONTHS, {"period": "all"}]
+
+
+def first_money(text: str) -> Decimal:
+    return shown(MONEY_TOKEN.search(text).group(0))
+
+
+def module_outputs(app, business, period_args):
+    registry, c = app.assistant.registry, ctx(app, business)
+    for tool in registry.tools_for(c):
+        if tool.name.split(".", 1)[0] in ("finance", "sales"):
+            result = registry.run(c, tool.name, dict(period_args), share_names=False)
+            if not result.error:
+                yield result
+
+
+@pytest.mark.parametrize("business", BUSINESSES)
+@pytest.mark.parametrize("period_args", TOOL_PERIODS, ids=["last-month", "last-3-months", "last-12-months", "all"])
+def test_each_tool_output_uses_one_precision_and_never_rounds_a_figure(app, business, period_args):
+    for result in module_outputs(app, business, period_args):
+        tokens = MONEY_TOKEN.findall(result.as_text())
+        with_paise = {"." in t for t in tokens}
+        assert len(with_paise) <= 1, (result.tool, tokens)  # all with paise, or all whole rupees
+        assert (result.money_decimals == 2) == (with_paise == {True}) or not tokens, result.tool
+        for f in result.facts:
+            if f.unit == "paise" and isinstance(f.amount, int):
+                assert first_money(f.value) * 100 == f.amount, (result.tool, f.label, f.value)  # exact as displayed
+
+
+@pytest.mark.parametrize("business", BUSINESSES)
+@pytest.mark.parametrize("period_args", TOOL_PERIODS, ids=["last-month", "last-3-months", "last-12-months", "all"])
+def test_totals_in_each_tool_output_add_up_as_displayed(app, business, period_args):
+    checked = set()
+    for r in module_outputs(app, business, period_args):
+        v = {f.label: f.value for f in r.facts}
+        rows = list(r.rows)
+        if r.tool == "finance.get_financial_summary":
+            profit = v.get("Net profit") or v["Net loss"]
+            assert shown(v["Revenue"]) - shown(v["Expenses"]) == shown(profit)
+        elif r.tool == "finance.get_monthly_trend":
+            for row in rows:
+                assert shown(row["revenue"]) - shown(row["expenses"]) == shown(row["net_profit"]), row
+        elif r.tool == "finance.compare_periods":
+            for name in ("Revenue", "Expenses", "Net profit"):
+                a, b = [x for x in r.facts if x.label.startswith(f"{name} ") and not x.label.endswith("change")]
+                assert first_money(v[f"{name} change"]) == shown(a.value) - shown(b.value)
+            for row in rows:
+                latest, before = (row[k] for k in row if k not in ("category", "change"))
+                assert first_money(row["change"]) == shown(latest) - shown(before), row
+        elif r.tool == "finance.get_expense_breakdown" and len(rows) < 12:
+            assert sum(shown(row["amount"]) for row in rows) == shown(v["Total expenses"])
+        elif r.tool == "finance.get_revenue_breakdown":
+            assert sum(shown(row["revenue"]) for row in rows if "category" in row) == shown(v["Total revenue"])
+        elif r.tool == "finance.get_billing_status":
+            assert shown(v["Paid within the period"]) + shown(v["Still unpaid at the end of the period"]) == shown(v["Invoiced"])
+        elif r.tool == "sales.get_sales_summary" and "Change in Sales booked" in v:
+            assert first_money(v["Change in Sales booked"]) == shown(v["Sales booked"]) - shown(v["Sales booked in the previous period"])
+        elif r.tool == "sales.get_top_customers":
+            assert shown(v["Sales booked from named customers"]) + shown(v["Sales booked with no named customer"]) == shown(v["Sales booked"])
+        elif r.tool in ("sales.get_sales_trend", "sales.get_sales_by_channel", "sales.get_sales_by_weekday") and len(rows) < 12:
+            assert sum(shown(row["sales_booked"]) for row in rows) == shown(v["Sales booked"]), r.tool
+        else:
+            continue
+        checked.add(r.tool)
+    assert {"finance.get_financial_summary", "finance.get_monthly_trend", "finance.get_billing_status",
+            "sales.get_top_customers", "sales.get_sales_by_channel"} <= checked  # fmt: skip
+
+
+def test_one_answer_is_one_view_every_output_follows_the_one_with_paise(app):
+    """Traders' last-3-month billing figures have paise and its expense breakdown has none: in one answer, both show paise."""
+    c, period = ctx(app, "biz_demo_traders"), {"period": "last_3_months"}
+    alone = app.assistant.registry.run(c, "finance.get_expense_breakdown", period, share_names=False)
+    assert alone.money_decimals == 0 and "." not in alone.fact("Total expenses").value
+    calls = [ToolCall("finance.get_expense_breakdown", period), ToolCall("finance.get_billing_status", period)]
+    results = app.assistant._run(c, calls, share_names=False)
+    assert [r.money_decimals for r in results] == [2, 2]
+    tokens = MONEY_TOKEN.findall(" ".join(r.as_text() for r in results))
+    assert tokens and all("." in t for t in tokens)
+    assert results[0].fact("Total expenses").value == format_inr(alone.fact("Total expenses").amount, decimals=2)
+
+
+# ------------------------------------------------------------------ Finance Overview cards on the full demo data
+
+
+@pytest.mark.parametrize("business", BUSINESSES)
+@pytest.mark.parametrize("dates", [(date(2026, 9, 1), date(2026, 9, 30)), (date(2026, 7, 1), date(2026, 9, 30)),
+                                   (date(2025, 10, 1), date(2026, 9, 30)), (None, None)],
+                         ids=["last-month", "last-3-months", "last-12-months", "all"])  # fmt: skip
+def test_finance_overview_cards_add_up_as_displayed(app, business, dates):
+    from forqen.frontend.pages.finance.overview import pnl_cards
+    from forqen.modules.finance.calculations import TransactionFilter
+
+    totals = app.finance.overview(ctx(app, business), TransactionFilter(*dates)).totals
+    (_, revenue, revenue_help), (_, expenses, expenses_help), (_, profit, _), _ = pnl_cards(totals)
+    assert shown(revenue) - shown(expenses) == shown(profit)
+    income, refunds = (shown(t) for t in MONEY_TOKEN.findall(revenue_help))
+    spent, supplier_refunds = (shown(t) for t in MONEY_TOKEN.findall(expenses_help))
+    assert income - refunds == shown(revenue) and spent - supplier_refunds == shown(expenses)
+    assert len({"." in t for t in [revenue, expenses, profit, *MONEY_TOKEN.findall(revenue_help + expenses_help)]}) == 1

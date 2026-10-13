@@ -19,9 +19,10 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
+from forqen.models.money import money_view, to_paise
 from forqen.modules.finance.metrics.catalog import AD_CHANNELS, METRICS, get_metric, metrics_in
 from forqen.modules.finance.metrics.engine import Category, InputKind, InputSpec, Metric, MetricResult, Status
-from forqen.modules.finance.metrics.formatting import CURRENCIES, Formatter
+from forqen.modules.finance.metrics.formatting import CURRENCIES, Formatter, Unit
 from forqen.modules.finance.metrics.repository import DataSource, SavedCalculationDraft, SavedInput
 from forqen.modules.finance.metrics.service import combined_source
 from forqen.modules.finance.metrics.sources import ImportedFigures, suggest_ad_categories
@@ -144,6 +145,9 @@ def _settings(services: AppServices, ctx: BusinessContext) -> CalcSettings:
         return CalcSettings(currency, figures, (start, end), signature)
 
 
+_NOT_MONEY = ("orders", "unique_customers", "days_in_period", "months")
+
+
 def _review_data(figures: ImportedFigures) -> None:
     fmt = Formatter("INR")
     label = f"Review the data from your records · {figures.period_label} · {figures.transaction_count} transactions"
@@ -151,13 +155,15 @@ def _review_data(figures: ImportedFigures) -> None:
         if "*" in figures.unavailable:
             st.warning(figures.unavailable["*"], icon=":material/info:")
         rows, seen = [], set()
-        for key, item in figures.values.items():
-            if item.definition in seen and key not in ("orders", "unique_customers"):
-                continue
-            seen.add(item.definition)
-            shown = fmt.number(item.value, 0) if key in ("orders", "unique_customers", "days_in_period") else (
-                fmt.number(item.value, 2) if key == "months" else fmt.money(item.value))
-            rows.append({"Value": _INPUT_LABELS.get(key, key), "Amount": shown, "Where it comes from": item.definition})
+        # One table, one money precision (paise if any amount has paise).
+        with money_view(to_paise(item.value) for key, item in figures.values.items() if key not in _NOT_MONEY):
+            for key, item in figures.values.items():
+                if item.definition in seen and key not in ("orders", "unique_customers"):
+                    continue
+                seen.add(item.definition)
+                shown = fmt.number(item.value, 0) if key in ("orders", "unique_customers", "days_in_period") else (
+                    fmt.number(item.value, 2) if key == "months" else fmt.money(item.value))
+                rows.append({"Value": _INPUT_LABELS.get(key, key), "Amount": shown, "Where it comes from": item.definition})
         if rows:
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         missing = sorted({reason for key, reason in figures.unavailable.items() if key != "*"})
@@ -339,6 +345,8 @@ def _metric_card(services: AppServices, ctx: BusinessContext, metric: Metric, se
             "Metric": metric.name,
             "Category": metric.category.label,
             "Result": result.display,
+            "_value": str(result.value) if result.value is not None else "",
+            "_unit": metric.unit.value,
             "Source": source.label,
             "Estimate": "Yes" if estimate else "No",
             "Currency": settings.currency,
@@ -364,12 +372,13 @@ def _receivables_and_payables(settings: CalcSettings) -> None:
         fmt = Formatter("INR")
         aging = figures.receivables
         if aging and aging.open_invoices:
-            st.caption(f"Receivables from your invoices, as of today: {fmt.money(aging.outstanding)} outstanding on "
-                       f"{aging.open_invoices} invoice(s), {fmt.money(aging.overdue)} overdue.")  # fmt: skip
-            st.dataframe(
-                pd.DataFrame([{"Age": b.label, "Amount": fmt.money(b.amount), "Invoices": b.count} for b in aging.buckets]),
-                hide_index=True, width="stretch",
-            )  # fmt: skip
+            # The caption and the aging table are one view: the buckets add up to the outstanding total as displayed.
+            with money_view(to_paise(v) for v in (aging.outstanding, aging.overdue, *(b.amount for b in aging.buckets))):
+                caption = (f"Receivables from your invoices, as of today: {fmt.money(aging.outstanding)} outstanding on "
+                           f"{aging.open_invoices} invoice(s), {fmt.money(aging.overdue)} overdue.")  # fmt: skip
+                rows = [{"Age": b.label, "Amount": fmt.money(b.amount), "Invoices": b.count} for b in aging.buckets]
+            st.caption(caption)
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
             st.caption("No unpaid invoices. Add invoices in Invoices & payments to see receivables here.")
         payables = figures.payables
@@ -475,7 +484,12 @@ def _summary_section() -> None:
     if not summary:
         st.caption("Results you calculate in this session appear here, ready to download.")
         return
-    frame = pd.DataFrame(list(summary.values()))
+    entries = [dict(e) for e in summary.values()]
+    money_rows = [e for e in entries if e.get("_unit") == Unit.MONEY.value and e.get("_value")]
+    with money_view(to_paise(Decimal(e["_value"])) for e in money_rows):  # one table, one money precision
+        for e in money_rows:
+            e["Result"] = Formatter(e["Currency"]).money(Decimal(e["_value"]))
+    frame = pd.DataFrame([{k: v for k, v in e.items() if not k.startswith("_")} for e in entries])
     st.dataframe(frame[["Metric", "Result", "Source", "Estimate", "Currency", "Period", "Channel"]], hide_index=True, width="stretch")
     c1, c2 = st.columns([1, 3])
     c1.download_button("Download results (CSV)", frame.to_csv(index=False), file_name="forqen_metrics_results.csv",

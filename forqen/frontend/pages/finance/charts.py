@@ -8,7 +8,7 @@ import altair as alt
 import pandas as pd
 
 from forqen.modules.finance.calculations import CategoryRow, MonthlyRow
-from forqen.modules.finance.money import format_inr
+from forqen.models.money import as_one_view, format_money
 
 from ...design.theme import CATEGORY_COLOURS, CHART_LOSS, CHART_PROFIT, CHART_SERIES, TOKENS
 
@@ -25,11 +25,12 @@ def money_unit(max_abs_paise: int) -> tuple[int, str]:
     return 100, "₹"
 
 
+@as_one_view
 def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt.Chart:
     divisor, unit = money_unit(max((max(m.revenue_paise, m.expenses_paise) for m in monthly), default=0))
     order = [m.label for m in monthly]
     rows = [
-        {"Month": m.label, "Series": series, "Value": paise / divisor, "Amount": format_inr(paise)}
+        {"Month": m.label, "Series": series, "Value": paise / divisor, "Amount": format_money(paise)}
         for m in monthly
         for series, paise in (("Revenue", m.revenue_paise), ("Expenses", m.expenses_paise))
     ]
@@ -51,6 +52,7 @@ def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -
     )
 
 
+@as_one_view
 def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt.Chart:
     divisor, unit = money_unit(max((abs(m.net_profit_paise) for m in monthly), default=0))
     order = [m.label for m in monthly]
@@ -59,7 +61,7 @@ def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt
             "Month": m.label,
             "Value": m.net_profit_paise / divisor,
             "Result": "Profit" if m.net_profit_paise >= 0 else "Loss",
-            "Amount": format_inr(m.net_profit_paise),
+            "Amount": format_money(m.net_profit_paise),
         }
         for m in monthly
     ]
@@ -81,6 +83,7 @@ def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt
     return (bars + zero).properties(height=height)
 
 
+@as_one_view
 def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8) -> alt.Chart:
     shown = list(categories[:limit])
     rest = categories[limit:]
@@ -92,7 +95,7 @@ def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8)
         {
             "Category": c.category,
             "Value": c.amount_paise / divisor,
-            "Amount": format_inr(c.amount_paise),
+            "Amount": format_money(c.amount_paise),
             "Share": f"{c.share_pct:.1f}%",
         }
         for c in shown
@@ -121,12 +124,13 @@ def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
     return "substring(datum.value, 0, 3)" if len({m.month.year for m in monthly}) <= 1 else "datum.value"
 
 
+@as_one_view
 def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt.Chart:
     """Revenue (green) and expenses (indigo) as smooth lines with soft gradient fills."""
     divisor, unit = money_unit(max((max(m.revenue_paise, m.expenses_paise) for m in monthly), default=0))
     order = [_month_short(m) for m in monthly]
     rows = [
-        {"Month": _month_short(m), "Series": series, "Value": paise / divisor, "Amount": format_inr(paise)}
+        {"Month": _month_short(m), "Series": series, "Value": paise / divisor, "Amount": format_money(paise)}
         for m in monthly
         for series, paise in (("Revenue", m.revenue_paise), ("Expenses", m.expenses_paise))
     ]
@@ -153,6 +157,7 @@ def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt
     return alt.layer(*areas, lines).properties(height=height).configure_view(strokeWidth=0)
 
 
+@as_one_view
 def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: int = 170) -> tuple[alt.Chart, list[tuple[str, str, str]]]:
     """Donut of expense categories (top `limit` + Other) and legend rows (name, share, colour)."""
     shown = list(categories[:limit])
@@ -161,7 +166,7 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         shown.append(CategoryRow("Other", sum(c.amount_paise for c in rest), sum(c.share_pct for c in rest)))
     colours = list(CATEGORY_COLOURS[: len(shown)])
     total = sum(c.amount_paise for c in shown)
-    rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_inr(c.amount_paise), "Share": f"{c.share_pct:.1f}%"}
+    rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_money(c.amount_paise), "Share": f"{c.share_pct:.1f}%"}
             for c in shown]  # fmt: skip
     data = pd.DataFrame(rows)
     ring = alt.Chart(data).mark_arc(innerRadius=size * 0.32, outerRadius=size * 0.46, cornerRadius=4, padAngle=0.02).encode(
@@ -170,19 +175,20 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         order=alt.Order("Value:Q", sort="descending"),
         tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
     )  # fmt: skip
-    label = alt.Chart(pd.DataFrame({"t": [format_inr(total)]})).mark_text(
+    label = alt.Chart(pd.DataFrame({"t": [format_money(total)]})).mark_text(
         fontSize=15, fontWeight=700, color=TOKENS["ink"]).encode(text="t:N")  # fmt: skip
     chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
     legend = [(c.category, f"{c.share_pct:.1f}%", colour) for c, colour in zip(shown, colours, strict=True)]
     return chart, legend
 
 
+@as_one_view
 def profit_bars(monthly: Sequence[MonthlyRow], *, height: int = 190) -> alt.Chart:
     """Monthly net profit: purple gradient bars, red for loss months."""
     divisor, unit = money_unit(max((abs(m.net_profit_paise) for m in monthly), default=0))
     order = [_month_short(m) for m in monthly]
     rows = [{"Month": _month_short(m), "Value": m.net_profit_paise / divisor, "Result": "Profit" if m.net_profit_paise >= 0 else "Loss",
-             "Amount": format_inr(m.net_profit_paise)} for m in monthly]  # fmt: skip
+             "Amount": format_money(m.net_profit_paise)} for m in monthly]  # fmt: skip
     base = alt.Chart(pd.DataFrame(rows)).encode(
         x=alt.X("Month:N", sort=order, axis=alt.Axis(labelAngle=0, title=None, grid=False,
                                                      labelExpr=_month_label_expr(monthly),

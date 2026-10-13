@@ -14,9 +14,11 @@ from datetime import date
 from enum import StrEnum
 from typing import Protocol
 
+from forqen.models.money import one_view
+
 from .calculations import CategoryRow, MonthlyRow, ReceivablesSummary, Totals
 from .models import DEFAULT_CATEGORY
-from .money import format_inr
+from .money import format_money
 
 CHANGE_THRESHOLD_PCT = 10.0  # Month-on-month change worth mentioning
 CONCENTRATION_THRESHOLD_PCT = 35.0  # One category's share of expenses worth mentioning
@@ -55,13 +57,17 @@ def _pct_change(previous: int, current: int) -> float:
 
 
 def _money(paise: int) -> str:
-    return format_inr(paise)
+    return format_money(paise)
 
 
 class RuleBasedInsightEngine:
     """Transparent Python rules. No AI service, no API key."""
 
     def generate(self, data: InsightInput) -> list[Insight]:
+        """The insights are shown together, so they are one money view (one precision for every amount in them)."""
+        return one_view(lambda: self._generate(data))[0]
+
+    def _generate(self, data: InsightInput) -> list[Insight]:
         insights: list[Insight] = []
         if data.totals.transaction_count == 0:
             insights.append(

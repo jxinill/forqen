@@ -77,6 +77,10 @@ def _display(amount: int | Decimal, unit: str, *, signed: bool = False, decimals
     return f"{Decimal(amount):+.1f} percentage points" if signed else f"{Decimal(amount):.1f}%"
 
 
+def _paise_decimals(fact: Fact) -> int:
+    return 2 if fact.unit == "paise" and "." in fact.value else 0
+
+
 def _refusal(a: FigureRef, b: FigureRef, found_a, found_b) -> str | None:
     if found_a is None or found_b is None:
         return f"Cannot compare {a} with {b}: {'the first' if found_a is None else 'the second'} figure was not returned."
@@ -92,8 +96,9 @@ def _refusal(a: FigureRef, b: FigureRef, found_a, found_b) -> str | None:
     return None
 
 
-def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, FigureRef]]) -> ToolResult | None:
-    """A result holding the derived figures (and any refused comparisons), or None when nothing was asked."""
+def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, FigureRef]], *, minimum: int = 0) -> ToolResult | None:
+    """A result holding the derived figures (and any refused comparisons), or None when nothing was asked. `minimum`
+    is the answer's money precision (2 when other outputs in the answer show paise)."""
     facts: list[Fact] = []
     refused: list[str] = []
     period, seen = "", set()
@@ -111,7 +116,7 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
         diff = fa.amount - fb.amount
         # Both sides are restated next to their difference, at one precision (with paise if either has paise), so the
         # three displayed figures add up exactly as displayed.
-        decimals = shared_decimals((fa.amount, fb.amount)) if fa.unit == "paise" else 0
+        decimals = max(shared_decimals((fa.amount, fb.amount)), minimum) if fa.unit == "paise" else 0
         label_a, label_b = (fa.label, fb.label) if fa.label != fb.label else (f"{fa.label} ({a.tool})", f"{fb.label} ({b.tool})")
         facts.append(Fact(label_a, _display(fa.amount, fa.unit, decimals=decimals), amount=fa.amount, unit=fa.unit, source=str(a)))
         facts.append(Fact(label_b, _display(fb.amount, fb.unit, decimals=decimals), amount=fb.amount, unit=fb.unit, source=str(b)))
@@ -131,7 +136,7 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
         "Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). "
         "Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same "
         "period dates and the same business are compared; each line names its two source figures.",
-        tuple(facts), missing=tuple(refused),
+        tuple(facts), missing=tuple(refused), money_decimals=minimum or max((_paise_decimals(f) for f in facts), default=0),
     )  # fmt: skip
 
 
