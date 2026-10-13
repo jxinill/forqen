@@ -6,34 +6,11 @@ never suffer floating-point rounding errors. Conversion to rupees happens only f
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
-# Parsing amounts from files is shared by every import; re-exported here for Finance code.
-from forqen.services.importing.amounts import MAX_AMOUNT_PAISE, MINUS, PAISE_PER_RUPEE, parse_amount  # noqa: F401
-
-
-def group_indian(digits: str) -> str:
-    """'1234567' -> '12,34,567' (Indian digit grouping)."""
-    if len(digits) <= 3:
-        return digits
-    head, tail = digits[:-3], digits[-3:]
-    groups: list[str] = []
-    while len(head) > 2:
-        groups.insert(0, head[-2:])
-        head = head[:-2]
-    if head:
-        groups.insert(0, head)
-    return ",".join(groups) + "," + tail
-
-
-def format_inr(paise: int, *, decimals: int = 0, symbol: str = "₹") -> str:
-    """Format paise as Indian rupees, e.g. 12345678 -> '₹1,23,457' or '₹1,23,456.78'."""
-    negative = paise < 0
-    quantum = Decimal(1) if decimals == 0 else Decimal("0.01")
-    rupees = (Decimal(abs(paise)) / PAISE_PER_RUPEE).quantize(quantum, rounding=ROUND_HALF_UP)
-    whole, _, fraction = f"{rupees:f}".partition(".")
-    text = f"{symbol}{group_indian(whole)}" + (f".{fraction}" if decimals else "")
-    return f"{MINUS}{text}" if negative else text
+# Shared money display and file amount parsing; re-exported here for Finance code.
+from forqen.models.money import MAX_AMOUNT_PAISE, MINUS, PAISE_PER_RUPEE, format_inr, group_indian  # noqa: F401
+from forqen.services.importing.amounts import parse_amount
 
 
 def to_rupees(paise: int) -> float:

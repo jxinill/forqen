@@ -7,9 +7,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-PAISE_PER_RUPEE = 100
-MAX_AMOUNT_PAISE = 10**15  # ₹10 lakh crore — far above any SMB transaction; guards against typos
-MINUS = "−"
+from forqen.models.money import MAX_AMOUNT_PAISE, MINUS, PAISE_PER_RUPEE
 
 _CURRENCY_TOKENS = re.compile(r"(?i)₹|\brs\.?|\binr")
 _NUMBER = re.compile(r"\d+(\.\d+)?|\.\d+")
