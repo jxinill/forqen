@@ -17,7 +17,7 @@ from forqen.ai.providers import AIProvider, ChatMessage, ToolCall
 from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
 
-from .contracts import ToolResult
+from .contracts import Redactor, ToolResult
 from .grounding import unverified_figures
 from .registry import ToolRegistry
 from .router import route
@@ -129,7 +129,8 @@ class Assistant:
         for call in calls:
             if not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
-        return tuple(self.registry.run(ctx, c.name, c.arguments, share_names=share_names) for c in unique[:MAX_TOOL_CALLS])
+        names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
+        return tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in unique[:MAX_TOOL_CALLS])
 
     def answer(
         self,

@@ -103,13 +103,16 @@ class ToolRegistry:
 
     # ------------------------------------------------------------------ running
 
-    def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool) -> ToolResult:
+    def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool = False,
+            redactor: Redactor | None = None) -> ToolResult:  # fmt: skip
+        """Run one tool for this business. Pass the answer's shared `redactor` so every tool in one answer gives the
+        same customer the same label; without one, a fresh redactor is created from `share_names`."""
         tool = self.resolve(name)
         if tool is None:
             return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
         try:
             ctx.require(tool.required_permission)
-            result = tool.handler(ctx, dict(arguments or {}), Redactor(share_names))
+            result = tool.handler(ctx, dict(arguments or {}), redactor if redactor is not None else Redactor(share_names))
         except ForqenError as exc:
             return ToolResult(tool.name, tool.name, error=exc.user_message)
         return replace(result, tool=tool.name)

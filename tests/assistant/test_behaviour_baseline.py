@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import date
 from pathlib import Path
 
@@ -220,3 +221,20 @@ def test_assistant_behaviour_matches_the_baseline(services):
     for case_id in expected:
         got = json.loads(json.dumps(current[case_id], ensure_ascii=False))  # same JSON types as the snapshot
         assert got == expected[case_id], f"Assistant behaviour changed for case {case_id!r}"
+
+
+def test_shared_redactor_changed_only_label_letters_in_two_cases():
+    """Phase 3.1: one redactor per answer (instead of one per tool) re-lettered customer labels in exactly two
+    recorded cases. Everything else in those cases is unchanged."""
+    before = json.loads((SNAPSHOT.parent / "labels_before_shared_redactor.json").read_text(encoding="utf-8"))
+    current = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    assert sorted(before) == ["ai-duplicate-and-cap", "ai-kitchen-receivables-unusual"]
+    label = re.compile(r"\b(Customer|Party|Supplier) [A-Z]\d*\b")
+    for case_id, old in before.items():
+        new = current[case_id]
+        assert old != new
+        assert label.sub(r"\1 ?", json.dumps(old, ensure_ascii=False, sort_keys=True)) == \
+            label.sub(r"\1 ?", json.dumps(new, ensure_ascii=False, sort_keys=True))
+        letters = {m.group(0).split()[-1] for m in label.finditer(json.dumps(new, ensure_ascii=False))}
+        names = {m.group(0) for m in label.finditer(json.dumps(new, ensure_ascii=False))}
+        assert len(letters) == len(names)  # no two different labels share a letter any more (e.g. "Customer A" / "Party A")
