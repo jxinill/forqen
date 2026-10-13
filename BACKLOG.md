@@ -5,7 +5,6 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 ## Sales and customers
 
 - **Merge duplicate customers.** Let users merge customer records that are the same business under different names (for example "Sharma Traders" and "Sharma Traders Pvt Ltd", or names that differ only by capitals or spaces after the invoice-linking migration), moving their invoices and orders to one record, with an audit entry.
-- **Move generic file reading out of Finance.** The Sales importer reuses `read_table`, `parse_date` and `parse_amount` from `forqen/modules/finance`. Move these to a shared import helper so modules do not depend on each other's files.
 
 ## Privacy
 

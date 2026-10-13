@@ -7,7 +7,7 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
-from forqen.modules.finance.importer import DateFormat
+from forqen.services.importing import DateFormat
 from forqen.modules.sales.importer import (
     FIELD_BY_KEY,
     OrderStatusInFile,

@@ -73,9 +73,10 @@ def test_shared_core_never_imports_a_module(layer):
         assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
 
 
-def test_sales_module_does_not_depend_on_finance_services():
-    """Sales may reuse Finance's generic file reading, but not its service, repository or calculations."""
-    for path in _files("modules/sales"):
-        bad = {n for n in _imports(path) if n.startswith("forqen.modules.finance")
-               and n not in ("forqen.modules.finance.importer", "forqen.modules.finance.money")}  # fmt: skip
-        assert not bad, f"{path.relative_to(PACKAGE)} depends on Finance internals: {bad}"
+def test_no_module_imports_another_module():
+    """Modules share code only through the core (models, data, services such as services/importing)."""
+    modules = [p.name for p in (PACKAGE / "modules").iterdir() if p.is_dir() and not p.name.startswith("_")]
+    for module in modules:
+        for path in _files(f"modules/{module}"):
+            bad = {n for n in _imports(path) if n.startswith("forqen.modules.") and n.split(".")[2] != module}
+            assert not bad, f"{path.relative_to(PACKAGE)} imports another module: {bad}"

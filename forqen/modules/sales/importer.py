@@ -21,8 +21,7 @@ from typing import Any
 
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
-from forqen.modules.finance.importer import DateFormat, SourceTable, cell_text, parse_date, read_table  # generic file reading
-from forqen.modules.finance.money import parse_amount
+from forqen.services.importing import DateFormat, SourceTable, cell_text, parse_amount, parse_date, read_table
 
 from .models import Channel, OrderDraft, OrderLineDraft, OrderStatus, line_total, order_fingerprint, parse_quantity
 from .repository import PlannedOrder
