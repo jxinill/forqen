@@ -67,6 +67,8 @@ class BaselineProvider(AIProvider):
             offered = [t.name for t in tools]
 
             def wire(base: str) -> str:
+                if "." in base:  # a full name, e.g. "sales.compare_periods" (several modules have compare_periods)
+                    return base.replace(".", "__", 1)
                 return next((n for n in offered if n == base or n.endswith("__" + base)), base)
 
             return AIReply(tool_calls=tuple(ToolCall(wire(base), args) for base, args in self.plan))
@@ -289,3 +291,74 @@ def test_shared_redactor_changed_only_label_letters_in_two_cases():
         letters = {m.group(0).split()[-1] for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         names = {m.group(0) for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         assert len(letters) == len(names)  # no two different labels share a letter any more (e.g. "Customer A" / "Party A")
+
+
+# ----------------------------------------------------------------- Sales and cross-module cases (Phase 3.1)
+
+SALES_SNAPSHOT = SNAPSHOT.parent / "assistant_baseline_sales.json"
+M = {"period": "last_month"}
+SALES_CASES = [
+    # --- Sales without AI: the deterministic router chooses the tools
+    ("off-s-top-products-traders", "traders", "asha", "Which products sold best last month?", "offline", None, {}),
+    ("off-s-lapsed-traders", "traders", "asha", "Which customers stopped buying?", "offline", None, {}),
+    ("off-s-busiest-kitchen", "kitchen", "asha", "Which days are busiest?", "offline", None, {}),
+    ("off-s-channels-kitchen", "kitchen", "asha", "Show sales by channel last month", "offline", None, {}),
+    ("off-s-orders-kitchen", "kitchen", "asha", "How many orders did we get last month?", "offline", None, {}),
+    ("off-s-top-customers-kitchen", "kitchen", "asha", "Who are my top customers?", "offline", None, {}),
+    ("off-s-empty-newshop", "newshop", "asha", "Which products sold best last month?", "offline", None, {}),
+    ("off-s-viewer-weekends", "kitchen", "meera", "What do we sell on weekends?", "offline", None, {}),
+    # --- Sales with the (fake) AI choosing the tools
+    ("ai-s-summary-traders", "traders", "asha", "How were sales last month?", "ai", [("get_sales_summary", M)], {}),
+    ("ai-s-trend-daily-kitchen", "kitchen", "asha", "Daily sales last month?", "ai",
+     [("get_sales_trend", {"period": "last_month", "granularity": "day"})], {}),
+    ("ai-s-top-products-qty-kitchen", "kitchen", "asha", "What did we sell most of last month?", "ai",
+     [("get_top_products", {"period": "last_month", "rank_by": "quantity", "limit": 5})], {}),
+    ("ai-s-top-customers-traders", "traders", "asha", "Who are my best customers?", "ai",
+     [("get_top_customers", {"period": "all", "limit": 5})], {}),
+    ("ai-s-top-customers-shared", "traders", "asha", "Who are my best customers?", "ai",
+     [("get_top_customers", {"period": "all", "limit": 5})], {"share": True}),
+    ("ai-s-lapsed-traders", "traders", "asha", "Which customers stopped buying?", "ai", [("get_lapsed_customers", {})], {}),
+    ("ai-s-compare-traders", "traders", "asha", "Compare sales last month with the last 3 months", "ai",
+     [("sales.compare_periods", {"period_a": "last_month", "period_b": "last_3_months"})], {}),
+    ("ai-s-product-kitchen", "kitchen", "asha", "How is the veg thali doing?", "ai",
+     [("get_product_performance", {"product": "veg thali", "period": "all"})], {}),
+    ("ai-s-product-missing-traders", "traders", "asha", "How are 1400 mm fans selling?", "ai",
+     [("get_product_performance", {"product": "Ceiling fan 1400 mm"})], {}),
+    ("ai-s-weekday-kitchen", "kitchen", "meera", "What sells on weekends?", "ai", [("get_sales_by_weekday", M)], {}),
+    ("ai-s-channel-traders", "traders", "asha", "Which channels bring orders?", "ai", [("get_sales_by_channel", {"period": "all"})], {}),
+    ("ai-s-empty-newshop", "newshop", "asha", "How are sales?", "ai", [("get_sales_summary", M), ("get_top_products", M)], {}),
+    # --- across modules
+    ("x-bridge-traders-offline", "traders", "asha", "Why are my sales higher than revenue received?", "offline", None, {}),
+    ("x-bridge-kitchen-ai", "kitchen", "asha", "Why is sales booked different from money received last month?", "ai",
+     [("insights.explain_booked_vs_received", M)], {}),
+    ("x-derived-auto-traders", "traders", "asha", "Are my sales higher than revenue last month?", "ai",
+     [("get_sales_summary", M), ("get_financial_summary", M)], {}),
+    ("x-derived-explicit-kitchen", "kitchen", "asha", "Put sales booked next to revenue for last month", "ai",
+     [("get_sales_summary", M), ("get_financial_summary", M),
+      ("core.compare_figures", {"pairs": [{"a": "sales.get_sales_summary:Sales booked", "b": "finance.get_financial_summary:Revenue"}]})], {}),
+    ("x-derived-refused-all-dates", "traders", "asha", "Is sales booked higher than revenue overall?", "ai",
+     [("get_sales_summary", {"period": "all"}), ("get_financial_summary", {"period": "all"})], {}),
+    ("x-labels-across-modules", "traders", "asha", "Who owes me and who stopped buying?", "ai",
+     [("get_receivables", {}), ("get_lapsed_customers", {})], {}),
+    ("x-bridge-newshop-offline", "newshop", "asha", "Why are my sales higher than revenue received?", "offline", None, {}),
+    ("x-bridge-invented", "traders", "asha", "Why are sales and revenue different last month?", "ai",
+     [("insights.explain_booked_vs_received", M)], {"invent": True}),
+]
+
+
+def test_sales_and_cross_module_cases_cover_what_was_asked():
+    sales = [c for c in SALES_CASES if not c[0].startswith("x-")]
+    cross = [c for c in SALES_CASES if c[0].startswith("x-")]
+    assert len(sales) >= 15 and len(cross) >= 5
+    assert {c[1] for c in SALES_CASES} == {"traders", "kitchen", "newshop"} and {c[4] for c in SALES_CASES} == {"offline", "ai"}
+
+
+def test_sales_and_cross_module_behaviour_matches_its_baseline(services):
+    current = _record(services, SALES_CASES)
+    if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
+        SALES_SNAPSHOT.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        pytest.skip("Sales baseline re-recorded")
+    expected = json.loads(SALES_SNAPSHOT.read_text(encoding="utf-8"))
+    assert sorted(current) == sorted(expected), "The set of Sales baseline questions changed"
+    for case_id in expected:
+        assert json.loads(json.dumps(current[case_id], ensure_ascii=False)) == expected[case_id], f"Case {case_id!r} changed"
