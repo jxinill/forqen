@@ -37,6 +37,13 @@ SUGGESTED_PROMPTS = (
     "Review my outstanding invoices.",
     "Identify unusual transactions.",
 )
+# Shown only when the business has sales orders and the user may view Sales.
+SALES_PROMPTS = (
+    "Which products sold best last month?",
+    "Which customers stopped buying?",
+    "Which days are busiest?",
+    "Why are my sales higher than revenue received?",
+)
 PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
     PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
@@ -188,6 +195,12 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period
 # ------------------------------------------------------------------ AI assistant card
 
 
+def _sales_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
+    if not ctx.can(Permission.SALES_VIEW) or services.sales.data_state(ctx).is_empty:
+        return ()
+    return SALES_PROMPTS
+
+
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
@@ -202,7 +215,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             "from your verified records.</p>"
         )
         prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
-        for prompt in SUGGESTED_PROMPTS:
+        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,

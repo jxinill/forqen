@@ -159,3 +159,47 @@ def test_imported_statement_reaches_transactions_and_insights():
     assert "Classify bank movements" in html(at)
     insights_page = run("insights", "statement")
     assert "not classified yet" in html(insights_page)
+
+
+def _home_sales(business_id: str, user_id: str, drop_sales_view: bool) -> None:
+    from datetime import date
+
+    from forqen.demo.loader import load_demo
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages import home
+    from forqen.frontend.state import get_services
+    from forqen.models.identity import ROLE_PERMISSIONS, Permission, Role
+
+    apply_theme()
+    services = get_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    owner = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_kitchen")
+    if services.sales.data_state(owner).is_empty:
+        load_demo(services, owner, months=1)
+    if drop_sales_view:
+        ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] - {Permission.SALES_VIEW}
+    try:
+        home.render(services, services.access.open_business(services.auth.sign_in(user_id), business_id))
+    finally:
+        ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | {Permission.SALES_VIEW}
+
+
+@pytest.mark.parametrize(
+    ("business", "user", "drop", "shown"),
+    [
+        ("biz_demo_kitchen", "usr_demo_asha", False, True),  # sales data, may view Sales
+        ("biz_demo_kitchen", "usr_demo_meera", False, True),  # a Viewer still has SALES_VIEW
+        ("biz_demo_kitchen", "usr_demo_meera", True, False),  # without SALES_VIEW: no Sales prompts
+        ("biz_demo_newshop", "usr_demo_asha", False, False),  # no sales data: no Sales prompts
+    ],
+    ids=["owner-with-sales", "viewer-with-sales", "viewer-without-sales-view", "no-sales-data"],
+)
+def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop, shown):
+    from forqen.frontend.pages.home import SALES_PROMPTS, SUGGESTED_PROMPTS
+
+    at = AppTest.from_function(_home_sales, args=(business, user, drop), default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert all(p in labels for p in SUGGESTED_PROMPTS)  # the Finance prompts are always there
+    assert all((p in labels) is shown for p in SALES_PROMPTS)
