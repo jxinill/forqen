@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
@@ -21,6 +22,14 @@ if TYPE_CHECKING:
     from forqen.services.auth import BusinessContext
 
 TOOL_NAME = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
+
+
+UNITS = ("", "paise", "count", "percent")  # "" = not a comparable figure (text, dates, ratios shown as text)
+
+
+class ModuleKind(StrEnum):
+    MODULE = "module"  # owns data and calculations (Finance, Sales)
+    BRIDGE = "bridge"  # combines other modules' tool results through the core's invoker; owns no data
 
 
 class ModuleStatus(StrEnum):
@@ -43,10 +52,16 @@ class Fact:
     kind: str = "verified"  # verified | provided (typed by the user) | estimate
     amount: int | Decimal | None = None
     source: str = ""
+    unit: str = ""  # paise | count | percent, for figures the core may compare; "" otherwise
+    headline: bool = False  # the tool's main figure (compared automatically in cross-module questions)
 
     def __post_init__(self) -> None:
         if self.amount is not None and (isinstance(self.amount, bool) or not isinstance(self.amount, int | Decimal)):
             raise TypeError(f"Fact {self.label!r}: amount must be int (paise or count) or Decimal, not {type(self.amount).__name__}")
+        if self.unit not in UNITS:
+            raise ValueError(f"Fact {self.label!r}: unit must be one of {UNITS}")
+        if self.unit and self.amount is None:
+            raise ValueError(f"Fact {self.label!r}: a figure with a unit needs its typed amount")
 
 
 @dataclass(frozen=True)
@@ -60,6 +75,13 @@ class ToolResult:
     rows: tuple[dict[str, Any], ...] = ()
     missing: tuple[str, ...] = ()
     error: str = ""
+    # Not sent to the model; used by the core to decide which figures may be compared.
+    period_start: date | None = None
+    period_end: date | None = None
+    business_id: str = ""  # stamped by the registry with the business the tool ran for
+
+    def fact(self, label: str) -> Fact | None:
+        return next((f for f in self.facts if f.label == label), None)
 
     def payload(self) -> dict[str, Any]:
         """Compact form sent to the model."""
@@ -109,6 +131,9 @@ class Redactor:
 
 
 Handler = Callable[["BusinessContext", dict[str, Any], Redactor], ToolResult]
+# A bridge tool also receives `invoke(tool_name, arguments) -> ToolResult`, provided by the core.
+Invoke = Callable[[str, dict[str, Any]], ToolResult]
+BridgeHandler = Callable[["BusinessContext", dict[str, Any], Redactor, Invoke], ToolResult]
 
 
 @dataclass(frozen=True)
@@ -127,6 +152,11 @@ class ToolSpec:
     read_only: bool = False  # must be set to True explicitly; the registry rejects anything else
     parameters: dict[str, Any] = field(default_factory=lambda: {"type": "object", "properties": {}})
     takes_period: bool = True  # whether the deterministic router passes the detected period
+    extra_permissions: tuple[Permission, ...] = ()  # also required (e.g. a bridge needs both modules' view rights)
+
+    @property
+    def permissions(self) -> tuple[Permission, ...]:
+        return (self.required_permission, *self.extra_permissions)
 
     @property
     def namespace(self) -> str:
@@ -161,6 +191,12 @@ class ModuleManifest:
     # Product or platform names in the module's own fixed wording (e.g. "Meta Ads") that the leak check
     # ignores, so a supplier called "Meta" does not block every answer that mentions the platform.
     fixed_phrases: tuple[str, ...] = ()
+    kind: ModuleKind = ModuleKind.MODULE
+    # Bridge only: the module tools its tools may invoke (through the core). Never other bridge tools.
+    depends_on: tuple[str, ...] = ()
 
 
-__all__ = ["Fact", "Handler", "ModuleManifest", "ModuleStatus", "Redactor", "RouteRule", "ToolResult", "ToolSpec"]
+__all__ = [
+    "UNITS", "BridgeHandler", "Fact", "Handler", "Invoke", "ModuleKind", "ModuleManifest", "ModuleStatus", "Redactor",
+    "RouteRule", "ToolResult", "ToolSpec",
+]  # fmt: skip

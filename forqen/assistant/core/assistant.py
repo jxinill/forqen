@@ -14,12 +14,14 @@ from datetime import date
 from enum import StrEnum
 
 from forqen.ai.providers import AIProvider, ChatMessage, ToolCall
+from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
 
 from .contracts import Redactor, ToolResult
 from .grounding import unverified_figures
-from .registry import ToolRegistry
+from .derived import COMPARE_DESCRIPTION, COMPARE_PARAMETERS, COMPARE_TOOL, automatic_pairs, derive, requested_pairs
+from .registry import ToolRegistry, wire_name
 from .router import route
 
 logger = logging.getLogger(__name__)
@@ -124,13 +126,23 @@ class Assistant:
     def _history(self, history: Sequence[ChatMessage]) -> list[ChatMessage]:
         return [m for m in history if m.role in ("user", "assistant")][-HISTORY_TURNS * 2 :]
 
-    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool) -> tuple[ToolResult, ...]:
+    def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
+        tools = self.registry.provider_tools(ctx)
+        if len(self.registry.modules()) > 1:  # comparing figures only makes sense across modules
+            tools.append(ProviderTool(wire_name(COMPARE_TOOL), COMPARE_DESCRIPTION, COMPARE_PARAMETERS))
+        return tools
+
+    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "") -> tuple[ToolResult, ...]:
+        compare = [c for c in calls if c.name in (COMPARE_TOOL, wire_name(COMPARE_TOOL))]
         unique: list[ToolCall] = []
         for call in calls:
-            if not any(c.name == call.name and c.arguments == call.arguments for c in unique):
+            if call not in compare and not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
         names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
-        return tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in unique[:MAX_TOOL_CALLS])
+        results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in unique[:MAX_TOOL_CALLS])
+        pairs = [p for c in compare for p in requested_pairs(c.arguments)] + automatic_pairs(question, results)
+        derived = derive(results, pairs) if pairs else None
+        return results + ((derived,) if derived is not None else ())
 
     def answer(
         self,
@@ -146,13 +158,13 @@ class Assistant:
         today = self.clock()
 
         if not self.provider.available:
-            results = self._run(ctx, route(question, self.registry, ctx), share_names)
+            results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
                                    AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
 
         messages = [*self._history(history), ChatMessage("user", question)]
         try:
-            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.registry.provider_tools(ctx))
+            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.provider_tools(ctx))
             planned_by = "ai"
             calls = list(plan.tool_calls)
             if not calls:
@@ -160,7 +172,7 @@ class Assistant:
                     return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label,
                                            planned_by="ai")  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
-            results = self._run(ctx, calls, share_names)
+            results = self._run(ctx, calls, share_names, question)
             if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
                 logger.warning("Withheld data from the AI: result of %s contained a customer or supplier name while "
                                "name sharing is off.", ", ".join(sorted(set(leaks))))  # fmt: skip
@@ -169,7 +181,7 @@ class Assistant:
             reply = self.provider.chat(messages, system=self.answer_prompt(results))
         except AIProviderError as exc:
             logger.info("Assistant fell back to verified figures: %s", exc.user_message)
-            results = self._run(ctx, route(question, self.registry, ctx), share_names)
+            results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, exc.user_message), AnswerMode.AI_ERROR, results,
                                    provider_label=self.provider.label, error=exc.user_message, planned_by="rules")  # fmt: skip
 
