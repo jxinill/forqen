@@ -9,7 +9,8 @@ core (same business, same permission checks, same per-answer name redactor), the
                          − money received in the period for invoices issued earlier (received, not booked now)
     Not explained      = Gap − Explained      (always shown, to the paisa, even when zero)
 
-If a tool it needs is missing, not permitted, or has no data for the period, it says it cannot explain the gap
+For "all dates" it explains the dates the sales records cover (first to last order), because each module's records
+start on different dates. If a tool it needs is missing, not permitted, or has no data for the period, it says it cannot explain the gap
 and returns no figures, rather than partial figures presented as complete.
 """
 
@@ -41,6 +42,8 @@ BILLING = "finance.get_billing_status"
 
 # The figures this bridge reads from each tool. tests/assistant/test_bridge_contracts.py checks every one of them
 # against the real tools, so a change to a tool's output breaks a test instead of silently breaking this bridge.
+# Text facts read as ISO dates (YYYY-MM-DD).
+REQUIRED_DATES: dict[str, tuple[str, ...]] = {SALES_SUMMARY: ("First order date", "Last order date")}
 REQUIRED_FACTS: dict[str, tuple[str, ...]] = {
     SALES_SUMMARY: ("Sales booked", "Value of cancelled orders (not counted)"),
     FINANCE_SUMMARY: ("Revenue",),
@@ -61,6 +64,14 @@ def _cannot(period_text: str, why: str) -> ToolResult:
 def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke: Invoke) -> ToolResult:
     period_args = {k: args[k] for k in ("period", "start_date", "end_date") if args.get(k)} or {"period": "all"}
     try:
+        if period_args.get("period", "all") == "all":
+            # "All dates" means different things to each module (Finance's records can start before the first
+            # recorded order). Explain over the dates the sales records cover, so both sides use the same period.
+            covered = invoke(SALES_SUMMARY, {"period": "all"})
+            first, last = covered.fact("First order date"), covered.fact("Last order date")
+            if covered.error or first is None or last is None:
+                return _cannot(covered.period, "no sales orders are recorded.")
+            period_args = {"period": "custom", "start_date": first.value, "end_date": last.value}
         results = {tool: invoke(tool, period_args) for tool in REQUIRED_FACTS}
     except DependencyUnavailable as exc:
         return _cannot("", str(exc))
@@ -137,4 +148,4 @@ def sales_finance_bridge() -> ModuleManifest:
     )
 
 
-__all__ = ["REQUIRED_FACTS", "TOOL", "explain", "sales_finance_bridge"]
+__all__ = ["REQUIRED_DATES", "REQUIRED_FACTS", "TOOL", "explain", "sales_finance_bridge"]

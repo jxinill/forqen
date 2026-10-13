@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from forqen.assistant.bridges.sales_finance import REQUIRED_FACTS, TOOL, sales_finance_bridge
+from forqen.assistant.bridges.sales_finance import REQUIRED_DATES, REQUIRED_FACTS, TOOL, sales_finance_bridge
 from forqen.assistant.core import ToolRegistry
 from forqen.assistant.core.router import route
 from forqen.models.identity import ROLE_PERMISSIONS, Permission, Role
@@ -54,9 +54,25 @@ def test_each_dependency_returns_the_figures_the_bridge_reads(app, tool, busines
         assert fact.unit == "paise" and isinstance(fact.amount, int) and not isinstance(fact.amount, bool), (tool, label)
 
 
+@pytest.mark.parametrize("business", [TRADERS, KITCHEN])
+def test_the_sales_summary_returns_the_dates_the_bridge_reads(app, business):
+    result = app.assistant.registry.run(ctx(app, business), "sales.get_sales_summary", {"period": "all"}, share_names=False)
+    for tool, labels in REQUIRED_DATES.items():
+        for label in labels:
+            date.fromisoformat(result.fact(label).value)  # an ISO date, or this fails
+
+
+def test_all_dates_are_explained_over_the_period_the_sales_records_cover(app):
+    result = explain(app, TRADERS, "all")
+    summary = app.assistant.registry.run(ctx(app, TRADERS), "sales.get_sales_summary", {"period": "all"}, share_names=False)
+    assert (result.period_start, result.period_end) == (date.fromisoformat(summary.fact("First order date").value),
+                                                        date.fromisoformat(summary.fact("Last order date").value))
+    assert result.fact("Not explained by these").amount == 0  # Traders: invoices come from orders, so nothing is left over
+
+
 def test_the_bridge_declares_exactly_what_it_reads():
     manifest = sales_finance_bridge()
-    assert set(manifest.depends_on) == set(REQUIRED_FACTS)
+    assert set(manifest.depends_on) == set(REQUIRED_FACTS) | set(REQUIRED_DATES)
     assert manifest.tools[0].permissions == (Permission.FINANCE_VIEW, Permission.SALES_VIEW)
 
 

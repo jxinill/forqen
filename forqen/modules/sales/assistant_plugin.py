@@ -137,6 +137,8 @@ class SalesTools:
         ]  # fmt: skip
         if t.totals_only_orders:
             facts.append(Fact("Orders imported as totals only", f"{t.totals_only_orders:,}", amount=t.totals_only_orders, unit="count"))
+        dates = [o.order_date for o in orders]
+        facts += [Fact("First order date", min(dates).isoformat()), Fact("Last order date", max(dates).isoformat())]
         missing: list[str] = []
         if period.start and period.end:
             p_start, p_end = calc.previous_period(period.start, period.end)
