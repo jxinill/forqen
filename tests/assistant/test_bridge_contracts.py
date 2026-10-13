@@ -139,3 +139,30 @@ def test_without_sales_view_the_bridge_is_not_offered_and_refuses(app, monkeypat
 def test_the_question_routes_to_the_bridge_without_ai(app):
     calls = route("Why are my sales higher than revenue received?", app.assistant.registry, ctx(app, TRADERS))
     assert TOOL in [c.name for c in calls]
+
+
+TWELVE_MONTHS = {"period": "custom", "start_date": "2025-10-01", "end_date": "2026-09-30"}
+
+
+@pytest.mark.parametrize("business", [TRADERS, KITCHEN])
+@pytest.mark.parametrize("period_args", [TWELVE_MONTHS, {"period": "last_month"}], ids=["last-12-months", "last-month"])
+def test_the_remainder_is_recomputed_independently_from_the_underlying_tools(app, business, period_args):
+    """Not explained = gap − (unpaid + refunds − received for earlier invoices), using each tool's own figures for the
+    period the bridge explained (it narrows a requested period to the dates the sales records cover, and says so)."""
+    bridge = app.assistant.registry.run(ctx(app, business), TOOL, period_args, share_names=False)
+    explained = {"period": "custom", "start_date": bridge.period_start.isoformat(), "end_date": bridge.period_end.isoformat()}
+    run = lambda tool: app.assistant.registry.run(ctx(app, business), tool, explained, share_names=False)  # noqa: E731
+    sales, finance, billing = run("sales.get_sales_summary"), run("finance.get_financial_summary"), run("finance.get_billing_status")
+    gap = sales.fact("Sales booked").amount - finance.fact("Revenue").amount
+    parts = (billing.fact("Still unpaid at the end of the period").amount + billing.fact("Refunds to customers").amount
+             - billing.fact("Received in the period for invoices issued earlier").amount)  # fmt: skip
+    assert bridge.fact("Gap (Sales booked minus revenue received)").amount == gap
+    assert bridge.fact("Not explained by these").amount == gap - parts
+    narrowed = period_args is TWELVE_MONTHS  # 1 Oct 2025 is before the first recorded order (1 Nov 2025)
+    assert (bridge.period_start == date(2025, 11, 1)) is narrowed
+    assert bool(bridge.missing and "sales records cover" in bridge.missing[0]) is narrowed
+
+
+def test_kitchen_has_a_non_zero_remainder_over_twelve_months(app):
+    remainder = app.assistant.registry.run(ctx(app, KITCHEN), TOOL, TWELVE_MONTHS, share_names=False).fact("Not explained by these")
+    assert remainder.amount != 0 and remainder.value.startswith(("+₹", "−₹"))

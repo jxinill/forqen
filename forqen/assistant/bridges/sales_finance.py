@@ -9,13 +9,15 @@ core (same business, same permission checks, same per-answer name redactor), the
                          − money received in the period for invoices issued earlier (received, not booked now)
     Not explained      = Gap − Explained      (always shown, to the paisa, even when zero)
 
-For "all dates" it explains the dates the sales records cover (first to last order), because each module's records
-start on different dates. If a tool it needs is missing, not permitted, or has no data for the period, it says it cannot explain the gap
+It explains only the part of the requested period that the sales records cover (first to last order; "all dates"
+means exactly that range), because each module's records can start on different dates, and says so when it narrows
+the period. If a tool it needs is missing, not permitted, or has no data for the period, it says it cannot explain the gap
 and returns no figures, rather than partial figures presented as complete.
 """
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from forqen.assistant.core.contracts import (
@@ -63,15 +65,26 @@ def _cannot(period_text: str, why: str) -> ToolResult:
 
 def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke: Invoke) -> ToolResult:
     period_args = {k: args[k] for k in ("period", "start_date", "end_date") if args.get(k)} or {"period": "all"}
+    notes: list[str] = []
     try:
-        if period_args.get("period", "all") == "all":
-            # "All dates" means different things to each module (Finance's records can start before the first
-            # recorded order). Explain over the dates the sales records cover, so both sides use the same period.
-            covered = invoke(SALES_SUMMARY, {"period": "all"})
-            first, last = covered.fact("First order date"), covered.fact("Last order date")
-            if covered.error or first is None or last is None:
-                return _cannot(covered.period, "no sales orders are recorded.")
-            period_args = {"period": "custom", "start_date": first.value, "end_date": last.value}
+        # Finance's records can start before (or run past) the sales records. Explain only the part of the requested
+        # period that the sales records cover, so both sides describe the same orders and the same money.
+        covered = invoke(SALES_SUMMARY, {"period": "all"})
+        first, last = covered.fact("First order date"), covered.fact("Last order date")
+        if covered.error or first is None or last is None:
+            return _cannot(covered.period, "no sales orders are recorded.")
+        first_day, last_day = date.fromisoformat(first.value), date.fromisoformat(last.value)
+        requested = invoke(SALES_SUMMARY, period_args) if period_args.get("period") != "all" else None
+        if requested is not None and requested.error:
+            return _cannot(requested.period, f"{SALES_SUMMARY} could not run ({requested.error}).")
+        start = max(requested.period_start or first_day, first_day) if requested else first_day
+        end = min(requested.period_end or last_day, last_day) if requested else last_day
+        if start > end:
+            return _cannot(requested.period if requested else covered.period, "the sales records do not cover this period.")
+        if requested is None or (start, end) != (requested.period_start, requested.period_end):
+            notes.append(f"The sales records cover {first_day:%d %b %Y} – {last_day:%d %b %Y}, so this explains "
+                         f"{start:%d %b %Y} – {end:%d %b %Y}" + ("" if requested is None else f" of the requested {requested.period}") + ".")
+            period_args = {"period": "custom", "start_date": start.isoformat(), "end_date": end.isoformat()}
         results = {tool: invoke(tool, period_args) for tool in REQUIRED_FACTS}
     except DependencyUnavailable as exc:
         return _cannot("", str(exc))
@@ -122,7 +135,7 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
         "Gap = Sales booked − revenue received. Explained = still unpaid on invoices issued in the period + refunds to customers "
         "− money received in the period for invoices issued earlier. Not explained = Gap − Explained (for example counter "
         "or platform takings recorded differently from orders, or payments not linked to an invoice).",
-        facts, period_start=sales.period_start, period_end=sales.period_end,
+        facts, missing=tuple(notes), period_start=sales.period_start, period_end=sales.period_end,
     )  # fmt: skip
 
 
