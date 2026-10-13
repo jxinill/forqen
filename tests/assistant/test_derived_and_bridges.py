@@ -77,7 +77,8 @@ def test_difference_percentage_and_ratio_with_their_sources(two_modules, ctx):
     assert diff.amount == 20_000_00 and diff.unit == "paise" and diff.value == "+₹20,000"
     assert facts["Alpha booked vs Beta received (difference %)"].amount == Decimal("20.0")
     assert facts["Alpha booked ÷ Beta received"].amount == Decimal("1.20")
-    assert all(f.source == "alpha.get_total:Alpha booked and beta.get_total:Beta received" for f in out.facts)
+    assert [(f.label, f.value) for f in out.facts[:2]] == [("Alpha booked", "₹1,20,000"), ("Beta received", "₹1,00,000")]  # both sides restated
+    assert all(f.source == "alpha.get_total:Alpha booked and beta.get_total:Beta received" for f in out.facts[2:])
     assert out.tool == DERIVED_TOOL and out.missing == ()
 
 
@@ -128,7 +129,7 @@ def test_comparison_questions_compare_headlines_across_modules_automatically(two
     calls = [ToolCall("alpha.get_total", {"period": "last_month"}), ToolCall("beta.get_total", {"period": "last_month"})]
     assistant = Assistant(ScriptedProvider([AIReply(tool_calls=tuple(calls)), AIReply("ok")]), two_modules, clock=lambda: TODAY)
     answer = assistant.answer(ctx, "Why is alpha higher than beta?")
-    assert answer.results[-1].tool == DERIVED_TOOL and answer.results[-1].facts[0].amount == 20_000_00
+    assert answer.results[-1].tool == DERIVED_TOOL and answer.results[-1].fact("Alpha booked minus Beta received").amount == 20_000_00
     plain = Assistant(ScriptedProvider([AIReply(tool_calls=tuple(calls)), AIReply("ok")]), two_modules, clock=lambda: TODAY)
     assert DERIVED_TOOL not in [r.tool for r in plain.answer(ctx, "Show alpha and beta").results]  # not a comparison question
 

@@ -98,7 +98,7 @@ def test_the_gap_is_fully_accounted_for_and_the_remainder_is_always_shown(app, b
 def test_traders_is_fully_explained_and_still_shows_a_zero_remainder(app):
     result = explain(app, TRADERS, "last_month")
     remainder = result.fact("Not explained by these")
-    assert remainder.amount == 0 and remainder.value == "₹0"
+    assert remainder.amount == 0 and remainder.value in ("₹0", "₹0.00")  # with paise when the other figures have paise
 
 
 def test_kitchen_shows_its_unexplained_part(app):

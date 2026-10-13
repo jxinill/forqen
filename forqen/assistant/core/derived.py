@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from forqen.models.money import format_inr
+from forqen.models.money import format_inr, shared_decimals
 
 from .contracts import Fact, ToolResult
 
@@ -68,9 +68,9 @@ def _find(results: Sequence[ToolResult], ref: FigureRef) -> tuple[ToolResult, Fa
     return None
 
 
-def _display(amount: int | Decimal, unit: str, *, signed: bool = False) -> str:
+def _display(amount: int | Decimal, unit: str, *, signed: bool = False, decimals: int = 0) -> str:
     if unit == "paise":
-        text = format_inr(int(amount))
+        text = format_inr(int(amount), decimals=decimals)
         return f"+{text}" if signed and amount > 0 else text
     if unit == "count":
         return f"{int(amount):+,}" if signed else f"{int(amount):,}"
@@ -109,7 +109,14 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
         period = period or ra.period
         source = f"{a} and {b}"
         diff = fa.amount - fb.amount
-        facts.append(Fact(f"{fa.label} minus {fb.label}", _display(diff, fa.unit, signed=True), amount=diff, unit=fa.unit, source=source))
+        # Both sides are restated next to their difference, at one precision (with paise if either has paise), so the
+        # three displayed figures add up exactly as displayed.
+        decimals = shared_decimals((fa.amount, fb.amount)) if fa.unit == "paise" else 0
+        label_a, label_b = (fa.label, fb.label) if fa.label != fb.label else (f"{fa.label} ({a.tool})", f"{fb.label} ({b.tool})")
+        facts.append(Fact(label_a, _display(fa.amount, fa.unit, decimals=decimals), amount=fa.amount, unit=fa.unit, source=str(a)))
+        facts.append(Fact(label_b, _display(fb.amount, fb.unit, decimals=decimals), amount=fb.amount, unit=fb.unit, source=str(b)))
+        facts.append(Fact(f"{fa.label} minus {fb.label}", _display(diff, fa.unit, signed=True, decimals=decimals), amount=diff,
+                          unit=fa.unit, source=source))  # fmt: skip
         if fa.unit in ("paise", "count") and fb.amount:
             pct = (Decimal(diff) / Decimal(fb.amount) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
             ratio = (Decimal(fa.amount) / Decimal(fb.amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -121,7 +128,8 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
         return None
     return ToolResult(
         DERIVED_TOOL, "Figures compared by Forqen", period, "Computed by Forqen from the figures returned above",
-        "Difference = A − B. Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same "
+        "Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). "
+        "Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same "
         "period dates and the same business are compared; each line names its two source figures.",
         tuple(facts), missing=tuple(refused),
     )  # fmt: skip

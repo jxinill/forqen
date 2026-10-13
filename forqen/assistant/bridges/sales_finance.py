@@ -33,7 +33,7 @@ from forqen.assistant.core.contracts import (
 )
 from forqen.assistant.core.registry import DependencyUnavailable
 from forqen.models.identity import Permission
-from forqen.models.money import format_inr
+from forqen.models.money import format_inr, shared_decimals
 from forqen.services.auth import BusinessContext
 
 BRIDGE_ID = "insights"
@@ -53,8 +53,8 @@ REQUIRED_FACTS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _money(paise: int, *, signed: bool = False) -> str:
-    text = format_inr(paise)
+def _money(paise: int, *, decimals: int = 0, signed: bool = False) -> str:
+    text = format_inr(paise, decimals=decimals)
     return f"+{text}" if signed and paise > 0 else text
 
 
@@ -114,9 +114,12 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
     gap = booked - received
     explained = unpaid + refunds - earlier
     remainder = gap - explained
+    # Shown together, so shown with the same precision: with paise if any figure has paise, so that the displayed
+    # figures add up exactly as displayed.
+    decimals = shared_decimals((booked, received, unpaid, earlier, refunds, cancelled))
 
     def fact(label: str, paise: int, source: str, *, signed: bool = False) -> Fact:
-        return Fact(label, _money(paise, signed=signed), amount=paise, unit="paise", source=source)
+        return Fact(label, _money(paise, decimals=decimals, signed=signed), amount=paise, unit="paise", source=source)
 
     facts = (
         fact("Sales booked", booked, SALES_SUMMARY),

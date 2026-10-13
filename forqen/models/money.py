@@ -34,4 +34,11 @@ def format_inr(paise: int, *, decimals: int = 0, symbol: str = "₹") -> str:
     return f"{MINUS}{text}" if negative else text
 
 
-__all__ = ["MAX_AMOUNT_PAISE", "MINUS", "PAISE_PER_RUPEE", "format_inr", "group_indian"]
+def shared_decimals(amounts) -> int:
+    """Decimal places for a set of figures shown together (a reconciliation, a difference and its two sides): 2 when
+    any of them has paise, else 0. Rounding each figure to rupees separately can make a displayed total differ from the
+    sum of its displayed parts (₹10.50 − ₹5.00 shown as ₹11 − ₹5 = ₹5 instead of ₹6), so the set is shown with paise."""
+    return 2 if any(int(a) % PAISE_PER_RUPEE for a in amounts) else 0
+
+
+__all__ = ["MAX_AMOUNT_PAISE", "MINUS", "PAISE_PER_RUPEE", "format_inr", "group_indian", "shared_decimals"]
