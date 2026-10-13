@@ -8,8 +8,8 @@ from forqen.modules.registry import ModuleStatus, get_module, list_modules
 def test_four_modules_with_finance_first():
     modules = list_modules()
     assert [m.name for m in modules] == ["Finance AI", "Sales AI", "Inventory AI", "Admin AI"]
-    assert modules[0].status is ModuleStatus.AVAILABLE
-    assert all(m.status is ModuleStatus.PLANNED for m in modules[1:])
+    assert [m.status for m in modules] == [ModuleStatus.AVAILABLE, ModuleStatus.AVAILABLE, ModuleStatus.PLANNED, ModuleStatus.PLANNED]
+    assert [m.section_title for m in modules[:2]] == ["Finance", "Sales"]
     assert [m.phase for m in modules] == sorted(m.phase for m in modules)
 
 

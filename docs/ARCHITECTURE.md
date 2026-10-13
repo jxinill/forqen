@@ -20,6 +20,13 @@ frontend (Streamlit)  →  services  →  data (repositories)  →  Database (SQ
 
 These rules are enforced by `tests/test_architecture.py`. Because only `forqen/frontend` knows about Streamlit, the UI could later be replaced (for example by FastAPI + React) without rewriting business logic.
 
+## Shared code between modules
+
+Modules never import each other (an architecture test enforces this). What they share lives in the core:
+
+- `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers and products, used by Finance invoices and Sales orders.
+- `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads and the Sales import.
+
 ## Multi-business data separation
 
 1. Every table holding business data has a non-null `business_id` column.

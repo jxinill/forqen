@@ -9,6 +9,7 @@ from datetime import date
 from enum import StrEnum
 
 from forqen.errors import ValidationError
+from forqen.services.importing.text import clean_text  # shared; re-exported for Finance code
 
 from .money import MAX_AMOUNT_PAISE, format_inr
 
@@ -17,13 +18,6 @@ CATEGORY_MAX_LENGTH = 60
 DESCRIPTION_MAX_LENGTH = 200
 COUNTERPARTY_MAX_LENGTH = 120
 INVOICE_NUMBER_MAX_LENGTH = 40
-
-
-def clean_text(value: object) -> str:
-    text = "" if value is None else str(value)
-    if text.strip().lower() in {"nan", "none", "null", "nat"}:
-        return ""
-    return re.sub(r"\s+", " ", text).strip()
 
 
 def normalise_key(value: str) -> str:
@@ -360,6 +354,8 @@ class Invoice:
     amount_paise: int
     paid_paise: int
     is_demo: bool
+    customer_id: int | None = None  # shared customer record (forqen/data/parties.py)
+    order_id: int | None = None  # the Sales order this invoice bills, if any
 
 
 @dataclass(frozen=True)

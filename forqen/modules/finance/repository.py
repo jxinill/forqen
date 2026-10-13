@@ -7,6 +7,7 @@ import uuid
 from datetime import date
 
 from forqen.data.database import utc_now
+from forqen.data.parties import CustomerRepository
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import NotFoundError, ValidationError
 
@@ -61,6 +62,8 @@ def _to_invoice(row: sqlite3.Row) -> Invoice:
         amount_paise=row["amount_paise"],
         paid_paise=row["paid_paise"],
         is_demo=bool(row["is_demo"]),
+        customer_id=row["customer_id"],
+        order_id=row["order_id"],
     )
 
 
@@ -319,19 +322,24 @@ class FinanceRepository(TenantScopedRepository):
 
     # ---------------------------------------------------------------- invoices
 
-    def create_invoice(self, draft: InvoiceDraft, *, is_demo: bool = False) -> int:
+    def create_invoice(self, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None) -> int:
+        """Saves the invoice linked to the shared customer with the same name (ignoring case and extra
+        spaces), creating that customer if none exists."""
         now = utc_now()
         with self._db.transaction() as conn:
             self._ensure_number_free(conn, draft.invoice_number)
+            customer_id, _ = CustomerRepository(self._db, self.business_id).find_or_create(draft.customer_name, conn,
+                                                                                           is_demo=is_demo)  # fmt: skip
             cursor = conn.execute(
                 """
                 INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
-                    due_date, amount_paise, is_demo, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
                     draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
+                    customer_id, order_id,
                 ),
             )  # fmt: skip
         return int(cursor.lastrowid)
@@ -353,16 +361,18 @@ class FinanceRepository(TenantScopedRepository):
                     f"The amount cannot be less than the {format_inr(current.paid_paise, decimals=2)} already paid."
                 )
             self._ensure_number_free(conn, draft.invoice_number, except_id=invoice_id)
+            customer_id, _ = CustomerRepository(self._db, self.business_id).find_or_create(draft.customer_name, conn,
+                                                                                           is_demo=current.is_demo)  # fmt: skip
             conn.execute(
                 """
                 UPDATE finance_invoices SET invoice_number = ?, number_key = ?, customer_name = ?, issue_date = ?,
-                    due_date = ?, amount_paise = ?, updated_at = ?
+                    due_date = ?, amount_paise = ?, updated_at = ?, customer_id = ?
                 WHERE business_id = ? AND id = ?
                 """,
                 (
                     draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
                     draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, utc_now(),
-                    self.business_id, invoice_id,
+                    customer_id, self.business_id, invoice_id,
                 ),
             )  # fmt: skip
 
@@ -422,8 +432,8 @@ class FinanceRepository(TenantScopedRepository):
                         (self.business_id, row["transaction_id"]),
                     )
 
-    def insert_demo_invoice(self, draft: InvoiceDraft, paid_paise: int, payment_date: date) -> None:
-        invoice_id = self.create_invoice(draft, is_demo=True)
+    def insert_demo_invoice(self, draft: InvoiceDraft, paid_paise: int, payment_date: date, order_id: int | None = None) -> None:
+        invoice_id = self.create_invoice(draft, is_demo=True, order_id=order_id)
         if paid_paise:
             with self._db.transaction() as conn:
                 self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", None)

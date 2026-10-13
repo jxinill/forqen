@@ -65,3 +65,15 @@ def test_viewer_is_read_only():
 def test_user_first_name():
     assert User("u1", "a@example.com", "Asha Rao").first_name == "Asha"
     assert User("u2", "b@example.com", "  ").first_name == "b@example.com"
+
+
+@pytest.mark.parametrize(
+    ("role", "view", "edit"),
+    [(Role.OWNER, True, True), (Role.ACCOUNTANT, True, True), (Role.ADMIN, True, False), (Role.VIEWER, True, False)],
+)
+def test_sales_permissions_follow_the_finance_pattern(role, view, edit):
+    assert role_has_permission(role, Permission.SALES_VIEW) is view
+    assert role_has_permission(role, Permission.SALES_EDIT) is edit
+    # Same shape as Finance: whoever may edit finance may edit sales, everyone who may view finance may view sales.
+    assert role_has_permission(role, Permission.SALES_EDIT) == role_has_permission(role, Permission.FINANCE_EDIT)
+    assert role_has_permission(role, Permission.SALES_VIEW) == role_has_permission(role, Permission.FINANCE_VIEW)

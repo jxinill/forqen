@@ -2,6 +2,10 @@
 
 Known follow-ups, not yet scheduled. Newest first within each section.
 
+## Sales and customers
+
+- **Merge duplicate customers.** Let users merge customer records that are the same business under different names (for example "Sharma Traders" and "Sharma Traders Pvt Ltd", or names that differ only by capitals or spaces after the invoice-linking migration), moving their invoices and orders to one record, with an audit entry.
+
 ## Privacy
 
 - **Redact names in the user's typed question.** Today only tool results are redacted. When name sharing is off, replace customer and supplier names in the user's question (and earlier conversation turns) with labels before sending to the AI, then map the labels back to the real names in the answer shown to the user.
@@ -21,4 +25,4 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 ## Tooling
 
 - **Reset tool leaves uploaded document files on disk.** `tools/reset_demo_data.py` deletes the demo businesses' document records (`finance_documents`) but not the stored files under the documents folder. Delete those files too (only for the reset businesses, after the backup), or report them in the dry run.
-- **Intermittent pytest collection error in `tests/assistant/test_gemini_provider.py`.** Seen once (2026-10-12) on the first run after the machine was idle; reruns pass. Suspected Windows Smart App Control scanning compiled packages on first import (unconfirmed). If it recurs, save the full output to `logs/` and investigate (see README → Known issues).
+- **Smart App Control occasionally blocks `pydantic_core` (Gemini SDK).** Cause confirmed 2026-10-13 (`DLL load failed … An Application Control policy has blocked this file`); it cleared by itself after a few minutes. Consider making the Gemini provider's message say the library was blocked rather than "not installed", and keep watching whether it recurs after `google-genai` / `pydantic` upgrades.

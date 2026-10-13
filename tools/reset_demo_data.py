@@ -1,4 +1,4 @@
-"""Replace the demo businesses' finance data with freshly generated demo data.
+"""Replace the demo businesses' finance and sales data (and their customers and products) with fresh demo data.
 
 Dry run by default: prints which businesses would change and how many rows would be deleted and
 inserted, and changes nothing. Add --apply to make the change; a timestamped backup is written to

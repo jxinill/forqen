@@ -2,7 +2,7 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
-**Phase 0** (platform foundation) and **Phase 1: Finance AI**, the first working module, are complete. Sales, Inventory and Admin AI are planned.
+**Phase 0** (platform foundation), **Phase 1: Finance AI** and **Phase 3.0: Sales data** are complete. Sales AI assistant tools, Inventory AI and Admin AI are planned.
 
 > ⚠️ **Demo build, not production-secure.** There is no login. A "View as demo user" picker switches between fictional users, and the businesses are fictional. Finance figures come only from records you import, or from optional, clearly labelled DEMO DATA. Run it on your own computer only; it listens on `localhost` by default. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
@@ -31,7 +31,10 @@
 | **Authentication** | 🟡 **Demo placeholder.** Identity picker only; real login is planned |
 | **Dashboard snapshot** | ✅ Real Finance AI figures, or an empty state. No invented numbers |
 | **Finance DEMO DATA** | 🟡 Optional, synthetic, labelled on every page, never mixed with real records |
-| **Sales, Inventory, Admin AI pages** | 🟡 **Placeholder.** Planned modules |
+| **Sales**: orders with items, customers and products; import from CSV/XLSX (items or totals only) with review and duplicate protection; Sales booked by period, channel, product and customer ([guide](docs/SALES.md)) | ✅ Working and tested |
+| **Shared customers and products**, linked to Finance invoices | ✅ Working and tested |
+| **Automatic backup before database upgrades** (`data/backups/`, newest 10 kept) | ✅ Working and tested |
+| **Inventory, Admin AI pages** | 🟡 **Placeholder.** Planned modules |
 
 ## Technology
 
@@ -131,7 +134,7 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 
 ### Demo data
 
-Each demo business has its own generated, fictional data (`forqen/modules/finance/demo_profiles.py`), so their figures differ and any data leaking between businesses would be visible:
+Each demo business has its own generated, fictional data (`forqen/demo/profiles.py`): Finance records and Sales orders, customers and products generated together, so their figures differ and any data leaking between businesses would be visible:
 
 - **Demo Traders Pvt. Ltd.**: wholesale electrical and hardware. B2B invoices on 30–60 day credit, late and seriously overdue customers, a Diwali-season peak, stock purchases.
 - **Demo Spice Kitchen**: restaurant and cloud kitchen. Daily cash and UPI takings, weekend peaks, a monsoon dip, delivery-platform commissions, occasional catering invoices.
@@ -199,4 +202,4 @@ Forqen is a local prototype. Before it holds real customer data it needs:
 
 ## Known issues
 
-- **Intermittent test collection error in `tests/assistant/test_gemini_provider.py`**: very occasionally the first full `pytest` run fails with `1 error during collection` in this file before any test runs. Seen once on 2026-10-12, on the first run after the machine had been idle; that file then passed on its own (14 passed) and the next full runs passed (533 passed). Suspected cause: Windows Smart App Control scanning the compiled packages that `google-genai` loads on first import (not confirmed — the error text was not captured). A rerun clears it. If it happens again, save the output (`... -m pytest > logs/pytest-run.txt 2>&1`; `logs/` is git-ignored) so the real error can be diagnosed.
+- **Intermittent test collection error in `tests/assistant/test_gemini_provider.py`**: confirmed on 2026-10-13. Windows Smart App Control sometimes blocks the compiled `pydantic_core` library that Google's Gemini SDK uses (`ImportError: DLL load failed while importing _pydantic_core: An Application Control policy has blocked this file.`). It happened after the machine had been idle, lasted a few minutes, and then cleared by itself; the same file then loaded normally and all tests passed. While it lasts, the app still runs (AI answers fall back to verified figures) but that test file cannot be imported. Wait and rerun; do not change Windows security settings. Output is kept in `logs/` (git-ignored).

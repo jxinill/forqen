@@ -18,7 +18,7 @@ from forqen.ai.providers import AIProvider, AIReply, ToolCall
 from forqen.assistant.core import AnswerMode
 from forqen.config import AIProviderName
 from forqen.modules.finance.calculations import TransactionFilter
-from forqen.modules.finance.demo_profiles import DemoProfile
+from forqen.demo.profiles import DemoProfile
 
 TODAY = date(2026, 10, 9)
 TRADERS, KITCHEN, NEW_SHOP = "biz_demo_traders", "biz_demo_kitchen", "biz_demo_newshop"
@@ -41,7 +41,9 @@ def env(tmp_path_factory):
 
     services = build_services()
     services.finance._clock = lambda: TODAY
-    assert seed_demo_finance(services, include_sentinels=True) == ["biz_demo_kitchen", "biz_demo_traders"]
+    # Three months is enough to probe isolation (the sentinels sit in the latest month) and keeps page renders quick.
+    assert seed_demo_finance(services, include_sentinels=True, months=3) == ["biz_demo_kitchen", "biz_demo_traders"]
+    st.cache_resource.clear()  # the pages below build their services once, against this module's database
     yield services
     mp.undo()
     st.cache_resource.clear()
@@ -74,6 +76,11 @@ def everything_readable(services, ctx) -> str:
         metrics.imported_figures(ctx, date(2026, 9, 1), date(2026, 9, 30), cogs_categories=["Stock purchases", "Ingredients"],
                                  ad_categories=["Marketing"]),
         metrics.saved(ctx),
+        # Sales and the shared customer and product records
+        services.sales.orders(ctx), services.sales.import_batches(ctx), services.sales.overview(ctx),
+        services.sales.overview(ctx, date(2026, 1, 1), TODAY), services.sales.customer_summary(ctx),
+        services.sales.product_summary(ctx), services.sales.existing_fingerprints(ctx), services.sales.data_state(ctx),
+        services.parties.customers(ctx), services.parties.products(ctx), services.parties.link_report(ctx),
     ]  # fmt: skip
     return repr(reads)
 
@@ -113,6 +120,9 @@ def _page(page_name: str, business_id: str) -> None:
     from forqen.frontend.pages import help as help_page  # noqa: F401 - navigation imports it
     from forqen.frontend.pages import home
     from forqen.frontend.pages.finance import documents, import_page, insights, invoices, metrics_center, overview, transactions
+    from forqen.frontend.pages.sales import customers, orders, products
+    from forqen.frontend.pages.sales import import_page as sales_import
+    from forqen.frontend.pages.sales import overview as sales_overview
     from forqen.frontend.state import get_services
 
     apply_theme()
@@ -120,15 +130,16 @@ def _page(page_name: str, business_id: str) -> None:
     services.finance._clock = lambda: date(2026, 10, 9)
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), business_id)
     pages = {"home": home, "overview": overview, "transactions": transactions, "invoices": invoices, "insights": insights,
-             "metrics": metrics_center, "documents": documents, "import": import_page}  # fmt: skip
+             "metrics": metrics_center, "documents": documents, "import": import_page, "sales": sales_overview,
+             "sales-orders": orders, "sales-customers": customers, "sales-products": products, "sales-import": sales_import}  # fmt: skip
     pages[page_name].render(services, ctx)
 
 
-PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", "documents", "import"]
+PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", "documents", "import",
+         "sales", "sales-orders", "sales-customers", "sales-products", "sales-import"]
 
 
 def render(page: str, business: str) -> tuple[AppTest, str]:
-    st.cache_resource.clear()
     at = AppTest.from_function(_page, args=(page, business), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
@@ -149,7 +160,8 @@ def test_rendered_pages_never_show_the_other_business(env, page, business):
 def test_rendered_pages_can_show_their_own_sentinel(env):
     # Sanity check for the page probe: the transactions table and categories do show the business's own marker.
     for business in (TRADERS, KITCHEN):
-        assert SENTINEL[business] in render("transactions", business)[1]
+        for page in ("transactions", "sales-customers", "sales-products"):
+            assert SENTINEL[business] in render(page, business)[1], page
 
 
 # ------------------------------------------------------------------ the businesses are genuinely different
@@ -231,6 +243,10 @@ def test_the_assistant_answers_honestly_for_the_empty_business(env):
         ("transactions", "No transactions yet"),
         ("invoices", "No invoices in Demo New Shop"),
         ("insights", "No financial records yet"),
+        ("sales", "No sales recorded yet"),
+        ("sales-orders", "No orders yet"),
+        ("sales-customers", "No customers yet"),
+        ("sales-products", "No products yet"),
     ],
 )
 def test_the_empty_business_shows_empty_states_on_every_page(env, page, expected):
@@ -238,3 +254,48 @@ def test_the_empty_business_shows_empty_states_on_every_page(env, page, expected
     assert expected in text
     assert not [m for m in at.metric if "₹" in str(m.value) and m.value not in ("₹0",)]
     assert not any("₹" in df.value.to_csv() for df in at.dataframe)  # only fixed reference tables, no amounts
+
+
+# ------------------------------------------------------------------ Sales: different businesses, honest labels, viewers
+
+
+def test_the_two_businesses_have_different_sales(env):
+    booked = {b: env.sales.overview(ctx_for(env, b)).totals for b in (TRADERS, KITCHEN)}
+    assert booked[TRADERS].booked_paise != booked[KITCHEN].booked_paise
+    assert booked[KITCHEN].orders > 10 * booked[TRADERS].orders  # many small orders vs fewer large B2B orders
+    traders_top = {c.name for c in env.sales.overview(ctx_for(env, TRADERS)).top_customers}
+    kitchen_customers = {c.name for c in env.parties.customers(ctx_for(env, KITCHEN))}
+    assert traders_top and not traders_top & kitchen_customers
+
+
+def test_sales_pages_label_figures_as_sales_booked_and_explain_the_difference(env):
+    _, text = render("sales", TRADERS)
+    assert "Sales booked" in text and "Finance counts the money actually received" in text
+    assert "Sales booked by month" in text and "Top products" in text
+
+
+def _viewer_page(page_name: str) -> None:
+    from datetime import date
+
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages.sales import customers, import_page, orders, overview, products
+    from forqen.frontend.state import get_services
+
+    apply_theme()
+    services = get_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    ctx = services.access.open_business(services.auth.sign_in("usr_demo_meera"), "biz_demo_kitchen")  # Viewer
+    {"sales": overview, "sales-orders": orders, "sales-customers": customers, "sales-products": products,
+     "sales-import": import_page}[page_name].render(services, ctx)  # fmt: skip
+
+
+@pytest.mark.parametrize("page", ["sales", "sales-orders", "sales-customers", "sales-products", "sales-import"])
+def test_a_viewer_can_see_sales_but_not_import_or_change_it(env, page):
+    at = AppTest.from_function(_viewer_page, args=(page,), default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert not any(label.startswith(("Import", "Delete", "Yes, remove", "Load DEMO")) for label in labels)
+    assert not at.get("file_uploader")
+    if page == "sales-import":
+        assert any("view-only access to sales" in i.value for i in at.info)

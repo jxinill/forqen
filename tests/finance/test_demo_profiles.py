@@ -7,7 +7,7 @@ import pytest
 from forqen.models.business import BusinessType
 from forqen.modules.finance.anomalies import find_unusual_transactions
 from forqen.modules.finance.calculations import compute_totals, expense_breakdown, monthly_trend
-from forqen.modules.finance.demo_profiles import DemoProfile, generate, profile_for
+from forqen.demo.profiles import DemoProfile, generate, profile_for
 from forqen.modules.finance.models import Transaction, TransactionSource, TransactionType
 
 AS_OF = date(2026, 10, 9)
@@ -100,3 +100,86 @@ def test_mid_month_anchor_keeps_the_current_month_partial():
     assert data.months[-1] == date(2026, 3, 1) and max(t.date for t in data.transactions) == date(2026, 3, 15)
     assert not [t for t in data.transactions if t.txn_type is TransactionType.INCOME and t.date > date(2026, 3, 15)]
 
+
+
+# ------------------------------------------------------------------ sales orders, customers and products
+
+
+def test_every_order_is_valid_and_invoices_equal_their_orders(dataset):
+    assert dataset.orders and all(o.draft.validated() == o.draft for o in dataset.orders)  # totals equal their lines
+    orders_by_invoice = {o.invoice_number: o.draft for o in dataset.orders if o.invoice_number}
+    linked = [i for i in dataset.invoices if i.draft.invoice_number in orders_by_invoice]
+    assert linked and all(orders_by_invoice[i.draft.invoice_number].total_paise == i.draft.amount_paise for i in linked)
+    assert all(orders_by_invoice[i.draft.invoice_number].customer_name == i.draft.customer_name for i in linked)
+    used = {line.product_name for o in dataset.orders for line in o.draft.lines}
+    assert used == {p.name for p in dataset.products}
+    named = {o.draft.customer_name for o in dataset.orders if o.draft.customer_name}
+    assert named <= {c.name for c in dataset.customers}
+
+
+def test_sales_booked_is_plausible_next_to_money_received(dataset):
+    booked = sum(o.draft.total_paise for o in dataset.orders if o.draft.status.value == "completed")
+    received = sum(t.amount_paise for t in dataset.transactions if t.txn_type is TransactionType.INCOME)
+    assert 0.85 < booked / received < 1.15 and booked != received  # close, not identical
+
+
+def test_traders_orders_are_b2b_with_lapsed_customers_and_a_diwali_spike():
+    data = generate(DemoProfile.TRADERS, AS_OF)
+    b2b = [o.draft for o in data.orders if o.invoice_number]
+    assert len(b2b) > 60 and all(o.customer_name for o in b2b)
+    counter = [o.draft for o in data.orders if o.draft.reference.startswith("CS-")]
+    assert counter and all(not o.customer_name for o in counter)
+    assert sum(o.total_paise for o in b2b) / len(b2b) > 5 * sum(o.total_paise for o in counter) / len(counter)
+    last_order = {}
+    for o in data.orders:
+        last_order[o.draft.customer_name] = max(last_order.get(o.draft.customer_name, o.draft.order_date), o.draft.order_date)
+    for lapsed in ("Sahyadri Interiors", "Om Sai Contractors"):
+        assert (AS_OF - last_order[lapsed]).days > 150  # used to buy regularly, then stopped
+    by_month = {}
+    for o in data.orders:
+        by_month[o.draft.order_date.month] = by_month.get(o.draft.order_date.month, 0) + o.draft.total_paise
+    assert by_month[11] > 1.3 * by_month[7]  # Diwali season vs monsoon
+    assert any(o.draft.status.value == "cancelled" for o in data.orders)
+    categories = {p.category for p in data.products}
+    assert {"Cables & wires", "Switches & sockets", "MCBs & protection", "Lighting", "Fans", "Pipes & fittings"} <= categories
+
+
+def test_kitchen_orders_are_many_small_mostly_anonymous_with_weekend_peaks_and_a_monsoon_dip():
+    data = generate(DemoProfile.KITCHEN, AS_OF)
+    orders = [o.draft for o in data.orders]
+    assert len(orders) > 5000
+    assert sum(1 for o in orders if not o.customer_name) / len(orders) > 0.9
+    channels = {o.channel.value for o in orders}
+    assert {"counter", "delivery_platform"} <= channels
+    counter = [o for o in orders if o.channel.value == "counter"]
+    per_day = {}
+    for o in counter:
+        per_day[o.order_date] = per_day.get(o.order_date, 0) + o.total_paise
+    weekend = [v for d, v in per_day.items() if d.weekday() >= 5]
+    weekday = [v for d, v in per_day.items() if d.weekday() < 5]
+    assert sum(weekend) / len(weekend) > 1.4 * sum(weekday) / len(weekday)
+    july = sum(v for d, v in per_day.items() if d.month == 7)
+    march = sum(v for d, v in per_day.items() if d.month == 3)
+    assert july < 0.85 * march
+    catering = [o for o in data.orders if o.invoice_number.startswith("SK-CAT")]
+    assert catering and len(catering) == len([i for i in data.invoices if i.draft.invoice_number.startswith("SK-CAT")])
+    assert {p.category for p in data.products} >= {"Thalis", "Biryanis", "Curries", "Breads", "Beverages"}
+
+
+def test_sentinels_reach_sales_records_only_when_asked():
+    for profile in DemoProfile:
+        plain = generate(profile, AS_OF)
+        marked = generate(profile, AS_OF, include_sentinels=True)
+        assert "SENTINEL" not in repr((plain.orders, plain.customers, plain.products))
+        assert profile.sentinel in repr(marked.orders) and profile.sentinel in repr(marked.customers)
+        assert profile.sentinel in repr(marked.products)
+
+
+def test_a_smaller_dataset_covers_fewer_months_and_is_cached():
+    small = generate(DemoProfile.KITCHEN, AS_OF, months=3)
+    assert small.months == [date(2026, 8, 1), date(2026, 9, 1), date(2026, 10, 1)]
+    assert len(small.orders) < len(generate(DemoProfile.KITCHEN, AS_OF).orders) / 3
+    assert all(o.draft.validated() == o.draft for o in small.orders)
+    assert generate(DemoProfile.KITCHEN, AS_OF, months=3) is small  # generated once per process
+    with pytest.raises(ValueError):
+        generate(DemoProfile.KITCHEN, AS_OF, months=13)

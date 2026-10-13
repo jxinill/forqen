@@ -9,7 +9,7 @@ import pytest
 from forqen.app_factory import build_services
 from forqen.config import Environment, Settings
 from forqen.demo_reset import ResetRefused, apply_reset, plan_reset
-from forqen.modules.finance.demo_profiles import DemoProfile, generate
+from forqen.demo.profiles import DemoProfile, generate
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft
 from tools.reset_demo_data import main
@@ -94,9 +94,11 @@ def test_dry_run_reports_and_changes_nothing(setup, capsys):
 
     traders, kitchen = generate(DemoProfile.TRADERS, AS_OF), generate(DemoProfile.KITCHEN, AS_OF)
     assert "DRY RUN" in out and "--apply" in out
-    assert "Demo Traders Pvt. Ltd. [biz_demo_traders]" in out and "delete: 2 transactions, 1 import_batches, 1 invoices  (4 rows)" in out
-    assert f"insert: {len(traders.transactions)} transactions, {len(traders.invoices)} invoices" in out
-    assert f"insert: {len(kitchen.transactions)} transactions, {len(kitchen.invoices)} invoices" in out
+    assert "Demo Traders Pvt. Ltd. [biz_demo_traders]" in out
+    assert "delete: 2 transactions, 1 import_batches, 1 invoices, 1 customers  (5 rows)" in out  # the invoice's customer too
+    for data in (traders, kitchen):
+        assert (f"insert: {len(data.transactions)} transactions, {len(data.invoices)} invoices, {len(data.orders)} sales orders, "
+                f"{len(data.customers)} customers, {len(data.products)} products") in out
     assert "Demo New Shop" in out and "left empty on purpose" in out
     assert "Real Shop" not in out and "biz_real" not in out
 
@@ -117,7 +119,13 @@ def test_apply_backs_up_then_replaces_only_the_demo_businesses(setup):
     assert count(db, "finance_transactions", "biz_demo_traders") == len(traders.transactions)
     assert count(db, "finance_invoices", "biz_demo_traders") == len(traders.invoices)
     assert count(db, "finance_transactions", "biz_demo_kitchen") == len(kitchen.transactions)
-    assert count(db, "finance_transactions", "biz_demo_newshop") == 0
+    for biz, data in (("biz_demo_traders", traders), ("biz_demo_kitchen", kitchen)):
+        assert count(db, "sales_orders", biz) == len(data.orders)
+        assert count(db, "sales_order_lines", biz) == sum(len(o.draft.lines) for o in data.orders)
+        assert count(db, "customers", biz) == len(data.customers) and count(db, "products", biz) == len(data.products)
+    assert count(backup, "customers", "biz_demo_traders") == 1  # the old customer is in the backup
+    for table in ("finance_transactions", "sales_orders", "customers", "products"):
+        assert count(db, table, "biz_demo_newshop") == 0
     assert count(db, "finance_transactions", "biz_real") == real_before  # untouched
     with sqlite3.connect(db) as conn:
         audits = conn.execute("SELECT business_id, details FROM audit_log WHERE action = 'demo.reset' ORDER BY business_id").fetchall()

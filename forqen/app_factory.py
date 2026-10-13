@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 from forqen.ai.providers import AIProvider, create_ai_provider
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
-from forqen.config import Settings, load_settings
+from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
 from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
@@ -16,8 +18,10 @@ from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
+from forqen.modules.sales.service import SalesService
 from forqen.services.auth import AccessControl, DemoAuthProvider, create_auth_provider
 from forqen.services.business_service import BusinessService
+from forqen.services.parties import PartiesService
 
 
 @dataclass(frozen=True)
@@ -31,6 +35,8 @@ class AppServices:
     metrics: MetricsService
     ai: AIProvider
     documents: DocumentService
+    parties: PartiesService
+    sales: SalesService
     assistant: Assistant
 
 
@@ -39,12 +45,21 @@ def configure_logging(level: str) -> None:
     logging.getLogger("forqen").setLevel(level)
 
 
+def migration_backup_dir(settings: Settings) -> Path | None:
+    """Where to back up before migrating: data/backups next to the database, but never for test
+    environments or databases in the system's temporary folder."""
+    path = Path(settings.database_path).resolve()
+    if settings.env is Environment.TEST or path.is_relative_to(Path(tempfile.gettempdir()).resolve()):
+        return None
+    return path.parent / "backups"
+
+
 def build_services(settings: Settings | None = None) -> AppServices:
     settings = settings or load_settings()
     configure_logging(settings.log_level)
 
     db = SQLiteDatabase(settings.database_path)
-    db.migrate()
+    db.migrate(backup_dir=migration_backup_dir(settings))
     if settings.seed_demo_data:
         seed_demo_data(db)
 
@@ -60,23 +75,27 @@ def build_services(settings: Settings | None = None) -> AppServices:
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
         assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
+        parties=PartiesService(),
+        sales=SalesService(clock=finance.today),  # same clock as Finance
     )
     if settings.seed_demo_data and settings.seed_demo_finance:
         seed_demo_finance(services)
     return services
 
 
-def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False) -> list[str]:
-    """Load 12 months of synthetic DEMO DATA (ending today, by the finance clock) into each demo business
-    that is a demo business and still has no finance records. Returns the business ids that were filled."""
+def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False, months: int = 12) -> list[str]:
+    """Load 12 months of synthetic DEMO DATA (Finance and Sales, ending today by the finance clock) into each
+    demo business that is still empty. Returns the business ids that were filled."""
+    from forqen.demo.loader import load_demo
+
     owner = services.auth.sign_in(DEMO_OWNER)
     filled = []
     for business_id in DEMO_FINANCE_BUSINESSES:
         if not BusinessRepository(services.db).exists(business_id) or                 MembershipRepository(services.db).get_role(owner.user.id, business_id) is None:
             continue
         ctx = services.access.open_business(owner, business_id)
-        if ctx.business.is_demo and services.finance.data_state(ctx).is_empty:
-            services.finance.load_demo_data(ctx, include_sentinels=include_sentinels)
+        if ctx.business.is_demo and services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
+            load_demo(services, ctx, include_sentinels=include_sentinels, months=months)
             filled.append(business_id)
     if filled:
         logging.getLogger(__name__).info("Loaded demo finance data into %s", ", ".join(filled))

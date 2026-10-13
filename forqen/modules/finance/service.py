@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
+from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
@@ -43,7 +44,6 @@ from .models import (
 )
 from .money import format_inr
 from .repository import FinanceRepository
-from .demo_profiles import generate, profile_for
 
 DEMO_BLOCK_MESSAGE = (
     "This business has DEMO DATA loaded. Remove the demo data first, so demo and real figures never mix."
@@ -179,16 +179,23 @@ class FinanceService:
 
     # ------------------------------------------------------------------ demo data
 
-    def load_demo_data(self, ctx: BusinessContext, *, include_sentinels: bool = False) -> int:
-        """Loads 12 months of synthetic DEMO DATA suited to the business type, ending today.
+    def load_demo_data(self, ctx: BusinessContext, *, include_sentinels: bool = False, dataset=None,
+                       order_ids: dict[str, int] | None = None, months: int = 12) -> int:  # fmt: skip
+        """Loads 12 months of synthetic DEMO DATA suited to the business type, ending today: the Finance part.
 
-        `include_sentinels` adds an isolation-test marker record; only tenant-isolation tests use it.
+        Normally called by `forqen.demo.loader.load_demo`, which also loads the Sales orders and passes the
+        dataset plus each invoice's order id. `include_sentinels` adds an isolation-test marker record.
         """
         ctx.require(Permission.FINANCE_EDIT)
         repo = self._repo(ctx)
         if not repo.data_state().is_empty:
             raise ValidationError("Demo data can only be loaded into a business with no finance records.")
-        dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels)
+        if dataset is None:
+            from forqen.demo.profiles import generate, profile_for  # shared demo generator (finance and sales)
+
+            dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels,
+                               months=months)  # fmt: skip
+        order_ids = order_ids or {}
         counts: dict[str, int] = {}
         rows = []
         for draft in dataset.transactions:
@@ -198,7 +205,7 @@ class FinanceService:
         plan = ImportPlan("DEMO DATA (synthetic)", "", len(rows), tuple(rows))
         result = repo.insert_import(plan, user_id=ctx.principal.user.id, is_demo=True, source=TransactionSource.DEMO)
         for invoice in dataset.invoices:
-            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on)
+            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on, order_ids.get(invoice.draft.invoice_number))
         self._audit(ctx, "finance.demo_loaded", f"Loaded DEMO DATA ({dataset.profile.value} profile): "
                     f"{result.imported} transactions and {len(dataset.invoices)} invoices.")  # fmt: skip
         return result.imported
@@ -218,7 +225,10 @@ class FinanceService:
             raise ValidationError("Amount already paid must be between zero and the invoice amount.")
         if clean.issue_date > self.today():
             raise ValidationError("Issue date cannot be in the future.")
+        new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         invoice_id = repo.create_invoice(clean)
+        if new_customer:
+            self._audit(ctx, "customer.created", f"Added customer {clean.customer_name} from invoice {clean.invoice_number}.")
         if amount_paid_paise:
             repo.add_payment(
                 invoice_id,
@@ -230,7 +240,10 @@ class FinanceService:
     def update_invoice(self, ctx: BusinessContext, invoice_id: int, draft: InvoiceDraft) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         clean = draft.validated()
+        new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         self._repo(ctx).update_invoice(invoice_id, clean)
+        if new_customer:
+            self._audit(ctx, "customer.created", f"Added customer {clean.customer_name} from invoice {clean.invoice_number}.")
         self._audit(ctx, "finance.invoice_updated", f"Updated invoice {clean.invoice_number}.")
 
     def delete_invoice(self, ctx: BusinessContext, invoice_id: int) -> None:

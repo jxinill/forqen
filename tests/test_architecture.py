@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).resolve().parent.parent / "forqen"
-NON_UI_LAYERS = ["models", "data", "services", "ai", "assistant", "modules", "config.py", "errors.py", "app_factory.py",
+NON_UI_LAYERS = ["models", "data", "services", "ai", "assistant", "modules", "demo", "config.py", "errors.py", "app_factory.py",
                  "demo_reset.py"]
 
 
@@ -62,3 +62,21 @@ def test_assistant_core_never_names_a_module():
         # "financial year" is the shared Indian calendar (1 April – 31 March), not a module.
         text = path.read_text(encoding="utf-8").lower()
         assert not re.search(r"finance", text), f"{path.relative_to(PACKAGE)} mentions a specific module"
+
+
+@pytest.mark.parametrize("layer", ["models", "data", "services"])
+def test_shared_core_never_imports_a_module(layer):
+    """Customers and products live in the core so Sales, Finance and Inventory can share them; the core
+    must therefore never depend on any one module."""
+    for path in _files(layer):
+        bad = {name for name in _imports(path) if name.startswith(("forqen.modules", "forqen.demo"))}
+        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
+
+
+def test_no_module_imports_another_module():
+    """Modules share code only through the core (models, data, services such as services/importing)."""
+    modules = [p.name for p in (PACKAGE / "modules").iterdir() if p.is_dir() and not p.name.startswith("_")]
+    for module in modules:
+        for path in _files(f"modules/{module}"):
+            bad = {n for n in _imports(path) if n.startswith("forqen.modules.") and n.split(".")[2] != module}
+            assert not bad, f"{path.relative_to(PACKAGE)} imports another module: {bad}"

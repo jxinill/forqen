@@ -20,13 +20,14 @@ from forqen.services.auth import BusinessContext
 from ..state import register_pages
 from . import business_profile, help, home, module_overview, settings
 from .finance import FINANCE_PAGES, SubPage
+from .sales import SALES_PAGES
 
 logger = logging.getLogger("forqen.frontend")
 
 PageRenderer = Callable[[AppServices, BusinessContext | None], None]
 
 # Built modules register their pages here.
-MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES}
+MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales": SALES_PAGES}
 
 
 def guarded(services: AppServices, render: Callable[[], None]) -> None:
@@ -55,18 +56,17 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
     def overview_page(spec: ModuleSpec) -> st.Page:
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
-    # Main group (no header), like the reference: Home followed by the built modules' pages.
-    main: list[st.Page] = [page(home.render, "Home", "home", "home", default=True)]
+    # Home on its own, then one section per built module (e.g. "Finance", "Sales"), then the workspace pages.
+    sections: dict[str, list[st.Page]] = {"": [page(home.render, "Home", "home", "home", default=True)]}
     building: list[st.Page] = []
     planned: list[st.Page] = []
     for spec in list_modules():
         if spec.key in MODULE_PAGES:
-            main.extend(page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key])
+            sections[spec.section_title] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]]
         elif spec.status is ModuleStatus.PLANNED:
             planned.append(overview_page(spec))
         else:
             building.append(overview_page(spec))
-    sections: dict[str, list[st.Page]] = {"": main}
     sections["Workspace"] = [
         page(settings.render, "Settings", "settings", "settings"),
         page(help.render, "Help Center", "help", "help"),

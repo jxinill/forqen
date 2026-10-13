@@ -28,6 +28,8 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit:view"
     FINANCE_VIEW = "finance:view"
     FINANCE_EDIT = "finance:edit"
+    SALES_VIEW = "sales:view"
+    SALES_EDIT = "sales:edit"
 
     @property
     def label(self) -> str:
@@ -41,6 +43,8 @@ _PERMISSION_LABELS = {
     Permission.AUDIT_VIEW: "view the activity log",
     Permission.FINANCE_VIEW: "view finance data",
     Permission.FINANCE_EDIT: "edit finance data",
+    Permission.SALES_VIEW: "view sales data",
+    Permission.SALES_EDIT: "edit sales data",
 }
 
 # Initial role design; revisit when Finance AI (Phase 1) adds real finance records.
@@ -53,6 +57,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.MEMBERS_MANAGE,
             Permission.AUDIT_VIEW,
             Permission.FINANCE_VIEW,
+            Permission.SALES_VIEW,
         }
     ),
     Role.ACCOUNTANT: frozenset(
@@ -61,9 +66,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.AUDIT_VIEW,
             Permission.FINANCE_VIEW,
             Permission.FINANCE_EDIT,
+            Permission.SALES_VIEW,
+            Permission.SALES_EDIT,
         }
     ),
-    Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW}),
+    Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW, Permission.SALES_VIEW}),
 }
 
 
