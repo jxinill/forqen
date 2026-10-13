@@ -370,7 +370,12 @@ class FinanceTools:
                 paid_within += sum(p.amount_paise for p in payments if in_period(p.payment_date))
             elif before(view.invoice.issue_date):
                 earlier_received += sum(p.amount_paise for p in payments if in_period(p.payment_date))
-        totals = compute_totals(self._txns(ctx, period))
+        txns = self._txns(ctx, period)
+        if not issued and not earlier_received and not txns:
+            return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your Forqen invoices and recorded payments",
+                              missing=(f"No invoices, payments or transactions are recorded for {period.describe()}.",),
+                              period_start=period.start, period_end=period.end)  # fmt: skip
+        totals = compute_totals(txns)
         unpaid = billed - paid_within
         facts = (
             Fact("Invoices issued", str(issued), amount=issued, unit="count"),
