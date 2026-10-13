@@ -124,14 +124,16 @@ class FinanceTools:
         if t.transaction_count == 0:
             return self._no_data(_name("get_financial_summary"), "Financial summary", period)
         facts = [
-            Fact("Revenue", _money(t.revenue_paise), amount=t.revenue_paise),
-            Fact("Expenses", _money(t.expenses_paise), amount=t.expenses_paise),
-            Fact("Net profit" if t.net_profit_paise >= 0 else "Net loss", _money(t.net_profit_paise), amount=t.net_profit_paise),
-            Fact("Profit margin", _pct(t.profit_margin_pct), amount=_decimal(t.profit_margin_pct)),
-            Fact("Transactions", str(t.transaction_count), amount=t.transaction_count),
-        ]
+            Fact("Revenue", _money(t.revenue_paise), amount=t.revenue_paise, unit="paise", headline=True),
+            Fact("Expenses", _money(t.expenses_paise), amount=t.expenses_paise, unit="paise"),
+            Fact("Net profit" if t.net_profit_paise >= 0 else "Net loss", _money(t.net_profit_paise), amount=t.net_profit_paise,
+                 unit="paise"),
+            Fact("Profit margin", _pct(t.profit_margin_pct), amount=_decimal(t.profit_margin_pct),
+                 unit="percent" if t.profit_margin_pct is not None else ""),
+            Fact("Transactions", str(t.transaction_count), amount=t.transaction_count, unit="count"),
+        ]  # fmt: skip
         for txn_type, paise in sorted(t.excluded_paise.items(), key=lambda kv: -kv[1]):
-            facts.append(Fact(f"Not counted in profit: {txn_type.label}", _money(paise), amount=paise))
+            facts.append(Fact(f"Not counted in profit: {txn_type.label}", _money(paise), amount=paise, unit="paise"))
         state = overview.state
         missing = ("Records include DEMO DATA, not real figures.",) if state.has_demo else ()
         return ToolResult(
@@ -139,7 +141,7 @@ class FinanceTools:
             "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; "
             "Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, "
             "transfers and uncategorised bank movements are excluded.",
-            tuple(facts), missing=missing,
+            tuple(facts), missing=missing, period_start=period.start, period_end=period.end,
         )  # fmt: skip
 
     def compare(self, ctx, args, names: Redactor) -> ToolResult:
@@ -192,7 +194,8 @@ class FinanceTools:
         total = compute_totals(txns).expenses_paise
         return ToolResult(_name("get_expense_breakdown"), "Expenses by category", period.describe(), RECORDS_SOURCE,
                           "Per category: Expense − Refunds from suppliers.",
-                          (Fact("Total expenses", _money(total), amount=total),), rows)  # fmt: skip
+                          (Fact("Total expenses", _money(total), amount=total, unit="paise"),), rows,
+                          period_start=period.start, period_end=period.end)  # fmt: skip
 
     def revenue(self, ctx, args, names: Redactor) -> ToolResult:
         period = self._period(args)
@@ -213,7 +216,8 @@ class FinanceTools:
         source = RECORDS_SOURCE + names.when_redacted("; customer names replaced with labels for privacy")
         return ToolResult(_name("get_revenue_breakdown"), "Revenue breakdown", period.describe(), source,
                           "Income − Refunds to customers, grouped by category and by customer.",
-                          (Fact("Total revenue", _money(total), amount=total),), tuple(rows))  # fmt: skip
+                          (Fact("Total revenue", _money(total), amount=total, unit="paise"),), tuple(rows),
+                          period_start=period.start, period_end=period.end)  # fmt: skip
 
     def trend(self, ctx, args, names: Redactor) -> ToolResult:
         period = self._period(args)
@@ -350,6 +354,39 @@ class FinanceTools:
         return ToolResult(_name("get_data_coverage"), "Data available", f"As of {self._finance.today():%d %b %Y}",
                           RECORDS_SOURCE, facts=tuple(facts), missing=() if txns else ("No transactions recorded yet.",))  # fmt: skip
 
+    def billing_status(self, ctx, args, names: Redactor) -> ToolResult:
+        """Invoices issued in the period: billed, paid within the period, still unpaid at its end; plus money
+        received in the period for invoices issued before it, and refunds to customers in the period."""
+        period = self._period(args)
+        tool = _name("get_billing_status")
+        in_period = lambda d: (period.start is None or d >= period.start) and (period.end is None or d <= period.end)  # noqa: E731
+        before = lambda d: period.start is not None and d < period.start  # noqa: E731
+        billed = paid_within = earlier_received = issued = 0
+        for view in self._finance.invoices(ctx):
+            payments = self._finance.payments(ctx, view.invoice.id)
+            if in_period(view.invoice.issue_date):
+                issued += 1
+                billed += view.invoice.amount_paise
+                paid_within += sum(p.amount_paise for p in payments if in_period(p.payment_date))
+            elif before(view.invoice.issue_date):
+                earlier_received += sum(p.amount_paise for p in payments if in_period(p.payment_date))
+        totals = compute_totals(self._txns(ctx, period))
+        unpaid = billed - paid_within
+        facts = (
+            Fact("Invoices issued", str(issued), amount=issued, unit="count"),
+            Fact("Invoiced", _money(billed), amount=billed, unit="paise"),
+            Fact("Paid within the period", _money(paid_within), amount=paid_within, unit="paise"),
+            Fact("Still unpaid at the end of the period", _money(unpaid), amount=unpaid, unit="paise"),
+            Fact("Received in the period for invoices issued earlier", _money(earlier_received), amount=earlier_received, unit="paise"),
+            Fact("Refunds to customers", _money(totals.refunds_to_customers_paise), amount=totals.refunds_to_customers_paise,
+                 unit="paise"),
+        )  # fmt: skip
+        missing = () if issued or earlier_received else ("No invoices were issued or paid in this period.",)
+        return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your Forqen invoices and recorded payments",
+                          "Invoices issued in the period; payments counted by payment date. Still unpaid = invoiced − paid within "
+                          "the period. Refunds to customers come from your transactions.", facts, missing=missing,
+                          period_start=period.start, period_end=period.end)  # fmt: skip
+
     def reported_statements(self, ctx, args, names: Redactor) -> ToolResult:
         """Totals from uploaded summary documents (e.g. P&L statements), clearly labelled as reported."""
         rows = tuple(figures_from_documents(self._documents.documents(ctx))) if self._documents else ()
@@ -398,6 +435,9 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              tools.insights, _period_schema()),
         tool("get_data_coverage", "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
              tools.coverage, NO_PARAMS, takes_period=False),
+        tool("get_billing_status", "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its "
+             "end; money received in the period for invoices issued earlier; refunds to customers.", tools.billing_status,
+             _period_schema()),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip

@@ -15,6 +15,7 @@ To re-record deliberately: set FORQEN_UPDATE_BASELINE=1 and run this file.
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 import os
 import re
 from datetime import date
@@ -200,8 +201,42 @@ def _run_case(services, case) -> dict:
     })  # fmt: skip
 
 
-def _record(services) -> dict:
-    return {case[0]: _run_case(services, case) for case in CASES}
+def _record(services, cases=None) -> dict:
+    return {case[0]: _run_case(services, case) for case in (CASES if cases is None else cases)}
+
+
+@contextmanager
+def finance_only(services):
+    """The app's assistant with only the Finance plugin registered (as when this snapshot was recorded)."""
+    from forqen.assistant.core import ToolRegistry
+    from forqen.modules.finance.assistant_plugin import finance_manifest
+
+    registry = ToolRegistry()
+    registry.register(finance_manifest(services.finance, services.metrics, services.documents))
+    original, services.assistant.registry = services.assistant.registry, registry
+    try:
+        yield
+    finally:
+        services.assistant.registry = original
+
+
+NEW_FINANCE_TOOLS = {"finance__get_billing_status"}  # added after this snapshot (Phase 3.1); offered, never routed
+
+
+def _without_new_finance_tools(case: dict) -> dict:
+    case = json.loads(json.dumps(case, ensure_ascii=False))
+    for request in case["requests"]:
+        request["tools"] = [t for t in request["tools"] if t["name"] not in NEW_FINANCE_TOOLS]
+    return case
+
+
+def _without_prompts(case: dict) -> dict:
+    """Everything except what the model is told about the available modules and tools."""
+    case = json.loads(json.dumps(case, ensure_ascii=False))
+    for request in case["requests"]:
+        request.pop("system")
+        request.pop("tools")
+    return case
 
 
 def test_cases_cover_the_required_scenarios():
@@ -210,17 +245,33 @@ def test_cases_cover_the_required_scenarios():
     assert modes == {"offline", "ai"}
 
 
-def test_assistant_behaviour_matches_the_baseline(services):
-    current = _record(services)
+def test_finance_only_behaviour_and_prompts_are_byte_identical(services):
+    """With only Finance registered, every case is identical to the snapshot, system prompts included. The only
+    difference allowed is that the newer Finance tool(s) are also offered to the model."""
+    with finance_only(services):
+        current = _record(services)
     if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
         SNAPSHOT.parent.mkdir(exist_ok=True)
-        SNAPSHOT.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        SNAPSHOT.write_text(json.dumps({k: _without_new_finance_tools(v) for k, v in current.items()}, ensure_ascii=False,
+                                       indent=1, sort_keys=True) + "\n", encoding="utf-8")  # fmt: skip
         pytest.skip("Baseline re-recorded")
     expected = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert sorted(current) == sorted(expected), "The set of baseline questions changed"
     for case_id in expected:
-        got = json.loads(json.dumps(current[case_id], ensure_ascii=False))  # same JSON types as the snapshot
+        got = _without_new_finance_tools(current[case_id])
         assert got == expected[case_id], f"Assistant behaviour changed for case {case_id!r}"
+        for request in current[case_id]["requests"]:
+            if request["tools"]:  # the planning request offers exactly the old tools plus the new ones
+                assert {t["name"] for t in request["tools"]} - NEW_FINANCE_TOOLS == {t["name"] for t in expected[case_id]["requests"][0]["tools"]}
+
+
+def test_with_every_module_registered_existing_answers_are_unchanged(services):
+    """With Sales and the bridge registered as well, every existing case keeps its label, planner route, tools,
+    arguments, figures, rows, answer text and grounding. Only the system prompts and offered tool lists differ."""
+    current = _record(services)
+    expected = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    for case_id in expected:
+        assert _without_prompts(current[case_id]) == _without_prompts(expected[case_id]), f"Case {case_id!r} changed"
 
 
 def test_shared_redactor_changed_only_label_letters_in_two_cases():
