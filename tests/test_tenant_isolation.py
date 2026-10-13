@@ -41,7 +41,9 @@ def env(tmp_path_factory):
 
     services = build_services()
     services.finance._clock = lambda: TODAY
-    assert seed_demo_finance(services, include_sentinels=True) == ["biz_demo_kitchen", "biz_demo_traders"]
+    # Three months is enough to probe isolation (the sentinels sit in the latest month) and keeps page renders quick.
+    assert seed_demo_finance(services, include_sentinels=True, months=3) == ["biz_demo_kitchen", "biz_demo_traders"]
+    st.cache_resource.clear()  # the pages below build their services once, against this module's database
     yield services
     mp.undo()
     st.cache_resource.clear()
@@ -138,7 +140,6 @@ PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", 
 
 
 def render(page: str, business: str) -> tuple[AppTest, str]:
-    st.cache_resource.clear()
     at = AppTest.from_function(_page, args=(page, business), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
@@ -290,7 +291,6 @@ def _viewer_page(page_name: str) -> None:
 
 @pytest.mark.parametrize("page", ["sales", "sales-orders", "sales-customers", "sales-products", "sales-import"])
 def test_a_viewer_can_see_sales_but_not_import_or_change_it(env, page):
-    st.cache_resource.clear()
     at = AppTest.from_function(_viewer_page, args=(page,), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]

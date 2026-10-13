@@ -44,7 +44,7 @@ def _page(page_name: str, user_id: str, business_id: str, setup: str = "") -> No
     if setup and not st.session_state.get("seeded") and services.finance.data_state(ctx).is_empty:
         st.session_state["seeded"] = True
         if setup == "demo":
-            services.finance.load_demo_data(ctx)
+            services.finance.load_demo_data(ctx, months=3)  # labels and blocking only need a little data
         elif setup == "real":
             rows = [
                 {"row": 2, "date": "10/08/2026", "type": "Income", "amount": "50000", "category": "Sales", "description": "a"},

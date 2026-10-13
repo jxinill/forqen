@@ -32,17 +32,19 @@ class DemoLoadResult:
     products: int
 
 
-def demo_dataset(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False) -> DemoDataset:
-    return generate(profile_for(ctx.business.business_type), services.finance.today(), include_sentinels=include_sentinels)
+def demo_dataset(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False, months: int = 12) -> DemoDataset:
+    return generate(profile_for(ctx.business.business_type), services.finance.today(), include_sentinels=include_sentinels,
+                    months=months)  # fmt: skip
 
 
-def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False) -> DemoLoadResult:
-    """Fill an empty business with demo data suited to its type, ending today (by the finance clock)."""
+def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False, months: int = 12) -> DemoLoadResult:
+    """Fill an empty business with demo data suited to its type, ending today (by the finance clock).
+    `months` (default 12) is lower only in tests that need a small dataset."""
     ctx.require(Permission.FINANCE_EDIT)
     ctx.require(Permission.SALES_EDIT)
     if not services.finance.data_state(ctx).is_empty or not services.sales.data_state(ctx).is_empty:
         raise ValidationError("Demo data can only be loaded into a business with no finance or sales records.")
-    data = demo_dataset(services, ctx, include_sentinels=include_sentinels)
+    data = demo_dataset(services, ctx, include_sentinels=include_sentinels, months=months)
 
     customers = ctx.repository(CustomerRepository)
     products = ctx.repository(ProductRepository)

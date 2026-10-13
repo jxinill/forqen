@@ -83,7 +83,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
     return services
 
 
-def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False) -> list[str]:
+def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False, months: int = 12) -> list[str]:
     """Load 12 months of synthetic DEMO DATA (Finance and Sales, ending today by the finance clock) into each
     demo business that is still empty. Returns the business ids that were filled."""
     from forqen.demo.loader import load_demo
@@ -95,7 +95,7 @@ def seed_demo_finance(services: AppServices, *, include_sentinels: bool = False)
             continue
         ctx = services.access.open_business(owner, business_id)
         if ctx.business.is_demo and services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
-            load_demo(services, ctx, include_sentinels=include_sentinels)
+            load_demo(services, ctx, include_sentinels=include_sentinels, months=months)
             filled.append(business_id)
     if filled:
         logging.getLogger(__name__).info("Loaded demo finance data into %s", ", ".join(filled))

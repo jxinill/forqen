@@ -180,7 +180,7 @@ class FinanceService:
     # ------------------------------------------------------------------ demo data
 
     def load_demo_data(self, ctx: BusinessContext, *, include_sentinels: bool = False, dataset=None,
-                       order_ids: dict[str, int] | None = None) -> int:  # fmt: skip
+                       order_ids: dict[str, int] | None = None, months: int = 12) -> int:  # fmt: skip
         """Loads 12 months of synthetic DEMO DATA suited to the business type, ending today: the Finance part.
 
         Normally called by `forqen.demo.loader.load_demo`, which also loads the Sales orders and passes the
@@ -193,7 +193,8 @@ class FinanceService:
         if dataset is None:
             from forqen.demo.profiles import generate, profile_for  # shared demo generator (finance and sales)
 
-            dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels)
+            dataset = generate(profile_for(ctx.business.business_type), self.today(), include_sentinels=include_sentinels,
+                               months=months)  # fmt: skip
         order_ids = order_ids or {}
         counts: dict[str, int] = {}
         rows = []

@@ -173,3 +173,13 @@ def test_sentinels_reach_sales_records_only_when_asked():
         assert "SENTINEL" not in repr((plain.orders, plain.customers, plain.products))
         assert profile.sentinel in repr(marked.orders) and profile.sentinel in repr(marked.customers)
         assert profile.sentinel in repr(marked.products)
+
+
+def test_a_smaller_dataset_covers_fewer_months_and_is_cached():
+    small = generate(DemoProfile.KITCHEN, AS_OF, months=3)
+    assert small.months == [date(2026, 8, 1), date(2026, 9, 1), date(2026, 10, 1)]
+    assert len(small.orders) < len(generate(DemoProfile.KITCHEN, AS_OF).orders) / 3
+    assert all(o.draft.validated() == o.draft for o in small.orders)
+    assert generate(DemoProfile.KITCHEN, AS_OF, months=3) is small  # generated once per process
+    with pytest.raises(ValueError):
+        generate(DemoProfile.KITCHEN, AS_OF, months=13)

@@ -215,7 +215,7 @@ def test_profit_and_loss_is_saved_for_reference_only(app, ctx):
 
 
 def test_demo_data_blocks_document_imports(app, ctx):
-    app.finance.load_demo_data(ctx)
+    app.finance.load_demo_data(ctx, months=1)  # any demo data blocks imports
     doc, data, rows = analyse(app, ctx)
     with pytest.raises(ValidationError, match="DEMO DATA"):
         app.documents.import_approved(ctx, doc, data, rows, confirmed=True)

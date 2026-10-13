@@ -61,7 +61,7 @@ def _home_with_data(period: str) -> None:
     services.finance._clock = lambda: date(2026, 10, 9)
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
     if services.finance.data_state(ctx).is_empty:
-        services.finance.load_demo_data(ctx)
+        services.finance.load_demo_data(ctx, months=3)  # last month and the month before are enough to compare
     st.session_state.setdefault("fq_home_period", period)
     home.render(services, ctx)
 

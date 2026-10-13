@@ -12,7 +12,7 @@ from forqen.data.database import utc_now
 from forqen.data.parties import CustomerRepository, ProductRepository
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import ValidationError
-from forqen.models.parties import CustomerDraft, ProductDraft, Unit
+from forqen.models.parties import CustomerDraft, ProductDraft, Unit, name_key
 
 from .models import Channel, Order, OrderDraft, OrderLine, OrderStatus, SalesDataState, SalesImportBatch
 
@@ -104,6 +104,8 @@ class SalesRepository(TenantScopedRepository):
         new_customers: list[str] = []
         new_products: list[str] = []
         order_ids: dict[str, int] = {}
+        customer_ids: dict[str, int] = {}  # name key -> id, so each name is looked up once per import
+        product_ids: dict[str, int] = {}
         with self._db.transaction() as conn:
             cursor = conn.execute(
                 "INSERT INTO sales_import_batches (business_id, source_name, file_sha256, shape, rows_in_file, orders_imported, "
@@ -115,14 +117,17 @@ class SalesRepository(TenantScopedRepository):
                 d = item.draft
                 customer_id = None
                 if d.customer_name:
-                    found = customers.find(d.customer_name, conn)
-                    if found is None:
-                        if not create_missing:
-                            raise ValidationError(f"Customer {d.customer_name} is new; review and confirm new customers first.")
-                        customer_id = customers.create(CustomerDraft(d.customer_name).validated(), is_demo=is_demo, conn=conn)
-                        new_customers.append(d.customer_name)
-                    else:
-                        customer_id = found.id
+                    key = name_key(d.customer_name)
+                    if key not in customer_ids:
+                        found = customers.find(d.customer_name, conn)
+                        if found is None:
+                            if not create_missing:
+                                raise ValidationError(f"Customer {d.customer_name} is new; review and confirm new customers first.")
+                            customer_ids[key] = customers.create(CustomerDraft(d.customer_name).validated(), is_demo=is_demo, conn=conn)
+                            new_customers.append(d.customer_name)
+                        else:
+                            customer_ids[key] = found.id
+                    customer_id = customer_ids[key]
                 order_id = int(conn.execute(
                     "INSERT INTO sales_orders (business_id, customer_id, order_date, channel, status, reference, total_paise, "
                     "has_lines, fingerprint, batch_id, is_demo, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -130,21 +135,25 @@ class SalesRepository(TenantScopedRepository):
                      d.total_paise, int(d.has_lines), item.fingerprint, batch_id, int(is_demo), utc_now()),
                 ).lastrowid)  # fmt: skip
                 order_ids[item.fingerprint] = order_id
+                line_rows = []
                 for n, line in enumerate(d.lines, start=1):
-                    product = products.find(line.product_name, conn)
-                    if product is None:
-                        if not create_missing:
-                            raise ValidationError(f"Product {line.product_name} is new; review and confirm new products first.")
-                        product_id = products.create(ProductDraft(line.product_name, line.unit, default_price_paise=line.unit_price_paise)
-                                                     .validated(), is_demo=is_demo, conn=conn)  # fmt: skip
-                        new_products.append(line.product_name)
-                    else:
-                        product_id = product.id
-                    conn.execute(
-                        "INSERT INTO sales_order_lines (business_id, order_id, line_no, product_id, quantity, unit_price_paise, "
-                        "line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (self.business_id, order_id, n, product_id, str(line.quantity), line.unit_price_paise, line.line_total_paise),
-                    )  # fmt: skip
+                    key = name_key(line.product_name)
+                    if key not in product_ids:
+                        product = products.find(line.product_name, conn)
+                        if product is None:
+                            if not create_missing:
+                                raise ValidationError(f"Product {line.product_name} is new; review and confirm new products first.")
+                            product_ids[key] = products.create(ProductDraft(line.product_name, line.unit, default_price_paise=line.unit_price_paise)
+                                                               .validated(), is_demo=is_demo, conn=conn)  # fmt: skip
+                            new_products.append(line.product_name)
+                        else:
+                            product_ids[key] = product.id
+                    line_rows.append((self.business_id, order_id, n, product_ids[key], str(line.quantity), line.unit_price_paise,
+                                      line.line_total_paise))  # fmt: skip
+                conn.executemany(
+                    "INSERT INTO sales_order_lines (business_id, order_id, line_no, product_id, quantity, unit_price_paise, "
+                    "line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?)", line_rows,
+                )  # fmt: skip
         return InsertResult(batch_id, len(planned), tuple(new_customers), tuple(new_products), order_ids)
 
     def delete_batch(self, batch_id: int) -> int:

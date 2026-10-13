@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from functools import lru_cache
 
 from forqen.models.business import BusinessType
 from forqen.models.parties import CustomerType, ProductDraft, Unit
@@ -96,9 +97,17 @@ class DemoDataset:
         return sorted({t.date.replace(day=1) for t in self.transactions})
 
 
-def generate(profile: DemoProfile | str, as_of: date, *, include_sentinels: bool = False) -> DemoDataset:
-    profile = DemoProfile(profile)
-    builder = _Builder(profile, as_of)
+def generate(profile: DemoProfile | str, as_of: date, *, include_sentinels: bool = False, months: int = MONTHS) -> DemoDataset:
+    """`months` (1–12) sets how much history to generate; tests that need only a little data use fewer months.
+    Results are cached: the dataset is immutable, so the same request is generated once per process."""
+    if not 1 <= months <= MONTHS:
+        raise ValueError(f"months must be between 1 and {MONTHS}")
+    return _generate(DemoProfile(profile), as_of, include_sentinels, months)
+
+
+@lru_cache(maxsize=16)
+def _generate(profile: DemoProfile, as_of: date, include_sentinels: bool, months: int) -> DemoDataset:
+    builder = _Builder(profile, as_of, months)
     {DemoProfile.TRADERS: _traders, DemoProfile.KITCHEN: _kitchen}[profile](builder)
     if include_sentinels:
         builder.sentinel()
@@ -134,11 +143,11 @@ def _share(paise: int, share: float) -> int:
 
 
 class _Builder:
-    def __init__(self, profile: DemoProfile, as_of: date) -> None:
+    def __init__(self, profile: DemoProfile, as_of: date, months: int = MONTHS) -> None:
         self.profile = profile
         self.as_of = as_of
         self.rng = random.Random(_SEEDS[profile])
-        self.all_months = _month_starts(as_of, MONTHS + LEAD_IN)
+        self.all_months = _month_starts(as_of, months + LEAD_IN)
         self.months = self.all_months[LEAD_IN:]  # the 12 months that are kept
         self.start = self.months[0]
         self.txns: list[TransactionDraft] = []
