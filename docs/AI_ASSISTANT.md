@@ -44,8 +44,37 @@ Finance AI tools (all prefixed `finance.`):
 | `get_financial_insights` | Rule-based observations |
 | `get_data_coverage` | Date range, record counts and unclassified bank movements |
 | `get_reported_statements` | Totals from uploaded P&L documents, labelled *as reported, not reconciled* |
+| `get_billing_status` | Invoices issued in a period: invoiced, paid within the period, still unpaid; money received for earlier invoices; refunds |
 
 Periods: this month (in progress), last month, last 3 or 6 complete months, this or last financial year (1 April – 31 March), all dates, or custom dates.
+
+## Sales tools
+
+All prefixed `sales.`, all read-only and requiring Sales view access. Every figure is **Sales booked** (completed orders placed), never money received; cancelled orders are excluded and each result says so.
+
+| Tool | What it returns |
+|---|---|
+| `get_sales_summary` | Sales booked, orders, average order value; change vs the previous period of the same length only when that period has orders |
+| `get_sales_trend` | Sales booked by day (latest 31 days), week (latest 16) or month |
+| `get_top_products` | Best sellers by value or quantity; orders imported as totals only are left out, with a note |
+| `get_top_customers` | Named customers (labels unless you share names) plus a line for sales with no named customer; no ranking when fewer than 3 named customers or under 20% of Sales booked |
+| `get_sales_by_channel` | Counter, phone, WhatsApp, delivery platform, B2B |
+| `get_sales_by_weekday` | Each weekday's total and average, busiest day, weekend share |
+| `get_lapsed_customers` | Customers with at least 3 orders 365–61 days ago and none in the last 60 days (rule fixed in code, returned with the result) |
+| `compare_periods` | Two periods, overall and by product and named customer |
+| `get_product_performance` | One product: Sales booked, quantity, monthly trend, channels (exact name; similar names offered, never guessed) |
+
+## Comparing figures across modules
+
+The core compares figures from different tools only when they have the **same unit, the same period dates and the same business**: difference, percentage difference and ratio, each naming its two source figures. The model can ask for a comparison (`core.compare_figures`), and comparison questions ("higher than", "vs", ...) compare the main figures of different modules automatically. "All dates" is never compared, because each module's records cover different dates. These derived figures are part of the verified data; any other number in an answer still fails the grounding check.
+
+## Why Sales booked differs from revenue received
+
+`insights.explain_booked_vs_received` is a **bridge**: it owns no data and uses no module code. It asks the Sales and Finance tools for their figures through the core (same business, same permission checks, same customer labels) and explains the gap: invoices still unpaid, refunds to customers, payments for invoices issued earlier, and the part **not explained** by these, always shown to the paisa. It needs both Finance and Sales view access, and says it cannot explain the gap (with no figures) if anything it needs is missing.
+
+## Checking the assistant against the real AI (on demand)
+
+`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label and the latency. It waits between questions, stops cleanly if the provider is unavailable, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

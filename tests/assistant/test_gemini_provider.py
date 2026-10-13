@@ -124,3 +124,10 @@ def test_the_test_suite_cannot_reach_the_real_gemini_api():
 
     with pytest.raises(RuntimeError, match="must not call the real Gemini API"):
         httpx.Client().get("https://generativelanguage.googleapis.com/v1beta/models")
+
+
+def test_the_eval_harness_never_runs_inside_pytest():
+    from tools.eval_assistant import QUESTIONS, main
+
+    assert main([]) == 3  # refuses: it calls the real provider
+    assert len(QUESTIONS) == 25 and sum(area == "finance" for *_, area in QUESTIONS) >= 8
