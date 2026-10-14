@@ -21,6 +21,7 @@ from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import ForqenError
 from forqen.models.money import no_view, one_view
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import read_cache
 
 from .contracts import TOOL_NAME, ModuleKind, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
 
@@ -45,6 +46,23 @@ class RegistryError(ValueError):
 
 class DependencyUnavailable(Exception):
     """A bridge asked for a tool it cannot use here (missing, not declared, another bridge, or not permitted)."""
+
+
+# Arguments that choose dates. A tool that does not declare one of them would ignore it and report another period
+# (all dates, today, the last complete month) as if it were the one asked for, so the call is refused instead.
+PERIOD_ARGUMENTS = ("period", "period_a", "period_b", "start_date", "end_date", "compare_start_date", "compare_end_date", "as_of")
+
+
+def undeclared_period_arguments(tool: ToolSpec, arguments: dict[str, Any] | None) -> str:
+    """A clear refusal when the call passes a date argument the tool does not take, else ''."""
+    declared = set((tool.parameters or {}).get("properties", {}))
+    for key in PERIOD_ARGUMENTS:
+        if key in (arguments or {}) and key not in declared:
+            takes = [k for k in PERIOD_ARGUMENTS if k in declared]
+            how = f"it takes {', '.join(takes)}" if takes else "it does not take a period"
+            return (f"{tool.name} cannot use {key}={arguments[key]!r}: {how}. It was not run, so no figures for another "
+                    "period are shown in its place.")
+    return ""
 
 
 class ToolRegistry:
@@ -143,6 +161,8 @@ class ToolRegistry:
             return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
         names = redactor if redactor is not None else Redactor(share_names)
         manifest = self._tools[tool.name][0]
+        if refusal := undeclared_period_arguments(tool, arguments):
+            return ToolResult(tool.name, tool.name, error=refusal, business_id=ctx.business.id)
         try:
             for permission in tool.permissions:
                 ctx.require(permission)
@@ -150,7 +170,8 @@ class ToolRegistry:
                 build = lambda: tool.handler(ctx, dict(arguments or {}), names, self._invoker(ctx, manifest, names))  # noqa: E731
             else:
                 build = lambda: tool.handler(ctx, dict(arguments or {}), names)  # noqa: E731
-            result, decimals = one_view(build, minimum=money_minimum)
+            with read_cache():  # both build passes read the records once
+                result, decimals = one_view(build, minimum=money_minimum)
         except ForqenError as exc:
             return ToolResult(tool.name, tool.name, error=exc.user_message, business_id=ctx.business.id)
         return replace(result, tool=tool.name, business_id=ctx.business.id, money_decimals=decimals)
@@ -171,6 +192,8 @@ class ToolRegistry:
             missing = [p for p in tool.permissions if not ctx.can(p)]
             if missing:
                 raise DependencyUnavailable(f"Your role ({ctx.role.label}) does not allow you to {missing[0].label}.")
+            if refusal := undeclared_period_arguments(tool, arguments):
+                raise DependencyUnavailable(refusal)
             try:
                 with no_view():  # the bridge reads amounts; these outputs are not part of the bridge's view
                     result = tool.handler(ctx, dict(arguments or {}), names)

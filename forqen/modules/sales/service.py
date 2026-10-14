@@ -10,6 +10,7 @@ from forqen.data.parties import CustomerRepository, ProductRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import cached
 
 from . import calculations as calc
 from .models import Order, SalesDataState, SalesImportBatch
@@ -60,7 +61,9 @@ class SalesService:
 
     def orders(self, ctx: BusinessContext, start: date | None = None, end: date | None = None) -> list[Order]:
         ctx.require(Permission.SALES_VIEW)
-        return self._repo(ctx).orders(start, end)
+        # Reused inside one assistant tool run or answer (forqen.services.read_cache); a fresh read everywhere else.
+        # Orders are frozen; the list is copied so a caller cannot change what the next caller gets.
+        return list(cached(("sales.orders", ctx.business.id, start, end), lambda: self._repo(ctx).orders(start, end)))
 
     def import_batches(self, ctx: BusinessContext) -> list[SalesImportBatch]:
         ctx.require(Permission.SALES_VIEW)

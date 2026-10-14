@@ -143,7 +143,18 @@ PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", 
          "sales", "sales-orders", "sales-customers", "sales-products", "sales-import"]
 
 
+_RENDERED: dict[tuple[str, str], tuple[AppTest, str]] = {}
+
+
 def render(page: str, business: str) -> tuple[AppTest, str]:
+    """The page as rendered for the business, and its visible text. Each (page, business) is rendered once per module
+    and reused by the tests that read it (the module's data is not changed by any page test)."""
+    if (page, business) not in _RENDERED:
+        _RENDERED[(page, business)] = _render(page, business)
+    return _RENDERED[(page, business)]
+
+
+def _render(page: str, business: str) -> tuple[AppTest, str]:
     at = AppTest.from_function(_page, args=(page, business), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]

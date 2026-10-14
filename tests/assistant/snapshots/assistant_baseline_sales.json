@@ -1,15 +1,15 @@
 {
- "ai-s-channel-traders": {
+ "ai-compare-3-months-kitchen": {
   "error": "",
   "mode": "ai",
   "planned_by": "ai",
   "provider_label": "Google Gemini · baseline-model",
-  "question": "Which channels bring orders?",
+  "question": "Compare the last 3 months with the 3 months before",
   "requests": [
    {
     "messages": [
      {
-      "content": "Which channels bring orders?",
+      "content": "Compare the last 3 months with the 3 months before",
       "role": "user"
      }
     ],
@@ -50,10 +50,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -607,12 +651,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -620,29 +676,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -689,8 +747,1899 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compute the difference, percentage difference and ratio between figures returned by other tools in this answer (for example sales booked vs revenue received). Call it together with the tools that produce those figures.",
+      "name": "core__compare_figures",
+      "parameters": {
+       "properties": {
+        "pairs": {
+         "description": "Figures to compare, each as {\"a\": \"tool_name:Figure label\", \"b\": \"tool_name:Figure label\"}. Use the tools' own names and the figure labels they return. Only figures with the same unit and period are compared.",
+         "items": {
+          "properties": {
+           "a": {
+            "type": "string"
+           },
+           "b": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "a",
+           "b"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "pairs"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Compare the last 3 months with the 3 months before",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"Sales booked: period comparison\",\n  \"period\": \"Jul 2026 – Sep 2026 (01 Jul 2026 – 30 Sep 2026) vs Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Change = Jul 2026 – Sep 2026 − Apr 2026 – Jun 2026, overall and for the products and named customers that changed most. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked Jul 2026 – Sep 2026\",\n    \"value\": \"₹16,77,160\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked Apr 2026 – Jun 2026\",\n    \"value\": \"₹18,39,740\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹1,62,580 (-8.8%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Jul 2026 – Sep 2026\",\n    \"value\": \"2,364\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Apr 2026 – Jun 2026\",\n    \"value\": \"2,492\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Catering service and delivery\",\n    \"Jul 2026 – Sep 2026\": \"₹23,520\",\n    \"Apr 2026 – Jun 2026\": \"₹64,540\",\n    \"change\": \"−₹41,020 (-63.6%)\"\n   },\n   {\n    \"product\": \"Veg thali\",\n    \"Jul 2026 – Sep 2026\": \"₹2,18,520\",\n    \"Apr 2026 – Jun 2026\": \"₹2,48,580\",\n    \"change\": \"−₹30,060 (-12.1%)\"\n   },\n   {\n    \"product\": \"Dal tadka\",\n    \"Jul 2026 – Sep 2026\": \"₹95,550\",\n    \"Apr 2026 – Jun 2026\": \"₹1,17,300\",\n    \"change\": \"−₹21,750 (-18.5%)\"\n   },\n   {\n    \"product\": \"Veg biryani\",\n    \"Jul 2026 – Sep 2026\": \"₹1,35,660\",\n    \"Apr 2026 – Jun 2026\": \"₹1,52,760\",\n    \"change\": \"−₹17,100 (-11.2%)\"\n   },\n   {\n    \"product\": \"Chicken biryani\",\n    \"Jul 2026 – Sep 2026\": \"₹2,63,280\",\n    \"Apr 2026 – Jun 2026\": \"₹2,78,400\",\n    \"change\": \"−₹15,120 (-5.4%)\"\n   },\n   {\n    \"product\": \"Catering meal box – veg\",\n    \"Jul 2026 – Sep 2026\": \"₹10,800\",\n    \"Apr 2026 – Jun 2026\": \"₹25,380\",\n    \"change\": \"−₹14,580 (-57.4%)\"\n   },\n   {\n    \"customer\": \"Customer A\",\n    \"Jul 2026 – Sep 2026\": \"₹0\",\n    \"Apr 2026 – Jun 2026\": \"₹64,500\",\n    \"change\": \"−₹64,500 (-100.0%)\"\n   },\n   {\n    \"customer\": \"Customer B\",\n    \"Jul 2026 – Sep 2026\": \"₹45,600\",\n    \"Apr 2026 – Jun 2026\": \"₹0\",\n    \"change\": \"+₹45,600\"\n   },\n   {\n    \"customer\": \"Customer C\",\n    \"Jul 2026 – Sep 2026\": \"₹0\",\n    \"Apr 2026 – Jun 2026\": \"₹34,300\",\n    \"change\": \"−₹34,300 (-100.0%)\"\n   },\n   {\n    \"customer\": \"Customer D\",\n    \"Jul 2026 – Sep 2026\": \"₹5,795\",\n    \"Apr 2026 – Jun 2026\": \"₹7,940\",\n    \"change\": \"−₹2,145 (-27.0%)\"\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"Jul 2026 – Sep 2026\": \"₹10,260\",\n    \"Apr 2026 – Jun 2026\": \"₹9,275\",\n    \"change\": \"+₹985 (+10.6%)\"\n   },\n   {\n    \"customer\": \"Customer F\",\n    \"Jul 2026 – Sep 2026\": \"₹7,520\",\n    \"Apr 2026 – Jun 2026\": \"₹6,560\",\n    \"change\": \"+₹960 (+14.6%)\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.compare_periods\",\n  \"title\": \"Period comparison\",\n  \"period\": \"Apr 2026 – Jun 2026 vs Jul 2026 – Sep 2026 (complete months)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Same definitions as the Finance overview; category changes are net expenses per category.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue Jul 2026 – Sep 2026\",\n    \"value\": \"₹16,48,810\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue Apr 2026 – Jun 2026\",\n    \"value\": \"₹16,84,000\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue change\",\n    \"value\": \"−₹35,190 (-2.1%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses Jul 2026 – Sep 2026\",\n    \"value\": \"₹15,46,090\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses Apr 2026 – Jun 2026\",\n    \"value\": \"₹14,41,720\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses change\",\n    \"value\": \"+₹1,04,370 (+7.2%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit Jul 2026 – Sep 2026\",\n    \"value\": \"₹1,02,720\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit Apr 2026 – Jun 2026\",\n    \"value\": \"₹2,42,280\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit change\",\n    \"value\": \"−₹1,39,560 (-57.6%)\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"category\": \"Repairs & maintenance\",\n    \"Jul 2026 – Sep 2026\": \"₹1,95,950\",\n    \"Apr 2026 – Jun 2026\": \"₹8,200\",\n    \"change\": \"+₹1,87,750 (+2289.6%)\"\n   },\n   {\n    \"category\": \"Ingredients\",\n    \"Jul 2026 – Sep 2026\": \"₹3,74,530\",\n    \"Apr 2026 – Jun 2026\": \"₹4,63,640\",\n    \"change\": \"−₹89,110 (-19.2%)\"\n   },\n   {\n    \"category\": \"Platform commission\",\n    \"Jul 2026 – Sep 2026\": \"₹1,29,900\",\n    \"Apr 2026 – Jun 2026\": \"₹1,24,370\",\n    \"change\": \"+₹5,530 (+4.4%)\"\n   },\n   {\n    \"category\": \"Utilities\",\n    \"Jul 2026 – Sep 2026\": \"₹43,300\",\n    \"Apr 2026 – Jun 2026\": \"₹46,750\",\n    \"change\": \"−₹3,450 (-7.4%)\"\n   },\n   {\n    \"category\": \"Gas\",\n    \"Jul 2026 – Sep 2026\": \"₹61,420\",\n    \"Apr 2026 – Jun 2026\": \"₹58,560\",\n    \"change\": \"+₹2,860 (+4.9%)\"\n   },\n   {\n    \"category\": \"Packaging\",\n    \"Jul 2026 – Sep 2026\": \"₹26,990\",\n    \"Apr 2026 – Jun 2026\": \"₹26,200\",\n    \"change\": \"+₹790 (+3.0%)\"\n   },\n   {\n    \"category\": \"Rent\",\n    \"Jul 2026 – Sep 2026\": \"₹2,76,000\",\n    \"Apr 2026 – Jun 2026\": \"₹2,76,000\",\n    \"change\": \"+₹0 (+0.0%)\"\n   },\n   {\n    \"category\": \"Staff wages\",\n    \"Jul 2026 – Sep 2026\": \"₹4,38,000\",\n    \"Apr 2026 – Jun 2026\": \"₹4,38,000\",\n    \"change\": \"+₹0 (+0.0%)\"\n   }\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Change = Jul 2026 – Sep 2026 − Apr 2026 – Jun 2026, overall and for the products and named customers that changed most. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked Jul 2026 – Sep 2026",
+      "₹16,77,160",
+      "verified"
+     ],
+     [
+      "Sales booked Apr 2026 – Jun 2026",
+      "₹18,39,740",
+      "verified"
+     ],
+     [
+      "Change in Sales booked",
+      "−₹1,62,580 (-8.8%)",
+      "verified"
+     ],
+     [
+      "Orders Jul 2026 – Sep 2026",
+      "2,364",
+      "verified"
+     ],
+     [
+      "Orders Apr 2026 – Jun 2026",
+      "2,492",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Jul 2026 – Sep 2026 (01 Jul 2026 – 30 Sep 2026) vs Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026)",
+    "rows": [
+     {
+      "Apr 2026 – Jun 2026": "₹64,540",
+      "Jul 2026 – Sep 2026": "₹23,520",
+      "change": "−₹41,020 (-63.6%)",
+      "product": "Catering service and delivery"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹2,48,580",
+      "Jul 2026 – Sep 2026": "₹2,18,520",
+      "change": "−₹30,060 (-12.1%)",
+      "product": "Veg thali"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹1,17,300",
+      "Jul 2026 – Sep 2026": "₹95,550",
+      "change": "−₹21,750 (-18.5%)",
+      "product": "Dal tadka"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹1,52,760",
+      "Jul 2026 – Sep 2026": "₹1,35,660",
+      "change": "−₹17,100 (-11.2%)",
+      "product": "Veg biryani"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹2,78,400",
+      "Jul 2026 – Sep 2026": "₹2,63,280",
+      "change": "−₹15,120 (-5.4%)",
+      "product": "Chicken biryani"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹25,380",
+      "Jul 2026 – Sep 2026": "₹10,800",
+      "change": "−₹14,580 (-57.4%)",
+      "product": "Catering meal box – veg"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹64,500",
+      "Jul 2026 – Sep 2026": "₹0",
+      "change": "−₹64,500 (-100.0%)",
+      "customer": "Customer A"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹0",
+      "Jul 2026 – Sep 2026": "₹45,600",
+      "change": "+₹45,600",
+      "customer": "Customer B"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹34,300",
+      "Jul 2026 – Sep 2026": "₹0",
+      "change": "−₹34,300 (-100.0%)",
+      "customer": "Customer C"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹7,940",
+      "Jul 2026 – Sep 2026": "₹5,795",
+      "change": "−₹2,145 (-27.0%)",
+      "customer": "Customer D"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹9,275",
+      "Jul 2026 – Sep 2026": "₹10,260",
+      "change": "+₹985 (+10.6%)",
+      "customer": "Customer E"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹6,560",
+      "Jul 2026 – Sep 2026": "₹7,520",
+      "change": "+₹960 (+14.6%)",
+      "customer": "Customer F"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels",
+    "title": "Sales booked: period comparison",
+    "tool": "sales.compare_periods"
+   },
+   {
+    "calculation": "Same definitions as the Finance overview; category changes are net expenses per category.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue Jul 2026 – Sep 2026",
+      "₹16,48,810",
+      "verified"
+     ],
+     [
+      "Revenue Apr 2026 – Jun 2026",
+      "₹16,84,000",
+      "verified"
+     ],
+     [
+      "Revenue change",
+      "−₹35,190 (-2.1%)",
+      "verified"
+     ],
+     [
+      "Expenses Jul 2026 – Sep 2026",
+      "₹15,46,090",
+      "verified"
+     ],
+     [
+      "Expenses Apr 2026 – Jun 2026",
+      "₹14,41,720",
+      "verified"
+     ],
+     [
+      "Expenses change",
+      "+₹1,04,370 (+7.2%)",
+      "verified"
+     ],
+     [
+      "Net profit Jul 2026 – Sep 2026",
+      "₹1,02,720",
+      "verified"
+     ],
+     [
+      "Net profit Apr 2026 – Jun 2026",
+      "₹2,42,280",
+      "verified"
+     ],
+     [
+      "Net profit change",
+      "−₹1,39,560 (-57.6%)",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Apr 2026 – Jun 2026 vs Jul 2026 – Sep 2026 (complete months)",
+    "rows": [
+     {
+      "Apr 2026 – Jun 2026": "₹8,200",
+      "Jul 2026 – Sep 2026": "₹1,95,950",
+      "category": "Repairs & maintenance",
+      "change": "+₹1,87,750 (+2289.6%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹4,63,640",
+      "Jul 2026 – Sep 2026": "₹3,74,530",
+      "category": "Ingredients",
+      "change": "−₹89,110 (-19.2%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹1,24,370",
+      "Jul 2026 – Sep 2026": "₹1,29,900",
+      "category": "Platform commission",
+      "change": "+₹5,530 (+4.4%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹46,750",
+      "Jul 2026 – Sep 2026": "₹43,300",
+      "category": "Utilities",
+      "change": "−₹3,450 (-7.4%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹58,560",
+      "Jul 2026 – Sep 2026": "₹61,420",
+      "category": "Gas",
+      "change": "+₹2,860 (+4.9%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹26,200",
+      "Jul 2026 – Sep 2026": "₹26,990",
+      "category": "Packaging",
+      "change": "+₹790 (+3.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹2,76,000",
+      "Jul 2026 – Sep 2026": "₹2,76,000",
+      "category": "Rent",
+      "change": "+₹0 (+0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹4,38,000",
+      "Jul 2026 – Sep 2026": "₹4,38,000",
+      "category": "Staff wages",
+      "change": "+₹0 (+0.0%)"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Period comparison",
+    "tool": "finance.compare_periods"
+   }
+  ],
+  "text": "**What your records show**\n₹16,77,160; ₹18,39,740; −₹1,62,580 (-8.8%)",
+  "unverified": []
+ },
+ "ai-compare-3-months-wrong-argument": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Compare the last 3 months with the 3 months before",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Compare the last 3 months with the 3 months before",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+      "name": "finance__get_financial_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "name": "finance__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expenses by category for a period, largest first, with shares.",
+      "name": "finance__get_expense_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Revenue by category and largest customers for a period.",
+      "name": "finance__get_revenue_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Month-by-month revenue, expenses and net profit for a period.",
+      "name": "finance__get_monthly_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Outstanding and overdue customer invoices as of today, with ageing.",
+      "name": "finance__get_receivables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+      "name": "finance__find_unusual_transactions",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Advertising spend from the user's records (marketing/ads categories) and its share of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+      "name": "finance__get_advertising_performance",
+      "parameters": {
+       "properties": {
+        "attributed_revenue": {
+         "description": "Ad-platform attributed revenue stated by the user",
+         "type": "number"
+        },
+        "clicks": {
+         "type": "number"
+        },
+        "conversions": {
+         "type": "number"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "impressions": {
+         "type": "number"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Calculate a Metrics Center metric from values the user stated in the conversation. metric_key is one of: acos, ad_spend_share, aov, average_selling_price, break_even_revenue, break_even_units, cac, cac_payback, cash_runway, churn_rate, conversion_rate, cost_per_lead, cpa, cpc, cpm, ctr, current_ratio, dpo, dso, expense_growth, expense_ratio, gmroi, gross_margin, gross_profit, inventory_days, inventory_turnover, lead_to_customer, ltv, ltv_cac_ratio, monthly_burn, net_cash_flow, net_margin, net_profit, operating_cash_flow, operating_profit, quick_ratio, repeat_purchase_rate, retention_rate, revenue_growth, revenue_per_customer, roa, roas, roe, roi, sales_growth, sell_through_rate, slow_moving_share, stockout_rate, working_capital.",
+      "name": "finance__calculate_metric",
+      "parameters": {
+       "properties": {
+        "inputs": {
+         "items": {
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "name",
+           "value"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "metric_key": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "metric_key",
+        "inputs"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+      "name": "finance__get_financial_insights",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "name": "finance__get_data_coverage",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
+      "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
+      "name": "finance__get_reported_statements",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, payments for earlier invoices, and the part not explained by these.",
+      "name": "insights__explain_booked_vs_received",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compute the difference, percentage difference and ratio between figures returned by other tools in this answer (for example sales booked vs revenue received). Call it together with the tools that produce those figures.",
+      "name": "core__compare_figures",
+      "parameters": {
+       "properties": {
+        "pairs": {
+         "description": "Figures to compare, each as {\"a\": \"tool_name:Figure label\", \"b\": \"tool_name:Figure label\"}. Use the tools' own names and the figure labels they return. Only figures with the same unit and period are compared.",
+         "items": {
+          "properties": {
+           "a": {
+            "type": "string"
+           },
+           "b": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "a",
+           "b"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "pairs"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Compare the last 3 months with the 3 months before",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"sales.compare_periods\",\n  \"error\": \"sales.compare_periods cannot use period='last_3_months': it takes period_a, period_b, start_date, end_date, compare_start_date, compare_end_date. It was not run, so no figures for another period are shown in its place.\"\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "",
+    "error": "sales.compare_periods cannot use period='last_3_months': it takes period_a, period_b, start_date, end_date, compare_start_date, compare_end_date. It was not run, so no figures for another period are shown in its place.",
+    "facts": [],
+    "missing": [],
+    "period": "",
+    "rows": [],
+    "source": "",
+    "title": "sales.compare_periods",
+    "tool": "sales.compare_periods"
+   }
+  ],
+  "text": "**What your records show**\nnothing recorded",
+  "unverified": []
+ },
+ "ai-s-channel-traders": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Which channels bring orders?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Which channels bring orders?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+      "name": "finance__get_financial_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "name": "finance__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expenses by category for a period, largest first, with shares.",
+      "name": "finance__get_expense_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Revenue by category and largest customers for a period.",
+      "name": "finance__get_revenue_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Month-by-month revenue, expenses and net profit for a period.",
+      "name": "finance__get_monthly_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Outstanding and overdue customer invoices as of today, with ageing.",
+      "name": "finance__get_receivables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+      "name": "finance__find_unusual_transactions",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Advertising spend from the user's records (marketing/ads categories) and its share of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+      "name": "finance__get_advertising_performance",
+      "parameters": {
+       "properties": {
+        "attributed_revenue": {
+         "description": "Ad-platform attributed revenue stated by the user",
+         "type": "number"
+        },
+        "clicks": {
+         "type": "number"
+        },
+        "conversions": {
+         "type": "number"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "impressions": {
+         "type": "number"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Calculate a Metrics Center metric from values the user stated in the conversation. metric_key is one of: acos, ad_spend_share, aov, average_selling_price, break_even_revenue, break_even_units, cac, cac_payback, cash_runway, churn_rate, conversion_rate, cost_per_lead, cpa, cpc, cpm, ctr, current_ratio, dpo, dso, expense_growth, expense_ratio, gmroi, gross_margin, gross_profit, inventory_days, inventory_turnover, lead_to_customer, ltv, ltv_cac_ratio, monthly_burn, net_cash_flow, net_margin, net_profit, operating_cash_flow, operating_profit, quick_ratio, repeat_purchase_rate, retention_rate, revenue_growth, revenue_per_customer, roa, roas, roe, roi, sales_growth, sell_through_rate, slow_moving_share, stockout_rate, working_capital.",
+      "name": "finance__calculate_metric",
+      "parameters": {
+       "properties": {
+        "inputs": {
+         "items": {
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "name",
+           "value"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "metric_key": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "metric_key",
+        "inputs"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+      "name": "finance__get_financial_insights",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "name": "finance__get_data_coverage",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
+      "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
+      "name": "finance__get_reported_statements",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, payments for earlier invoices, and the part not explained by these.",
+      "name": "insights__explain_booked_vs_received",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -839,10 +2788,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -1396,12 +3389,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -1409,29 +3414,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -1478,8 +3485,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -1526,22 +3551,22 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"Sales booked: period comparison\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Change = Last month, September 2026 − Last 3 complete months, overall and for the products and named customers that changed most. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked Last month, September 2026\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked Last 3 complete months\",\n    \"value\": \"₹24,83,508.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹15,42,415.00 (-62.1%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last month, September 2026\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Last 3 complete months\",\n    \"value\": \"56\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Conduit bend 20 mm\",\n    \"Last month, September 2026\": \"₹11,899.00\",\n    \"Last 3 complete months\": \"₹1,30,178.00\",\n    \"change\": \"−₹1,18,279.00 (-90.9%)\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"Last month, September 2026\": \"₹7,375.00\",\n    \"Last 3 complete months\": \"₹1,22,075.00\",\n    \"change\": \"−₹1,14,700.00 (-94.0%)\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"Last month, September 2026\": \"₹44,315.00\",\n    \"Last 3 complete months\": \"₹1,54,855.00\",\n    \"change\": \"−₹1,10,540.00 (-71.4%)\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"Last month, September 2026\": \"₹0.00\",\n    \"Last 3 complete months\": \"₹1,09,255.00\",\n    \"change\": \"−₹1,09,255.00 (-100.0%)\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"Last month, September 2026\": \"₹1,21,930.00\",\n    \"Last 3 complete months\": \"₹2,22,760.00\",\n    \"change\": \"−₹1,00,830.00 (-45.3%)\"\n   },\n   {\n    \"product\": \"Binding wire (GI)\",\n    \"Last month, September 2026\": \"₹18,722.50\",\n    \"Last 3 complete months\": \"₹1,15,965.50\",\n    \"change\": \"−₹97,243.00 (-83.9%)\"\n   },\n   {\n    \"customer\": \"Customer A\",\n    \"Last month, September 2026\": \"₹1,64,622.00\",\n    \"Last 3 complete months\": \"₹4,62,700.00\",\n    \"change\": \"−₹2,98,078.00 (-64.4%)\"\n   },\n   {\n    \"customer\": \"Customer B\",\n    \"Last month, September 2026\": \"₹61,150.00\",\n    \"Last 3 complete months\": \"₹3,29,283.00\",\n    \"change\": \"−₹2,68,133.00 (-81.4%)\"\n   },\n   {\n    \"customer\": \"Customer C\",\n    \"Last month, September 2026\": \"₹2,08,478.50\",\n    \"Last 3 complete months\": \"₹4,41,720.50\",\n    \"change\": \"−₹2,33,242.00 (-52.8%)\"\n   },\n   {\n    \"customer\": \"Customer D\",\n    \"Last month, September 2026\": \"₹82,611.00\",\n    \"Last 3 complete months\": \"₹2,60,562.00\",\n    \"change\": \"−₹1,77,951.00 (-68.3%)\"\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"Last month, September 2026\": \"₹1,56,841.00\",\n    \"Last 3 complete months\": \"₹3,18,102.00\",\n    \"change\": \"−₹1,61,261.00 (-50.7%)\"\n   },\n   {\n    \"customer\": \"Customer F\",\n    \"Last month, September 2026\": \"₹65,004.00\",\n    \"Last 3 complete months\": \"₹2,00,287.00\",\n    \"change\": \"−₹1,35,283.00 (-67.5%)\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.compare_periods\",\n  \"title\": \"Sales booked: period comparison\",\n  \"period\": \"September 2026 (01 Sep 2026 – 30 Sep 2026) vs Jul 2026 – Sep 2026 (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date); customer names replaced with labels\",\n  \"calculation\": \"Change = September 2026 − Jul 2026 – Sep 2026, overall and for the products and named customers that changed most. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked September 2026\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked Jul 2026 – Sep 2026\",\n    \"value\": \"₹24,83,508.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"−₹15,42,415.00 (-62.1%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders September 2026\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders Jul 2026 – Sep 2026\",\n    \"value\": \"56\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Conduit bend 20 mm\",\n    \"September 2026\": \"₹11,899.00\",\n    \"Jul 2026 – Sep 2026\": \"₹1,30,178.00\",\n    \"change\": \"−₹1,18,279.00 (-90.9%)\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"September 2026\": \"₹7,375.00\",\n    \"Jul 2026 – Sep 2026\": \"₹1,22,075.00\",\n    \"change\": \"−₹1,14,700.00 (-94.0%)\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"September 2026\": \"₹44,315.00\",\n    \"Jul 2026 – Sep 2026\": \"₹1,54,855.00\",\n    \"change\": \"−₹1,10,540.00 (-71.4%)\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"September 2026\": \"₹0.00\",\n    \"Jul 2026 – Sep 2026\": \"₹1,09,255.00\",\n    \"change\": \"−₹1,09,255.00 (-100.0%)\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"September 2026\": \"₹1,21,930.00\",\n    \"Jul 2026 – Sep 2026\": \"₹2,22,760.00\",\n    \"change\": \"−₹1,00,830.00 (-45.3%)\"\n   },\n   {\n    \"product\": \"Binding wire (GI)\",\n    \"September 2026\": \"₹18,722.50\",\n    \"Jul 2026 – Sep 2026\": \"₹1,15,965.50\",\n    \"change\": \"−₹97,243.00 (-83.9%)\"\n   },\n   {\n    \"customer\": \"Customer A\",\n    \"September 2026\": \"₹1,64,622.00\",\n    \"Jul 2026 – Sep 2026\": \"₹4,62,700.00\",\n    \"change\": \"−₹2,98,078.00 (-64.4%)\"\n   },\n   {\n    \"customer\": \"Customer B\",\n    \"September 2026\": \"₹61,150.00\",\n    \"Jul 2026 – Sep 2026\": \"₹3,29,283.00\",\n    \"change\": \"−₹2,68,133.00 (-81.4%)\"\n   },\n   {\n    \"customer\": \"Customer C\",\n    \"September 2026\": \"₹2,08,478.50\",\n    \"Jul 2026 – Sep 2026\": \"₹4,41,720.50\",\n    \"change\": \"−₹2,33,242.00 (-52.8%)\"\n   },\n   {\n    \"customer\": \"Customer D\",\n    \"September 2026\": \"₹82,611.00\",\n    \"Jul 2026 – Sep 2026\": \"₹2,60,562.00\",\n    \"change\": \"−₹1,77,951.00 (-68.3%)\"\n   },\n   {\n    \"customer\": \"Customer E\",\n    \"September 2026\": \"₹1,56,841.00\",\n    \"Jul 2026 – Sep 2026\": \"₹3,18,102.00\",\n    \"change\": \"−₹1,61,261.00 (-50.7%)\"\n   },\n   {\n    \"customer\": \"Customer F\",\n    \"September 2026\": \"₹65,004.00\",\n    \"Jul 2026 – Sep 2026\": \"₹2,00,287.00\",\n    \"change\": \"−₹1,35,283.00 (-67.5%)\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
   "results": [
    {
-    "calculation": "Change = Last month, September 2026 − Last 3 complete months, overall and for the products and named customers that changed most. Cancelled orders are excluded.",
+    "calculation": "Change = September 2026 − Jul 2026 – Sep 2026, overall and for the products and named customers that changed most. Cancelled orders are excluded.",
     "error": "",
     "facts": [
      [
-      "Sales booked Last month, September 2026",
+      "Sales booked September 2026",
       "₹9,41,093.50",
       "verified"
      ],
      [
-      "Sales booked Last 3 complete months",
+      "Sales booked Jul 2026 – Sep 2026",
       "₹24,83,508.50",
       "verified"
      ],
@@ -1551,88 +3576,88 @@
       "verified"
      ],
      [
-      "Orders Last month, September 2026",
+      "Orders September 2026",
       "21",
       "verified"
      ],
      [
-      "Orders Last 3 complete months",
+      "Orders Jul 2026 – Sep 2026",
       "56",
       "verified"
      ]
     ],
     "missing": [],
-    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
+    "period": "September 2026 (01 Sep 2026 – 30 Sep 2026) vs Jul 2026 – Sep 2026 (01 Jul 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "Last 3 complete months": "₹1,30,178.00",
-      "Last month, September 2026": "₹11,899.00",
+      "Jul 2026 – Sep 2026": "₹1,30,178.00",
+      "September 2026": "₹11,899.00",
       "change": "−₹1,18,279.00 (-90.9%)",
       "product": "Conduit bend 20 mm"
      },
      {
-      "Last 3 complete months": "₹1,22,075.00",
-      "Last month, September 2026": "₹7,375.00",
+      "Jul 2026 – Sep 2026": "₹1,22,075.00",
+      "September 2026": "₹7,375.00",
       "change": "−₹1,14,700.00 (-94.0%)",
       "product": "PVC conduit pipe 25 mm (3 m)"
      },
      {
-      "Last 3 complete months": "₹1,54,855.00",
-      "Last month, September 2026": "₹44,315.00",
+      "Jul 2026 – Sep 2026": "₹1,54,855.00",
+      "September 2026": "₹44,315.00",
       "change": "−₹1,10,540.00 (-71.4%)",
       "product": "Copper wire 1.5 sq mm (90 m roll)"
      },
      {
-      "Last 3 complete months": "₹1,09,255.00",
-      "Last month, September 2026": "₹0.00",
+      "Jul 2026 – Sep 2026": "₹1,09,255.00",
+      "September 2026": "₹0.00",
       "change": "−₹1,09,255.00 (-100.0%)",
       "product": "RCCB 40A 30mA"
      },
      {
-      "Last 3 complete months": "₹2,22,760.00",
-      "Last month, September 2026": "₹1,21,930.00",
+      "Jul 2026 – Sep 2026": "₹2,22,760.00",
+      "September 2026": "₹1,21,930.00",
       "change": "−₹1,00,830.00 (-45.3%)",
       "product": "LED panel 12W"
      },
      {
-      "Last 3 complete months": "₹1,15,965.50",
-      "Last month, September 2026": "₹18,722.50",
+      "Jul 2026 – Sep 2026": "₹1,15,965.50",
+      "September 2026": "₹18,722.50",
       "change": "−₹97,243.00 (-83.9%)",
       "product": "Binding wire (GI)"
      },
      {
-      "Last 3 complete months": "₹4,62,700.00",
-      "Last month, September 2026": "₹1,64,622.00",
+      "Jul 2026 – Sep 2026": "₹4,62,700.00",
+      "September 2026": "₹1,64,622.00",
       "change": "−₹2,98,078.00 (-64.4%)",
       "customer": "Customer A"
      },
      {
-      "Last 3 complete months": "₹3,29,283.00",
-      "Last month, September 2026": "₹61,150.00",
+      "Jul 2026 – Sep 2026": "₹3,29,283.00",
+      "September 2026": "₹61,150.00",
       "change": "−₹2,68,133.00 (-81.4%)",
       "customer": "Customer B"
      },
      {
-      "Last 3 complete months": "₹4,41,720.50",
-      "Last month, September 2026": "₹2,08,478.50",
+      "Jul 2026 – Sep 2026": "₹4,41,720.50",
+      "September 2026": "₹2,08,478.50",
       "change": "−₹2,33,242.00 (-52.8%)",
       "customer": "Customer C"
      },
      {
-      "Last 3 complete months": "₹2,60,562.00",
-      "Last month, September 2026": "₹82,611.00",
+      "Jul 2026 – Sep 2026": "₹2,60,562.00",
+      "September 2026": "₹82,611.00",
       "change": "−₹1,77,951.00 (-68.3%)",
       "customer": "Customer D"
      },
      {
-      "Last 3 complete months": "₹3,18,102.00",
-      "Last month, September 2026": "₹1,56,841.00",
+      "Jul 2026 – Sep 2026": "₹3,18,102.00",
+      "September 2026": "₹1,56,841.00",
       "change": "−₹1,61,261.00 (-50.7%)",
       "customer": "Customer E"
      },
      {
-      "Last 3 complete months": "₹2,00,287.00",
-      "Last month, September 2026": "₹65,004.00",
+      "Jul 2026 – Sep 2026": "₹2,00,287.00",
+      "September 2026": "₹65,004.00",
       "change": "−₹1,35,283.00 (-67.5%)",
       "customer": "Customer F"
      }
@@ -1696,10 +3721,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -2253,12 +4322,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -2266,29 +4347,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -2335,8 +4418,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -2469,10 +4570,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -3026,12 +5171,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -3039,29 +5196,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -3108,8 +5267,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -3253,10 +5430,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -3810,12 +6031,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -3823,29 +6056,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -3892,8 +6127,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -4096,10 +6349,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -4653,12 +6950,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -4666,29 +6975,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -4735,8 +7046,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -4856,10 +7185,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -5413,12 +7786,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -5426,29 +7811,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -5495,8 +7882,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -5665,10 +8070,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -6222,12 +8671,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -6235,29 +8696,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -6304,8 +8767,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -6485,10 +8966,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -7042,12 +9567,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -7055,29 +9592,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -7124,8 +9663,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -7305,10 +9862,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -7862,12 +10463,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -7875,29 +10488,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -7944,8 +10559,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -8112,10 +10745,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -8669,12 +11346,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -8682,29 +11371,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -8751,8 +11442,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -9027,10 +11736,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -9584,12 +12337,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -9597,29 +12362,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -9666,8 +12433,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -9791,6 +12576,124 @@
    }
   ],
   "text": "**What your records show**\n₹5,48,695.00; 34.2%; Saturday",
+  "unverified": []
+ },
+ "off-compare-3-months-traders": {
+  "error": "",
+  "mode": "offline",
+  "planned_by": "rules",
+  "provider_label": "",
+  "question": "Compare the last 3 months with the 3 months before",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Same definitions as the Finance overview; category changes are net expenses per category.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue Jul 2026 – Sep 2026",
+      "₹21,22,846.00",
+      "verified"
+     ],
+     [
+      "Revenue Apr 2026 – Jun 2026",
+      "₹31,44,157.50",
+      "verified"
+     ],
+     [
+      "Revenue change",
+      "−₹10,21,311.50 (-32.5%)",
+      "verified"
+     ],
+     [
+      "Expenses Jul 2026 – Sep 2026",
+      "₹25,16,537.00",
+      "verified"
+     ],
+     [
+      "Expenses Apr 2026 – Jun 2026",
+      "₹24,12,817.00",
+      "verified"
+     ],
+     [
+      "Expenses change",
+      "+₹1,03,720.00 (+4.3%)",
+      "verified"
+     ],
+     [
+      "Net profit Jul 2026 – Sep 2026",
+      "−₹3,93,691.00",
+      "verified"
+     ],
+     [
+      "Net profit Apr 2026 – Jun 2026",
+      "₹7,31,340.50",
+      "verified"
+     ],
+     [
+      "Net profit change",
+      "−₹11,25,031.50 (-153.8%)",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Apr 2026 – Jun 2026 vs Jul 2026 – Sep 2026 (complete months)",
+    "rows": [
+     {
+      "Apr 2026 – Jun 2026": "₹18,760.00",
+      "Jul 2026 – Sep 2026": "₹2,63,210.00",
+      "category": "Repairs & maintenance",
+      "change": "+₹2,44,450.00 (+1303.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹14,78,210.00",
+      "Jul 2026 – Sep 2026": "₹13,43,910.00",
+      "category": "Stock purchases",
+      "change": "−₹1,34,300.00 (-9.1%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹43,490.00",
+      "Jul 2026 – Sep 2026": "₹37,080.00",
+      "category": "Electricity",
+      "change": "−₹6,410.00 (-14.7%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹52,460.00",
+      "Jul 2026 – Sep 2026": "₹52,440.00",
+      "category": "Transport",
+      "change": "−₹20.00 (-0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹29,400.00",
+      "Jul 2026 – Sep 2026": "₹29,400.00",
+      "category": "Finance costs",
+      "change": "+₹0.00 (+0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹2,04,000.00",
+      "Jul 2026 – Sep 2026": "₹2,04,000.00",
+      "category": "Rent",
+      "change": "+₹0.00 (+0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹5,76,000.00",
+      "Jul 2026 – Sep 2026": "₹5,76,000.00",
+      "category": "Salaries",
+      "change": "+₹0.00 (+0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹10,497.00",
+      "Jul 2026 – Sep 2026": "₹10,497.00",
+      "category": "Software & internet",
+      "change": "+₹0.00 (+0.0%)"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Period comparison",
+    "tool": "finance.compare_periods"
+   }
+  ],
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Period comparison** · Apr 2026 – Jun 2026 vs Jul 2026 – Sep 2026 (complete months)\n- Revenue Jul 2026 – Sep 2026: ₹21,22,846.00\n- Revenue Apr 2026 – Jun 2026: ₹31,44,157.50\n- Revenue change: −₹10,21,311.50 (-32.5%)\n- Expenses Jul 2026 – Sep 2026: ₹25,16,537.00\n- Expenses Apr 2026 – Jun 2026: ₹24,12,817.00\n- Expenses change: +₹1,03,720.00 (+4.3%)\n- Net profit Jul 2026 – Sep 2026: −₹3,93,691.00\n- Net profit Apr 2026 – Jun 2026: ₹7,31,340.50\n- Net profit change: −₹11,25,031.50 (-153.8%)\n- category: Repairs & maintenance · Jul 2026 – Sep 2026: ₹2,63,210.00 · Apr 2026 – Jun 2026: ₹18,760.00 · change: +₹2,44,450.00 (+1303.0%)\n- category: Stock purchases · Jul 2026 – Sep 2026: ₹13,43,910.00 · Apr 2026 – Jun 2026: ₹14,78,210.00 · change: −₹1,34,300.00 (-9.1%)\n- category: Electricity · Jul 2026 – Sep 2026: ₹37,080.00 · Apr 2026 – Jun 2026: ₹43,490.00 · change: −₹6,410.00 (-14.7%)\n- category: Transport · Jul 2026 – Sep 2026: ₹52,440.00 · Apr 2026 – Jun 2026: ₹52,460.00 · change: −₹20.00 (-0.0%)\n- category: Finance costs · Jul 2026 – Sep 2026: ₹29,400.00 · Apr 2026 – Jun 2026: ₹29,400.00 · change: +₹0.00 (+0.0%)\n- category: Rent · Jul 2026 – Sep 2026: ₹2,04,000.00 · Apr 2026 – Jun 2026: ₹2,04,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · Jul 2026 – Sep 2026: ₹5,76,000.00 · Apr 2026 – Jun 2026: ₹5,76,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · Jul 2026 – Sep 2026: ₹10,497.00 · Apr 2026 – Jun 2026: ₹10,497.00 · change: +₹0.00 (+0.0%)",
   "unverified": []
  },
  "off-s-busiest-kitchen": {
@@ -10625,10 +13528,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -11182,12 +14129,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -11195,29 +14154,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -11264,8 +14225,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -11431,10 +14410,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -11988,12 +15011,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -12001,29 +15036,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -12070,8 +15107,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -12575,10 +15630,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -13132,12 +16231,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -13145,29 +16256,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -13214,8 +16327,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -13470,10 +16601,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -14027,12 +17202,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -14040,29 +17227,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -14109,8 +17298,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -14360,10 +17567,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -14917,12 +18168,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -14930,29 +18193,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -14999,8 +18264,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },
@@ -15221,10 +18504,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -15778,12 +19105,24 @@
       }
      },
      {
-      "description": "Compare Sales booked between two periods, overall and by product and by customer.",
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
       "name": "sales__compare_periods",
       "parameters": {
        "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
         "period_a": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
          "enum": [
           "this_month",
           "last_month",
@@ -15791,29 +19130,31 @@
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
          "type": "string"
         },
         "period_b": {
-         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
          "enum": [
+          "previous_period",
           "this_month",
           "last_month",
           "last_3_months",
           "last_6_months",
           "this_financial_year",
           "last_financial_year",
-          "all",
           "custom"
          ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
          "type": "string"
         }
        },
        "required": [
-        "period_a",
-        "period_b"
+        "period_a"
        ],
        "type": "object"
       }
@@ -15860,8 +19201,26 @@
       "name": "insights__explain_booked_vs_received",
       "parameters": {
        "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
         "period": {
-         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all",
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
          "type": "string"
         }
        },

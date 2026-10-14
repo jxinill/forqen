@@ -33,7 +33,7 @@ Finance AI tools (all prefixed `finance.`):
 | Tool | What it returns |
 |---|---|
 | `get_financial_summary` | Revenue, expenses, net profit, margin, and amounts excluded from profit, for a period |
-| `compare_periods` | The two latest complete months: revenue, expenses, profit, and the categories that changed most |
+| `compare_periods` | Revenue, expenses, profit and the categories that changed most, between `period_a` (default: last month) and `period_b` (default: the period just before) |
 | `get_expense_breakdown` | Expenses by category |
 | `get_revenue_breakdown` | Revenue by category and top customers (names hidden by default) |
 | `get_monthly_trend` | Month-by-month figures |
@@ -48,6 +48,8 @@ Finance AI tools (all prefixed `finance.`):
 
 Periods: this month (in progress), last month, last 3 or 6 complete months, this or last financial year (1 April – 31 March), all dates, or custom dates.
 
+**A tool uses exactly the period it is asked for, or refuses.** A missing or unknown period, dates given with a named period, or a period argument the tool does not take (for example a period for the as-of-today receivables) is refused with a clear message; the tool is not run, and no figures for all dates or another period are shown in its place. Compare tools take `period_a` and `period_b`; `period_b=previous_period` (the default) is the same number of calendar months just before `period_a` (Jul–Sep → Apr–Jun), or the same number of days for a part month. All dates cannot be compared. `tests/assistant/test_tool_periods.py` runs every tool with every period value the planner can produce.
+
 ## Sales tools
 
 All prefixed `sales.`, all read-only and requiring Sales view access. Every figure is **Sales booked** (completed orders placed), never money received; cancelled orders are excluded and each result says so.
@@ -61,7 +63,7 @@ All prefixed `sales.`, all read-only and requiring Sales view access. Every figu
 | `get_sales_by_channel` | Counter, phone, WhatsApp, delivery platform, B2B |
 | `get_sales_by_weekday` | Each weekday's total and average, busiest day, weekend share |
 | `get_lapsed_customers` | Customers with at least 3 orders 365–61 days ago and none in the last 60 days (rule fixed in code, returned with the result) |
-| `compare_periods` | Two periods, overall and by product and named customer |
+| `compare_periods` | `period_a` against `period_b` (default: the period just before), overall and by product and named customer |
 | `get_product_performance` | One product: Sales booked, quantity, monthly trend, channels (exact name; similar names offered, never guessed) |
 
 ## Comparing figures across modules

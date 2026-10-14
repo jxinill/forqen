@@ -31,6 +31,7 @@ from forqen.assistant.core.contracts import (
     ToolResult,
     ToolSpec,
 )
+from forqen.assistant.core.periods import PeriodName
 from forqen.assistant.core.registry import DependencyUnavailable
 from forqen.models.identity import Permission
 from forqen.models.money import format_money
@@ -45,6 +46,8 @@ BILLING = "finance.get_billing_status"
 # The figures this bridge reads from each tool. tests/assistant/test_bridge_contracts.py checks every one of them
 # against the real tools, so a change to a tool's output breaks a test instead of silently breaking this bridge.
 # Text facts read as ISO dates (YYYY-MM-DD).
+DATES = {"start_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"},
+         "end_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"}}
 REQUIRED_DATES: dict[str, tuple[str, ...]] = {SALES_SUMMARY: ("First order date", "Last order date")}
 REQUIRED_FACTS: dict[str, tuple[str, ...]] = {
     SALES_SUMMARY: ("Sales booked", "Value of cancelled orders (not counted)"),
@@ -59,7 +62,9 @@ def _cannot(period_text: str, why: str) -> ToolResult:
 
 
 def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke: Invoke) -> ToolResult:
-    period_args = {k: args[k] for k in ("period", "start_date", "end_date") if args.get(k)} or {"period": "all"}
+    # All dates (the range the sales records cover) unless a period is given; an empty or unknown period is refused by
+    # the Sales summary below, never replaced.
+    period_args = {"period": PeriodName.ALL.value, **{k: args[k] for k in ("period", "start_date", "end_date") if k in args}}
     notes: list[str] = []
     try:
         # Finance's records can start before (or run past) the sales records. Explain only the part of the requested
@@ -69,7 +74,7 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
         if covered.error or first is None or last is None:
             return _cannot(covered.period, "no sales orders are recorded.")
         first_day, last_day = date.fromisoformat(first.value), date.fromisoformat(last.value)
-        requested = invoke(SALES_SUMMARY, period_args) if period_args.get("period") != "all" else None
+        requested = invoke(SALES_SUMMARY, period_args) if period_args != {"period": PeriodName.ALL.value} else None
         if requested is not None and requested.error:
             return _cannot(requested.period, f"{SALES_SUMMARY} could not run ({requested.error}).")
         start = max(requested.period_start or first_day, first_day) if requested else first_day
@@ -136,11 +141,13 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
 
 
 def sales_finance_bridge() -> ModuleManifest:
-    period = {"type": "string", "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year or all"}
+    period = {"type": "string", "enum": [p.value for p in PeriodName],
+              "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales "
+                             "records cover) or custom with start_date and end_date. Default all."}
     tool = ToolSpec(
         TOOL, "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, "
         "payments for earlier invoices, and the part not explained by these.", explain, Permission.FINANCE_VIEW, read_only=True,
-        parameters={"type": "object", "properties": {"period": period}}, extra_permissions=(Permission.SALES_VIEW,),
+        parameters={"type": "object", "properties": {"period": period, **DATES}}, extra_permissions=(Permission.SALES_VIEW,),
     )  # fmt: skip
     return ModuleManifest(
         id=BRIDGE_ID,

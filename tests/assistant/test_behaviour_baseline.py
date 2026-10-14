@@ -156,22 +156,8 @@ USERS = {"asha": "usr_demo_asha", "meera": "usr_demo_meera"}
 
 
 @pytest.fixture(scope="module")
-def services(tmp_path_factory):
-    mp = pytest.MonkeyPatch()
-    mp.setenv("FORQEN_ENV_FILE", "")
-    mp.setenv("FORQEN_ENV", "test")
-    mp.setenv("FORQEN_DATABASE_PATH", str(tmp_path_factory.mktemp("baseline") / "baseline.db"))
-    mp.setenv("FORQEN_AI_PROVIDER", "none")
-    mp.delenv("GEMINI_API_KEY", raising=False)
-    try:
-        from forqen.app_factory import build_services, seed_demo_finance
-
-        svc = build_services()
-        svc.finance._clock = lambda: TODAY
-        assert seed_demo_finance(svc) == ["biz_demo_kitchen", "biz_demo_traders"]  # generated, no sentinels
-        yield svc
-    finally:
-        mp.undo()
+def services(demo_services):
+    return demo_services  # generated demo data, no sentinels; shared and read-only (tests/conftest.py)
 
 
 def _result(r) -> dict:
@@ -289,10 +275,17 @@ def _whole_rupees(text: str) -> str:
     return re.sub(r"₹(\d{1,3}(?:,\d{2,3})*)(\.\d{2})", whole, text)
 
 
+def _without_compare_tool(case: dict) -> dict:
+    requests = [{**r, "tools": [t for t in r.get("tools", []) if t["name"] != "finance__compare_periods"]}
+                for r in case.get("requests", [])]
+    return {**case, "requests": requests}
+
+
 def test_shared_redactor_changed_only_label_letters_in_two_cases():
     """Phase 3.1: one redactor per answer (instead of one per tool) re-lettered customer labels in exactly two
-    recorded cases. Everything else in those cases is unchanged, apart from money shown with paise under the later
-    display rule (one precision per view), which is undone here by rounding to whole rupees."""
+    recorded cases. Everything else in those cases is unchanged, apart from two later, deliberate changes that are
+    undone here: money shown with paise under the display rule (rounded back to whole rupees), and the
+    finance__compare_periods tool definition, which gained period_a/period_b (left out of both sides)."""
     before = json.loads((SNAPSHOT.parent / "labels_before_shared_redactor.json").read_text(encoding="utf-8"))
     current = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert sorted(before) == ["ai-duplicate-and-cap", "ai-kitchen-receivables-unusual"]
@@ -300,8 +293,8 @@ def test_shared_redactor_changed_only_label_letters_in_two_cases():
     for case_id, old in before.items():
         new = current[case_id]
         assert old != new
-        assert label.sub(r"\1 ?", json.dumps(old, ensure_ascii=False, sort_keys=True)) == \
-            label.sub(r"\1 ?", _whole_rupees(json.dumps(new, ensure_ascii=False, sort_keys=True)))
+        assert label.sub(r"\1 ?", json.dumps(_without_compare_tool(old), ensure_ascii=False, sort_keys=True)) == \
+            label.sub(r"\1 ?", _whole_rupees(json.dumps(_without_compare_tool(new), ensure_ascii=False, sort_keys=True)))
         letters = {m.group(0).split()[-1] for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         names = {m.group(0) for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         assert len(letters) == len(names)  # no two different labels share a letter any more (e.g. "Customer A" / "Party A")
@@ -334,6 +327,13 @@ SALES_CASES = [
     ("ai-s-lapsed-traders", "traders", "asha", "Which customers stopped buying?", "ai", [("get_lapsed_customers", {})], {}),
     ("ai-s-compare-traders", "traders", "asha", "Compare sales last month with the last 3 months", "ai",
      [("sales.compare_periods", {"period_a": "last_month", "period_b": "last_3_months"})], {}),
+    # "compare the last 3 months with the 3 months before": Jul–Sep 2026 against Apr–Jun 2026, never all dates
+    ("off-compare-3-months-traders", "traders", "asha", "Compare the last 3 months with the 3 months before", "offline", None, {}),
+    ("ai-compare-3-months-kitchen", "kitchen", "asha", "Compare the last 3 months with the 3 months before", "ai",
+     [("sales.compare_periods", {"period_a": "last_3_months", "period_b": "previous_period"}),
+      ("finance.compare_periods", {"period_a": "last_3_months"})], {}),
+    ("ai-compare-3-months-wrong-argument", "traders", "asha", "Compare the last 3 months with the 3 months before", "ai",
+     [("sales.compare_periods", {"period": "last_3_months"})], {}),
     ("ai-s-product-kitchen", "kitchen", "asha", "How is the veg thali doing?", "ai",
      [("get_product_performance", {"product": "veg thali", "period": "all"})], {}),
     ("ai-s-product-missing-traders", "traders", "asha", "How are 1400 mm fans selling?", "ai",

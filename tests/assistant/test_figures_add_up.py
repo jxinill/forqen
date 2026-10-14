@@ -2,6 +2,7 @@
 module tool output on the demo data, and within one assistant answer. Rounding each figure to rupees separately once showed ₹1,02,48,900 − ₹1,06,13,345 as a gap
 of −₹3,64,446 (Traders, 12 months); sets with paise are now shown with paise."""
 
+import json
 import re
 from datetime import date
 from decimal import Decimal
@@ -14,6 +15,7 @@ from forqen.assistant.bridges.sales_finance import TOOL as BRIDGE
 from forqen.assistant.core import DERIVED_TOOL, FigureRef, derive
 from forqen.assistant.core.grounding import unverified_figures
 from forqen.models.money import format_inr, shared_decimals
+from forqen.services.read_cache import read_cache
 
 TODAY = date(2026, 10, 9)
 BUSINESSES = ("biz_demo_traders", "biz_demo_kitchen")
@@ -23,24 +25,18 @@ PERIOD_IDS = ["last-month", "last-3-months", "this-fy", "last-12-months", "all"]
 
 
 @pytest.fixture(scope="module")
-def app(tmp_path_factory):
-    mp = pytest.MonkeyPatch()
-    mp.setenv("FORQEN_ENV_FILE", "")
-    mp.setenv("FORQEN_ENV", "test")
-    mp.setenv("FORQEN_DATABASE_PATH", str(tmp_path_factory.mktemp("addup") / "a.db"))
-    mp.setenv("FORQEN_AI_PROVIDER", "none")
-    mp.delenv("GEMINI_API_KEY", raising=False)
-    from forqen.app_factory import build_services, seed_demo_finance
+def app(demo_services):
+    return demo_services  # shared, read-only (tests/conftest.py)
 
-    services = build_services()
-    services.finance._clock = lambda: TODAY
-    seed_demo_finance(services)
-    yield services
-    mp.undo()
+
+_CONTEXTS: dict = {}
 
 
 def ctx(app, business):
-    return app.access.open_business(app.auth.sign_in("usr_demo_asha"), business)
+    """The owner's context, opened once per business (the demo data is read-only)."""
+    if business not in _CONTEXTS:
+        _CONTEXTS[business] = app.access.open_business(app.auth.sign_in("usr_demo_asha"), business)
+    return _CONTEXTS[business]
 
 
 def shown(value: str) -> Decimal:
@@ -89,15 +85,8 @@ def test_traders_twelve_months_is_shown_with_paise(app):
 
 
 def _paise_figures(app, business, period_args):
-    """Every paise figure every Finance and Sales tool returns for the period (tools that need other arguments skip)."""
-    registry, c = app.assistant.registry, ctx(app, business)
-    results = []
-    for tool in registry.tools_for(c):
-        if tool.name.split(".", 1)[0] not in ("finance", "sales"):
-            continue
-        result = registry.run(c, tool.name, dict(period_args), share_names=False)
-        if not result.error and result.period_start is not None:
-            results.append(result)
+    """Every paise figure every Finance and Sales tool returns for the period (outputs for other periods are left out)."""
+    results = [r for r in module_outputs(app, business, period_args) if r.period_start is not None]
     refs = [(r, FigureRef(r.tool, f.label)) for r in results for f in r.facts if f.unit == "paise" and isinstance(f.amount, int)]
     return results, refs
 
@@ -154,13 +143,38 @@ def first_money(text: str) -> Decimal:
     return shown(MONEY_TOKEN.search(text).group(0))
 
 
-def module_outputs(app, business, period_args):
+_OUTPUTS: dict[tuple[str, str], list] = {}
+
+
+def module_outputs(app, business, period_args) -> list:
+    """Every Finance and Sales tool's output for this business, each called with the arguments it declares: the period
+    for period tools, period_a for compare tools (their default for all dates), nothing for as-of-today tools.
+
+    Computed once per (business, period) and shared by the tests in this file (the demo data is read-only)."""
+    key = (business, json.dumps(period_args, sort_keys=True))
+    if key not in _OUTPUTS:
+        with read_cache():  # as within one answer: each set of records is read once for all the tools
+            _OUTPUTS[key] = _run_all(app, business, period_args)
+    return _OUTPUTS[key]
+
+
+def _run_all(app, business, period_args) -> list:
     registry, c = app.assistant.registry, ctx(app, business)
+    outputs = []
     for tool in registry.tools_for(c):
-        if tool.name.split(".", 1)[0] in ("finance", "sales"):
-            result = registry.run(c, tool.name, dict(period_args), share_names=False)
-            if not result.error:
-                yield result
+        if tool.name.split(".", 1)[0] not in ("finance", "sales"):
+            continue
+        declared = tool.parameters.get("properties", {})
+        if "period" in declared:
+            args = dict(period_args)
+        elif "period_a" in declared and period_args["period"] != "all":
+            args = {"period_a": period_args["period"], **{k: v for k, v in period_args.items() if k != "period"}}
+        else:
+            args = {}
+        result = registry.run(c, tool.name, args, share_names=False)
+        if not result.error:
+            outputs.append(result)
+    return outputs
 
 
 @pytest.mark.parametrize("business", BUSINESSES)
@@ -189,7 +203,7 @@ def test_totals_in_each_tool_output_add_up_as_displayed(app, business, period_ar
         elif r.tool == "finance.get_monthly_trend":
             for row in rows:
                 assert shown(row["revenue"]) - shown(row["expenses"]) == shown(row["net_profit"]), row
-        elif r.tool == "finance.compare_periods":
+        elif r.tool == "finance.compare_periods" and r.facts:  # no facts when the earlier period has no records
             for name in ("Revenue", "Expenses", "Net profit"):
                 a, b = [x for x in r.facts if x.label.startswith(f"{name} ") and not x.label.endswith("change")]
                 assert first_money(v[f"{name} change"]) == shown(a.value) - shown(b.value)

@@ -62,3 +62,29 @@ def no_real_gemini_calls():
     mp.setattr(httpx.AsyncClient, "send", async_send)
     yield
     mp.undo()
+
+
+DEMO_TODAY = __import__("datetime").date(2026, 10, 9)
+
+
+@pytest.fixture(scope="session")
+def demo_services(tmp_path_factory):
+    """The app's services over generated demo data (Traders, Kitchen, empty New Shop; no sentinels), today = 9 Oct 2026.
+
+    Built once per test session and shared by the read-only assistant tests (bridge contracts, figure checks, period
+    checks, behaviour baselines). Tests using it must not write to it; tests that write build their own app."""
+    mp = pytest.MonkeyPatch()
+    mp.setenv("FORQEN_ENV_FILE", "")
+    mp.setenv("FORQEN_ENV", "test")
+    mp.setenv("FORQEN_DATABASE_PATH", str(tmp_path_factory.mktemp("demo") / "demo.db"))
+    mp.setenv("FORQEN_AI_PROVIDER", "none")
+    mp.delenv("GEMINI_API_KEY", raising=False)
+    try:
+        from forqen.app_factory import build_services, seed_demo_finance
+
+        services = build_services()  # settings are read here; nothing reads the environment later
+        services.finance._clock = lambda: DEMO_TODAY
+        assert seed_demo_finance(services) == ["biz_demo_kitchen", "biz_demo_traders"]
+    finally:
+        mp.undo()
+    return services

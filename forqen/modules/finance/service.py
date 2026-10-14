@@ -10,6 +10,7 @@ from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import cached
 
 from .calculations import (
     CategoryRow,
@@ -98,7 +99,12 @@ class FinanceService:
 
     def transactions(self, ctx: BusinessContext) -> list[Transaction]:
         ctx.require(Permission.FINANCE_VIEW)
-        return self._repo(ctx).list_transactions()
+        return self._all_transactions(ctx)
+
+    def _all_transactions(self, ctx: BusinessContext) -> list[Transaction]:
+        # Reused inside one assistant tool run or answer (forqen.services.read_cache); a fresh read everywhere else.
+        # Transactions are frozen; the list is copied so a caller cannot change what the next caller gets.
+        return list(cached(("finance.transactions", ctx.business.id), lambda: self._repo(ctx).list_transactions()))
 
     def invoices(self, ctx: BusinessContext) -> list[InvoiceView]:
         ctx.require(Permission.FINANCE_VIEW)
@@ -125,7 +131,7 @@ class FinanceService:
         flt = flt or TransactionFilter()
         repo = self._repo(ctx)
         today = self.today()
-        all_txns = repo.list_transactions()
+        all_txns = self._all_transactions(ctx)
         selected = filter_transactions(all_txns, flt)
 
         totals = compute_totals(selected)

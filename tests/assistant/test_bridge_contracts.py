@@ -15,20 +15,8 @@ TRADERS, KITCHEN, NEW_SHOP = "biz_demo_traders", "biz_demo_kitchen", "biz_demo_n
 
 
 @pytest.fixture(scope="module")
-def app(tmp_path_factory):
-    mp = pytest.MonkeyPatch()
-    mp.setenv("FORQEN_ENV_FILE", "")
-    mp.setenv("FORQEN_ENV", "test")
-    mp.setenv("FORQEN_DATABASE_PATH", str(tmp_path_factory.mktemp("bridge") / "b.db"))
-    mp.setenv("FORQEN_AI_PROVIDER", "none")
-    mp.delenv("GEMINI_API_KEY", raising=False)
-    from forqen.app_factory import build_services, seed_demo_finance
-
-    services = build_services()
-    services.finance._clock = lambda: TODAY
-    seed_demo_finance(services)
-    yield services
-    mp.undo()
+def app(demo_services):
+    return demo_services  # shared, read-only (tests/conftest.py)
 
 
 def ctx(app, business, user="usr_demo_asha"):

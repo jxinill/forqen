@@ -50,10 +50,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -414,10 +458,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -882,10 +970,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -1173,14 +1305,14 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's financial assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"finance.get_financial_summary\",\n  \"error\": \"Unknown period “decade”.\"\n }\n]",
+    "system": "You are Forqen's financial assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy amounts exactly as written (₹ with Indian digit grouping).\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"finance.get_financial_summary\",\n  \"error\": \"Unknown period “decade”. Use one of: this_month, last_month, last_3_months, last_6_months, this_financial_year, last_financial_year, all, custom.\"\n }\n]",
     "tools": []
    }
   ],
   "results": [
    {
     "calculation": "",
-    "error": "Unknown period “decade”.",
+    "error": "Unknown period “decade”. Use one of: this_month, last_month, last_3_months, last_6_months, this_financial_year, last_financial_year, all, custom.",
     "facts": [],
     "missing": [],
     "period": "",
@@ -1244,10 +1376,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -1640,10 +1816,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -2035,10 +2255,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -2486,10 +2750,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -3155,10 +3463,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -3532,10 +3884,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -3920,10 +4316,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -4373,10 +4813,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -4775,10 +5259,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -5276,10 +5804,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -5729,10 +6301,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -6235,10 +6851,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -6613,10 +7273,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -7003,10 +7707,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -7471,10 +8219,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -7939,10 +8731,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -8336,10 +9172,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -8750,10 +9630,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -9217,10 +10141,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },
@@ -9579,10 +10547,54 @@
       }
      },
      {
-      "description": "Compare the two most recent complete calendar months (revenue, expenses, net profit and the expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
       "name": "finance__compare_periods",
       "parameters": {
-       "properties": {},
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },

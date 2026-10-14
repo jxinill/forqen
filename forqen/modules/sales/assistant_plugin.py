@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
-from forqen.assistant.core.periods import Period, PeriodName, resolve_period
+from forqen.assistant.core.periods import COMPARE_PARAMETERS, Period, PeriodName, resolve_comparison, resolve_period
 from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
@@ -296,7 +296,10 @@ class SalesTools:
                           rows, **self._dates(period))  # fmt: skip
 
     def lapsed_customers(self, ctx, args, names: Redactor) -> ToolResult:
-        as_of = date.fromisoformat(str(args["as_of"])) if args.get("as_of") else self._sales.today()
+        try:
+            as_of = date.fromisoformat(str(args["as_of"])) if "as_of" in args else self._sales.today()
+        except ValueError:
+            raise ValidationError(f"as_of must be a date as YYYY-MM-DD, not “{args['as_of']}”.") from None
         earlier_from, earlier_to = as_of - timedelta(days=LAPSED_EARLIER_FROM_DAYS), as_of - timedelta(days=LAPSED_QUIET_DAYS + 1)
         quiet_from = as_of - timedelta(days=LAPSED_QUIET_DAYS)
         rule = (f"Lapsed = at least {LAPSED_MIN_EARLIER_ORDERS} completed orders between {earlier_from:%d %b %Y} and "
@@ -329,14 +332,14 @@ class SalesTools:
                           rows, () if lapsed else ("No regular customer has stopped buying under this rule.",))  # fmt: skip
 
     def compare_periods(self, ctx, args, names: Redactor) -> ToolResult:
-        a = resolve_period(args.get("period_a"), self._sales.today())
-        b = resolve_period(args.get("period_b"), self._sales.today())
+        a, b = resolve_comparison(args, self._sales.today())
         everything = self._sales.orders(ctx)
         oa, ob = calc.in_period(everything, a.start, a.end), calc.in_period(everything, b.start, b.end)
         title, period_text = "Sales booked: period comparison", f"{a.describe()} vs {b.describe()}"
+        dates = {"period_start": a.start, "period_end": a.end}
         if not oa or not ob:
             missing = [f"No orders are recorded for {p.describe()}." for p, os_ in ((a, oa), (b, ob)) if not os_]
-            return ToolResult(_name("compare_periods"), title, period_text, SOURCE, missing=tuple(missing))
+            return ToolResult(_name("compare_periods"), title, period_text, SOURCE, missing=tuple(missing), **dates)
         ta, tb = calc.totals(oa), calc.totals(ob)
         facts = (
             Fact(f"Sales booked {a.label}", _money(ta.booked_paise), amount=ta.booked_paise, unit="paise"),
@@ -359,11 +362,13 @@ class SalesTools:
         source = SOURCE + names.when_redacted("; customer names replaced with labels")
         return ToolResult(_name("compare_periods"), title, period_text, source,
                           f"Change = {a.label} − {b.label}, overall and for the products and named customers that changed most. {EXCLUDED}",
-                          facts, tuple(rows), notes)  # fmt: skip
+                          facts, tuple(rows), notes, **dates)  # fmt: skip
 
     def product_performance(self, ctx, args, names: Redactor) -> ToolResult:
         wanted = str(args.get("product") or "").strip()
-        period = self._period({"period": args.get("period") or "all", **{k: v for k, v in args.items() if k != "period"}})
+        if not wanted:
+            raise ValidationError("get_product_performance needs the product's name.")
+        period = self._period({"period": PeriodName.ALL.value, **args})  # all dates unless a period is given
         tool, title = _name("get_product_performance"), f"Product: {wanted or '—'}"
         everything = self._sales.orders(ctx)
         known = sorted({line.product_name for o in everything for line in o.lines})
@@ -373,7 +378,7 @@ class SalesTools:
             close = [n for n in known if words & set(name_key(n).split())][:5]
             hint = f" Products with a similar name: {', '.join(close)}." if close else ""
             return ToolResult(tool, title, period.describe(), SOURCE,
-                              missing=(f"No product called “{wanted}” has been sold.{hint}",))  # fmt: skip
+                              missing=(f"No product called “{wanted}” has been sold.{hint}",), **self._dates(period))  # fmt: skip
         orders = calc.booked(calc.in_period(everything, period.start, period.end))
         lines = [(o, line) for o in orders for line in o.lines if line.product_name == match]
         if not lines:
@@ -388,6 +393,7 @@ class SalesTools:
             months[o.order_date.replace(day=1)] = months.get(o.order_date.replace(day=1), 0) + line.line_total_paise
             channels[o.channel.label] = channels.get(o.channel.label, 0) + line.line_total_paise
         rows = [{"month": f"{m:%b %Y}", "sales_booked": _money(v)} for m, v in sorted(months.items())[-MAX_ROWS:]]
+        shown = [] if len(months) <= MAX_ROWS else [f"Monthly rows: showing the latest {MAX_ROWS} months of {len(months)}."]
         rows += [{"channel": c, "sales_booked": _money(v), "share": _pct_text(_pct(v, value))}
                  for c, v in sorted(channels.items(), key=lambda kv: (-kv[1], kv[0]))]  # fmt: skip
         order_count = len({o.id for o, _ in lines})
@@ -396,7 +402,7 @@ class SalesTools:
                           (Fact("Sales booked", _money(value), amount=value, unit="paise"),
                            Fact("Quantity sold", f"{_qty(quantity)} {unit.label}", amount=quantity),
                            Fact("Orders", f"{order_count:,}", amount=order_count, unit="count")),
-                          tuple(rows), **self._dates(period))  # fmt: skip
+                          tuple(rows), tuple(shown), **self._dates(period))  # fmt: skip
 
 
 def sales_manifest(sales: SalesService) -> ModuleManifest:
@@ -425,11 +431,13 @@ def sales_manifest(sales: SalesService) -> ModuleManifest:
              "result (at least 3 orders in the earlier window and none in the last 60 days).", tools.lapsed_customers,
              {"type": "object", "properties": {"as_of": {"type": "string", "description": "YYYY-MM-DD, default today"}}},
              takes_period=False),
-        tool("compare_periods", "Compare Sales booked between two periods, overall and by product and by customer.",
-             tools.compare_periods, {"type": "object", "properties": {"period_a": PERIOD_PARAM, "period_b": PERIOD_PARAM},
-                                     "required": ["period_a", "period_b"]}, takes_period=False),
+        tool("compare_periods", "Compare Sales booked between period_a and period_b, overall and by product and by customer. "
+             "For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period "
+             "just before).", tools.compare_periods, {"type": "object", "properties": COMPARE_PARAMETERS, "required": ["period_a"]},
+             takes_period=False),
         tool("get_product_performance", "One product's Sales booked, quantity, monthly trend and channel mix.",
              tools.product_performance, _period_schema({"product": {"type": "string"}}, required=("product",)), takes_period=False),
+        # get_product_performance: period is optional and defaults to all recorded dates, as its result says.
     )  # fmt: skip
 
     def route(pattern: str, *names: str) -> RouteRule:

@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
-from forqen.assistant.core.periods import Period, PeriodName, comparison_pair, resolve_period
+from forqen.assistant.core.periods import COMPARE_PARAMETERS, Period, PeriodName, is_whole_months, resolve_comparison, resolve_period
 from forqen.models.identity import Permission
 from forqen.modules.finance.anomalies import find_unusual_transactions
 from forqen.modules.finance.calculations import (
@@ -35,6 +35,11 @@ from forqen.services.auth import BusinessContext
 MODULE_ID = "finance"
 MAX_ROWS = 12
 RECORDS_SOURCE = "Your Forqen transaction records (imported files, uploaded statements and invoice payments)"
+
+
+def _dates(period: Period) -> dict[str, Any]:
+    """The period's dates for ToolResult (used by the core to compare figures and by tests to check the period)."""
+    return {"period_start": period.start, "period_end": period.end}
 
 
 def _money(paise: int) -> str:
@@ -96,7 +101,7 @@ class FinanceTools:
     @staticmethod
     def _no_data(tool: str, title: str, period: Period) -> ToolResult:
         return ToolResult(tool, title, period.describe(), RECORDS_SOURCE,
-                          missing=(f"No transactions are recorded for {period.describe()}.",))  # fmt: skip
+                          missing=(f"No transactions are recorded for {period.describe()}.",), **_dates(period))  # fmt: skip
 
     def party_names(self, ctx: BusinessContext) -> list[str]:
         """Raw customer and supplier names in this business's records, for the core's leak check.
@@ -145,14 +150,17 @@ class FinanceTools:
         )  # fmt: skip
 
     def compare(self, ctx, args, names: Redactor) -> ToolResult:
-        latest, before = comparison_pair(self._finance.today())
+        latest, before = resolve_comparison(args, self._finance.today())
+        months = latest.start.month == latest.end.month and is_whole_months(latest) and is_whole_months(before)
+        title = "Month-on-month comparison" if months else "Period comparison"
+        dates = {"period_start": latest.start, "period_end": latest.end}
         all_txns = self._finance.transactions(ctx)
         a = filter_transactions(all_txns, TransactionFilter(latest.start, latest.end))
         b = filter_transactions(all_txns, TransactionFilter(before.start, before.end))
         if not a or not b:
             missing = [f"No transactions recorded in {p.label}." for p, txns in ((latest, a), (before, b)) if not txns]
-            return ToolResult(_name("compare_periods"), "Month-on-month comparison", f"{before.label} vs {latest.label}",
-                              RECORDS_SOURCE, missing=tuple(missing))  # fmt: skip
+            return ToolResult(_name("compare_periods"), title, f"{before.label} vs {latest.label}",
+                              RECORDS_SOURCE, missing=tuple(missing), **dates)  # fmt: skip
         ta, tb = compute_totals(a), compute_totals(b)
 
         def change(new: int, old: int) -> str:
@@ -178,10 +186,11 @@ class FinanceTools:
                          "change": change(ca.get(k, 0), cb.get(k, 0)), "_d": ca.get(k, 0) - cb.get(k, 0)}
                         for k in set(ca) | set(cb)), key=lambda r: (-abs(r["_d"]), r["category"]))  # ties: by name, stable
         rows = tuple({k: v for k, v in r.items() if k != "_d"} for r in moves[:MAX_ROWS])
+        complete = "complete months" if is_whole_months(latest) and is_whole_months(before) else latest.note
         return ToolResult(
-            _name("compare_periods"), "Month-on-month comparison", f"{before.label} vs {latest.label} (complete months)",
+            _name("compare_periods"), title, f"{before.label} vs {latest.label}" + (f" ({complete})" if complete else ""),
             RECORDS_SOURCE, "Same definitions as the Finance overview; category changes are net expenses per category.",
-            tuple(facts), rows,
+            tuple(facts), rows, **dates,
         )  # fmt: skip
 
     def expenses(self, ctx, args, names: Redactor) -> ToolResult:
@@ -226,8 +235,10 @@ class FinanceTools:
             return self._no_data(_name("get_monthly_trend"), "Monthly trend", period)
         rows = tuple({"month": m.label, "revenue": _money(m.revenue_paise), "expenses": _money(m.expenses_paise),
                       "net_profit": _money(m.net_profit_paise)} for m in overview.monthly[-MAX_ROWS:])  # fmt: skip
+        shown = () if len(overview.monthly) <= MAX_ROWS else (f"Showing the latest {MAX_ROWS} months of {len(overview.monthly)}.",)
         return ToolResult(_name("get_monthly_trend"), "Monthly trend", period.describe(), RECORDS_SOURCE,
-                          "Calendar months; same definitions as the Finance overview.", rows=rows)  # fmt: skip
+                          "Calendar months; same definitions as the Finance overview.", rows=rows, missing=shown,
+                          period_start=period.start, period_end=period.end)  # fmt: skip
 
     def receivables(self, ctx, args, names: Redactor) -> ToolResult:
         views = self._finance.invoices(ctx)
@@ -267,7 +278,7 @@ class FinanceTools:
                           "Rules: > 3× the category median (with ≥ 5 to compare); one expense > 25% of all expenses; "
                           "same date, amount, type and counterparty recorded twice.",
                           (Fact("Transactions checked", str(len(txns)), amount=len(txns)),
-                           Fact("Flagged", str(len(found)), amount=len(found))), rows)  # fmt: skip
+                           Fact("Flagged", str(len(found)), amount=len(found))), rows, **_dates(period))  # fmt: skip
 
     def advertising(self, ctx, args, names: Redactor) -> ToolResult:
         period = self._period(args)
@@ -279,7 +290,8 @@ class FinanceTools:
         if not categories:
             return ToolResult(tool, "Advertising performance", period.describe(), RECORDS_SOURCE,
                               missing=("No expense category looks like advertising (e.g. Marketing, Ads). "
-                                       "Tell me which category holds ad spend, or record ad spend under a Marketing category.",))  # fmt: skip
+                                       "Tell me which category holds ad spend, or record ad spend under a Marketing category.",),
+                              **_dates(period))  # fmt: skip
         ad = compute_totals([t for t in txns if t.category in categories]).expenses_paise
         revenue = compute_totals(txns).revenue_paise
         share = ad / revenue * 100 if revenue > 0 else None
@@ -305,7 +317,7 @@ class FinanceTools:
                           + ("; platform figures as stated by you" if provided else ""),
                           "Ad spend % = ad spend ÷ revenue. ROAS = attributed revenue ÷ ad spend (attributed revenue is not "
                           "necessarily extra revenue, and ROAS is not profit).",
-                          tuple(facts + computed), missing=tuple(missing))  # fmt: skip
+                          tuple(facts + computed), missing=tuple(missing), **_dates(period))  # fmt: skip
 
     def calculate_metric(self, ctx, args, names: Redactor) -> ToolResult:
         key = str(args.get("metric_key", ""))
@@ -336,7 +348,7 @@ class FinanceTools:
                      for i in overview.insights)  # fmt: skip
         return ToolResult(_name("get_financial_insights"), "Rule-based insights", period.describe(), RECORDS_SOURCE,
                           "Transparent rules: ≥ 10% month-on-month changes, loss months, categories ≥ 35% of expenses, overdue invoices.",
-                          rows=rows)  # fmt: skip
+                          rows=rows, **_dates(period))  # fmt: skip
 
     def coverage(self, ctx, args, names: Redactor) -> ToolResult:
         txns = self._finance.transactions(ctx)
@@ -413,9 +425,11 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
     specs = [
         tool("get_financial_summary", "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
              tools.summary, _period_schema()),
-        tool("compare_periods", "Compare the two most recent complete calendar months (revenue, expenses, net profit and the "
-             "expense categories that changed most). Use for 'compare this month with last month' or 'why did profit fall'.",
-             tools.compare, NO_PARAMS, takes_period=False),
+        tool("compare_periods", "Compare revenue, expenses, net profit and the expense categories that changed most between "
+             "period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 "
+             "months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). "
+             "Use for 'compare this month with last month' or 'why did profit fall'.",
+             tools.compare, {"type": "object", "properties": COMPARE_PARAMETERS}, takes_period=False),
         tool("get_expense_breakdown", "Expenses by category for a period, largest first, with shares.", tools.expenses, _period_schema()),
         tool("get_revenue_breakdown", "Revenue by category and largest customers for a period.", tools.revenue, _period_schema()),
         tool("get_monthly_trend", "Month-by-month revenue, expenses and net profit for a period.", tools.trend, _period_schema()),

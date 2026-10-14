@@ -380,13 +380,16 @@ class Database(ABC):
 class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
+        self._folder_ready = False
 
     @property
     def description(self) -> str:
         return f"SQLite · {self.path}"
 
     def _connect(self) -> sqlite3.Connection:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self._folder_ready:  # once, not on every query (it was a third of the cost of opening a connection)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._folder_ready = True
         conn = sqlite3.connect(self.path, timeout=10)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")

@@ -17,6 +17,7 @@ from forqen.ai.providers import AIProvider, ChatMessage, ToolCall
 from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import read_cache
 
 from .contracts import Redactor, ToolResult
 from .grounding import unverified_figures
@@ -140,13 +141,14 @@ class Assistant:
                 unique.append(call)
         names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
         calls = unique[:MAX_TOOL_CALLS]
-        results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
-        # One answer is one money view: if any output shows paise, every output in the answer shows paise.
-        decimals = max((r.money_decimals for r in results), default=0)
-        if decimals:
-            results = tuple(r if r.money_decimals == decimals else
-                            self.registry.run(ctx, c.name, c.arguments, redactor=names, money_minimum=decimals)
-                            for r, c in zip(results, calls, strict=True))  # fmt: skip
+        with read_cache():  # the tools of one answer read each set of records once
+            results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
+            # One answer is one money view: if any output shows paise, every output in the answer shows paise.
+            decimals = max((r.money_decimals for r in results), default=0)
+            if decimals:
+                results = tuple(r if r.money_decimals == decimals else
+                                self.registry.run(ctx, c.name, c.arguments, redactor=names, money_minimum=decimals)
+                                for r, c in zip(results, calls, strict=True))  # fmt: skip
         pairs = [p for c in compare for p in requested_pairs(c.arguments)] + automatic_pairs(question, results)
         derived = derive(results, pairs, minimum=decimals) if pairs else None
         return results + ((derived,) if derived is not None else ())
