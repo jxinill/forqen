@@ -2,7 +2,8 @@
 
 * `safe_detail()` turns a provider's error text into something safe to log and show: no API key, no `key=` query
   parameter, no quoted values (which could echo part of a request: a question, a figure, a name), at most 300
-  characters. Field names in quotes ("contents[0].parts") are kept, because they are what makes a 400 diagnosable.
+  characters, keeping the start and the end of a longer message (the end names an exceeded quota). Field names in
+  quotes ("contents[0].parts") are kept, because they are what makes a 400 diagnosable.
 * `SecretFilter` removes the configured API keys from every log record, whichever library wrote it.
 """
 
@@ -35,7 +36,12 @@ def safe_detail(text: str, secrets: Iterable[str | None] = ()) -> str:
         return match.group(0) if _FIELD_PATH.match(inner) and not inner.isdigit() else "\"…\""
 
     text = _QUOTED.sub(keep_field_names, text)
-    return text if len(text) <= MAX_DETAIL else text[: MAX_DETAIL - 1] + "…"
+    if len(text) <= MAX_DETAIL:
+        return text
+    # Keep the start (code and status) and the end (where Google names the exceeded quota, e.g. "...metric:
+    # generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20"); drop the middle.
+    head = MAX_DETAIL * 2 // 5
+    return text[:head].rstrip() + " … " + text[-(MAX_DETAIL - head - 3):].lstrip()
 
 
 class SecretFilter(logging.Filter):

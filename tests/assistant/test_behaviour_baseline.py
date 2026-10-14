@@ -46,9 +46,10 @@ class BaselineProvider(AIProvider):
     name = AIProviderName.GEMINI
     model = "baseline-model"
 
-    def __init__(self, plan, *, invent: bool = False, fail_at: str = "") -> None:
+    def __init__(self, plan, *, invent: bool = False, fail_at: str = "", answer: str = "") -> None:
         self.plan = plan
         self.invent = invent
+        self.answer = answer  # a fixed answer-step text (for cases about how figures are written)
         self.fail_at = fail_at
         self.requests: list[dict] = []
 
@@ -72,6 +73,8 @@ class BaselineProvider(AIProvider):
                 return next((n for n in offered if n == base or n.endswith("__" + base)), base)
 
             return AIReply(tool_calls=tuple(ToolCall(wire(base), args) for base, args in self.plan))
+        if self.answer:
+            return AIReply(self.answer)
         data = json.loads(system.split(_DATA_MARKER, 1)[1]) if _DATA_MARKER in system else []
         values = [f["value"] for r in data for f in r.get("facts", [])][:3]
         text = "**What your records show**\n" + "; ".join(values or ["nothing recorded"])
@@ -175,7 +178,8 @@ def _run_case(services, case) -> dict:
     original = services.assistant.provider
     fake = None
     if mode == "ai":
-        fake = BaselineProvider(plan, invent=options.get("invent", False), fail_at=options.get("fail_at", ""))
+        fake = BaselineProvider(plan, invent=options.get("invent", False), fail_at=options.get("fail_at", ""),
+                                answer=options.get("answer", ""))  # fmt: skip
         services.assistant.provider = fake
     try:
         answer = services.assistant.answer(ctx, question, history, share_names=options.get("share", False))
@@ -186,6 +190,7 @@ def _run_case(services, case) -> dict:
         "provider_label": answer.provider_label, "error": answer.error, "text": answer.text,
         "unverified": list(answer.unverified), "results": [_result(r) for r in answer.results],
         "requests": fake.requests if fake else [],
+        **({"rejected_text": answer.rejected_text} if answer.rejected_text else {}),  # only for rejected AI answers
     })  # fmt: skip
 
 
@@ -276,8 +281,15 @@ def _whole_rupees(text: str) -> str:
 
 
 def _without_compare_tool(case: dict) -> dict:
-    requests = [{**r, "tools": [t for t in r.get("tools", []) if t["name"] != "finance__compare_periods"]}
-                for r in case.get("requests", [])]
+    """Undo later, deliberate changes for the historical comparison: the finance__compare_periods tool definition
+    (period_a/period_b) and the answer prompt's figure rule (copy every figure exactly; 14 Oct 2026)."""
+    from forqen.assistant.core.assistant import ANSWER_PROMPT
+
+    old_rule = "   Copy amounts exactly as written (₹ with Indian digit grouping).\n"
+    start = ANSWER_PROMPT.index("   Copy every figure exactly")
+    new_rule = ANSWER_PROMPT[start:ANSWER_PROMPT.index("2. Always say", start)]
+    requests = [{**r, "tools": [t for t in r.get("tools", []) if t["name"] != "finance__compare_periods"],
+                 "system": r.get("system", "").replace(new_rule, old_rule)} for r in case.get("requests", [])]  # fmt: skip
     return {**case, "requests": requests}
 
 
@@ -357,6 +369,13 @@ SALES_CASES = [
     ("x-bridge-newshop-offline", "newshop", "asha", "Why are my sales higher than revenue received?", "offline", None, {}),
     ("x-bridge-invented", "traders", "asha", "Why are sales and revenue different last month?", "ai",
      [("insights.explain_booked_vs_received", M)], {"invent": True}),
+    # The answer prompt tells the model to copy every figure exactly, never rounding or converting to lakh/crore. A
+    # model that rounds anyway (Traders' September revenue ₹7,34,793 written as "₹7.3 lakh") is rejected: the user sees
+    # the verified figures, and the rounded text only in the answer details, marked as rejected.
+    ("ai-rounded-to-lakh-rejected", "traders", "asha", "How much revenue did I make last month?", "ai",
+     [("finance.get_financial_summary", M)], {"answer": "Revenue last month was about ₹7.3 lakh."}),
+    ("ai-exact-figures-shown", "traders", "asha", "How much revenue did I make last month?", "ai",
+     [("finance.get_financial_summary", M)], {"answer": "Revenue last month was ₹7,34,793.00."}),
 ]
 
 

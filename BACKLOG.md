@@ -4,8 +4,8 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## AI assistant
 
+- **"How did my business perform last month?" is routed to the wrong tools (priority: high).** In the eval of 14 Oct 2026, gemini-3.5-flash-lite answered it with `finance.compare_periods`, `finance.get_financial_insights` and `sales.compare_periods` instead of `finance.get_financial_summary`. Fix it with a template-based router for common questions: well-known questions (performance last month, who owes me, top expenses, best-selling products, ...) map to fixed tool calls with the detected period before the model plans, so the model cannot pick the wrong tools for them; the model plans only the questions no template covers. Check with `tools/eval_assistant.py` (question 1).
 - **No AI routing pulls in unrelated Finance tools (priority: high).** In no AI mode, Sales questions containing words such as "customers" or "why" also match Finance routes (for example `finance.get_revenue_breakdown`, `finance.compare_periods`), so the verified-figures answer is noisy. Replace the per-rule keyword matching in `forqen/assistant/core/router.py` with a proper router that scores each module against the question and calls tools only from the best-matching module (or modules, for a genuinely cross-module question). High priority because no AI mode is what users see whenever the AI provider is down.
-- **Provider resilience: retry with backoff and an optional fallback model.** Gemini returned 503/504 repeatedly on 12 and 13 October 2026. Add retry with exponential backoff and jitter for transient errors (503, 504, timeouts; not 400/401/403) in the provider abstraction (`forqen/ai`), within a total time limit, and an optional fallback model setting (for example `FORQEN_AI_FALLBACK_MODEL`) tried after retries run out. Record which model answered; keep the verified-figures fallback as the last step.
 
 ## Sales and customers
 

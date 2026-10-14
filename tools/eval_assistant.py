@@ -95,13 +95,15 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
         answer = services.assistant.answer(ctx, question)
         latency = time.perf_counter() - started
         chosen = {r.tool for r in answer.results if r.tool != DERIVED}
-        grounding = "pass" if answer.mode is AnswerMode.AI and not answer.unverified else (
-            "fail" if answer.mode is AnswerMode.AI else "—")  # fmt: skip
+        # pass: the AI's answer was shown, every figure verified. fail: rejected by the grounding check (verified figures
+        # shown instead). An unverified AI answer shown to the user would be "SHOWN-UNVERIFIED" and must never happen.
+        grounding = {AnswerMode.AI: "SHOWN-UNVERIFIED" if answer.unverified else "pass",
+                     AnswerMode.AI_REJECTED: "fail"}.get(answer.mode, "—")  # fmt: skip
         record = {
             "n": n, "area": area, "business": business, "question": question, "label": answer.mode.value,
             "planned_by": answer.planned_by, "tools_chosen": sorted(chosen), "expected": [sorted(s) for s in acceptable],
             "match": _match(chosen, acceptable) if answer.planned_by == "ai" else "n/a (not planned by AI)",
-            "grounding": grounding, "unverified": list(answer.unverified), "derived_figures": any(r.tool == DERIVED for r in answer.results),
+            "grounding": grounding, "unverified": list(answer.unverified), "rejected_text": answer.rejected_text, "derived_figures": any(r.tool == DERIVED for r in answer.results),
             "latency_s": round(latency, 2), "error": answer.error, "answer": answer.text,
             "model": answer.model or "—", "by_fallback_model": answer.by_fallback_model,
             "models_contacted": list(answer.models_contacted),
@@ -181,6 +183,7 @@ def _summary(records: list[dict]) -> dict:
     out["answered by model"] = {m: sum(r["model"] == m for r in records) for m in sorted({r["model"] for r in records})}
     out["answered by the fallback model"] = sum(r["by_fallback_model"] for r in records)
     out["failed questions"] = sum(r["label"] == "ai_error" and "privacy check" not in r["error"] for r in records)
+    out["unverified AI answers shown to users"] = sum(r["grounding"] == "SHOWN-UNVERIFIED" for r in records)
     out["average latency (s)"] = round(sum(r["latency_s"] for r in records) / len(records), 1) if records else 0
     out["slowest latency (s)"] = max((r["latency_s"] for r in records), default=0)
     kinds = [kind for r in records for kind in r.get("provider_errors", [])]

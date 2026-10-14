@@ -75,23 +75,17 @@ def _mode_badges(answer: AssistantAnswer) -> str:
         AnswerMode.AI_GENERAL: badge("General explanation · no business data used", "neutral"),
         AnswerMode.OFFLINE: badge("Verified figures · no AI", "neutral"),
         AnswerMode.AI_ERROR: badge("AI unavailable · verified figures shown", "warning"),
+        AnswerMode.AI_REJECTED: badge("AI answer could not be verified · verified figures shown", "danger"),
     }
     html = labels[answer.mode]
     if answer.mode is AnswerMode.AI and answer.results:
-        html += badge("Figures checked against your records", "success") if not answer.unverified else badge(
-            "Some figures could not be verified", "danger")  # fmt: skip
+        html += badge("Figures checked against your records", "success")  # an AI answer is shown only when every figure is
     return f'<div class="fq-label-row">{html}</div>'
 
 
 def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(_mode_badges(answer))
-    if answer.unverified:
-        st.warning(
-            "These figures in the answer could not be matched to your verified data, so treat them with caution: "
-            + ", ".join(answer.unverified),
-            icon=":material/report:",
-        )
-    st.markdown(answer.text)
+    st.markdown(answer.text)  # for a rejected AI answer this is the verified figures, never the AI's text
     if answer.results:
         with st.expander(f"Verified data used ({len(answer.results)})", icon=":material/fact_check:"):
             for result in answer.results:
@@ -111,12 +105,17 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
                 for item in result.missing:
                     st.caption(f"Missing: {item}")
+    if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
+        with st.expander("Rejected AI answer (not verified, not used)", icon=":material/block:"):
+            st.caption(f"Rejected because these figures could not be matched to your records: {', '.join(answer.unverified)}. "
+                       "Shown here only so the problem can be checked; do not rely on it.")  # fmt: skip
+            st.code(answer.rejected_text, language=None, wrap_lines=True)
     if answer.mode is AnswerMode.AI_ERROR and answer.error_detail:
         st.caption(f"Answer details: the AI provider reported {answer.error_detail}")
     if answer.by_fallback_model:
         st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
                    f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip
-    if answer.is_ai_written and services.ai.external:
+    if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
         sent_to = services.ai.name.label + " · " + " and ".join(answer.models_contacted or (answer.model,))
         st.caption(
             f"Sent to {sent_to}: your question and the summarised figures above"

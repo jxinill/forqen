@@ -7,9 +7,9 @@ The **Home** page is a chat with an assistant that answers questions from your o
 1. **You ask** a question, for example "Why did my net profit decrease?"
 2. **Planning.** The AI model chooses from Forqen's **read-only tools** (below). Without AI, a built-in rule-based router chooses instead.
 3. **Retrieval and calculation.** Each tool reads only what it needs and calculates with the same Python functions as the dashboard: `FinanceService.overview`, the calculations module, the insights rules, unusual-transaction detection and the Metrics Center engine. A net profit discussed by the AI is therefore the same number the Finance overview shows.
-4. **Explanation.** Only the tools' results go to the model: summarised figures with their period, source and calculation. The model must use only those figures, say what is missing, and separate facts, interpretation and suggestions.
-5. **Grounding check.** Every amount or percentage in the AI's answer is compared with the verified results. Anything that doesn't match is shown in a warning above the answer.
-6. **Display.** Each answer is labelled ("AI-written · Google Gemini", "Verified figures · no AI", or "AI unavailable"). **Verified data used** lists every figure with its period, source and calculation.
+4. **Explanation.** Only the tools' results go to the model: summarised figures with their period, source and calculation. The model must use only those figures, copy each one exactly as written (never rounding it or converting it to lakh or crore), say what is missing, and separate facts, interpretation and suggestions.
+5. **Grounding check.** Every amount or percentage in the AI's answer is compared with the verified results. If any does not match, the AI's answer is **not shown**: the user sees the verified figures, labelled "AI answer could not be verified · verified figures shown". The rejected AI text appears only in the answer details, in a section marked "Rejected AI answer (not verified, not used)", for checking the problem.
+6. **Display.** Each answer is labelled ("AI-written · Google Gemini" with "Figures checked against your records", "Verified figures · no AI", "AI unavailable", or "AI answer could not be verified"). **Verified data used** lists every figure with its period, source and calculation.
 
 The model never runs SQL or code, cannot change records and cannot make payments.
 

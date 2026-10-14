@@ -43,7 +43,10 @@ Today's date is {today}. Amounts are in Indian rupees (INR)."""
 ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
-   Copy amounts exactly as written (₹ with Indian digit grouping).
+   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit
+   grouping, paise and the decimals of percentages. Never round a figure, never write "about" or "roughly", never
+   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is
+   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.
 2. Always say which period and data source the figures cover.
 3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.
 4. Structure the reply with these short sections when relevant:
@@ -63,6 +66,7 @@ class AnswerMode(StrEnum):
     AI_GENERAL = "ai_general"  # model answered a general question without business data
     OFFLINE = "offline"  # no AI available: verified figures only
     AI_ERROR = "ai_error"  # AI failed or was withheld: verified figures only, with the reason
+    AI_REJECTED = "ai_rejected"  # the AI's answer failed the grounding check: not shown; verified figures instead
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,7 @@ class AssistantAnswer:
     models_contacted: tuple[str, ...] = ()  # every model this question's data was sent to, in order
     main_model: str = ""  # the configured model; a different `model` means the fallback model wrote the answer
     error_detail: str = ""  # the provider's own code and message for the failure (made safe: no key, no request data)
+    rejected_text: str = ""  # AI_REJECTED: the AI's answer that failed the grounding check (for the answer details only)
     provider_errors: tuple[str, ...] = ()  # the kind of each failed request in this question ("503", "timeout", ...)
 
     @property
@@ -215,16 +220,26 @@ class Assistant:
                                    error_detail=exc.detail)  # fmt: skip
 
         verified_texts = [r.as_text() for r in results] + [question]
-        return AssistantAnswer(
-            question, reply.text, AnswerMode.AI, results,
-            unverified=tuple(unverified_figures(reply.text, verified_texts)),
-            provider_label=self.provider.label_for(reply.model), planned_by=planned_by, model=reply.model or self.provider.model,
-        )  # fmt: skip
+        unverified = tuple(unverified_figures(reply.text, verified_texts))
+        label, model = self.provider.label_for(reply.model), reply.model or self.provider.model
+        if unverified:
+            # Core principle: an AI answer is shown only if every figure in it is verified. Otherwise the user sees the
+            # verified figures, labelled; the AI's text is kept only for the answer details, marked as rejected.
+            reason = (f"the AI's answer contained {'a figure' if len(unverified) == 1 else 'figures'} that could not be "
+                      f"matched to your records ({', '.join(unverified)}), so it is not shown")  # fmt: skip
+            logger.warning("AI answer rejected by the grounding check: %d unverified figure(s).", len(unverified))
+            return AssistantAnswer(
+                question, offline_text(results, reason, heading="The AI's answer could not be verified"), AnswerMode.AI_REJECTED,
+                results, unverified, provider_label=label, error=reason, planned_by=planned_by, model=model,
+                rejected_text=reply.text,
+            )  # fmt: skip
+        return AssistantAnswer(question, reply.text, AnswerMode.AI, results, provider_label=label, planned_by=planned_by,
+                               model=model)  # fmt: skip
 
 
-def offline_text(results: Sequence[ToolResult], reason: str = "") -> str:
+def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = "AI explanation is not available") -> str:
     """A plain, non-AI rendering of verified results."""
-    lines = ["**AI explanation is not available**" + (f": {reason}" if reason else "."),
+    lines = [f"**{heading}**" + (f": {reason}" if reason else "."),
              "These are the verified figures from your records that relate to your question — no AI was used to write this."]  # fmt: skip
     for r in results:
         lines.append(f"\n**{r.title}**" + (f" · {r.period}" if r.period else ""))

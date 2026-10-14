@@ -118,3 +118,36 @@ def test_history_is_passed_but_limited(assistant, seeded):
     provider = ScriptedProvider([AIReply("A general answer.")])
     assistant(provider).answer(seeded, "What is a margin?", history)
     assert len(provider.requests[0]["messages"]) == 13  # 12 history messages + the question
+
+
+# ------------------------------------------------------------------ an answer that fails the grounding check is not shown
+
+
+def test_an_answer_with_unverified_figures_is_rejected_and_the_verified_figures_are_shown(assistant, seeded):
+    ai_text = "Revenue was ₹80,000 and you will likely reach ₹2,50,000 next quarter with 35% growth."
+    provider = ScriptedProvider([
+        AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),)),
+        AIReply(ai_text),
+    ])  # fmt: skip
+    answer = assistant(provider).answer(seeded, "How is revenue?")
+    assert answer.mode is AnswerMode.AI_REJECTED and not answer.is_ai_written
+    assert ai_text not in answer.text and "₹2,50,000" in answer.text  # named as the reason, not shown as a claim
+    assert answer.text.startswith("**The AI's answer could not be verified**")
+    assert "Revenue: ₹80,000" in answer.text  # the verified figures
+    assert answer.rejected_text == ai_text and answer.unverified == ("₹2,50,000", "35%")
+
+
+def test_rounding_to_lakh_is_still_rejected_the_check_is_not_loosened(assistant, seeded):
+    provider = ScriptedProvider([
+        AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),)),
+        AIReply("Revenue was about ₹0.85 lakh."),  # ₹80,000 rounded and converted
+    ])  # fmt: skip
+    answer = assistant(provider).answer(seeded, "How is revenue?")
+    assert answer.mode is AnswerMode.AI_REJECTED and answer.unverified == ("₹0.85 lakh",)
+
+
+def test_the_answer_prompt_asks_for_every_figure_exactly_as_written(assistant, seeded):
+    prompt = " ".join(assistant(ScriptedProvider([])).answer_prompt(()).split())  # the rule spans several lines
+    for words in ("Copy every figure exactly as it appears in VERIFIED DATA", "Never round a figure",
+                  "never convert to lakh or crore yourself", "is rejected and not shown"):  # fmt: skip
+        assert words in prompt

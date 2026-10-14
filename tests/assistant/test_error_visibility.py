@@ -58,6 +58,18 @@ def test_any_google_shaped_key_is_removed_and_long_messages_are_cut():
     assert len(safe_detail("x" * 1000)) == 300
 
 
+def test_a_long_quota_message_keeps_its_start_and_the_name_of_the_exceeded_quota():
+    message = ("HTTP 429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check your plan and billing details. "
+               "For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor "
+               "your current usage, head to: https://ai.dev/rate-limit. * Quota exceeded for metric: "
+               "generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash "
+               "Please retry in 37.2s.")  # fmt: skip
+    detail = safe_detail(message)
+    assert len(detail) <= 300 and " … " in detail
+    assert detail.startswith("HTTP 429 RESOURCE_EXHAUSTED: You exceeded your current quota")
+    assert "generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash Please retry in 37.2s." in detail
+
+
 def test_every_log_record_is_cleaned_whichever_library_wrote_it(caplog):
     configure_logging("INFO", (KEY,))
     root = logging.getLogger()
