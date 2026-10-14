@@ -15,6 +15,11 @@ from .charts import channel_chart, sales_trend_chart
 from .common import BOOKED_HELP, date_range, demo_banner, empty_sales, money, period_text, quantity, sales_eyebrow
 
 
+BOOKED_CARD_HELP = "Total of completed orders placed in the period."
+AOV_CARD_HELP = "Sales booked ÷ number of completed orders."
+# The definitions these cards show, as "Name = formula" (checked against every other metric name in the app).
+CARD_HELP = f"Sales booked = {BOOKED_CARD_HELP} Average order value = {AOV_CARD_HELP}"
+
 def _delta(pct: float | None, days: int) -> str | None:
     return None if pct is None else f"{pct:+.1f}% vs previous {days} days"
 
@@ -46,10 +51,10 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-sales")
     with money_view((totals.booked_paise, totals.average_order_paise)):  # one card group, one precision
         row.metric("Sales booked", money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
-                   help="Total of completed orders placed in the period.")  # fmt: skip
+                   help=BOOKED_CARD_HELP)  # fmt: skip
         row.metric("Orders", f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
         row.metric("Average order value (Sales booked)", money(totals.average_order_paise), border=True,
-                   help="Sales booked ÷ number of completed orders.")  # fmt: skip
+                   help=AOV_CARD_HELP)  # fmt: skip
     if totals.totals_only_orders:
         st.caption(f"{totals.totals_only_orders:,} order(s) were imported as totals only, without items, so they count in "
                    "Sales booked but not in the product figures.")  # fmt: skip

@@ -154,7 +154,7 @@ class SalesTools:
                 missing.append(f"No orders in the previous period of the same length ({p_start:%d %b %Y} – {p_end:%d %b %Y}), "
                                "so there is no change to compare.")  # fmt: skip
         return ToolResult(_name("get_sales_summary"), "Sales summary", period.describe(), SOURCE,
-                          f"Sales booked = total of completed orders. Average order value = Sales booked ÷ orders. {EXCLUDED} "
+                          f"Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. {EXCLUDED} "
                           "Change compares with the period of the same length just before, only when it has orders.",
                           tuple(facts), missing=tuple(missing), **self._dates(period))  # fmt: skip
 

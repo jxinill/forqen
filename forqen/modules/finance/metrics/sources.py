@@ -177,7 +177,7 @@ def build_imported_figures(
 
         income = [t for t in in_period if t.txn_type is TransactionType.INCOME]
         if income:
-            put(("orders",), Decimal(len(income)), "Number of Income transactions (used as a stand-in for orders)")
+            put(("orders",), Decimal(len(income)), "Number of Income transactions (each counted as one sale: a stand-in for the number of sales)")
         customers = {t.counterparty.strip().lower() for t in income if t.counterparty.strip()}
         if customers:
             put(("unique_customers",), Decimal(len(customers)), "Different customer names on Income transactions (approximate)")
