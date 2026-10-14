@@ -147,11 +147,15 @@ def period_before(period: Period) -> Period:
 
 def resolve_comparison(args: dict, today: date) -> tuple[Period, Period]:
     """(a, b) for a compare tool from period_a (+ start_date/end_date) and period_b (+ compare_start_date/
-    compare_end_date). Refuses all dates and anything unknown; never substitutes another period."""
+    compare_end_date). Refuses all dates and anything unknown; never substitutes another period.
+
+    Labels: a named period that was asked for keeps its relative wording ("Last month, September 2026"); custom dates,
+    the period just before, and period_a left to its default are labelled by their dates ("September 2026")."""
     a = resolve_period(args.get("period_a", PeriodName.LAST_MONTH.value), today, args.get("start_date"), args.get("end_date"))
     if a.start is None or a.end is None:
         raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_a.")
-    a = Period(a.start, a.end, short_label(a.start, a.end), a.note)
+    if "period_a" not in args or args["period_a"] == PeriodName.CUSTOM.value:
+        a = Period(a.start, a.end, short_label(a.start, a.end), a.note)
     wanted = args.get("period_b", PREVIOUS_PERIOD)
     if wanted == PREVIOUS_PERIOD:
         if args.get("compare_start_date") or args.get("compare_end_date"):
@@ -160,7 +164,7 @@ def resolve_comparison(args: dict, today: date) -> tuple[Period, Period]:
     b = resolve_period(wanted, today, args.get("compare_start_date"), args.get("compare_end_date"))
     if b.start is None or b.end is None:
         raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_b.")
-    return a, Period(b.start, b.end, short_label(b.start, b.end), b.note)
+    return a, b if wanted != PeriodName.CUSTOM.value else Period(b.start, b.end, short_label(b.start, b.end), b.note)
 
 
 def comparison_pair(today: date) -> tuple[Period, Period]:

@@ -143,7 +143,8 @@ def test_compare_the_last_3_months_with_the_3_months_before(app, tools, tool_nam
     result = run(app, tool, {"period_a": "last_3_months"})
     assert not result.error
     assert (result.period_start, result.period_end) == (date(2026, 7, 1), date(2026, 9, 30))
-    assert "Apr 2026 – Jun 2026" in result.period and "Jul 2026 – Sep 2026" in result.period
+    assert "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)" in result.period  # the wording asked for, with its dates
+    assert "Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026)" in result.period
     assert "All recorded dates" not in result.period
     explicit = run(app, tool, {"period_a": "last_3_months", "period_b": PREVIOUS_PERIOD})
     assert explicit.facts == result.facts
@@ -162,3 +163,15 @@ def test_without_arguments_finance_still_compares_the_last_complete_month_with_t
     tool = next(t for t in tools if t.name == "finance.compare_periods")
     result = run(app, tool, {})
     assert result.title == "Month-on-month comparison" and result.period == "August 2026 vs September 2026 (complete months)"
+
+
+def test_a_named_period_keeps_its_relative_wording_and_dates_label_the_rest():
+    a, b = resolve_comparison({"period_a": "last_month", "period_b": "last_3_months"}, TODAY)
+    assert (a.label, b.label) == ("Last month, September 2026", "Last 3 complete months")
+    a, b = resolve_comparison({"period_a": "last_month"}, TODAY)
+    assert (a.label, b.label) == ("Last month, September 2026", "August 2026")  # the period before: by its dates
+    a, b = resolve_comparison({}, TODAY)
+    assert (a.label, b.label) == ("September 2026", "August 2026")  # nothing asked for: Finance's month-on-month labels
+    a, b = resolve_comparison({"period_a": "custom", **CUSTOM_DATES, "period_b": "custom",
+                               "compare_start_date": "2026-01-01", "compare_end_date": "2026-01-31"}, TODAY)  # fmt: skip
+    assert (a.label, b.label) == ("15 Jun 2026 – 14 Aug 2026", "January 2026")

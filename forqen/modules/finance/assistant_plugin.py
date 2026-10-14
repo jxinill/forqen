@@ -14,7 +14,15 @@ from decimal import Decimal
 from typing import Any
 
 from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
-from forqen.assistant.core.periods import COMPARE_PARAMETERS, Period, PeriodName, is_whole_months, resolve_comparison, resolve_period
+from forqen.assistant.core.periods import (
+    COMPARE_PARAMETERS,
+    Period,
+    PeriodName,
+    is_whole_months,
+    resolve_comparison,
+    resolve_period,
+    short_label,
+)
 from forqen.models.identity import Permission
 from forqen.modules.finance.anomalies import find_unusual_transactions
 from forqen.modules.finance.calculations import (
@@ -186,9 +194,13 @@ class FinanceTools:
                          "change": change(ca.get(k, 0), cb.get(k, 0)), "_d": ca.get(k, 0) - cb.get(k, 0)}
                         for k in set(ca) | set(cb)), key=lambda r: (-abs(r["_d"]), r["category"]))  # ties: by name, stable
         rows = tuple({k: v for k, v in r.items() if k != "_d"} for r in moves[:MAX_ROWS])
-        complete = "complete months" if is_whole_months(latest) and is_whole_months(before) else latest.note
+        if latest.label == short_label(latest.start, latest.end) and before.label == short_label(before.start, before.end):
+            complete = "complete months" if is_whole_months(latest) and is_whole_months(before) else latest.note
+            period_text = f"{before.label} vs {latest.label}" + (f" ({complete})" if complete else "")
+        else:  # a named period was asked for: its relative wording, with the dates
+            period_text = f"{before.describe()} vs {latest.describe()}"
         return ToolResult(
-            _name("compare_periods"), title, f"{before.label} vs {latest.label}" + (f" ({complete})" if complete else ""),
+            _name("compare_periods"), title, period_text,
             RECORDS_SOURCE, "Same definitions as the Finance overview; category changes are net expenses per category.",
             tuple(facts), rows, **dates,
         )  # fmt: skip
