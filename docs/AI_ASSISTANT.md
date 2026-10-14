@@ -104,7 +104,7 @@ The core compares figures from different tools only when they have the **same un
 
 ## Checking the assistant against the real AI (on demand)
 
-`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, and the summary counts provider errors by type. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
+`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

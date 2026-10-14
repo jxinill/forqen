@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 DELAY_SECONDS = 4.0
+EVAL_TIME_BUDGET_SECONDS = 60.0  # per question; the app's own budget stays FORQEN_AI_TIME_BUDGET_SECONDS (20 s)
 STOP_AFTER_FAILURES = 3  # consecutive failed questions
 DERIVED = "core.derived_figures"
 
@@ -129,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the assistant against the real AI provider (on demand only).")
     parser.add_argument("--delay", type=float, default=DELAY_SECONDS, help="seconds to wait between questions")
     parser.add_argument("--limit", type=int, default=len(QUESTIONS), help="run only the first N questions")
+    parser.add_argument("--time-budget", type=float, default=EVAL_TIME_BUDGET_SECONDS,
+                        help="seconds each question may take, retries included (default 60; the app uses 20)")
     parser.add_argument("--model", default="", help="use this model for the run, with no fallback model "
                         "(overrides FORQEN_AI_MODEL and FORQEN_AI_FALLBACK_MODEL; .env is not changed)")
     args = parser.parse_args(argv)
@@ -140,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     workdir = Path(tempfile.mkdtemp(prefix="forqen-eval-"))
     # A temporary database with freshly generated demo data; the real database is never opened.
     settings = replace(settings, database_path=workdir / "eval.db", seed_demo_data=True, seed_demo_finance=False)
+    # A longer budget than the app's, so a slow but working model is measured rather than cut off.
+    settings = replace(settings, ai=replace(settings.ai, time_budget_seconds=args.time_budget))
     if args.model:  # one model for the whole run, so the results describe that model alone
         settings = replace(settings, ai=replace(settings.ai, model=args.model, fallback_model=""))
     services = build_services(settings)
@@ -147,14 +152,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"AI provider not available ({getattr(services.ai, 'reason', 'not configured')}). Nothing was run.")
         return 2
     seed_demo_finance(services)
-    print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions\n")
+    print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions"
+          f" · {args.time_budget:g}s budget per question\n")
 
     records, stopped = run_questions(services, QUESTIONS[: args.limit], args.delay)
 
     summary = _summary(records)
     out = ROOT / "logs" / f"eval-{datetime.now():%Y%m%d-%H%M%S}.json"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps({"provider": services.ai.label, "stopped": stopped, "summary": summary, "results": records},
+    out.write_text(json.dumps({"provider": services.ai.label, "time_budget_s": args.time_budget, "stopped": stopped, "summary": summary, "results": records},
                               ensure_ascii=False, indent=1), encoding="utf-8")  # fmt: skip
     print("\n" + "\n".join(f"{k}: {v}" for k, v in summary.items()))
     print(f"\nFull results: {out}")
