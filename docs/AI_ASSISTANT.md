@@ -89,13 +89,22 @@ The core compares figures from different tools only when they have the **same un
   goes through exactly the same privacy redaction, leak check and grounding check. The answer keeps the usual labels
   ("AI-written · ...", "Figures checked against your records"), naming the model that wrote it, and its details say
   that the fallback model wrote it; the "Sent to" note lists every model the question was sent to.
+- **Gemini's minimum deadline.** The SDK sends each request's timeout to the API as its deadline (`X-Server-Timeout`,
+  whole seconds; the SDK's `HttpOptions.timeout` is in milliseconds). Gemini rejects a deadline under 10 s with HTTP 400
+  INVALID_ARGUMENT, so a request is never sent with less: when under 10 s of the budget is left (for example after a
+  slow plan step), the question goes straight to verified figures. Diagnosed on 14 Oct 2026.
+- **Errors you can diagnose.** The provider's code and message (for example `HTTP 400 INVALID_ARGUMENT: Manually set
+  deadline 5s is too short...`) are written to the server log and shown in the answer details when the AI could not
+  answer. They are made safe first (`forqen/ai/secrets.py`): the API key, `key=` parameters and quoted values (which
+  could echo a question, a figure or a name) are removed. Every log handler also removes the API key from every log
+  line, whichever library wrote it.
 - **Circuit breaker.** After 3 failed questions in a row (`FORQEN_AI_BREAKER_FAILURES`), AI calls are skipped for
   2 minutes (`FORQEN_AI_BREAKER_COOLDOWN_SECONDS`) and questions go straight to verified figures. The first question
   after the pause tries the AI again; if it fails, the pause starts again.
 
 ## Checking the assistant against the real AI (on demand)
 
-`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
+`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, and the summary counts provider errors by type. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

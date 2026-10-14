@@ -15,6 +15,8 @@ from contextvars import ContextVar
 from email.utils import parsedate_to_datetime
 from typing import Any
 
+from forqen.errors import AIProviderError
+
 _DEADLINE: ContextVar[tuple[float, Callable[[], float]] | None] = ContextVar("forqen_ai_deadline", default=None)
 MIN_REQUEST_SECONDS = 1.0  # never send a request with a shorter timeout than this
 
@@ -41,10 +43,20 @@ def remaining() -> float | None:
     return max(0.0, end - clock())
 
 
-def request_timeout(default: float) -> float:
-    """The timeout for the next request: the provider's own timeout, cut to what is left of the budget."""
+def request_timeout(default: float, minimum: float = MIN_REQUEST_SECONDS) -> float:
+    """The timeout for the next request: the provider's own timeout, cut to what is left of the budget, and never
+    below `minimum` (the shortest deadline the provider accepts). When less than `minimum` is left there is no time
+    for another request: AIProviderError, not marked temporary, so it is neither retried nor sent to a fallback model."""
     left = remaining()
-    return default if left is None else max(MIN_REQUEST_SECONDS, min(default, left))
+    if left is None:
+        return max(minimum, default)
+    if left < minimum:
+        raise AIProviderError(
+            f"There was not enough time left in the limit for a question to ask the AI again (it needs at least "
+            f"{minimum:g} seconds), so verified figures are shown.", kind="budget",
+            detail=f"Not sent: {left:.1f} s left of the question's budget; the provider needs at least {minimum:g} s.",
+        )  # fmt: skip
+    return max(minimum, min(default, left))
 
 
 def parse_retry_after(value: Any) -> float | None:

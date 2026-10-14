@@ -104,13 +104,14 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
             "latency_s": round(latency, 2), "error": answer.error, "answer": answer.text,
             "model": answer.model or "—", "by_fallback_model": answer.by_fallback_model,
             "models_contacted": list(answer.models_contacted),
+            "provider_errors": list(answer.provider_errors), "error_detail": answer.error_detail,
         }  # fmt: skip
         records.append(record)
         print(f"{n:>2}. [{area:7}] {business:7} {record['label']:10} match={record['match']:<8} grounding={grounding:4} "
               f"{latency:5.1f}s  {record['model']:<22} {question[:52]}")  # fmt: skip
         if answer.mode is AnswerMode.AI_ERROR and "privacy check" not in answer.error:
             failures_in_a_row += 1
-            print(f"    failed: {answer.error}")
+            print(f"    failed: {answer.error}" + (f" [{answer.error_detail}]" if answer.error_detail else ""))
             if failures_in_a_row >= STOP_AFTER_FAILURES:
                 stopped = (f"Stopped after question {n}: {STOP_AFTER_FAILURES} questions in a row failed "
                            f"(last error: {answer.error})")  # fmt: skip
@@ -128,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the assistant against the real AI provider (on demand only).")
     parser.add_argument("--delay", type=float, default=DELAY_SECONDS, help="seconds to wait between questions")
     parser.add_argument("--limit", type=int, default=len(QUESTIONS), help="run only the first N questions")
+    parser.add_argument("--model", default="", help="use this model for the run, with no fallback model "
+                        "(overrides FORQEN_AI_MODEL and FORQEN_AI_FALLBACK_MODEL; .env is not changed)")
     args = parser.parse_args(argv)
 
     from forqen.app_factory import build_services, seed_demo_finance
@@ -137,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     workdir = Path(tempfile.mkdtemp(prefix="forqen-eval-"))
     # A temporary database with freshly generated demo data; the real database is never opened.
     settings = replace(settings, database_path=workdir / "eval.db", seed_demo_data=True, seed_demo_finance=False)
+    if args.model:  # one model for the whole run, so the results describe that model alone
+        settings = replace(settings, ai=replace(settings.ai, model=args.model, fallback_model=""))
     services = build_services(settings)
     if not services.ai.available:
         print(f"AI provider not available ({getattr(services.ai, 'reason', 'not configured')}). Nothing was run.")
@@ -171,6 +176,9 @@ def _summary(records: list[dict]) -> dict:
     out["answered by the fallback model"] = sum(r["by_fallback_model"] for r in records)
     out["failed questions"] = sum(r["label"] == "ai_error" and "privacy check" not in r["error"] for r in records)
     out["average latency (s)"] = round(sum(r["latency_s"] for r in records) / len(records), 1) if records else 0
+    out["slowest latency (s)"] = max((r["latency_s"] for r in records), default=0)
+    kinds = [kind for r in records for kind in r.get("provider_errors", [])]
+    out["provider errors by type"] = {k: kinds.count(k) for k in sorted(set(kinds))}
     return out
 
 

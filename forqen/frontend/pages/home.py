@@ -111,6 +111,8 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
                 for item in result.missing:
                     st.caption(f"Missing: {item}")
+    if answer.mode is AnswerMode.AI_ERROR and answer.error_detail:
+        st.caption(f"Answer details: the AI provider reported {answer.error_detail}")
     if answer.by_fallback_model:
         st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
                    f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip

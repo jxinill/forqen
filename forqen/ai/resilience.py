@@ -148,16 +148,19 @@ class ResilientProvider(AIProvider):
         scope = _SCOPE.get()
         try:
             return self._chat(scope, messages, system, tools, json_mode)
-        except AIProviderError:
+        except AIProviderError as exc:
             scope.failed = True
+            scope.error_detail = exc.detail or exc.user_message
             raise
 
     def _chat(self, scope: QuestionScope, messages, system, tools, json_mode) -> AIReply:
         if self.breaker.is_open:
+            scope.errors.append("paused")
             raise AIProviderError(
                 f"The AI is paused for {self.breaker.seconds_left():.0f} more seconds after several failed requests in a "
-                "row, so verified figures are shown straight away."
-            )
+                "row, so verified figures are shown straight away.", kind="paused",
+                detail="Not sent: circuit breaker open after consecutive failed questions.",
+            )  # fmt: skip
         try:
             return self._with_retries(scope, self.primary, messages, system, tools, json_mode, self.policy.attempts)
         except AIProviderError as exc:
@@ -177,6 +180,7 @@ class ResilientProvider(AIProvider):
                 reply = provider.chat(messages, system=system, tools=tools, json_mode=json_mode)
                 return replace(reply, model=reply.model or provider.model)
             except AIProviderError as exc:
+                scope.errors.append(exc.kind)
                 if not exc.transient or attempt == attempts:
                     raise
                 wait = self.policy.delay(attempt, exc.retry_after, self._rnd)
@@ -184,7 +188,8 @@ class ResilientProvider(AIProvider):
                 if left is not None and wait >= left:
                     raise AIProviderError(
                         f"The AI did not answer within the {self.budget_seconds:g}-second limit for a question, so verified "
-                        "figures are shown.", status=exc.status, timeout=True,
+                        "figures are shown.", status=exc.status, timeout=True, kind="budget",
+                        detail=f"{exc.detail or exc.kind}; no time left in the {self.budget_seconds:g} s budget to retry",
                     ) from None  # fmt: skip
                 logger.info("AI request failed (%s); retrying in %.1f s (attempt %d of %d).",
                             exc.status or "timeout", wait, attempt + 1, attempts)  # fmt: skip

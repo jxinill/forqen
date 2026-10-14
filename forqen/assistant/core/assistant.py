@@ -78,6 +78,8 @@ class AssistantAnswer:
     model: str = ""  # the model that wrote the answer ("" when no AI wrote it)
     models_contacted: tuple[str, ...] = ()  # every model this question's data was sent to, in order
     main_model: str = ""  # the configured model; a different `model` means the fallback model wrote the answer
+    error_detail: str = ""  # the provider's own code and message for the failure (made safe: no key, no request data)
+    provider_errors: tuple[str, ...] = ()  # the kind of each failed request in this question ("503", "timeout", ...)
 
     @property
     def by_fallback_model(self) -> bool:
@@ -181,7 +183,9 @@ class Assistant:
         with self.provider.question() as scope:  # one time budget and one circuit-breaker outcome per question
             answer = self._answer_with_ai(ctx, question, history, share_names, today)
         models = tuple(scope.models) or ((self.provider.model,) if answer.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL) else ())
-        return replace(answer, models_contacted=models, main_model=self.provider.model)
+        detail = (answer.error_detail or scope.error_detail) if answer.mode is AnswerMode.AI_ERROR else ""
+        return replace(answer, models_contacted=models, main_model=self.provider.model, error_detail=detail,
+                       provider_errors=tuple(scope.errors))  # fmt: skip
 
     def _answer_with_ai(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], share_names: bool,
                         today) -> AssistantAnswer:  # fmt: skip
@@ -203,10 +207,12 @@ class Assistant:
                                        provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by=planned_by)  # fmt: skip
             reply = self.provider.chat(messages, system=self.answer_prompt(results))
         except AIProviderError as exc:
-            logger.info("Assistant fell back to verified figures: %s", exc.user_message)
+            logger.info("Assistant fell back to verified figures: %s%s", exc.user_message,
+                        f" [{exc.detail}]" if exc.detail else "")  # fmt: skip
             results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, exc.user_message), AnswerMode.AI_ERROR, results,
-                                   provider_label=self.provider.label, error=exc.user_message, planned_by="rules")  # fmt: skip
+                                   provider_label=self.provider.label, error=exc.user_message, planned_by="rules",
+                                   error_detail=exc.detail)  # fmt: skip
 
         verified_texts = [r.as_text() for r in results] + [question]
         return AssistantAnswer(

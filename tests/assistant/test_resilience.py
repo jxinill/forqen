@@ -317,4 +317,5 @@ def test_the_eval_goes_on_after_one_failed_question_and_stops_after_three_in_a_r
     records, stopped = run_questions(services, QUESTIONS[:8], delay=4.0, sleep=lambda seconds: None)
     assert [r["label"] for r in records] == ["ai_error", "ai", "ai_error", "ai_error", "ai_error"]
     assert records[1]["model"] == "main" and not records[1]["by_fallback_model"]
+    assert records[0]["provider_errors"] == ["400"] and records[1]["provider_errors"] == []
     assert stopped.startswith("Stopped after question 5: 3 questions in a row failed")

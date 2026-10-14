@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from forqen.ai.budget import find_retry_delay, parse_retry_after, request_timeout
+from forqen.ai.secrets import safe_detail
 from forqen.config import AIProviderName, AISettings
 from forqen.errors import AIProviderError
 
@@ -74,16 +75,21 @@ def http_post_json(url: str, payload: dict[str, Any], headers: dict[str, str], t
     except urllib.error.HTTPError as exc:
         # Do not include the response body or request headers: they may echo credentials.
         retry_after = parse_retry_after(exc.headers.get("Retry-After")) if exc.headers else None
+        detail = safe_detail(f"HTTP {exc.code} {exc.reason or ''}")
+        logger.warning("AI request failed: %s", detail)
         if exc.code == 429:
             raise AIProviderError("The AI provider's rate limit was reached. Wait a minute and try again.",
-                                  status=429, retry_after=retry_after) from None  # fmt: skip
-        raise AIProviderError(f"The AI provider returned HTTP {exc.code}.", status=exc.code, retry_after=retry_after) from None
+                                  status=429, retry_after=retry_after, detail=detail) from None  # fmt: skip
+        raise AIProviderError(f"The AI provider returned HTTP {exc.code}.", status=exc.code, retry_after=retry_after,
+                              detail=detail) from None  # fmt: skip
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
         timed_out = isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError) or "timed out" in str(reason).lower()
+        detail = safe_detail(f"{type(exc).__name__}: {reason}")
+        logger.warning("AI request failed: %s", detail)
         if timed_out:
-            raise AIProviderError(f"The AI provider did not answer within {timeout:g} seconds.", timeout=True) from None
-        raise AIProviderError(f"Could not reach the AI provider ({reason}).") from None
+            raise AIProviderError(f"The AI provider did not answer within {timeout:g} seconds.", timeout=True, detail=detail) from None
+        raise AIProviderError(f"Could not reach the AI provider ({reason}).", detail=detail) from None
     except (json.JSONDecodeError, UnicodeDecodeError):
         raise AIProviderError("The AI provider returned an unreadable response.") from None
 
@@ -94,6 +100,8 @@ class QuestionScope:
 
     models: list[str] = field(default_factory=list)  # every model this question's data was sent to, in order
     failed: bool = False
+    errors: list[str] = field(default_factory=list)  # the kind of each failed request ("503", "timeout", "budget", ...)
+    error_detail: str = ""  # the provider's code and message for the last failure (made safe)
 
 
 class AIProvider(ABC):
@@ -233,11 +241,19 @@ class GeminiProvider(AIProvider):
 
     name = AIProviderName.GEMINI
     external = True
+    # The SDK sends the request timeout to the API as its deadline (X-Server-Timeout, whole seconds). The API rejects a
+    # deadline under 10 s with HTTP 400 INVALID_ARGUMENT ("Minimum allowed deadline is 10s"), so never send less.
+    MIN_DEADLINE_SECONDS = 10.0
 
     def __init__(self, settings: AISettings, client: Any = None) -> None:
         self._settings = settings
         self._client = client
         self.model = settings.model
+
+    def request_timeout(self) -> float:
+        """Seconds for the next request: the configured timeout, cut to the question's remaining budget, never below
+        the API's minimum deadline (raises AIProviderError when less than that is left)."""
+        return request_timeout(self._settings.timeout_seconds, self.MIN_DEADLINE_SECONDS)
 
     def _get_client(self) -> Any:
         if self._client is None:
@@ -248,11 +264,20 @@ class GeminiProvider(AIProvider):
                 raise AIProviderError("The Google Gen AI SDK is not installed. Run: pip install -r requirements.txt") from None
             self._client = genai.Client(
                 api_key=self._settings.api_key,
-                http_options=types.HttpOptions(timeout=int(self._settings.timeout_seconds * 1000)),
+                http_options=types.HttpOptions(timeout=int(max(self._settings.timeout_seconds, self.MIN_DEADLINE_SECONDS) * 1000)),
             )
         return self._client
 
     def _error(self, exc: Exception) -> AIProviderError:
+        error = self._mapped_error(exc)
+        status = getattr(exc, "status", None)
+        message = getattr(exc, "message", None) or str(exc)
+        head = (f"HTTP {error.status}" + (f" {status}" if isinstance(status, str) else "")) if error.status else type(exc).__name__
+        error.detail = safe_detail(f"{head}: {message}", (self._settings.api_key,))
+        logger.warning("Gemini request failed (model %s): %s", self.model, error.detail)
+        return error
+
+    def _mapped_error(self, exc: Exception) -> AIProviderError:
         code = getattr(exc, "code", None)
         code = code if isinstance(code, int) else None
         response = getattr(exc, "response", None)
@@ -300,7 +325,7 @@ class GeminiProvider(AIProvider):
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True) if tools else None,
             response_mime_type="application/json" if json_mode else None,
             # never longer than what is left of the question's time budget (forqen.ai.budget)
-            http_options=types.HttpOptions(timeout=int(request_timeout(self._settings.timeout_seconds) * 1000)),
+            http_options=types.HttpOptions(timeout=int(self.request_timeout() * 1000)),  # milliseconds, as the SDK expects
         )  # fmt: skip
         logger.info("AI request to gemini (model=%s, tools=%d)", self.model, len(tools))
         try:
@@ -308,8 +333,7 @@ class GeminiProvider(AIProvider):
         except AIProviderError:
             raise
         except Exception as exc:  # SDK raises errors.APIError subclasses, httpx timeouts, network errors
-            logger.warning("Gemini request failed: %s", type(exc).__name__)
-            raise self._error(exc) from None
+            raise self._error(exc) from None  # logged there, with the provider's code and message (made safe)
 
         calls = tuple(ToolCall(str(fc.name), dict(fc.args or {})) for fc in (getattr(response, "function_calls", None) or []))
         text = ""
