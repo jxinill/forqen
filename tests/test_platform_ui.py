@@ -203,3 +203,30 @@ def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop,
     labels = [b.label for b in at.button]
     assert all(p in labels for p in SUGGESTED_PROMPTS)  # the Finance prompts are always there
     assert all((p in labels) is shown for p in SALES_PROMPTS)
+
+
+def _fallback_answer() -> None:
+    from types import SimpleNamespace
+
+    from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
+    from forqen.config import AIProviderName
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages.home import _render_answer
+
+    apply_theme()
+    answer = AssistantAnswer("How did I do?", "Revenue was steady.", AnswerMode.AI,
+                             (ToolResult("finance.get_financial_summary", "Financial summary", "Last month"),),
+                             provider_label="Google Gemini · spare-model", model="spare-model", main_model="main-model",
+                             models_contacted=("main-model", "spare-model"))  # fmt: skip
+    services = SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI))
+    _render_answer(answer, services, shared_names=False)
+
+
+def test_an_answer_by_the_fallback_model_keeps_its_labels_and_says_which_model_wrote_it():
+    at = AppTest.from_function(_fallback_answer, default_timeout=30)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    shown, captions = html(at), " ".join(c.value for c in at.caption)
+    assert "AI-written · Google Gemini · spare-model" in shown and "Figures checked against your records" in shown
+    assert "written by the fallback model spare-model, because the main model main-model did not answer" in captions
+    assert "Sent to Google Gemini · main-model and spare-model" in captions

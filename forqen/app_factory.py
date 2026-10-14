@@ -7,7 +7,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from forqen.ai.providers import AIProvider, create_ai_provider
+from forqen.ai.providers import AIProvider
+from forqen.ai.resilience import create_resilient_provider
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.config import Environment, Settings, load_settings
@@ -71,7 +72,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         businesses=BusinessService(db),
         finance=(finance := FinanceService()),
         metrics=(metrics := MetricsService(finance)),
-        ai=(ai := create_ai_provider(settings.ai)),
+        ai=(ai := create_resilient_provider(settings.ai)),  # retries, time budget, fallback model, circuit breaker
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
         sales=(sales := SalesService(clock=finance.today)),  # same clock as Finance

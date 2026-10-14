@@ -74,9 +74,28 @@ The core compares figures from different tools only when they have the **same un
 
 `insights.explain_booked_vs_received` is a **bridge**: it owns no data and uses no module code. It asks the Sales and Finance tools for their figures through the core (same business, same permission checks, same customer labels) and explains the gap: invoices still unpaid, refunds to customers, payments for invoices issued earlier, and the part **not explained** by these, always shown to the paisa. It needs both Finance and Sales view access, and says it cannot explain the gap (with no figures) if anything it needs is missing.
 
+## When the AI provider has trouble
+
+`forqen/ai/resilience.py` wraps the configured provider (the app builds it in `forqen/app_factory.py`):
+
+- **Retries.** HTTP 429, 500, 503 and 504 and timeouts are retried, up to 3 attempts in all, waiting 1 s then 2 s
+  (exponential backoff with jitter). When the provider says how long to wait (a Retry-After header, or Gemini's
+  RetryInfo), that wait is used. Other errors (a rejected key, a bad request) are not retried.
+- **Time budget.** Each question gets 20 s in all (`FORQEN_AI_TIME_BUDGET_SECONDS`). Requests are cut to what is left,
+  and no retry starts that could not finish in time. When the budget runs out the Home page shows verified figures
+  with the usual "AI unavailable" label.
+- **Fallback model.** If `FORQEN_AI_FALLBACK_MODEL` is set and the main model still fails after its retries (a
+  temporary error, or the model is not found), the fallback model is tried once, within the same budget. Its answer
+  goes through exactly the same privacy redaction, leak check and grounding check. The answer keeps the usual labels
+  ("AI-written · ...", "Figures checked against your records"), naming the model that wrote it, and its details say
+  that the fallback model wrote it; the "Sent to" note lists every model the question was sent to.
+- **Circuit breaker.** After 3 failed questions in a row (`FORQEN_AI_BREAKER_FAILURES`), AI calls are skipped for
+  2 minutes (`FORQEN_AI_BREAKER_COOLDOWN_SECONDS`) and questions go straight to verified figures. The first question
+  after the pause tries the AI again; if it fails, the pause starts again.
+
 ## Checking the assistant against the real AI (on demand)
 
-`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label and the latency. It waits between questions, stops cleanly if the provider is unavailable, never runs inside the test suite, and saves results to `logs/eval-*.json`.
+`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

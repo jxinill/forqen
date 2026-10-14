@@ -7,7 +7,10 @@ table and saves everything to logs/eval-YYYYMMDD-HHMMSS.json.
 
 * Never part of pytest (it refuses to run inside a test session).
 * Waits between questions to stay within free-tier rate limits.
-* Stops cleanly, saving what it has, if the AI provider is not configured or becomes unavailable.
+* Uses the app's own AI provider, so each question gets the same retries, time budget and fallback model as in the
+  app (forqen/ai/resilience.py), and records which model answered it.
+* A single failed question is recorded and the run goes on; it stops cleanly, saving what it has, after 3 failed
+  questions in a row (or at once if no AI provider is configured).
 
     .\\.venv\\Scripts\\python.exe tools\\eval_assistant.py
 """
@@ -27,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 DELAY_SECONDS = 4.0
+STOP_AFTER_FAILURES = 3  # consecutive failed questions
 DERIVED = "core.derived_figures"
 
 # (business, question, acceptable tool sets: matching any one set counts as a match, extra tools allowed, area)
@@ -73,36 +77,18 @@ def _match(chosen: set[str], acceptable: list[set[str]]) -> str:
     return "no"
 
 
-def main(argv: list[str] | None = None) -> int:
-    if "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in __import__("os").environ:
-        print("eval_assistant.py calls the real AI provider and never runs inside pytest.", file=sys.stderr)
-        return 3
-    parser = argparse.ArgumentParser(description="Evaluate the assistant against the real AI provider (on demand only).")
-    parser.add_argument("--delay", type=float, default=DELAY_SECONDS, help="seconds to wait between questions")
-    parser.add_argument("--limit", type=int, default=len(QUESTIONS), help="run only the first N questions")
-    args = parser.parse_args(argv)
-
-    from forqen.app_factory import build_services, seed_demo_finance
+def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[list[dict], str]:
+    """Ask each question as the demo owner; returns (records, why it stopped early or ""). A failed question is recorded
+    and the run goes on; it stops after STOP_AFTER_FAILURES failed questions in a row."""
     from forqen.assistant.core import AnswerMode
-    from forqen.config import load_settings
 
-    settings = load_settings()
-    workdir = Path(tempfile.mkdtemp(prefix="forqen-eval-"))
-    # A temporary database with freshly generated demo data; the real database is never opened.
-    settings = replace(settings, database_path=workdir / "eval.db", seed_demo_data=True, seed_demo_finance=False)
-    services = build_services(settings)
-    if not services.ai.available:
-        print(f"AI provider not available ({getattr(services.ai, 'reason', 'not configured')}). Nothing was run.")
-        return 2
-    seed_demo_finance(services)
     owner = services.auth.sign_in("usr_demo_asha")
-    print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions\n")
-
-    records = []
+    records: list[dict] = []
     stopped = ""
-    for n, (business, question, acceptable, area) in enumerate(QUESTIONS[: args.limit], start=1):
+    failures_in_a_row = 0
+    for n, (business, question, acceptable, area) in enumerate(questions, start=1):
         if n > 1:
-            time.sleep(args.delay)
+            sleep(delay)
         ctx = services.access.open_business(owner, BUSINESSES[business])
         started = time.perf_counter()
         answer = services.assistant.answer(ctx, question)
@@ -116,14 +102,49 @@ def main(argv: list[str] | None = None) -> int:
             "match": _match(chosen, acceptable) if answer.planned_by == "ai" else "n/a (not planned by AI)",
             "grounding": grounding, "unverified": list(answer.unverified), "derived_figures": any(r.tool == DERIVED for r in answer.results),
             "latency_s": round(latency, 2), "error": answer.error, "answer": answer.text,
+            "model": answer.model or "—", "by_fallback_model": answer.by_fallback_model,
+            "models_contacted": list(answer.models_contacted),
         }  # fmt: skip
         records.append(record)
         print(f"{n:>2}. [{area:7}] {business:7} {record['label']:10} match={record['match']:<8} grounding={grounding:4} "
-              f"{latency:5.1f}s  {question[:60]}")  # fmt: skip
+              f"{latency:5.1f}s  {record['model']:<22} {question[:52]}")  # fmt: skip
         if answer.mode is AnswerMode.AI_ERROR and "privacy check" not in answer.error:
-            stopped = f"Stopped after question {n}: the AI provider is unavailable ({answer.error})"
-            print(f"\n{stopped}")
-            break
+            failures_in_a_row += 1
+            print(f"    failed: {answer.error}")
+            if failures_in_a_row >= STOP_AFTER_FAILURES:
+                stopped = (f"Stopped after question {n}: {STOP_AFTER_FAILURES} questions in a row failed "
+                           f"(last error: {answer.error})")  # fmt: skip
+                print(f"\n{stopped}")
+                break
+        else:
+            failures_in_a_row = 0
+    return records, stopped
+
+
+def main(argv: list[str] | None = None) -> int:
+    if "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in __import__("os").environ:
+        print("eval_assistant.py calls the real AI provider and never runs inside pytest.", file=sys.stderr)
+        return 3
+    parser = argparse.ArgumentParser(description="Evaluate the assistant against the real AI provider (on demand only).")
+    parser.add_argument("--delay", type=float, default=DELAY_SECONDS, help="seconds to wait between questions")
+    parser.add_argument("--limit", type=int, default=len(QUESTIONS), help="run only the first N questions")
+    args = parser.parse_args(argv)
+
+    from forqen.app_factory import build_services, seed_demo_finance
+    from forqen.config import load_settings
+
+    settings = load_settings()
+    workdir = Path(tempfile.mkdtemp(prefix="forqen-eval-"))
+    # A temporary database with freshly generated demo data; the real database is never opened.
+    settings = replace(settings, database_path=workdir / "eval.db", seed_demo_data=True, seed_demo_finance=False)
+    services = build_services(settings)
+    if not services.ai.available:
+        print(f"AI provider not available ({getattr(services.ai, 'reason', 'not configured')}). Nothing was run.")
+        return 2
+    seed_demo_finance(services)
+    print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions\n")
+
+    records, stopped = run_questions(services, QUESTIONS[: args.limit], args.delay)
 
     summary = _summary(records)
     out = ROOT / "logs" / f"eval-{datetime.now():%Y%m%d-%H%M%S}.json"
@@ -146,6 +167,9 @@ def _summary(records: list[dict]) -> dict:
         out[f"{area}: tools match (AI-planned)"] = rate(rows, "match", "yes")
         out[f"{area}: grounding pass"] = rate(rows, "grounding", "pass")
     out["labels"] = {label: sum(r["label"] == label for r in records) for label in sorted({r["label"] for r in records})}
+    out["answered by model"] = {m: sum(r["model"] == m for r in records) for m in sorted({r["model"] for r in records})}
+    out["answered by the fallback model"] = sum(r["by_fallback_model"] for r in records)
+    out["failed questions"] = sum(r["label"] == "ai_error" and "privacy check" not in r["error"] for r in records)
     out["average latency (s)"] = round(sum(r["latency_s"] for r in records) / len(records), 1) if records else 0
     return out
 

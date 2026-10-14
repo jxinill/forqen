@@ -111,9 +111,13 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
                 for item in result.missing:
                     st.caption(f"Missing: {item}")
+    if answer.by_fallback_model:
+        st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
+                   f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip
     if answer.is_ai_written and services.ai.external:
+        sent_to = services.ai.name.label + " · " + " and ".join(answer.models_contacted or (answer.model,))
         st.caption(
-            f"Sent to {answer.provider_label}: your question and the summarised figures above"
+            f"Sent to {sent_to}: your question and the summarised figures above"
             + ("" if shared_names else " (customer and supplier names hidden)") + ". Individual transactions were not sent."
         )
 

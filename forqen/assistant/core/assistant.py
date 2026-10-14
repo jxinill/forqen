@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 
@@ -72,9 +72,16 @@ class AssistantAnswer:
     mode: AnswerMode
     results: tuple[ToolResult, ...] = ()
     unverified: tuple[str, ...] = ()
-    provider_label: str = ""
+    provider_label: str = ""  # the provider and model that wrote the answer
     error: str = ""
     planned_by: str = ""  # "ai" | "rules"
+    model: str = ""  # the model that wrote the answer ("" when no AI wrote it)
+    models_contacted: tuple[str, ...] = ()  # every model this question's data was sent to, in order
+    main_model: str = ""  # the configured model; a different `model` means the fallback model wrote the answer
+
+    @property
+    def by_fallback_model(self) -> bool:
+        return bool(self.model and self.main_model and self.model != self.main_model)
 
     @property
     def is_ai_written(self) -> bool:
@@ -171,6 +178,13 @@ class Assistant:
             return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
                                    AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
 
+        with self.provider.question() as scope:  # one time budget and one circuit-breaker outcome per question
+            answer = self._answer_with_ai(ctx, question, history, share_names, today)
+        models = tuple(scope.models) or ((self.provider.model,) if answer.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL) else ())
+        return replace(answer, models_contacted=models, main_model=self.provider.model)
+
+    def _answer_with_ai(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], share_names: bool,
+                        today) -> AssistantAnswer:  # fmt: skip
         messages = [*self._history(history), ChatMessage("user", question)]
         try:
             plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.provider_tools(ctx))
@@ -178,8 +192,8 @@ class Assistant:
             calls = list(plan.tool_calls)
             if not calls:
                 if plan.text and not self.needs_data(question):
-                    return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label,
-                                           planned_by="ai")  # fmt: skip
+                    return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label_for(plan.model),
+                                           planned_by="ai", model=plan.model or self.provider.model)  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
             results = self._run(ctx, calls, share_names, question)
             if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
@@ -198,7 +212,7 @@ class Assistant:
         return AssistantAnswer(
             question, reply.text, AnswerMode.AI, results,
             unverified=tuple(unverified_figures(reply.text, verified_texts)),
-            provider_label=self.provider.label, planned_by=planned_by,
+            provider_label=self.provider.label_for(reply.model), planned_by=planned_by, model=reply.model or self.provider.model,
         )  # fmt: skip
 
 
