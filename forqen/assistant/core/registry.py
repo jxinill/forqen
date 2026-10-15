@@ -224,6 +224,46 @@ class ToolRegistry:
         ignore = re.compile("|".join(re.escape(p) for p in fixed), re.IGNORECASE) if fixed else None
         return [r.tool for r in results if pattern.search(_scan_text(r, ignore))]
 
+    def _names_pattern(self, ctx: BusinessContext) -> re.Pattern[str] | None:
+        names = self._party_names(ctx)
+        if not names:
+            return None
+        return re.compile("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in sorted(names, key=len, reverse=True)), re.IGNORECASE)
+
+    def _fixed_phrases(self) -> re.Pattern[str] | None:
+        fixed = [p for m in self.modules() for p in m.fixed_phrases]
+        return re.compile("|".join(re.escape(p) for p in fixed), re.IGNORECASE) if fixed else None
+
+    def redact_names(self, ctx: BusinessContext, text: str, names: Redactor) -> str:
+        """`text` with every customer and supplier name of this business replaced by the redactor's label (the same
+        label the tool results of this request use). Fixed product wording ("Meta Ads") is left alone. Raises if the
+        names cannot be read; callers must then withhold the text."""
+        pattern = self._names_pattern(ctx)
+        if pattern is None or not text:
+            return text
+        fixed = self._fixed_phrases()
+        pieces = fixed.split(text) if fixed else [text]
+        kept = fixed.findall(text) if fixed else []
+        out = []
+        for i, piece in enumerate(pieces):
+            out.append(pattern.sub(lambda m: names(m.group(0), "Party"), piece))
+            if i < len(kept):
+                out.append(kept[i])
+        return "".join(out)
+
+    def leaking_texts(self, ctx: BusinessContext, texts: Sequence[str]) -> bool:
+        """Whether any of `texts` (e.g. conversation history about to be sent to an AI provider) still contains a raw
+        customer or supplier name. Fails closed: True if the names cannot be read."""
+        try:
+            pattern = self._names_pattern(ctx)
+        except Exception:  # noqa: BLE001 - fail closed on any error
+            logger.warning("Could not read customer and supplier names for the privacy check; withholding data from the AI.")
+            return bool(texts)
+        if pattern is None:
+            return False
+        fixed = self._fixed_phrases()
+        return any(pattern.search(fixed.sub(" ", t) if fixed else t) for t in texts)
+
     def _party_names(self, ctx: BusinessContext) -> set[str]:
         names: set[str] = set()
         for module in self.modules():

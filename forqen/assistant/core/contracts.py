@@ -172,6 +172,57 @@ class RouteRule:
     tools: tuple[str, ...]
 
 
+
+class PeriodUse(StrEnum):
+    """How a template intent uses a reporting period."""
+
+    DEFAULT = "default"  # the period in the question, else the default period (Home's reporting period)
+    SPECIFIC = "specific"  # as DEFAULT, but all dates cannot be used (e.g. comparisons): last complete month instead
+    NONE = "none"  # as of today; a question that names a period does not match
+
+
+@dataclass(frozen=True)
+class TemplateInput:
+    """What a template's `render` receives: the tool results (by tool name) and the opening words naming the period
+    ("In September 2026", "So far this month (1 to 15 October 2026)", "As of 15 October 2026")."""
+
+    results: dict[str, ToolResult]
+    when: str
+
+    def result(self, tool: str) -> ToolResult:
+        return self.results[tool]
+
+    def value(self, tool: str, label: str) -> str | None:
+        """A fact's value exactly as displayed (None when the tool did not return it)."""
+        fact = self.results[tool].fact(label)
+        return fact.value if fact is not None else None
+
+    def amount(self, tool: str, label: str):
+        fact = self.results[tool].fact(label)
+        return fact.amount if fact is not None else None
+
+
+Render = Callable[[TemplateInput], str]
+
+
+@dataclass(frozen=True)
+class Intent:
+    """A common question a module answers itself, without AI, from fixed tool calls ("template answer").
+
+    `phrasings` are regular expressions that must match the WHOLE question once it is lower-cased, polite fillers
+    ("please", "show me") and a period ("last month") are taken out, so any extra condition stops the match and the
+    question goes to the AI instead. `render` writes plain sentences from the results, inserting only figures exactly
+    as they are displayed; the core still runs the grounding check on what it writes."""
+
+    id: str
+    phrasings: tuple[str, ...]
+    tools: tuple[str, ...]
+    render: Render
+    period: PeriodUse = PeriodUse.DEFAULT
+    tool_args: dict[str, dict[str, Any]] = field(default_factory=dict)  # fixed extra arguments per tool
+    explains_causes: bool = False  # its phrasings may ask "why" (it says what changed, never claims a reason)
+    comparison: bool = False  # its phrasings may use comparison words ("higher than")
+
 @dataclass(frozen=True)
 class ModuleManifest:
     id: str
@@ -187,6 +238,12 @@ class ModuleManifest:
     data_keywords: tuple[str, ...] = ()  # words that mean a question needs this module's data
     routes: tuple[RouteRule, ...] = ()
     default_tools: tuple[str, ...] = ()  # run when no route matches
+    # Template answers for common questions (forqen/assistant/core/templates.py).
+    intents: tuple[Intent, ...] = ()
+    # Phrases (regular expressions) that show a question is about this module, with a weight: 3 = clearly this
+    # module ("invoice"), 1 = shared with other modules ("customers"). Used to offer the planner only the relevant
+    # modules' tools, and to keep no-AI routing to the relevant modules (forqen/assistant/core/scoring.py).
+    topics: tuple[tuple[str, int], ...] = ()
     # Raw customer / supplier names in the business's records, for the core's fail-closed leak check.
     party_names: Callable[[BusinessContext], Iterable[str]] | None = None
     # Product or platform names in the module's own fixed wording (e.g. "Meta Ads") that the leak check
@@ -198,6 +255,6 @@ class ModuleManifest:
 
 
 __all__ = [
-    "UNITS", "BridgeHandler", "Fact", "Handler", "Invoke", "ModuleKind", "ModuleManifest", "ModuleStatus", "Redactor",
-    "RouteRule", "ToolResult", "ToolSpec",
+    "UNITS", "BridgeHandler", "Fact", "Handler", "Intent", "Invoke", "ModuleKind", "ModuleManifest", "ModuleStatus",
+    "PeriodUse", "Redactor", "Render", "RouteRule", "TemplateInput", "ToolResult", "ToolSpec",
 ]  # fmt: skip

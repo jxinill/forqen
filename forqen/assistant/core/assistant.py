@@ -19,11 +19,13 @@ from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
 from forqen.services.read_cache import read_cache
 
-from .contracts import Redactor, ToolResult
+from .contracts import Redactor, TemplateInput, ToolResult
 from .grounding import unverified_figures
 from .derived import COMPARE_DESCRIPTION, COMPARE_PARAMETERS, COMPARE_TOOL, automatic_pairs, derive, requested_pairs
 from .registry import ToolRegistry, wire_name
 from .router import route
+from .scoring import select_modules
+from .templates import match_intent, opening
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +69,7 @@ class AnswerMode(StrEnum):
     OFFLINE = "offline"  # no AI available: verified figures only
     AI_ERROR = "ai_error"  # AI failed or was withheld: verified figures only, with the reason
     AI_REJECTED = "ai_rejected"  # the AI's answer failed the grounding check: not shown; verified figures instead
+    TEMPLATE = "template"  # a common question answered by Forqen itself from fixed tools, without AI
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,9 @@ class AssistantAnswer:
     main_model: str = ""  # the configured model; a different `model` means the fallback model wrote the answer
     error_detail: str = ""  # the provider's own code and message for the failure (made safe: no key, no request data)
     rejected_text: str = ""  # AI_REJECTED: the AI's answer that failed the grounding check (for the answer details only)
+    intent: str = ""  # TEMPLATE: the intent that answered
+    tools_offered: int = 0  # how many tools the AI planner was offered
+    planning_tokens: int | None = None  # the planning request's size in tokens, when the provider reports it
     provider_errors: tuple[str, ...] = ()  # the kind of each failed request in this question ("503", "timeout", ...)
 
     @property
@@ -104,6 +110,7 @@ class Assistant:
     provider: AIProvider
     registry: ToolRegistry
     clock: Callable[[], date]  # the same clock as the modules' calculations
+    templates: bool = True  # answer common questions from the modules' templates, without AI
 
     # ------------------------------------------------------------------ prompts
 
@@ -141,19 +148,26 @@ class Assistant:
     def _history(self, history: Sequence[ChatMessage]) -> list[ChatMessage]:
         return [m for m in history if m.role in ("user", "assistant")][-HISTORY_TURNS * 2 :]
 
-    def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
+    def provider_tools(self, ctx: BusinessContext, question: str = "") -> list[ProviderTool]:
+        """The tools offered to the planner: only the modules the question is about when that is clear
+        (forqen/assistant/core/scoring.py), otherwise every module's."""
+        modules = self.registry.modules()
+        selected = select_modules(question, modules) if question else None
         tools = self.registry.provider_tools(ctx)
-        if len(self.registry.modules()) > 1:  # comparing figures only makes sense across modules
+        if selected is not None:
+            tools = [t for t in tools if t.name.split("__", 1)[0] in selected]
+        if len(modules if selected is None else selected) > 1:  # comparing figures only makes sense across modules
             tools.append(ProviderTool(wire_name(COMPARE_TOOL), COMPARE_DESCRIPTION, COMPARE_PARAMETERS))
         return tools
 
-    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "") -> tuple[ToolResult, ...]:
+    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "",
+             names: Redactor | None = None) -> tuple[ToolResult, ...]:  # fmt: skip
         compare = [c for c in calls if c.name in (COMPARE_TOOL, wire_name(COMPARE_TOOL))]
         unique: list[ToolCall] = []
         for call in calls:
             if call not in compare and not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
-        names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
+        names = names or Redactor(share_names)  # one per answer: a customer keeps one label in every tool and module
         calls = unique[:MAX_TOOL_CALLS]
         with read_cache():  # the tools of one answer read each set of records once
             results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
@@ -174,37 +188,100 @@ class Assistant:
         history: Sequence[ChatMessage] = (),
         *,
         share_names: bool = False,
+        default_period: str | None = None,
     ) -> AssistantAnswer:
+        """`default_period` (a PeriodName value) is the period a template answer covers when the question names none:
+        Home passes its selected reporting period; otherwise the last complete month."""
         question = question.strip()
         if not question:
             raise ValueError("Empty question")
         today = self.clock()
+
+        if self.templates and (answer := self._template_answer(ctx, question, default_period, today)) is not None:
+            return answer
 
         if not self.provider.available:
             results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
                                    AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
 
+        stats: dict = {}
         with self.provider.question() as scope:  # one time budget and one circuit-breaker outcome per question
-            answer = self._answer_with_ai(ctx, question, history, share_names, today)
+            answer = self._answer_with_ai(ctx, question, history, share_names, today, stats)
         models = tuple(scope.models) or ((self.provider.model,) if answer.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL) else ())
         detail = (answer.error_detail or scope.error_detail) if answer.mode is AnswerMode.AI_ERROR else ""
         return replace(answer, models_contacted=models, main_model=self.provider.model, error_detail=detail,
-                       provider_errors=tuple(scope.errors))  # fmt: skip
+                       provider_errors=tuple(scope.errors), tools_offered=stats.get("tools", 0),
+                       planning_tokens=stats.get("tokens"))  # fmt: skip
+
+    # ------------------------------------------------------------------ template answers
+
+    def _template_answer(self, ctx: BusinessContext, question: str, default_period: str | None,
+                         today: date) -> AssistantAnswer | None:  # fmt: skip
+        """A common question answered by its module's template, or None (the question then takes the normal path).
+
+        The template's tools run like any other tool (same permissions, money display, records), with real names: the
+        answer is shown to the user and nothing is sent to an AI provider. Its text still goes through the grounding
+        check; a template answer that fails it, or whose tools fail, is not shown."""
+        usable = [replace(m, intents=tuple(i for i in m.intents if all(self.registry.is_permitted(ctx, t) for t in i.tools)))
+                  for m in self.registry.modules()]  # fmt: skip
+        found = match_intent(question, usable, default_period)
+        if found is None:
+            return None
+        intent = found.intent
+        calls = [ToolCall(tool, self._template_args(tool, found.period_name, intent.tool_args.get(tool, {})))
+                 for tool in intent.tools]  # fmt: skip
+        results = self._run(ctx, calls, share_names=True)
+        by_tool = {r.tool: r for r in results}
+        if any(r.error for r in results) or set(by_tool) != set(intent.tools):
+            logger.info("Template %s not used: a tool did not run (%s).", intent.id, "; ".join(r.error for r in results if r.error))
+            return None
+        text = intent.render(TemplateInput(by_tool, opening(found.period_name, today)))
+        if unverified := unverified_figures(text, [r.as_text() for r in results]):
+            logger.warning("Template %s not used: %d figure(s) did not match its tool results.", intent.id, len(unverified))
+            return None
+        return AssistantAnswer(question, text, AnswerMode.TEMPLATE, results, planned_by="template", intent=intent.id)
+
+    def _template_args(self, tool: str, period_name: str | None, fixed: dict) -> dict:
+        spec = self.registry.resolve(tool)
+        declared = (spec.parameters or {}).get("properties", {}) if spec else {}
+        args: dict = {}
+        if period_name is not None and "period" in declared:
+            args["period"] = period_name
+        elif period_name is not None and "period_a" in declared:
+            args["period_a"] = period_name
+        return {**args, **fixed}
 
     def _answer_with_ai(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], share_names: bool,
-                        today) -> AssistantAnswer:  # fmt: skip
-        messages = [*self._history(history), ChatMessage("user", question)]
+                        today, stats: dict) -> AssistantAnswer:  # fmt: skip
+        names = Redactor(share_names)  # one per request: history and tool results use the same labels
+        earlier = self._history(history)
+        if not share_names:
+            try:  # earlier answers can hold real names (template answers show them): replace them before sending
+                earlier = [ChatMessage(m.role, self.registry.redact_names(ctx, m.content, names)) for m in earlier]
+            except Exception:  # noqa: BLE001 - fail closed: the leak check below withholds the history
+                logger.warning("Could not read customer and supplier names to redact the conversation history.")
+            if self.registry.leaking_texts(ctx, [m.content for m in earlier]):
+                logger.warning("Withheld data from the AI: the conversation history contained a customer or supplier name.")
+                results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
+                return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
+                                       provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by="rules")  # fmt: skip
+        messages = [*earlier, ChatMessage("user", question)]
+        tools = self.provider_tools(ctx, question)
+        stats["tools"] = len(tools)
+        tokens: int | None = None
         try:
-            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.provider_tools(ctx))
+            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=tools)
+            tokens = stats["tokens"] = plan.prompt_tokens
             planned_by = "ai"
             calls = list(plan.tool_calls)
             if not calls:
                 if plan.text and not self.needs_data(question):
                     return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label_for(plan.model),
-                                           planned_by="ai", model=plan.model or self.provider.model)  # fmt: skip
+                                           planned_by="ai", model=plan.model or self.provider.model,
+                                           tools_offered=len(tools), planning_tokens=tokens)  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
-            results = self._run(ctx, calls, share_names, question)
+            results = self._run(ctx, calls, share_names, question, names)
             if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
                 logger.warning("Withheld data from the AI: result of %s contained a customer or supplier name while "
                                "name sharing is off.", ", ".join(sorted(set(leaks))))  # fmt: skip
