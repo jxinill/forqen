@@ -7,7 +7,9 @@
 supplier name is fictional.
 
 * Traders: a wholesale electrical and hardware trader. B2B invoices on 30–60 day credit, some
-  customers paying late and a few seriously overdue, a Diwali-season spike, stock purchases.
+  customers paying late and a few seriously overdue, a Diwali-season spike. Stock purchases are the large
+  majority of the costs (gross margin about 15–22% by product type) and come from the inventory simulation in
+  `forqen/demo/stock.py`: each purchase there is exactly one Finance "Stock purchases" transaction.
 * Kitchen: a small restaurant and cloud kitchen. Daily cash and UPI takings with weekend peaks,
   a monsoon dip, delivery-platform payouts and commissions, occasional catering invoices.
 
@@ -20,6 +22,8 @@ that are not derived from orders.
 Each profile also contains a couple of deliberate, realistic anomalies (a supplier paid twice, one
 unusually large repair) so Financial Insights has something real to find.
 
+Inventory (purchases, stock counts, adjustments and stock settings) is generated in `forqen/demo/stock.py`.
+
 `include_sentinels=True` adds one unmistakable marker record per profile. It is off by default and
 only used by tenant-isolation tests; the demo app never shows it.
 """
@@ -28,7 +32,7 @@ from __future__ import annotations
 
 import calendar
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -38,6 +42,8 @@ from forqen.models.business import BusinessType
 from forqen.models.parties import CustomerType, ProductDraft, Unit
 from forqen.modules.finance.models import InvoiceDraft, PaymentStatus, TransactionDraft, TransactionType
 from forqen.modules.sales.models import Channel, OrderDraft, OrderLineDraft, OrderStatus, line_total
+
+from .stock import DemoAdjustment, DemoCount, DemoPurchase, StockSettings, kitchen_inventory, trader_inventory
 
 MONTHS = 12
 LEAD_IN = 2  # months simulated before the window so older invoices are still being paid, as in a running business
@@ -90,7 +96,10 @@ class DemoDataset:
     invoices: tuple[DemoInvoice, ...]
     orders: tuple[DemoOrder, ...] = ()
     customers: tuple[DemoCustomer, ...] = ()
-    products: tuple[ProductDraft, ...] = ()
+    products: tuple[ProductDraft, ...] = ()  # with their stock settings (kind, tracks stock, reorder level)
+    purchases: tuple[DemoPurchase, ...] = ()
+    counts: tuple[DemoCount, ...] = ()
+    adjustments: tuple[DemoAdjustment, ...] = ()
 
     @property
     def months(self) -> list[date]:
@@ -114,11 +123,21 @@ def _generate(profile: DemoProfile, as_of: date, include_sentinels: bool, months
     txns = tuple(sorted(builder.txns, key=lambda t: (t.date, t.description, t.amount_paise)))
     invoices = tuple(sorted(builder.invoices, key=lambda i: (i.draft.issue_date, i.draft.invoice_number)))
     orders = tuple(sorted(builder.orders, key=lambda o: (o.draft.order_date, o.draft.reference)))
+    purchases = tuple(sorted(builder.purchases, key=lambda x: (x.draft.purchase_date, x.draft.reference)))
+    counts = tuple(sorted(builder.counts, key=lambda c: (c.count_date, c.product_name)))
+    adjustments = tuple(sorted(builder.adjustments, key=lambda a: (a.adjustment_date, a.product_name)))
     used = {line.product_name for o in orders for line in o.draft.lines}
-    products = tuple(p for p in builder.catalog if p.name in used)
+    used |= {line.product_name for x in purchases for line in x.draft.lines} | {c.product_name for c in counts}
+    products = tuple(_with_stock_settings(p, builder.stock.get(p.name)) for p in builder.catalog if p.name in used)
     named = {o.draft.customer_name for o in orders} | {i.draft.customer_name for i in invoices}
     customers = tuple(c for name, c in sorted(builder.customers.items()) if name in named)
-    return DemoDataset(profile, as_of, txns, invoices, orders, customers, products)
+    return DemoDataset(profile, as_of, txns, invoices, orders, customers, products, purchases, counts, adjustments)
+
+
+def _with_stock_settings(product: ProductDraft, settings: StockSettings | None) -> ProductDraft:
+    if settings is None:
+        return product  # a sold item that does not track stock (e.g. a menu item)
+    return replace(product, kind=settings.kind, tracks_stock=settings.tracks_stock, reorder_level=settings.reorder_level)
 
 
 # ---------------------------------------------------------------------------- building blocks
@@ -146,6 +165,7 @@ class _Builder:
     def __init__(self, profile: DemoProfile, as_of: date, months: int = MONTHS) -> None:
         self.profile = profile
         self.as_of = as_of
+        self.rng_seed = _SEEDS[profile]
         self.rng = random.Random(_SEEDS[profile])
         self.all_months = _month_starts(as_of, months + LEAD_IN)
         self.months = self.all_months[LEAD_IN:]  # the 12 months that are kept
@@ -156,6 +176,10 @@ class _Builder:
         self.orders: list[DemoOrder] = []
         self.customers: dict[str, DemoCustomer] = {}
         self.catalog: list[ProductDraft] = []
+        self.purchases: list[DemoPurchase] = []
+        self.counts: list[DemoCount] = []
+        self.adjustments: list[DemoAdjustment] = []
+        self.stock: dict[str, StockSettings] = {}
 
     def indexed_months(self) -> list[tuple[int, date]]:
         """(index, month) including the lead-in months, which get negative indexes."""
@@ -280,6 +304,10 @@ _COUNTER_ITEMS = ("Modular switch 6A", "Modular socket 6A 3-pin", "MCB 16A singl
 _TRADER_SUPPLIERS = ("Vidyut Cables Pvt. Ltd.", "Jyoti Switchgear Industries", "Prakash Pipes & Fittings", "Rajhans Lighting Co.")
 # Sales factor by calendar month: Diwali season (Oct–Nov) peak, monsoon (Jun–Aug) slowdown in construction.
 _TRADER_SEASON = {1: 1.05, 2: 1.0, 3: 1.12, 4: 0.95, 5: 0.92, 6: 0.82, 7: 0.78, 8: 0.85, 9: 1.08, 10: 1.55, 11: 1.4, 12: 1.0}
+# Overheads (rupees a month unless noted) sized for a trader of this turnover: net profit about 7–9% of revenue.
+TRADER_STAFF, TRADER_SALARIES, TRADER_DIWALI_BONUS, TRADER_RENT = 5, 62_000, 25_000, 22_000
+TRADER_TRANSPORT, TRADER_ELECTRICITY, TRADER_UPKEEP, TRADER_GST = 0.6, 0.7, 0.7, 0.7  # scale factors
+TRADER_ROOF_REPAIR = 85_000  # the one unusually large repair (still many times a normal month's upkeep)
 
 
 def _traders(b: _Builder) -> None:
@@ -335,44 +363,41 @@ def _traders(b: _Builder) -> None:
             b.order(b.on(month, 15), b.basket(_paise(60_000 * season), b2b_items, picks=(2, 4), discount=(0.9, 0.97)),
                     channel=Channel.PHONE, reference=f"SO-DT-X{sales_no}", customer=regular, status=OrderStatus.CANCELLED)  # fmt: skip
 
-        # Stock purchases track sales (roughly 60% of sales value).
-        for n in range(4):
-            supplier = _TRADER_SUPPLIERS[(index + n) % len(_TRADER_SUPPLIERS)]
-            b.add(b.on(month, 3 + n * 7), f"Stock purchase – {supplier.split()[0]} lot {index + 1}{'ABCD'[n]}", "Stock purchases",
-                  T.EXPENSE, _paise(rng.uniform(1_00_000, 1_45_000) * season, step=10), supplier)  # fmt: skip
-        b.add(b.on(month, 5), "Rent – shop and Bhosari godown", "Rent", T.EXPENSE, _paise(68_000), "Kulkarni Estates")
-        b.add(b.on(month, 30), "Staff salaries (9 staff)", "Salaries", T.EXPENSE, _paise(1_92_000), "Staff payroll")
+        # Stock purchases come from the inventory simulation after this loop (forqen/demo/stock.py). These draws
+        # are kept, unused, so every other figure drawn from this stream stays exactly as it was.
+        for _ in range(4):
+            rng.uniform(1_00_000, 1_45_000)
+        # Overheads of a small trader: a few staff, a modest shop and godown.
+        b.add(b.on(month, 5), "Rent – shop and Bhosari godown", "Rent", T.EXPENSE, _paise(TRADER_RENT), "Kulkarni Estates")
+        b.add(b.on(month, 30), f"Staff salaries ({TRADER_STAFF} staff)", "Salaries", T.EXPENSE, _paise(TRADER_SALARIES), "Staff payroll")
         for trip in range(rng.randint(5, 8)):
             b.add(b.on(month, 2 + trip * 4), "Tempo hire – customer deliveries", "Transport", T.EXPENSE,
-                  _paise(rng.uniform(1_800, 4_200) * season, step=10), "Shivneri Transport")  # fmt: skip
+                  _paise(rng.uniform(1_800, 4_200) * season * TRADER_TRANSPORT, step=10), "Shivneri Transport")  # fmt: skip
         summer = 1.35 if month.month in (4, 5) else 1.0
         b.add(b.on(month, 12), "Electricity bill – MSEDCL", "Electricity", T.EXPENSE,
-              _paise(rng.uniform(9_500, 13_500) * summer, step=10), "State electricity board")  # fmt: skip
+              _paise(rng.uniform(9_500, 13_500) * summer * TRADER_ELECTRICITY, step=10), "State electricity board")  # fmt: skip
         b.add(b.on(month, 8), "Godown repairs and upkeep", "Repairs & maintenance", T.EXPENSE,
-              _paise(rng.uniform(3_000, 8_500), step=10), "Bhosari Fabricators")  # fmt: skip
+              _paise(rng.uniform(3_000, 8_500) * TRADER_UPKEEP, step=10), "Bhosari Fabricators")  # fmt: skip
         b.add(b.on(month, 2), "Billing software and internet", "Software & internet", T.EXPENSE, _paise(3_499), "Cloudbill Systems")
-        b.add(b.on(month, 20), "GST paid", "Taxes", T.TAX_PAYMENT, _paise(rng.uniform(38_000, 62_000) * season, step=10),
+        b.add(b.on(month, 20), "GST paid", "Taxes", T.TAX_PAYMENT, _paise(rng.uniform(38_000, 62_000) * season * TRADER_GST, step=10),
               "GST portal")  # fmt: skip
         b.add(b.on(month, 10), "Business loan EMI – interest", "Finance costs", T.EXPENSE, _paise(9_800), "Sahakari Bank")
         b.add(b.on(month, 10), "Business loan EMI – principal", "Loan", T.LOAN_REPAYMENT, _paise(31_000), "Sahakari Bank")
         if month.month in (10, 11):
-            b.add(b.on(month, 25), "Diwali bonus to staff", "Salaries", T.EXPENSE, _paise(48_000), "Staff payroll")
+            b.add(b.on(month, 25), "Diwali bonus to staff", "Salaries", T.EXPENSE, _paise(TRADER_DIWALI_BONUS), "Staff payroll")
         if month.month == 3:
             b.add(b.on(month, 28), "CA fees – annual accounts", "Professional fees", T.EXPENSE, _paise(35_000), "Joshi & Associates")
 
-        # Deliberate anomalies.
-        if index == 7:  # the same supplier payment entered twice
-            dup = b.on(month, 17)
-            for _ in range(2):
-                b.add(dup, "Stock purchase – Jyoti Switchgear invoice 7781", "Stock purchases", T.EXPENSE, _paise(86_400),
-                      "Jyoti Switchgear Industries")  # fmt: skip
+        # Deliberate anomalies (the supplier bill paid twice comes from the inventory simulation).
         if month.month == 8 or (index == len(b.months) - 2 and not any(m.month == 8 for m in b.months)):
             b.add(b.on(month, 21), "Godown roof replacement after monsoon leak", "Repairs & maintenance", T.EXPENSE,
-                  _paise(2_45_000), "Bhosari Fabricators")  # fmt: skip
+                  _paise(TRADER_ROOF_REPAIR), "Bhosari Fabricators")  # fmt: skip
         if index == 4:
             b.add(b.on(month, 14), "Return of damaged MCB boxes", "Wholesale sales", T.REFUND_TO_CUSTOMER, _paise(14_600),
                   "Kothrud Hardware Mart")  # fmt: skip
     b.add(b.on(b.months[0], 2), "Owner capital for Diwali stock", "Capital", T.OWNER_INVESTMENT, _paise(3_00_000), "Owner")
+    trader_inventory(b, steps, _TRADER_SEASON,
+                     lambda when, description, supplier, paise: b.add(when, description, "Stock purchases", T.EXPENSE, paise, supplier))
 
 
 # ---------------------------------------------------------------------------- Demo Spice Kitchen
@@ -517,6 +542,7 @@ def _kitchen(b: _Builder) -> None:
                   "Walk-in customers")  # fmt: skip
     b.add(b.on(b.months[0], 3), "Owner funds for new tandoor", "Capital", T.OWNER_INVESTMENT, _paise(1_50_000), "Owner")
     b.add(b.on(b.months[0], 6), "Tandoor and combi oven", "Kitchen equipment", T.ASSET_PURCHASE, _paise(1_38_000), "Hotelware India")
+    kitchen_inventory(b)
 
 
 __all__ = ["DemoCustomer", "DemoDataset", "DemoInvoice", "DemoOrder", "DemoProfile", "generate", "profile_for"]

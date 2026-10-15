@@ -2292,7 +2292,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹8,82,319.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹1,47,526.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-20.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"38\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹56,460.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹11,27,072.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹3,92,279.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-53.4%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"44\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹39,520.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -2308,27 +2308,27 @@
      ],
      [
       "Expenses",
-      "₹8,82,319.00",
+      "₹11,27,072.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹1,47,526.00",
+      "−₹3,92,279.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-20.1%",
+      "-53.4%",
       "verified"
      ],
      [
       "Transactions",
-      "38",
+      "44",
       "verified"
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹56,460.00",
+      "₹39,520.00",
       "verified"
      ],
      [
@@ -2771,7 +2771,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹8,82,319.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹1,47,526.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-20.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"38\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹56,460.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹11,27,072.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹3,92,279.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-53.4%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"44\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹39,520.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -2787,27 +2787,27 @@
      ],
      [
       "Expenses",
-      "₹8,82,319.00",
+      "₹11,27,072.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹1,47,526.00",
+      "−₹3,92,279.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-20.1%",
+      "-53.4%",
       "verified"
      ],
      [
       "Transactions",
-      "38",
+      "44",
       "verified"
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹56,460.00",
+      "₹39,520.00",
       "verified"
      ],
      [
@@ -2826,7 +2826,7 @@
     "tool": "finance.get_financial_summary"
    }
   ],
-  "text": "**The AI's answer could not be verified**: the AI's answer contained a figure that could not be matched to your records (₹7.3 lakh), so it is not shown\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Revenue: ₹7,34,793.00\n- Expenses: ₹8,82,319.00\n- Net loss: −₹1,47,526.00\n- Profit margin: -20.1%\n- Transactions: 38\n- Not counted in profit: Tax payment: ₹56,460.00\n- Not counted in profit: Loan repayment: ₹31,000.00\n- Missing: Records include DEMO DATA, not real figures.",
+  "text": "**The AI's answer could not be verified**: the AI's answer contained a figure that could not be matched to your records (₹7.3 lakh), so it is not shown\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Revenue: ₹7,34,793.00\n- Expenses: ₹11,27,072.00\n- Net loss: −₹3,92,279.00\n- Profit margin: -53.4%\n- Transactions: 44\n- Not counted in profit: Tax payment: ₹39,520.00\n- Not counted in profit: Loan repayment: ₹31,000.00\n- Missing: Records include DEMO DATA, not real figures.",
   "unverified": [
    "₹7.3 lakh"
   ]
@@ -9453,32 +9453,32 @@
      ],
      [
       "Expenses Last 3 complete months",
-      "₹25,16,537.00",
+      "₹28,25,538.00",
       "verified"
      ],
      [
       "Expenses Apr 2026 – Jun 2026",
-      "₹24,12,817.00",
+      "₹25,07,517.00",
       "verified"
      ],
      [
       "Expenses change",
-      "+₹1,03,720.00 (+4.3%)",
+      "+₹3,18,021.00 (+12.7%)",
       "verified"
      ],
      [
       "Net profit Last 3 complete months",
-      "−₹3,93,691.00",
+      "−₹7,02,692.00",
       "verified"
      ],
      [
       "Net profit Apr 2026 – Jun 2026",
-      "₹7,31,340.50",
+      "₹6,36,640.50",
       "verified"
      ],
      [
       "Net profit change",
-      "−₹11,25,031.50 (-153.8%)",
+      "−₹13,39,332.50 (-210.4%)",
       "verified"
      ]
     ],
@@ -9486,28 +9486,28 @@
     "period": "Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "Apr 2026 – Jun 2026": "₹18,760.00",
-      "Last 3 complete months": "₹2,63,210.00",
-      "category": "Repairs & maintenance",
-      "change": "+₹2,44,450.00 (+1303.0%)"
-     },
-     {
-      "Apr 2026 – Jun 2026": "₹14,78,210.00",
-      "Last 3 complete months": "₹13,43,910.00",
+      "Apr 2026 – Jun 2026": "₹21,40,540.00",
+      "Last 3 complete months": "₹23,78,461.00",
       "category": "Stock purchases",
-      "change": "−₹1,34,300.00 (-9.1%)"
+      "change": "+₹2,37,921.00 (+11.1%)"
      },
      {
-      "Apr 2026 – Jun 2026": "₹43,490.00",
-      "Last 3 complete months": "₹37,080.00",
+      "Apr 2026 – Jun 2026": "₹13,130.00",
+      "Last 3 complete months": "₹97,750.00",
+      "category": "Repairs & maintenance",
+      "change": "+₹84,620.00 (+644.5%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹30,450.00",
+      "Last 3 complete months": "₹25,960.00",
       "category": "Electricity",
-      "change": "−₹6,410.00 (-14.7%)"
+      "change": "−₹4,490.00 (-14.7%)"
      },
      {
-      "Apr 2026 – Jun 2026": "₹52,460.00",
-      "Last 3 complete months": "₹52,440.00",
+      "Apr 2026 – Jun 2026": "₹31,500.00",
+      "Last 3 complete months": "₹31,470.00",
       "category": "Transport",
-      "change": "−₹20.00 (-0.0%)"
+      "change": "−₹30.00 (-0.1%)"
      },
      {
       "Apr 2026 – Jun 2026": "₹29,400.00",
@@ -9516,14 +9516,14 @@
       "change": "+₹0.00 (+0.0%)"
      },
      {
-      "Apr 2026 – Jun 2026": "₹2,04,000.00",
-      "Last 3 complete months": "₹2,04,000.00",
+      "Apr 2026 – Jun 2026": "₹66,000.00",
+      "Last 3 complete months": "₹66,000.00",
       "category": "Rent",
       "change": "+₹0.00 (+0.0%)"
      },
      {
-      "Apr 2026 – Jun 2026": "₹5,76,000.00",
-      "Last 3 complete months": "₹5,76,000.00",
+      "Apr 2026 – Jun 2026": "₹1,86,000.00",
+      "Last 3 complete months": "₹1,86,000.00",
       "category": "Salaries",
       "change": "+₹0.00 (+0.0%)"
      },
@@ -9539,7 +9539,7 @@
     "tool": "finance.compare_periods"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Period comparison** · Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\n- Revenue Last 3 complete months: ₹21,22,846.00\n- Revenue Apr 2026 – Jun 2026: ₹31,44,157.50\n- Revenue change: −₹10,21,311.50 (-32.5%)\n- Expenses Last 3 complete months: ₹25,16,537.00\n- Expenses Apr 2026 – Jun 2026: ₹24,12,817.00\n- Expenses change: +₹1,03,720.00 (+4.3%)\n- Net profit Last 3 complete months: −₹3,93,691.00\n- Net profit Apr 2026 – Jun 2026: ₹7,31,340.50\n- Net profit change: −₹11,25,031.50 (-153.8%)\n- category: Repairs & maintenance · Last 3 complete months: ₹2,63,210.00 · Apr 2026 – Jun 2026: ₹18,760.00 · change: +₹2,44,450.00 (+1303.0%)\n- category: Stock purchases · Last 3 complete months: ₹13,43,910.00 · Apr 2026 – Jun 2026: ₹14,78,210.00 · change: −₹1,34,300.00 (-9.1%)\n- category: Electricity · Last 3 complete months: ₹37,080.00 · Apr 2026 – Jun 2026: ₹43,490.00 · change: −₹6,410.00 (-14.7%)\n- category: Transport · Last 3 complete months: ₹52,440.00 · Apr 2026 – Jun 2026: ₹52,460.00 · change: −₹20.00 (-0.0%)\n- category: Finance costs · Last 3 complete months: ₹29,400.00 · Apr 2026 – Jun 2026: ₹29,400.00 · change: +₹0.00 (+0.0%)\n- category: Rent · Last 3 complete months: ₹2,04,000.00 · Apr 2026 – Jun 2026: ₹2,04,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · Last 3 complete months: ₹5,76,000.00 · Apr 2026 – Jun 2026: ₹5,76,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · Last 3 complete months: ₹10,497.00 · Apr 2026 – Jun 2026: ₹10,497.00 · change: +₹0.00 (+0.0%)",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Period comparison** · Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\n- Revenue Last 3 complete months: ₹21,22,846.00\n- Revenue Apr 2026 – Jun 2026: ₹31,44,157.50\n- Revenue change: −₹10,21,311.50 (-32.5%)\n- Expenses Last 3 complete months: ₹28,25,538.00\n- Expenses Apr 2026 – Jun 2026: ₹25,07,517.00\n- Expenses change: +₹3,18,021.00 (+12.7%)\n- Net profit Last 3 complete months: −₹7,02,692.00\n- Net profit Apr 2026 – Jun 2026: ₹6,36,640.50\n- Net profit change: −₹13,39,332.50 (-210.4%)\n- category: Stock purchases · Last 3 complete months: ₹23,78,461.00 · Apr 2026 – Jun 2026: ₹21,40,540.00 · change: +₹2,37,921.00 (+11.1%)\n- category: Repairs & maintenance · Last 3 complete months: ₹97,750.00 · Apr 2026 – Jun 2026: ₹13,130.00 · change: +₹84,620.00 (+644.5%)\n- category: Electricity · Last 3 complete months: ₹25,960.00 · Apr 2026 – Jun 2026: ₹30,450.00 · change: −₹4,490.00 (-14.7%)\n- category: Transport · Last 3 complete months: ₹31,470.00 · Apr 2026 – Jun 2026: ₹31,500.00 · change: −₹30.00 (-0.1%)\n- category: Finance costs · Last 3 complete months: ₹29,400.00 · Apr 2026 – Jun 2026: ₹29,400.00 · change: +₹0.00 (+0.0%)\n- category: Rent · Last 3 complete months: ₹66,000.00 · Apr 2026 – Jun 2026: ₹66,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · Last 3 complete months: ₹1,86,000.00 · Apr 2026 – Jun 2026: ₹1,86,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · Last 3 complete months: ₹10,497.00 · Apr 2026 – Jun 2026: ₹10,497.00 · change: +₹0.00 (+0.0%)",
   "unverified": []
  },
  "off-s-busiest-kitchen": {
@@ -11988,32 +11988,32 @@
      ],
      [
       "Expenses September 2026",
-      "₹8,82,319.00",
+      "₹11,27,072.00",
       "verified"
      ],
      [
       "Expenses August 2026",
-      "₹9,71,089.00",
+      "₹9,22,642.00",
       "verified"
      ],
      [
       "Expenses change",
-      "−₹88,770.00 (-9.1%)",
+      "+₹2,04,430.00 (+22.2%)",
       "verified"
      ],
      [
       "Net profit September 2026",
-      "−₹1,47,526.00",
+      "−₹3,92,279.00",
       "verified"
      ],
      [
       "Net profit August 2026",
-      "−₹1,53,778.00",
+      "−₹1,05,331.00",
       "verified"
      ],
      [
       "Net profit change",
-      "+₹6,252.00",
+      "−₹2,86,948.00",
       "verified"
      ]
     ],
@@ -12021,28 +12021,28 @@
     "period": "August 2026 vs September 2026 (complete months)",
     "rows": [
      {
-      "August 2026": "₹2,48,350.00",
-      "September 2026": "₹8,300.00",
-      "category": "Repairs & maintenance",
-      "change": "−₹2,40,050.00 (-96.7%)"
-     },
-     {
-      "August 2026": "₹4,22,150.00",
-      "September 2026": "₹5,65,580.00",
+      "August 2026": "₹7,20,513.00",
+      "September 2026": "₹10,01,623.00",
       "category": "Stock purchases",
-      "change": "+₹1,43,430.00 (+34.0%)"
+      "change": "+₹2,81,110.00 (+39.0%)"
      },
      {
-      "August 2026": "₹16,120.00",
-      "September 2026": "₹22,690.00",
+      "August 2026": "₹87,340.00",
+      "September 2026": "₹5,810.00",
+      "category": "Repairs & maintenance",
+      "change": "−₹81,530.00 (-93.3%)"
+     },
+     {
+      "August 2026": "₹9,670.00",
+      "September 2026": "₹13,620.00",
       "category": "Transport",
-      "change": "+₹6,570.00 (+40.8%)"
+      "change": "+₹3,950.00 (+40.8%)"
      },
      {
-      "August 2026": "₹11,170.00",
-      "September 2026": "₹12,450.00",
+      "August 2026": "₹7,820.00",
+      "September 2026": "₹8,720.00",
       "category": "Electricity",
-      "change": "+₹1,280.00 (+11.5%)"
+      "change": "+₹900.00 (+11.5%)"
      },
      {
       "August 2026": "₹9,800.00",
@@ -12051,14 +12051,14 @@
       "change": "+₹0.00 (+0.0%)"
      },
      {
-      "August 2026": "₹68,000.00",
-      "September 2026": "₹68,000.00",
+      "August 2026": "₹22,000.00",
+      "September 2026": "₹22,000.00",
       "category": "Rent",
       "change": "+₹0.00 (+0.0%)"
      },
      {
-      "August 2026": "₹1,92,000.00",
-      "September 2026": "₹1,92,000.00",
+      "August 2026": "₹62,000.00",
+      "September 2026": "₹62,000.00",
       "category": "Salaries",
       "change": "+₹0.00 (+0.0%)"
      },
@@ -12084,27 +12084,27 @@
      ],
      [
       "Expenses",
-      "₹96,41,248.00",
+      "₹95,14,697.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹11,04,427.00",
+      "₹12,30,978.00",
       "verified"
      ],
      [
       "Profit margin",
-      "10.3%",
+      "11.5%",
       "verified"
      ],
      [
       "Transactions",
-      "417",
+      "482",
       "verified"
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹5,28,750.00",
+      "₹3,70,110.00",
       "verified"
      ],
      [
@@ -12233,7 +12233,7 @@
     "tool": "insights.explain_booked_vs_received"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Month-on-month comparison** · August 2026 vs September 2026 (complete months)\n- Revenue September 2026: ₹7,34,793.00\n- Revenue August 2026: ₹8,17,311.00\n- Revenue change: −₹82,518.00 (-10.1%)\n- Expenses September 2026: ₹8,82,319.00\n- Expenses August 2026: ₹9,71,089.00\n- Expenses change: −₹88,770.00 (-9.1%)\n- Net profit September 2026: −₹1,47,526.00\n- Net profit August 2026: −₹1,53,778.00\n- Net profit change: +₹6,252.00\n- category: Repairs & maintenance · September 2026: ₹8,300.00 · August 2026: ₹2,48,350.00 · change: −₹2,40,050.00 (-96.7%)\n- category: Stock purchases · September 2026: ₹5,65,580.00 · August 2026: ₹4,22,150.00 · change: +₹1,43,430.00 (+34.0%)\n- category: Transport · September 2026: ₹22,690.00 · August 2026: ₹16,120.00 · change: +₹6,570.00 (+40.8%)\n- category: Electricity · September 2026: ₹12,450.00 · August 2026: ₹11,170.00 · change: +₹1,280.00 (+11.5%)\n- category: Finance costs · September 2026: ₹9,800.00 · August 2026: ₹9,800.00 · change: +₹0.00 (+0.0%)\n- category: Rent · September 2026: ₹68,000.00 · August 2026: ₹68,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · September 2026: ₹1,92,000.00 · August 2026: ₹1,92,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · September 2026: ₹3,499.00 · August 2026: ₹3,499.00 · change: +₹0.00 (+0.0%)\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675.00\n- Expenses: ₹96,41,248.00\n- Net profit: ₹11,04,427.00\n- Profit margin: 10.3%\n- Transactions: 417\n- Not counted in profit: Tax payment: ₹5,28,750.00\n- Not counted in profit: Loan repayment: ₹3,41,000.00\n- Not counted in profit: Owner investment: ₹3,00,000.00\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675.00\n- category: Wholesale sales · revenue: ₹89,42,495.00\n- category: Counter sales · revenue: ₹18,03,180.00\n- customer: Customer A · revenue: ₹18,03,180.00\n- customer: Customer D · revenue: ₹15,55,343.00\n- customer: Customer B · revenue: ₹14,48,523.50\n- customer: Customer I · revenue: ₹13,25,514.00\n- customer: Customer E · revenue: ₹12,09,095.00\n\n**Why Sales booked differs from revenue received** · Custom period (01 Nov 2025 – 09 Oct 2026)\n- Sales booked: ₹1,05,20,091.50\n- Revenue received: ₹1,07,45,675.00\n- Gap (Sales booked minus revenue received): −₹2,25,583.50\n- Booked but still unpaid on invoices issued in the period: +₹14,80,302.50\n- Refunds to customers (reduce revenue, not orders): +₹14,600.00\n- Received for invoices issued earlier (received now, booked before): −₹17,20,486.00\n- Explained by these: −₹2,25,583.50\n- Not explained by these: ₹0.00\n- Cancelled orders (in neither figure): ₹1,67,820.00\n- Missing: The sales records cover 01 Nov 2025 – 09 Oct 2026, so this explains 01 Nov 2025 – 09 Oct 2026.",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Month-on-month comparison** · August 2026 vs September 2026 (complete months)\n- Revenue September 2026: ₹7,34,793.00\n- Revenue August 2026: ₹8,17,311.00\n- Revenue change: −₹82,518.00 (-10.1%)\n- Expenses September 2026: ₹11,27,072.00\n- Expenses August 2026: ₹9,22,642.00\n- Expenses change: +₹2,04,430.00 (+22.2%)\n- Net profit September 2026: −₹3,92,279.00\n- Net profit August 2026: −₹1,05,331.00\n- Net profit change: −₹2,86,948.00\n- category: Stock purchases · September 2026: ₹10,01,623.00 · August 2026: ₹7,20,513.00 · change: +₹2,81,110.00 (+39.0%)\n- category: Repairs & maintenance · September 2026: ₹5,810.00 · August 2026: ₹87,340.00 · change: −₹81,530.00 (-93.3%)\n- category: Transport · September 2026: ₹13,620.00 · August 2026: ₹9,670.00 · change: +₹3,950.00 (+40.8%)\n- category: Electricity · September 2026: ₹8,720.00 · August 2026: ₹7,820.00 · change: +₹900.00 (+11.5%)\n- category: Finance costs · September 2026: ₹9,800.00 · August 2026: ₹9,800.00 · change: +₹0.00 (+0.0%)\n- category: Rent · September 2026: ₹22,000.00 · August 2026: ₹22,000.00 · change: +₹0.00 (+0.0%)\n- category: Salaries · September 2026: ₹62,000.00 · August 2026: ₹62,000.00 · change: +₹0.00 (+0.0%)\n- category: Software & internet · September 2026: ₹3,499.00 · August 2026: ₹3,499.00 · change: +₹0.00 (+0.0%)\n\n**Financial summary** · All recorded dates\n- Revenue: ₹1,07,45,675.00\n- Expenses: ₹95,14,697.00\n- Net profit: ₹12,30,978.00\n- Profit margin: 11.5%\n- Transactions: 482\n- Not counted in profit: Tax payment: ₹3,70,110.00\n- Not counted in profit: Loan repayment: ₹3,41,000.00\n- Not counted in profit: Owner investment: ₹3,00,000.00\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹1,07,45,675.00\n- category: Wholesale sales · revenue: ₹89,42,495.00\n- category: Counter sales · revenue: ₹18,03,180.00\n- customer: Customer A · revenue: ₹18,03,180.00\n- customer: Customer D · revenue: ₹15,55,343.00\n- customer: Customer B · revenue: ₹14,48,523.50\n- customer: Customer I · revenue: ₹13,25,514.00\n- customer: Customer E · revenue: ₹12,09,095.00\n\n**Why Sales booked differs from revenue received** · Custom period (01 Nov 2025 – 09 Oct 2026)\n- Sales booked: ₹1,05,20,091.50\n- Revenue received: ₹1,07,45,675.00\n- Gap (Sales booked minus revenue received): −₹2,25,583.50\n- Booked but still unpaid on invoices issued in the period: +₹14,80,302.50\n- Refunds to customers (reduce revenue, not orders): +₹14,600.00\n- Received for invoices issued earlier (received now, booked before): −₹17,20,486.00\n- Explained by these: −₹2,25,583.50\n- Not explained by these: ₹0.00\n- Cancelled orders (in neither figure): ₹1,67,820.00\n- Missing: The sales records cover 01 Nov 2025 – 09 Oct 2026, so this explains 01 Nov 2025 – 09 Oct 2026.",
   "unverified": []
  },
  "x-derived-auto-traders": {
@@ -13050,7 +13050,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,813.98\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,566.50 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹8,82,319.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹1,47,526.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-20.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"38\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹56,460.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"+₹2,06,300.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"+28.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"1.28×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹44,813.98\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹0.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2026-09-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-09-27\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked in the previous period\",\n    \"value\": \"₹8,00,527.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in Sales booked\",\n    \"value\": \"+₹1,40,566.50 (+17.6%)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Change in orders\",\n    \"value\": \"+4\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹11,27,072.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net loss\",\n    \"value\": \"−₹3,92,279.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"-53.4%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"44\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹39,520.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹31,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹7,34,793.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked minus Revenue\",\n    \"value\": \"+₹2,06,300.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked vs Revenue (difference %)\",\n    \"value\": \"+28.1%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Sales booked ÷ Revenue\",\n    \"value\": \"1.28×\",\n    \"kind\": \"verified\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -13128,27 +13128,27 @@
      ],
      [
       "Expenses",
-      "₹8,82,319.00",
+      "₹11,27,072.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹1,47,526.00",
+      "−₹3,92,279.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-20.1%",
+      "-53.4%",
       "verified"
      ],
      [
       "Transactions",
-      "38",
+      "44",
       "verified"
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹56,460.00",
+      "₹39,520.00",
       "verified"
      ],
      [
@@ -14987,7 +14987,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"208\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹50,577.36\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹1,67,820.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2025-11-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-10-09\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹1,07,45,675.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹96,41,248.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹11,04,427.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"10.3%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"417\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹5,28,750.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹3,41,000.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Owner investment\",\n    \"value\": \"₹3,00,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"missing\": [\n   \"Cannot compare sales.get_sales_summary:Sales booked with finance.get_financial_summary:Revenue: one of them covers all recorded dates, which differ by module. Choose a specific period.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_sales_summary\",\n  \"title\": \"Sales summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹1,05,20,091.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"208\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average order value\",\n    \"value\": \"₹50,577.36\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Cancelled orders (not counted)\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of cancelled orders (not counted)\",\n    \"value\": \"₹1,67,820.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"First order date\",\n    \"value\": \"2025-11-01\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last order date\",\n    \"value\": \"2026-10-09\",\n    \"kind\": \"verified\"\n   }\n  ]\n },\n {\n  \"tool\": \"finance.get_financial_summary\",\n  \"title\": \"Financial summary\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen transaction records (imported files, uploaded statements and invoice payments)\",\n  \"calculation\": \"Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Revenue\",\n    \"value\": \"₹1,07,45,675.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Expenses\",\n    \"value\": \"₹95,14,697.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Net profit\",\n    \"value\": \"₹12,30,978.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Profit margin\",\n    \"value\": \"11.5%\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Transactions\",\n    \"value\": \"482\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Tax payment\",\n    \"value\": \"₹3,70,110.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Loan repayment\",\n    \"value\": \"₹3,41,000.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Not counted in profit: Owner investment\",\n    \"value\": \"₹3,00,000.00\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n },\n {\n  \"tool\": \"core.derived_figures\",\n  \"title\": \"Figures compared by Forqen\",\n  \"source\": \"Computed by Forqen from the figures returned above\",\n  \"calculation\": \"Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same period dates and the same business are compared; each line names its two source figures.\",\n  \"missing\": [\n   \"Cannot compare sales.get_sales_summary:Sales booked with finance.get_financial_summary:Revenue: one of them covers all recorded dates, which differ by module. Choose a specific period.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -15050,27 +15050,27 @@
      ],
      [
       "Expenses",
-      "₹96,41,248.00",
+      "₹95,14,697.00",
       "verified"
      ],
      [
       "Net profit",
-      "₹11,04,427.00",
+      "₹12,30,978.00",
       "verified"
      ],
      [
       "Profit margin",
-      "10.3%",
+      "11.5%",
       "verified"
      ],
      [
       "Transactions",
-      "417",
+      "482",
       "verified"
      ],
      [
       "Not counted in profit: Tax payment",
-      "₹5,28,750.00",
+      "₹3,70,110.00",
       "verified"
      ],
      [

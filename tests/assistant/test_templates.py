@@ -196,11 +196,14 @@ def test_templates_handle_empty_data_and_too_few_named_customers_honestly(app):
 
 
 def test_the_expense_template_says_what_changed_never_why(app):
-    answer = app.assistant.answer(ctx(app), "Why did my expenses go up?")
+    answer = app.assistant.answer(ctx(app, "biz_demo_kitchen"), "Why did my expenses go up?")
     assert answer.intent == "finance.expense_increase"
-    assert "did not go up" in answer.text and "A few categories still went up:" in answer.text  # Traders: −₹88,770 in September
+    assert "did not go up" in answer.text and "A few categories still went up:" in answer.text  # Kitchen: −₹1,74,460 in September
     assert "your records don't show the reasons behind them" in answer.text and "because" not in answer.text.lower()
     assert "+₹0 " not in answer.text  # an unchanged category is never listed as having gone up
+    traders = app.assistant.answer(ctx(app), "Why did my expenses go up?")  # Traders: pre-Diwali stock purchases in September
+    assert "your expenses went up" in traders.text and "These categories went up the most:" in traders.text
+    assert "because" not in traders.text.lower()
     kitchen_3m = app.assistant.answer(ctx(app, "biz_demo_kitchen"), "Why did expenses increase in the last 3 months?")
     assert kitchen_3m.text.startswith("In the last 3 complete months (July 2026 to September 2026), your expenses")
 

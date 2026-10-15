@@ -112,7 +112,8 @@ def test_every_order_is_valid_and_invoices_equal_their_orders(dataset):
     assert linked and all(orders_by_invoice[i.draft.invoice_number].total_paise == i.draft.amount_paise for i in linked)
     assert all(orders_by_invoice[i.draft.invoice_number].customer_name == i.draft.customer_name for i in linked)
     used = {line.product_name for o in dataset.orders for line in o.draft.lines}
-    assert used == {p.name for p in dataset.products}
+    stocked = {line.product_name for x in dataset.purchases for line in x.draft.lines} | {c.product_name for c in dataset.counts}
+    assert used | stocked == {p.name for p in dataset.products}  # every product is sold, stocked, or both
     named = {o.draft.customer_name for o in dataset.orders if o.draft.customer_name}
     assert named <= {c.name for c in dataset.customers}
 

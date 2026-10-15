@@ -18,6 +18,7 @@ import json
 from contextlib import contextmanager
 import os
 import re
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -299,11 +300,35 @@ def _without_compare_tool(case: dict) -> dict:
     return {**case, "requests": requests}
 
 
+_FIGURE = re.compile(r"[−+-]?₹?\d[\d,]*(?:\.\d+)?%?×?")
+# Phase 4.1 regenerated Traders' demo Finance figures (stock purchases from the inventory simulation). The figures
+# changed, and the September pre-Diwali stock build-up adds one rule-based insight; nothing else in the wording did.
+_PHASE41_INSIGHT = "Expenses rose # in Sep #"
+
+
+def _phase41_neutral(text: str) -> list[str]:
+    """Lines with every figure masked, in any order, without the one insight added by Phase 4.1's figures (its
+    observation, and one basis and one kind line for each time it appears, in the results and inside the prompt)."""
+    lines = Counter()
+    for line in text.replace("\\n", "\n").splitlines():
+        masked = _FIGURE.sub("#", line).strip()
+        if masked and masked not in ("{", "},", "}"):
+            lines[masked] += 1
+    for observation in [line for line in lines if _PHASE41_INSIGHT in line]:
+        escaped = observation.startswith("\\")
+        q = '\\"' if escaped else '"'
+        for part in (f"{q}basis{q}: {q}Sep #: # vs Aug #: # (#).{q}" + ("" if escaped else ","), f"{q}kind{q}: {q}warning{q},"):
+            lines[part] -= lines[observation]
+        del lines[observation]
+    return sorted((+lines).elements())
+
+
 def test_shared_redactor_changed_only_label_letters_in_two_cases():
     """Phase 3.1: one redactor per answer (instead of one per tool) re-lettered customer labels in exactly two
-    recorded cases. Everything else in those cases is unchanged, apart from two later, deliberate changes that are
-    undone here: money shown with paise under the display rule (rounded back to whole rupees), and the
-    finance__compare_periods tool definition, which gained period_a/period_b (left out of both sides)."""
+    recorded cases. Everything else in those cases is unchanged, apart from later, deliberate changes that are
+    undone here: money shown with paise under the display rule (rounded back to whole rupees), the
+    finance__compare_periods tool definition, which gained period_a/period_b (left out of both sides), and Phase 4.1's
+    regenerated Traders figures with the one insight they add (figures masked, that insight left out)."""
     before = json.loads((SNAPSHOT.parent / "labels_before_shared_redactor.json").read_text(encoding="utf-8"))
     current = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert sorted(before) == ["ai-duplicate-and-cap", "ai-kitchen-receivables-unusual"]
@@ -311,8 +336,12 @@ def test_shared_redactor_changed_only_label_letters_in_two_cases():
     for case_id, old in before.items():
         new = current[case_id]
         assert old != new
-        assert label.sub(r"\1 ?", json.dumps(_without_compare_tool(old), ensure_ascii=False, sort_keys=True)) == \
-            label.sub(r"\1 ?", _whole_rupees(json.dumps(_without_compare_tool(new), ensure_ascii=False, sort_keys=True)))
+        old_text = label.sub(r"\1 ?", json.dumps(_without_compare_tool(old), ensure_ascii=False, sort_keys=True, indent=1))
+        new_text = label.sub(r"\1 ?", _whole_rupees(json.dumps(_without_compare_tool(new), ensure_ascii=False, sort_keys=True, indent=1)))
+        if case_id == "ai-kitchen-receivables-unusual":  # Kitchen's figures did not change: still compared exactly
+            assert old_text == new_text
+        else:
+            assert _phase41_neutral(old_text) == _phase41_neutral(new_text)
         letters = {m.group(0).split()[-1] for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         names = {m.group(0) for m in label.finditer(json.dumps(new, ensure_ascii=False))}
         assert len(letters) == len(names)  # no two different labels share a letter any more (e.g. "Customer A" / "Party A")
