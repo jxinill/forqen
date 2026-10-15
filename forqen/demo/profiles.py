@@ -311,9 +311,10 @@ _COUNTER_ITEMS = ("Modular switch 6A", "Modular socket 6A 3-pin", "MCB 16A singl
 _TRADER_SUPPLIERS = ("Vidyut Cables Pvt. Ltd.", "Jyoti Switchgear Industries", "Prakash Pipes & Fittings", "Rajhans Lighting Co.")
 # Sales factor by calendar month: Diwali season (Oct–Nov) peak, monsoon (Jun–Aug) slowdown in construction.
 _TRADER_SEASON = {1: 1.05, 2: 1.0, 3: 1.12, 4: 0.95, 5: 0.92, 6: 0.82, 7: 0.78, 8: 0.85, 9: 1.08, 10: 1.55, 11: 1.4, 12: 1.0}
-# Overheads (rupees a month unless noted) sized for a trader of this turnover: net profit about 7–9% of revenue.
-TRADER_STAFF, TRADER_SALARIES, TRADER_DIWALI_BONUS, TRADER_RENT = 5, 62_000, 25_000, 22_000
-TRADER_TRANSPORT, TRADER_ELECTRICITY, TRADER_UPKEEP, TRADER_GST = 0.6, 0.7, 0.7, 0.7  # scale factors
+# Overheads (rupees a month unless noted) for a small trader of this turnover. Net profit is about 8% of revenue in
+# mid-October; on a cash basis it moves with the 12-month window (stock bought before it, or still unsold at its end).
+TRADER_STAFF, TRADER_SALARIES, TRADER_DIWALI_BONUS, TRADER_RENT = 3, 42_000, 15_000, 18_000
+TRADER_TRANSPORT, TRADER_ELECTRICITY, TRADER_UPKEEP, TRADER_GST = 0.7, 0.5, 0.5, 0.7  # scale factors
 TRADER_ROOF_REPAIR = 85_000  # the one unusually large repair (still many times a normal month's upkeep)
 
 

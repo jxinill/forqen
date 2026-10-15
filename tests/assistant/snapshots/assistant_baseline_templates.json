@@ -424,32 +424,32 @@
      ],
      [
       "Expenses Last month, September 2026",
-      "₹11,27,072",
+      "₹10,86,731",
       "verified"
      ],
      [
       "Expenses August 2026",
-      "₹9,22,642",
+      "₹8,93,925",
       "verified"
      ],
      [
       "Expenses change",
-      "+₹2,04,430 (+22.2%)",
+      "+₹1,92,806 (+21.6%)",
       "verified"
      ],
      [
       "Net profit Last month, September 2026",
-      "−₹3,92,279",
+      "−₹3,51,938",
       "verified"
      ],
      [
       "Net profit August 2026",
-      "−₹1,05,331",
+      "−₹76,614",
       "verified"
      ],
      [
       "Net profit change",
-      "−₹2,86,948",
+      "−₹2,75,324",
       "verified"
      ]
     ],
@@ -457,28 +457,28 @@
     "period": "August 2026 (01 Aug 2026 – 31 Aug 2026) vs Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "August 2026": "₹7,20,513",
-      "Last month, September 2026": "₹10,01,623",
+      "August 2026": "₹7,17,076",
+      "Last month, September 2026": "₹9,87,172",
       "category": "Stock purchases",
-      "change": "+₹2,81,110 (+39.0%)"
+      "change": "+₹2,70,096 (+37.7%)"
      },
      {
-      "August 2026": "₹87,340",
-      "Last month, September 2026": "₹5,810",
+      "August 2026": "₹86,670",
+      "Last month, September 2026": "₹4,150",
       "category": "Repairs & maintenance",
-      "change": "−₹81,530 (-93.3%)"
+      "change": "−₹82,520 (-95.2%)"
      },
      {
-      "August 2026": "₹9,670",
-      "Last month, September 2026": "₹13,620",
+      "August 2026": "₹11,300",
+      "Last month, September 2026": "₹15,880",
       "category": "Transport",
-      "change": "+₹3,950 (+40.8%)"
+      "change": "+₹4,580 (+40.5%)"
      },
      {
-      "August 2026": "₹7,820",
-      "Last month, September 2026": "₹8,720",
+      "August 2026": "₹5,580",
+      "Last month, September 2026": "₹6,230",
       "category": "Electricity",
-      "change": "+₹900 (+11.5%)"
+      "change": "+₹650 (+11.6%)"
      },
      {
       "August 2026": "₹9,800",
@@ -487,14 +487,14 @@
       "change": "+₹0 (+0.0%)"
      },
      {
-      "August 2026": "₹22,000",
-      "Last month, September 2026": "₹22,000",
+      "August 2026": "₹18,000",
+      "Last month, September 2026": "₹18,000",
       "category": "Rent",
       "change": "+₹0 (+0.0%)"
      },
      {
-      "August 2026": "₹62,000",
-      "Last month, September 2026": "₹62,000",
+      "August 2026": "₹42,000",
+      "Last month, September 2026": "₹42,000",
       "category": "Salaries",
       "change": "+₹0 (+0.0%)"
      },
@@ -510,7 +510,7 @@
     "tool": "finance.compare_periods"
    }
   ],
-  "text": "In September 2026, your expenses went up. You spent ₹11,27,072, compared with ₹9,22,642 in August 2026: a change of +₹2,04,430 (+22.2%).\nThese categories went up the most:\n- Stock purchases: from ₹7,20,513 to ₹10,01,623, a change of +₹2,81,110 (+39.0%)\n- Transport: from ₹9,670 to ₹13,620, a change of +₹3,950 (+40.8%)\n- Electricity: from ₹7,820 to ₹8,720, a change of +₹900 (+11.5%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
+  "text": "In September 2026, your expenses went up. You spent ₹10,86,731, compared with ₹8,93,925 in August 2026: a change of +₹1,92,806 (+21.6%).\nThese categories went up the most:\n- Stock purchases: from ₹7,17,076 to ₹9,87,172, a change of +₹2,70,096 (+37.7%)\n- Transport: from ₹11,300 to ₹15,880, a change of +₹4,580 (+40.5%)\n- Electricity: from ₹5,580 to ₹6,230, a change of +₹650 (+11.6%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
   "unverified": []
  },
  "t-expense-increase-kitchen-3m": {
@@ -2134,17 +2134,17 @@
      ],
      [
       "Expenses",
-      "₹11,27,072.00",
+      "₹10,86,731.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹3,92,279.00",
+      "−₹3,51,938.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-53.4%",
+      "-47.9%",
       "verified"
      ],
      [
@@ -2173,7 +2173,7 @@
     "tool": "finance.get_financial_summary"
    }
   ],
-  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹11,27,072.00, so you made a net loss: your net result was −₹3,92,279.00 (a profit margin of -53.4%). This is calculated from 44 transactions in your records. Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹10,86,731.00, so you made a net loss: your net result was −₹3,51,938.00 (a profit margin of -47.9%). This is calculated from 44 transactions in your records. Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-performance-fy-kitchen": {
@@ -2253,17 +2253,17 @@
      ],
      [
       "Expenses",
-      "₹28,25,538.00",
+      "₹27,21,902.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹7,02,692.00",
+      "−₹5,99,056.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-33.1%",
+      "-28.2%",
       "verified"
      ],
      [
@@ -2292,7 +2292,7 @@
     "tool": "finance.get_financial_summary"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), your revenue was ₹21,22,846.00 and your expenses were ₹28,25,538.00, so you made a net loss: your net result was −₹7,02,692.00 (a profit margin of -33.1%). This is calculated from 124 transactions in your records. Some money movements are not counted in profit: tax payment ₹96,160.00 and loan repayment ₹93,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In the last 3 complete months (July 2026 to September 2026), your revenue was ₹21,22,846.00 and your expenses were ₹27,21,902.00, so you made a net loss: your net result was −₹5,99,056.00 (a profit margin of -28.2%). This is calculated from 124 transactions in your records. Some money movements are not counted in profit: tax payment ₹96,160.00 and loan repayment ₹93,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-profit-this-month-kitchen": {
@@ -2497,17 +2497,17 @@
      ],
      [
       "Expenses",
-      "₹11,27,072.00",
+      "₹10,86,731.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹3,92,279.00",
+      "−₹3,51,938.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-53.4%",
+      "-47.9%",
       "verified"
      ],
      [
@@ -2587,7 +2587,7 @@
     "facts": [
      [
       "Total expenses",
-      "₹11,27,072.00",
+      "₹10,86,731.00",
       "verified"
      ]
     ],
@@ -2595,24 +2595,24 @@
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "amount": "₹10,01,623.00",
+      "amount": "₹9,87,172.00",
       "category": "Stock purchases",
-      "share": "88.9%"
+      "share": "90.8%"
      },
      {
-      "amount": "₹62,000.00",
+      "amount": "₹42,000.00",
       "category": "Salaries",
-      "share": "5.5%"
+      "share": "3.9%"
      },
      {
-      "amount": "₹22,000.00",
+      "amount": "₹18,000.00",
       "category": "Rent",
-      "share": "2.0%"
+      "share": "1.7%"
      },
      {
-      "amount": "₹13,620.00",
+      "amount": "₹15,880.00",
       "category": "Transport",
-      "share": "1.2%"
+      "share": "1.5%"
      },
      {
       "amount": "₹9,800.00",
@@ -2620,14 +2620,14 @@
       "share": "0.9%"
      },
      {
-      "amount": "₹8,720.00",
+      "amount": "₹6,230.00",
       "category": "Electricity",
-      "share": "0.8%"
+      "share": "0.6%"
      },
      {
-      "amount": "₹5,810.00",
+      "amount": "₹4,150.00",
       "category": "Repairs & maintenance",
-      "share": "0.5%"
+      "share": "0.4%"
      },
      {
       "amount": "₹3,499.00",
@@ -2640,7 +2640,7 @@
     "tool": "finance.get_expense_breakdown"
    }
   ],
-  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹11,27,072.00, so you made a net loss: your net result was −₹3,92,279.00 (a profit margin of -53.4%). Most of your revenue came from Wholesale sales (₹5,32,406.00) and Counter sales (₹2,02,387.00). Your largest expenses were Stock purchases (₹10,01,623.00, 88.9%), Salaries (₹62,000.00, 5.5%) and Rent (₹22,000.00, 2.0%). Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹10,86,731.00, so you made a net loss: your net result was −₹3,51,938.00 (a profit margin of -47.9%). Most of your revenue came from Wholesale sales (₹5,32,406.00) and Counter sales (₹2,02,387.00). Your largest expenses were Stock purchases (₹9,87,172.00, 90.8%), Salaries (₹42,000.00, 3.9%) and Rent (₹18,000.00, 1.7%). Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-sales-summary": {
@@ -2785,7 +2785,7 @@
     "facts": [
      [
       "Total expenses",
-      "₹28,25,538",
+      "₹27,21,902",
       "verified"
      ]
     ],
@@ -2793,39 +2793,39 @@
     "period": "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "amount": "₹23,78,461",
+      "amount": "₹23,52,655",
       "category": "Stock purchases",
-      "share": "84.2%"
+      "share": "86.4%"
      },
      {
-      "amount": "₹1,86,000",
+      "amount": "₹1,26,000",
       "category": "Salaries",
-      "share": "6.6%"
+      "share": "4.6%"
      },
      {
-      "amount": "₹97,750",
+      "amount": "₹94,100",
       "category": "Repairs & maintenance",
       "share": "3.5%"
      },
      {
-      "amount": "₹66,000",
+      "amount": "₹54,000",
       "category": "Rent",
-      "share": "2.3%"
+      "share": "2.0%"
      },
      {
-      "amount": "₹31,470",
+      "amount": "₹36,710",
       "category": "Transport",
-      "share": "1.1%"
+      "share": "1.3%"
      },
      {
       "amount": "₹29,400",
       "category": "Finance costs",
-      "share": "1.0%"
+      "share": "1.1%"
      },
      {
-      "amount": "₹25,960",
+      "amount": "₹18,540",
       "category": "Electricity",
-      "share": "0.9%"
+      "share": "0.7%"
      },
      {
       "amount": "₹10,497",
@@ -2838,7 +2838,7 @@
     "tool": "finance.get_expense_breakdown"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses came to ₹28,25,538. The biggest were:\n- Stock purchases: ₹23,78,461 (84.2% of expenses)\n- Salaries: ₹1,86,000 (6.6% of expenses)\n- Repairs & maintenance: ₹97,750 (3.5% of expenses)\n- Rent: ₹66,000 (2.3% of expenses)\n- Transport: ₹31,470 (1.1% of expenses)\n- and 3 smaller categories",
+  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses came to ₹27,21,902. The biggest were:\n- Stock purchases: ₹23,52,655 (86.4% of expenses)\n- Salaries: ₹1,26,000 (4.6% of expenses)\n- Repairs & maintenance: ₹94,100 (3.5% of expenses)\n- Rent: ₹54,000 (2.0% of expenses)\n- Transport: ₹36,710 (1.3% of expenses)\n- and 3 smaller categories",
   "unverified": []
  },
  "t-trend-fy": {
@@ -2858,45 +2858,45 @@
     "period": "Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress",
     "rows": [
      {
-      "expenses": "₹9,62,045.00",
+      "expenses": "₹9,18,232.00",
       "month": "Apr 2026",
-      "net_profit": "₹1,82,712.50",
+      "net_profit": "₹2,26,525.50",
       "revenue": "₹11,44,757.50"
      },
      {
-      "expenses": "₹7,95,161.00",
+      "expenses": "₹7,53,248.00",
       "month": "May 2026",
-      "net_profit": "₹1,58,128.00",
+      "net_profit": "₹2,00,041.00",
       "revenue": "₹9,53,289.00"
      },
      {
-      "expenses": "₹7,50,311.00",
+      "expenses": "₹7,10,079.00",
       "month": "Jun 2026",
-      "net_profit": "₹2,95,800.00",
+      "net_profit": "₹3,36,032.00",
       "revenue": "₹10,46,111.00"
      },
      {
-      "expenses": "₹7,75,824.00",
+      "expenses": "₹7,41,246.00",
       "month": "Jul 2026",
-      "net_profit": "−₹2,05,082.00",
+      "net_profit": "−₹1,70,504.00",
       "revenue": "₹5,70,742.00"
      },
      {
-      "expenses": "₹9,22,642.00",
+      "expenses": "₹8,93,925.00",
       "month": "Aug 2026",
-      "net_profit": "−₹1,05,331.00",
+      "net_profit": "−₹76,614.00",
       "revenue": "₹8,17,311.00"
      },
      {
-      "expenses": "₹11,27,072.00",
+      "expenses": "₹10,86,731.00",
       "month": "Sep 2026",
-      "net_profit": "−₹3,92,279.00",
+      "net_profit": "−₹3,51,938.00",
       "revenue": "₹7,34,793.00"
      },
      {
-      "expenses": "₹1,41,043.00",
+      "expenses": "₹1,33,734.00",
       "month": "Oct 2026",
-      "net_profit": "−₹8,713.00",
+      "net_profit": "−₹1,404.00",
       "revenue": "₹1,32,330.00"
      }
     ],
@@ -2905,7 +2905,7 @@
     "tool": "finance.get_monthly_trend"
    }
   ],
-  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), month by month:\n- Apr 2026: revenue ₹11,44,757.50, expenses ₹9,62,045.00, net profit ₹1,82,712.50\n- May 2026: revenue ₹9,53,289.00, expenses ₹7,95,161.00, net profit ₹1,58,128.00\n- Jun 2026: revenue ₹10,46,111.00, expenses ₹7,50,311.00, net profit ₹2,95,800.00\n- Jul 2026: revenue ₹5,70,742.00, expenses ₹7,75,824.00, net profit −₹2,05,082.00\n- Aug 2026: revenue ₹8,17,311.00, expenses ₹9,22,642.00, net profit −₹1,05,331.00\n- Sep 2026: revenue ₹7,34,793.00, expenses ₹11,27,072.00, net profit −₹3,92,279.00\n- Oct 2026: revenue ₹1,32,330.00, expenses ₹1,41,043.00, net profit −₹8,713.00",
+  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), month by month:\n- Apr 2026: revenue ₹11,44,757.50, expenses ₹9,18,232.00, net profit ₹2,26,525.50\n- May 2026: revenue ₹9,53,289.00, expenses ₹7,53,248.00, net profit ₹2,00,041.00\n- Jun 2026: revenue ₹10,46,111.00, expenses ₹7,10,079.00, net profit ₹3,36,032.00\n- Jul 2026: revenue ₹5,70,742.00, expenses ₹7,41,246.00, net profit −₹1,70,504.00\n- Aug 2026: revenue ₹8,17,311.00, expenses ₹8,93,925.00, net profit −₹76,614.00\n- Sep 2026: revenue ₹7,34,793.00, expenses ₹10,86,731.00, net profit −₹3,51,938.00\n- Oct 2026: revenue ₹1,32,330.00, expenses ₹1,33,734.00, net profit −₹1,404.00",
   "unverified": []
  },
  "t-unusual": {
@@ -2971,7 +2971,7 @@
     "period": "All recorded dates",
     "rows": [
      {
-      "amount": "₹88,373",
+      "amount": "₹86,740",
       "category": "Stock purchases",
       "counterparty": "Jyoti Switchgear Industries",
       "date": "2026-06-06",
@@ -2983,7 +2983,7 @@
       "category": "Repairs & maintenance",
       "counterparty": "Bhosari Fabricators",
       "date": "2026-08-21",
-      "reason": "₹85,000 is 19.6× the typical expense in “Repairs & maintenance” (median ₹4,330, 13 transactions compared).",
+      "reason": "₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).",
       "type": "Expense"
      }
     ],
@@ -2992,7 +2992,7 @@
     "tool": "finance.find_unusual_transactions"
    }
   ],
-  "text": "Across all your records, Forqen checked 482 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹88,373 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 19.6× the typical expense in “Repairs & maintenance” (median ₹4,330, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
+  "text": "Across all your records, Forqen checked 482 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹86,740 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
   "unverified": []
  },
  "t-who-owes-kitchen": {

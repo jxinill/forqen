@@ -78,8 +78,8 @@ def _clean(quantity: Decimal) -> Decimal:
 # ---------------------------------------------------------------------------------------------------- Traders
 
 # Gross margin on the list price by product type: cables and wires are competitive, fans and LED lighting earn more.
-TRADER_MARGIN = {"Cables & wires": 0.15, "Pipes & fittings": 0.17, "MCBs & protection": 0.18, "Switches & sockets": 0.19,
-                 "Lighting": 0.22, "Fans": 0.22}  # fmt: skip
+TRADER_MARGIN = {"Cables & wires": 0.17, "Pipes & fittings": 0.19, "MCBs & protection": 0.20, "Switches & sockets": 0.21,
+                 "Lighting": 0.21, "Fans": 0.21}  # fmt: skip
 B2B_DISCOUNT = 0.935  # average B2B discount on the list price (see the order baskets): costs are set against it
 TRADER_SUPPLIES = {
     "Vidyut Cables Pvt. Ltd.": ("Cables & wires",),
@@ -139,16 +139,6 @@ def trader_inventory(b: _Builder, steps: dict[str, float], season: dict[int, flo
             total += sold[name].get(day, ZERO) if day <= b.as_of else average[name] * Decimal(str(season[day.month] / mean_season))
         return total
 
-    stock: dict[str, Decimal] = {}
-    for name in by_name:  # opening count: about a month of sales
-        stock[name] = max(step[name], _round_up(demand(name, b.start, 30), step[name]))
-        b.counts.append(DemoCount(name, b.start, _clean(stock[name])))
-    for name, unit, sku, category, price, opening, bought in TRADER_DEAD_STOCK:
-        b.catalog.append(ProductDraft(name, unit, sku, category, price * 100))
-        by_name[name], step[name], stock[name] = b.catalog[-1], Decimal(1), Decimal(opening)
-        b.counts.append(DemoCount(name, b.start, Decimal(opening)))
-        b.stock[name] = StockSettings(ProductKind.BOTH, True, Decimal(2))
-
     schedule: dict[str, list[date]] = defaultdict(list)  # delivery days in each month, per supplier
     month = b.months[0]
     for _ in range(len(b.months) + 3):  # a few months past as_of, so the last deliveries know when the next comes
@@ -156,6 +146,19 @@ def trader_inventory(b: _Builder, steps: dict[str, float], season: dict[int, flo
             schedule[supplier] += [month.replace(day=d) for d in days]
         month = (month + timedelta(days=32)).replace(day=1)
     deliveries = {day: supplier for supplier, days in schedule.items() for day in days if b.start < day <= b.as_of}
+
+    stock: dict[str, Decimal] = {}
+    for name, product in by_name.items():  # opening count: what the deliveries keep on hand (sales until the next one, plus reserve)
+        supplier = next(s for s, categories in TRADER_SUPPLIES.items() if product.category in categories)
+        first = min(d for d in schedule[supplier] if d > b.start)
+        opening = demand(name, b.start + timedelta(days=1), (first - b.start).days) + average[name] * SAFETY_DAYS
+        stock[name] = max(step[name], _round_up(opening, step[name]))
+        b.counts.append(DemoCount(name, b.start, _clean(stock[name])))
+    for name, unit, sku, category, price, opening, bought in TRADER_DEAD_STOCK:
+        b.catalog.append(ProductDraft(name, unit, sku, category, price * 100))
+        by_name[name], step[name], stock[name] = b.catalog[-1], Decimal(1), Decimal(opening)
+        b.counts.append(DemoCount(name, b.start, Decimal(opening)))
+        b.stock[name] = StockSettings(ProductKind.BOTH, True, Decimal(2))
     dead_to_buy = [d for d in TRADER_DEAD_STOCK if d[6]]
     quarter_ends = {b.on(m, 31) for i, m in enumerate(b.months) if i % 3 == 2 and i < len(b.months) - 1} - {None}
     day, number = b.start + timedelta(days=1), 2200
