@@ -29,7 +29,7 @@ from ..service import DEMO_BLOCK_MESSAGE, FinanceService
 from .extract import extract_document, token_value
 from .models import Direction, ExtractedDocument, ExtractedRecord
 from .repository import DocumentMeta, DocumentRepository, StoredDocument
-from .review import ExistingMovements, ReviewResult, initial_rows, validate_review
+from .review import ExistingMovements, ReviewResult, validate_review
 from .storage import DocumentStore
 
 logger = logging.getLogger(__name__)

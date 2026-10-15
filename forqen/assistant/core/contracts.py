@@ -28,7 +28,7 @@ UNITS = ("", "paise", "count", "percent")  # "" = not a comparable figure (text,
 
 
 class ModuleKind(StrEnum):
-    MODULE = "module"  # owns data and calculations (Finance, Sales)
+    MODULE = "module"  # owns data and calculations (one business area)
     BRIDGE = "bridge"  # combines other modules' tool results through the core's invoker; owns no data
 
 

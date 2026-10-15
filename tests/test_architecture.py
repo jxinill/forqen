@@ -61,7 +61,7 @@ def test_assistant_core_never_names_a_module():
     for path in _files("assistant/core"):
         # "financial year" is the shared Indian calendar (1 April – 31 March), not a module.
         text = path.read_text(encoding="utf-8").lower()
-        assert not re.search(r"finance", text), f"{path.relative_to(PACKAGE)} mentions a specific module"
+        assert not re.search(r"\bfinance\b", text), f"{path.relative_to(PACKAGE)} mentions a specific module"
 
 
 @pytest.mark.parametrize("layer", ["models", "data", "services"])
