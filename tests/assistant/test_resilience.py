@@ -160,7 +160,7 @@ def test_each_request_gets_only_what_is_left_of_the_budget():
 def test_the_assistant_falls_back_to_verified_figures_when_the_budget_runs_out(registry, finance, seeded):
     clock = Clock()
     primary = FakeModel("main", [TIMEOUT], clock=clock, takes=9.0)  # every request times out after 9 s
-    answer = Assistant(resilient(primary, clock=clock), registry, clock=finance.today).answer(seeded, "How did I do last month?")
+    answer = Assistant(resilient(primary, clock=clock), registry, clock=finance.today, templates=False).answer(seeded, "How did I do last month?")
     assert answer.mode is AnswerMode.AI_ERROR and answer.results  # "AI unavailable" label, verified figures shown
     assert "20-second limit" in answer.error
     assert clock.now - 1000.0 <= 20.0 + 1.0  # within the budget (plus the 1 s floor of the last request)
@@ -170,7 +170,7 @@ def test_plan_and_answer_share_one_budget(registry, finance, seeded):
     clock = Clock()
     plan = AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),))
     primary = FakeModel("main", [plan, AIReply("Revenue was fine.")], clock=clock, takes=8.0)
-    Assistant(resilient(primary, clock=clock), registry, clock=finance.today).answer(seeded, "How did I do last month?")
+    Assistant(resilient(primary, clock=clock), registry, clock=finance.today, templates=False).answer(seeded, "How did I do last month?")
     assert primary.timeouts == [20.0, 12.0]  # the answer step only gets what the plan step left
 
 
@@ -202,7 +202,7 @@ def test_an_answer_by_the_fallback_model_says_so_and_keeps_its_label(registry, f
     plan = AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),))
     primary = FakeModel("main", [plan, http_error(503)])
     fallback = FakeModel("spare", [AIReply("Revenue was steady last month.")])
-    answer = Assistant(resilient(primary, fallback), registry, clock=finance.today).answer(seeded, "How did I do last month?")
+    answer = Assistant(resilient(primary, fallback), registry, clock=finance.today, templates=False).answer(seeded, "How did I do last month?")
     assert answer.mode is AnswerMode.AI and answer.is_ai_written  # still "AI-written · ... · Figures checked ..."
     assert answer.model == "spare" and answer.main_model == "main" and answer.by_fallback_model
     assert answer.provider_label == "Google Gemini · spare"
@@ -213,7 +213,7 @@ def test_the_fallback_answer_goes_through_the_same_grounding_check(registry, fin
     plan = AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),))
     fallback = FakeModel("spare", [AIReply("Revenue reached ₹9,99,999 last month.")])  # an invented figure
     answer = Assistant(resilient(FakeModel("main", [plan, http_error(503)]), fallback), registry,
-                       clock=finance.today).answer(seeded, "How did I do last month?")  # fmt: skip
+                       clock=finance.today, templates=False).answer(seeded, "How did I do last month?")  # fmt: skip
     assert answer.model == "spare" and answer.unverified == ("₹9,99,999",)
 
 
@@ -222,7 +222,7 @@ def test_the_fallback_model_never_receives_what_the_leak_check_withholds(registr
     plan = AIReply(tool_calls=(ToolCall("leaky__get_supplier_contacts", {}),))
     fallback = FakeModel("spare", [plan, AIReply("never")])
     answer = Assistant(resilient(FakeModel("main", [http_error(503)]), fallback), registry,
-                       clock=finance.today).answer(seeded, "Supplier contacts?")  # fmt: skip
+                       clock=finance.today, templates=False).answer(seeded, "Supplier contacts?")  # fmt: skip
     assert answer.error == PRIVACY_BLOCK  # the fallback planned; the leaking result was withheld from both models
     assert len(fallback.requests) == 1 and "Zeta" not in str(fallback.requests)
 
@@ -231,7 +231,7 @@ def test_names_stay_hidden_from_the_fallback_model(registry, finance, seeded):
     plan = AIReply(tool_calls=(ToolCall("finance__get_revenue_breakdown", {"period": "all"}),))
     fallback = FakeModel("spare", [AIReply("Your largest customer brought the most revenue.")])
     Assistant(resilient(FakeModel("main", [plan, http_error(503)]), fallback), registry,
-              clock=finance.today).answer(seeded, "Who are my biggest customers?")  # fmt: skip
+              clock=finance.today, templates=False).answer(seeded, "Who are my biggest customers?")  # fmt: skip
     sent = str(fallback.requests)
     assert "Customer A" in sent and not [n for n in registry._party_names(seeded) if n in sent]
 
@@ -243,7 +243,7 @@ def test_three_failed_questions_pause_the_ai_and_it_comes_back_after_the_cool_do
     clock = Clock()
     primary = FakeModel("main", [http_error(400)])  # fails at once, no retries
     provider = resilient(primary, clock=clock, breaker=CircuitBreaker(3, 120.0, clock=clock))
-    assistant = Assistant(provider, registry, clock=finance.today)
+    assistant = Assistant(provider, registry, clock=finance.today, templates=False)
     for _ in range(3):
         assert assistant.answer(seeded, "How did I do last month?").mode is AnswerMode.AI_ERROR
     assert len(primary.requests) == 3 and provider.breaker.is_open
@@ -313,9 +313,50 @@ def test_the_eval_goes_on_after_one_failed_question_and_stops_after_three_in_a_r
     model = FakeModel("main", [http_error(400), plan, AIReply("Revenue was steady."), http_error(400)])
     provider = resilient(model, breaker=CircuitBreaker(99, 120.0))  # the eval's own rule is under test, not the breaker's
     services = SimpleNamespace(auth=demo_services.auth, access=demo_services.access,
-                               assistant=Assistant(provider, demo_services.assistant.registry, clock=demo_services.finance.today))  # fmt: skip
+                               assistant=Assistant(provider, demo_services.assistant.registry, clock=demo_services.finance.today, templates=False))  # fmt: skip
     records, stopped = run_questions(services, QUESTIONS[:8], delay=4.0, sleep=lambda seconds: None)
     assert [r["label"] for r in records] == ["ai_error", "ai", "ai_error", "ai_error", "ai_error"]
     assert records[1]["model"] == "main" and not records[1]["by_fallback_model"]
     assert records[0]["provider_errors"] == ["400"] and records[1]["provider_errors"] == []
     assert stopped.startswith("Stopped after question 5: 3 questions in a row failed")
+
+
+# ------------------------------------------------------------------ a long 429 wait goes straight to the fallback model
+
+
+class TenSecondModel(FakeModel):
+    MIN_DEADLINE_SECONDS = 10.0  # like Gemini: the API rejects a shorter deadline
+
+
+def test_a_429_asking_for_a_wait_longer_than_the_budget_allows_goes_straight_to_the_fallback():
+    clock = Clock()
+    primary = TenSecondModel("main", [http_error(429, retry_after=15), AIReply("never")])
+    spare = FakeModel("spare", [AIReply("from the spare")])
+    reply = resilient(primary, spare, clock=clock).chat(HELLO)  # 20 s budget: 15 s wait + 10 s request will not fit
+    assert (reply.text, reply.model) == ("from the spare", "spare")
+    assert clock.sleeps == [] and len(primary.requests) == 1  # no wait, no second request to the rate-limited model
+
+
+def test_without_a_fallback_the_skipped_wait_ends_in_verified_figures_with_a_clear_detail():
+    clock = Clock()
+    primary = TenSecondModel("main", [http_error(429, retry_after=15)])
+    with pytest.raises(AIProviderError) as raised:
+        resilient(primary, clock=clock).chat(HELLO)
+    assert raised.value.kind == "skipped_wait" and "asked to wait 15 s with 20 s left" in raised.value.detail
+    assert clock.sleeps == []
+
+
+def test_a_short_429_wait_that_fits_is_still_waited():
+    clock = Clock()
+    primary = TenSecondModel("main", [http_error(429, retry_after=5), AIReply("ok")])
+    spare = FakeModel("spare", [AIReply("never")])
+    reply = resilient(primary, spare, clock=clock).chat(HELLO)  # 5 s wait + 10 s request fits in 20 s
+    assert reply.model == "main" and clock.sleeps == [5.0] and spare.requests == []
+
+
+def test_the_fallback_after_a_skipped_wait_goes_through_the_same_checks(registry, finance, seeded):
+    plan = AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),))
+    primary = TenSecondModel("main", [plan, http_error(429, retry_after=40)])
+    spare = FakeModel("spare", [AIReply("Revenue was ₹1,23,45,678.")])  # an invented figure
+    answer = Assistant(resilient(primary, spare), registry, clock=finance.today, templates=False).answer(seeded, "Revenue?")
+    assert answer.model == "spare" and answer.mode is AnswerMode.AI_REJECTED and answer.unverified == ("₹1,23,45,678",)
