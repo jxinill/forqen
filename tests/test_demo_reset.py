@@ -107,6 +107,7 @@ def test_dry_run_reports_and_changes_nothing(setup, capsys):
 # ------------------------------------------------------------------ apply
 
 
+@pytest.mark.slow
 def test_apply_backs_up_then_replaces_only_the_demo_businesses(setup):
     settings, _ = setup
     db = settings.database_path

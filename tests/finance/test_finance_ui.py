@@ -121,6 +121,7 @@ def test_date_filter_changes_the_metrics():
     assert metrics["Net profit"] == "₹10,000"
 
 
+@pytest.mark.slow
 def test_demo_data_is_labelled_everywhere():
     at = _run("overview", setup="demo")
     assert "DEMO DATA" in _text(at)
@@ -177,6 +178,7 @@ def _cards(at) -> dict[str, tuple[str, str]]:
 
 
 @pytest.mark.parametrize("setup, paise", [("paise", True), ("real", False), ("demo", None)])
+@pytest.mark.slow
 def test_overview_cards_add_up_exactly_as_displayed(setup, paise):
     """Revenue − Expenses = Net profit, Income − refunds = Revenue, Expenses − supplier refunds = Expenses, exactly as
     displayed; one precision for the card group (with paise only when a figure has paise)."""

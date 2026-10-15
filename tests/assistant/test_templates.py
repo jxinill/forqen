@@ -162,6 +162,7 @@ def _displayed(results) -> set[str]:
 
 @pytest.mark.parametrize("business", BUSINESSES)
 @pytest.mark.parametrize("period", PERIODS)
+@pytest.mark.slow
 def test_every_template_on_every_business_and_period(app, business, period):
     c = ctx(app, business)
     seen = 0

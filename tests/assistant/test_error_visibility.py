@@ -120,6 +120,7 @@ def _error_answer() -> None:
     _render_answer(answer, SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI)), shared_names=False)
 
 
+@pytest.mark.slow
 def test_the_answer_details_show_the_providers_error(monkeypatch):
     monkeypatch.setenv("FORQEN_ENV_FILE", "")
     at = AppTest.from_function(_error_answer, default_timeout=30)

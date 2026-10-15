@@ -9,3 +9,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning:altair.*"]
+markers = ["slow: takes 1 s or more; skipped by the quick development run (pytest -m \"not slow\"), always run before a merge"]

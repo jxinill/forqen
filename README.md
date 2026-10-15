@@ -114,7 +114,9 @@ To test with a different user's permissions in demo mode, switch **View as demo 
 | Task | Command |
 |---|---|
 | Run the app | `.\.venv\Scripts\python.exe -m streamlit run app.py` |
-| Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
+| Run all tests (**required before every merge**) | `.\.venv\Scripts\python.exe -m pytest` |
+| Quick test run while developing (skips tests marked `slow`, those taking 1 s or more) | `.\.venv\Scripts\python.exe -m pytest -m "not slow"` |
+| Run only the normal-mode tests (demo mode off, as real users run it) | `.\.venv\Scripts\python.exe -m pytest tests\test_normal_mode.py -v` |
 | Run one test file | `.\.venv\Scripts\python.exe -m pytest tests\test_access_control.py -v` |
 | Run only Finance AI tests | `.\.venv\Scripts\python.exe -m pytest tests\finance -v` |
 | Reset demo data | `Remove-Item data\forqen.db` (with the app stopped; also deletes accounts) |

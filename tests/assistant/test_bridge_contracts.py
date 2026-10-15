@@ -69,6 +69,7 @@ def test_the_bridge_declares_exactly_what_it_reads():
 
 @pytest.mark.parametrize("business", [TRADERS, KITCHEN])
 @pytest.mark.parametrize("period", ["last_month", "last_3_months", "all"])
+@pytest.mark.slow
 def test_the_gap_is_fully_accounted_for_and_the_remainder_is_always_shown(app, business, period):
     result = explain(app, business, period)
     f = {x.label: x.amount for x in result.facts}
@@ -134,6 +135,7 @@ TWELVE_MONTHS = {"period": "custom", "start_date": "2025-10-01", "end_date": "20
 
 @pytest.mark.parametrize("business", [TRADERS, KITCHEN])
 @pytest.mark.parametrize("period_args", [TWELVE_MONTHS, {"period": "last_month"}], ids=["last-12-months", "last-month"])
+@pytest.mark.slow
 def test_the_remainder_is_recomputed_independently_from_the_underlying_tools(app, business, period_args):
     """Not explained = gap − (unpaid + refunds − received for earlier invoices), using each tool's own figures for the
     period the bridge explained (it narrows a requested period to the dates the sales records cover, and says so)."""

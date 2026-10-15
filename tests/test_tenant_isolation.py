@@ -90,6 +90,7 @@ def everything_readable(services, ctx) -> str:
 
 
 @pytest.mark.parametrize("business", PAIRS)
+@pytest.mark.slow
 def test_finance_reads_and_metric_sources_never_contain_the_other_business(env, business):
     text = everything_readable(env, ctx_for(env, business))
     assert SENTINEL[business] in text  # the probe can see a sentinel when it is there
@@ -167,6 +168,7 @@ def _render(page: str, business: str) -> tuple[AppTest, str]:
 
 @pytest.mark.parametrize("page", PAGES)
 @pytest.mark.parametrize("business", PAIRS)
+@pytest.mark.slow
 def test_rendered_pages_never_show_the_other_business(env, page, business):
     _, text = render(page, business)
     assert SENTINEL[OTHER[business]] not in text
@@ -267,6 +269,7 @@ def test_the_assistant_answers_honestly_for_the_empty_business(env):
         ("sales-products", "No products yet"),
     ],
 )
+@pytest.mark.slow
 def test_the_empty_business_shows_empty_states_on_every_page(env, page, expected):
     at, text = render(page, NEW_SHOP)
     assert expected in text
@@ -308,6 +311,7 @@ def _viewer_page(page_name: str) -> None:
 
 
 @pytest.mark.parametrize("page", ["sales", "sales-orders", "sales-customers", "sales-products", "sales-import"])
+@pytest.mark.slow
 def test_a_viewer_can_see_sales_but_not_import_or_change_it(env, page):
     at = AppTest.from_function(_viewer_page, args=(page,), default_timeout=60)
     at.run()
