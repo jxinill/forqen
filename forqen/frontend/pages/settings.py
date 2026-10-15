@@ -37,7 +37,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             key_value_list(
                 [
                     ("Environment", settings.env.value),
-                    ("Authentication", "None (demo identity picker)" if settings.auth_mode is AuthMode.DEMO else settings.auth_mode.value),
+                    ("Authentication", "None (demo identity picker)" if settings.auth_mode is AuthMode.DEMO
+                     else f"Email and password · sessions end after {settings.session_idle_minutes:g} min idle, "
+                          f"{settings.session_max_days:g} days at most"),
                     ("Demo data seeding", "On" if settings.seed_demo_data else "Off"),
                     ("Log level", settings.log_level),
                 ]
@@ -93,8 +95,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             "- Each business's records are separated and checked on every request."
         )
         st.error(
-            "Not production-ready yet: there is no real login (demo user picker only), no encryption of the local "
-            "database or files, no backups, and no HTTPS. Do not use real customer data until these are in place. "
+            "Not production-ready yet: there is no encryption of the local database or files, no off-machine backups, "
+            "and no HTTPS hosting, and sign-in lasts only for one browser tab. Do not use real customer data until "
+            "these are in place. "
             "See docs/AUTH_PLAN.md.",
             icon=":material/gpp_maybe:",
         )

@@ -21,6 +21,7 @@ from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
 from forqen.modules.sales.service import SalesService
+from forqen.services.accounts import AccountService
 from forqen.services.auth import AccessControl, DemoAuthProvider, create_auth_provider
 from forqen.services.business_service import BusinessService
 from forqen.services.parties import PartiesService
@@ -30,7 +31,8 @@ from forqen.services.parties import PartiesService
 class AppServices:
     settings: Settings
     db: Database
-    auth: DemoAuthProvider
+    auth: DemoAuthProvider | None  # the demo user switcher, only in demo mode (FORQEN_DEMO_MODE=true)
+    accounts: AccountService  # real accounts: sign-up, sign-in, sessions, invites, members
     access: AccessControl
     businesses: BusinessService
     finance: FinanceService
@@ -74,6 +76,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         settings=settings,
         db=db,
         auth=create_auth_provider(settings, db),
+        accounts=AccountService(db, settings),
         access=AccessControl(db),
         businesses=BusinessService(db),
         finance=(finance := FinanceService()),
@@ -85,7 +88,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales), clock=finance.today),
         parties=PartiesService(),
     )
-    if settings.seed_demo_data and settings.seed_demo_finance:
+    if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services
 

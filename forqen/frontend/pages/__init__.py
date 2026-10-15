@@ -15,10 +15,11 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError, PermissionDeniedError
 from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
-from forqen.services.auth import BusinessContext
+from forqen.models.identity import Permission
+from forqen.services.auth import BusinessContext, Principal
 
 from ..state import register_pages
-from . import business_profile, help, home, module_overview, settings
+from . import account, business_profile, help, home, members, module_overview, settings
 from .finance import FINANCE_PAGES, SubPage
 from .sales import SALES_PAGES
 
@@ -46,7 +47,8 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
                 st.exception(exc)
 
 
-def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict[str, list[st.Page]]:
+def build_navigation(services: AppServices, ctx: BusinessContext | None,
+                     principal: Principal | None = None) -> dict[str, list[st.Page]]:  # fmt: skip
     def page(render: PageRenderer, title: str, icon: str, url_path: str, *, default: bool = False) -> st.Page:
         def run_page() -> None:
             guarded(services, lambda: render(services, ctx))
@@ -72,6 +74,10 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None) -> dict
         page(help.render, "Help Center", "help", "help"),
         page(business_profile.render, "Business Profile", "storefront", "business-profile"),
     ]
+    if ctx is not None and ctx.can(Permission.MEMBERS_MANAGE):
+        sections["Workspace"].append(page(members.render, "Members", "group", "members"))
+    if principal is not None and principal.authenticated:
+        sections["Workspace"].append(page(lambda s, c: account.render_account(s, c, principal), "My account", "person", "account"))
     if building:
         sections["Building now"] = building
     if planned:

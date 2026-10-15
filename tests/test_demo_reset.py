@@ -2,6 +2,7 @@
 
 import hashlib
 import sqlite3
+from dataclasses import replace
 from datetime import date, datetime
 
 import pytest
@@ -21,7 +22,7 @@ AS_OF = date(2026, 10, 9)
 def setup(tmp_path):
     """An existing install: identical imported rows in Traders and Kitchen (as before Phase 2.1), an invoice in
     Traders, and a real, non-demo business with its own records that must never be touched."""
-    settings = Settings(env=Environment.TEST, database_path=tmp_path / "forqen.db")
+    settings = Settings(env=Environment.TEST, database_path=tmp_path / "forqen.db", demo_mode=True)
     services = build_services(settings)
     services.finance._clock = lambda: AS_OF
     asha = services.auth.sign_in("usr_demo_asha")
@@ -141,4 +142,12 @@ def test_apply_refuses_if_the_database_changed_after_the_dry_run(setup):
         conn.execute("UPDATE businesses SET is_demo = 0 WHERE id = 'biz_demo_kitchen'")
     with pytest.raises(ResetRefused):
         apply_reset(plan, settings, backup_dir=settings.database_path.parent / "backups")
+    assert not (settings.database_path.parent / "backups").exists()
+
+
+def test_apply_refuses_outside_demo_mode(setup):
+    settings, _ = setup
+    plan = plan_reset(settings.database_path, AS_OF)
+    with pytest.raises(ResetRefused, match="FORQEN_DEMO_MODE=true"):
+        apply_reset(plan, replace(settings, demo_mode=False), backup_dir=settings.database_path.parent / "backups")
     assert not (settings.database_path.parent / "backups").exists()

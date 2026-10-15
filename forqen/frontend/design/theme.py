@@ -109,6 +109,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .fq-badge .dot { width: 6px; height: 6px; border-radius: 50%%; background: currentColor; }
 .fq-badge.success { background: var(--fq-success-soft); color: #34D399; border-color: var(--fq-success-border); }
 .fq-badge.warning { background: var(--fq-warning-soft); color: #FBBF24; border-color: var(--fq-warning-border); }
+.fq-demo-banner { background: var(--fq-warning-soft); color: #FCD34D; border: 1px solid var(--fq-warning-border); border-radius: 10px; padding: 8px 14px; margin-bottom: 10px; font-weight: 600; font-size: .85rem; text-align: center; }
 .fq-badge.primary { background: var(--fq-primary-soft); color: var(--fq-primary-strong); border-color: var(--fq-primary-border); }
 .fq-badge.neutral { background: var(--fq-neutral-soft); color: var(--fq-muted); border-color: var(--fq-border); }
 .fq-badge.danger { background: var(--fq-danger-soft); color: #F87171; border-color: var(--fq-danger-border); }

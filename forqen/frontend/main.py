@@ -11,8 +11,10 @@ from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
 from .design.theme import apply_theme
-from .pages import build_navigation
-from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_USER_ID, get_services
+from .pages import account, build_navigation
+from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_TOKEN, SESSION_USER_ID, get_services
+
+DEMO_BANNER = "Demo mode, not secure, synthetic data only"
 
 BRAND = PROJECT_ROOT / "assets" / "brand"
 LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
@@ -30,7 +32,7 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
         st.session_state[SESSION_USER_ID] = users[0].id
 
     with container:
-        st.html(badge("Demo mode · no login", "warning", dot=True))
+        st.html(badge("Demo mode · not secure", "warning", dot=True))
         st.selectbox(
             "View as demo user",
             list(by_id),
@@ -88,15 +90,57 @@ def run() -> None:
         st.stop()
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
+
+    if services.settings.demo_mode:
+        st.html(f'<div class="fq-demo-banner" role="alert">{DEMO_BANNER}</div>')  # on every page
+        principal = None
+    else:
+        # Every page run checks the session server-side (idle timeout, absolute expiry, logout elsewhere).
+        principal = services.accounts.principal_for(st.session_state.get(SESSION_TOKEN))
+        if principal is None:
+            st.session_state.pop(SESSION_TOKEN, None)
+            _signed_out_navigation(services)
+            return
+        if services.accounts.must_change_password(principal):
+            st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title="Choose a new password",
+                                   icon=":material/key:", url_path="change-password", default=True)],
+                          position="hidden").run()  # fmt: skip
+            return
+
     side_card = st.sidebar.container(key="fq-side-card")
     business_box = side_card.container()
     identity_box = side_card.container()
 
     try:
-        principal = _sidebar_identity(identity_box, services)
+        if principal is None:
+            principal = _sidebar_identity(identity_box, services)
         ctx = _sidebar_business(business_box, services, principal)
+        if principal.authenticated:
+            _sidebar_user(identity_box, services, principal, ctx)
     except ForqenError as exc:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
 
-    st.navigation(build_navigation(services, ctx), expanded=True).run()
+    st.navigation(build_navigation(services, ctx, principal), expanded=True).run()
+
+
+def _signed_out_navigation(services: AppServices) -> None:
+    """Only Sign in and Sign up exist without a session: any other page address shows Sign in."""
+    login = st.Page(lambda: account.render_sign_in(services), title="Sign in", icon=":material/login:",
+                    url_path="login", default=True)  # fmt: skip
+    signup = st.Page(lambda: account.render_sign_up(services), title="Create account", icon=":material/person_add:",
+                     url_path="signup")  # fmt: skip
+    st.session_state["fq_auth_pages"] = {"login": login, "signup": signup}
+    st.navigation([login, signup], position="hidden").run()
+
+
+def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
+    with container:
+        st.markdown(f"**{principal.user.display_name}**")
+        st.caption(principal.user.email + (f" · {ctx.role.label} in this business" if ctx else ""))
+        if st.button("Log out", icon=":material/logout:", key="fq_log_out", width="stretch"):
+            services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
+            for key in list(st.session_state):
+                if str(key).startswith("fq_"):
+                    del st.session_state[key]
+            st.rerun()

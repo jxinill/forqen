@@ -32,3 +32,17 @@ def test_build_services_creates_seeded_working_app(settings):
     assert len(users) == 4
     principal = services.auth.sign_in(users[0].id)
     assert services.access.accessible_businesses(principal)
+
+
+def test_build_services_with_demo_mode_off_starts_without_the_switcher_or_demo_finance(settings):
+    """Regression (Phase 4.0 live check): development defaults seed demo finance, which needs the demo switcher.
+    With demo mode off the app must still start, with no switcher, and leave the unreachable demo businesses empty."""
+    from dataclasses import replace
+
+    from forqen.config import Environment
+
+    services = build_services(replace(settings, env=Environment.DEVELOPMENT, demo_mode=False,
+                                      seed_demo_data=True, seed_demo_finance=True))  # fmt: skip
+    assert services.auth is None
+    with services.db.transaction() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM finance_transactions").fetchone()[0] == 0

@@ -5,10 +5,11 @@
 * `BusinessContext`— proof that the principal may act within one business, with their role.
                      Services take a context and call `require()` before acting.
 * `DemoAuthProvider` — picks a seeded demo user. It is NOT authentication: there is no
-                     password or identity verification, and it refuses to run in production.
+                     password or identity verification. It exists only with FORQEN_DEMO_MODE=true,
+                     which refuses to run in production.
 
-Real authentication (OIDC) is planned in docs/AUTH_PLAN.md and will produce the same
-`Principal`, so access control and services do not change when it is added.
+Real accounts (email and password, server-side sessions) live in forqen/services/accounts.py and produce
+the same `Principal` with authenticated=True, so access control and services are the same in both modes.
 """
 
 from __future__ import annotations
@@ -129,10 +130,6 @@ class DemoAuthProvider:
         return Principal(user=user, authenticated=False, auth_mode=AuthMode.DEMO)
 
 
-def create_auth_provider(settings: Settings, db: Database) -> DemoAuthProvider:
-    if settings.auth_mode is AuthMode.DEMO:
-        return DemoAuthProvider(settings, db)
-    raise ConfigurationError(
-        f"FORQEN_AUTH_MODE={settings.auth_mode.value} is planned but not implemented yet. "
-        "See docs/AUTH_PLAN.md."
-    )
+def create_auth_provider(settings: Settings, db: Database) -> DemoAuthProvider | None:
+    """The demo user switcher, only with FORQEN_DEMO_MODE=true; None otherwise (users sign in with an account)."""
+    return DemoAuthProvider(settings, db) if settings.demo_mode else None
