@@ -23,8 +23,9 @@ Known follow-ups, not yet scheduled. Newest first within each section.
   - a supplier or customer whose name is identical to a category or transaction-type word is not scanned (Finance treats it as business vocabulary);
   - each result's fixed `calculation` text (formulas written in code) is not scanned.
 
-## UI
+## Design polish
 
+- **Streamlit's own "Page not found" notice on deep links while signed out.** Opening a page address such as `/finance` or `/members` without a session correctly shows Sign in, but Streamlit also shows its own "Page not found … Running the app's main page" notice, because signed out only Sign in and Create account exist. Suppress or replace it with a Forqen message such as "Sign in to open that page" (for example by registering the protected url paths as hidden pages that show Sign in).
 - **KPI numbers touch the card edge at around 800px width.** On the Home dashboard, large values such as ₹65,64,940 in the Total revenue and Net profit cards reach the card's edge when the window is about 800px wide. Scale the value font with the card width or let it wrap.
 
 ## Finance
