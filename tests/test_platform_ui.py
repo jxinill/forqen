@@ -127,14 +127,22 @@ def run(page, seed=""):
     return at
 
 
-def test_prompt_without_ai_shows_labelled_verified_figures():
+def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_forqens():
     at = run("home", "statement")
     next(b for b in at.button if b.label == "Review my outstanding invoices.").click().run()
     assert not at.exception
     page = text(at)
-    assert "Verified figures · no AI" in page
-    assert "no AI was used" in page
+    assert "Verified answer · written by Forqen from your records" in page
+    assert "AI-written" not in page and "As of " in page  # the period it covers, first
     assert len(at.chat_message) == 2
+
+
+def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_figures():
+    at = run("home", "statement")
+    at.chat_input[0].set_value("Tell me everything about my cash and invoices").run()
+    assert not at.exception
+    page = text(at)
+    assert "Verified figures · no AI" in page and "no AI was used" in page
 
 
 def test_document_review_from_the_home_attachment_and_import():
