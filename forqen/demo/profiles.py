@@ -39,8 +39,9 @@ from enum import StrEnum
 from functools import lru_cache
 
 from forqen.models.business import BusinessType
-from forqen.models.parties import CustomerType, ProductDraft, Unit
+from forqen.models.parties import CustomerType, ProductDraft, ProductKind, Unit
 from forqen.modules.finance.models import InvoiceDraft, PaymentStatus, TransactionDraft, TransactionType
+from forqen.modules.inventory.models import AdjustmentReason, PurchaseDraft, PurchaseLineDraft
 from forqen.modules.sales.models import Channel, OrderDraft, OrderLineDraft, OrderStatus, line_total
 
 from .stock import DemoAdjustment, DemoCount, DemoPurchase, StockSettings, kitchen_inventory, trader_inventory
@@ -251,6 +252,12 @@ class _Builder:
         self.customers[f"{mark} Customer"] = DemoCustomer(f"{mark} Customer", CustomerType.BUSINESS, "", mark)
         self.order(when, [OrderLineDraft(product.name, Decimal(1), 10_00, 10_00)], channel=Channel.B2B, reference=f"{mark}-ORDER",
                    customer=f"{mark} Customer", invoice=f"{mark}-INV")  # fmt: skip
+        # Inventory: a purchase from a sentinel supplier, a count and an adjustment of the sentinel product.
+        self.stock[product.name] = StockSettings(ProductKind.BOTH, True, Decimal(1))
+        line = PurchaseLineDraft(product.name, Decimal(3), 5_00, 15_00, Unit.PIECE)
+        self.purchases.append(DemoPurchase(PurchaseDraft(when, 15_00, (line,), f"{mark} Supplies", f"{mark}-PURCHASE").validated()))
+        self.counts.append(DemoCount(product.name, when, Decimal(2)))
+        self.adjustments.append(DemoAdjustment(product.name, when, Decimal(-1), AdjustmentReason.OTHER, f"{mark} adjustment"))
 
 
 # ---------------------------------------------------------------------------- Demo Traders

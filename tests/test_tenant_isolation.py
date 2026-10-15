@@ -1,9 +1,10 @@
 """Tenant isolation with realistic, distinct demo data.
 
-Demo Traders and Demo Spice Kitchen are seeded with their own generated data plus a unique sentinel
-record (SENTINEL-TRADERS / SENTINEL-KITCHEN). In each business's context, nothing that the
-assistant, the Finance pages or the Metrics Center data sources return may contain the other
-business's sentinel. Demo New Shop has no records and must show honest empty states everywhere.
+Demo Traders and Demo Spice Kitchen are seeded with their own generated data plus unique sentinel
+records (SENTINEL-TRADERS / SENTINEL-KITCHEN) in Finance, Sales and Inventory. In each business's context,
+nothing that the assistant, the Finance, Sales and Inventory pages or the Metrics Center data sources
+return may contain the other business's sentinel. Demo New Shop has no records and must show honest
+empty states everywhere. Companion tests plant a cross-business read and confirm the probes catch it.
 """
 
 from __future__ import annotations
@@ -85,8 +86,18 @@ def everything_readable(services, ctx) -> str:
         services.sales.overview(ctx, date(2026, 1, 1), TODAY), services.sales.customer_summary(ctx),
         services.sales.product_summary(ctx), services.sales.existing_fingerprints(ctx), services.sales.data_state(ctx),
         services.parties.customers(ctx), services.parties.products(ctx), services.parties.link_report(ctx),
+        # Inventory
+        services.inventory.overview(ctx), services.inventory.purchases(ctx), services.inventory.counts(ctx),
+        services.inventory.adjustments(ctx), services.inventory.import_batches(ctx), services.inventory.known_products(ctx),
+        services.inventory.supplier_names(ctx), services.inventory.data_state(ctx),
+        [services.inventory.product_detail(ctx, p.id) for p in services.inventory.products(ctx)],
     ]  # fmt: skip
     return repr(reads)
+
+
+def other_sentinel_in(text: str, business: str) -> bool:
+    """The isolation check used by every probe below: does the text contain the other business's marker?"""
+    return SENTINEL[OTHER[business]] in text
 
 
 @pytest.mark.parametrize("business", PAIRS)
@@ -94,7 +105,30 @@ def everything_readable(services, ctx) -> str:
 def test_finance_reads_and_metric_sources_never_contain_the_other_business(env, business):
     text = everything_readable(env, ctx_for(env, business))
     assert SENTINEL[business] in text  # the probe can see a sentinel when it is there
-    assert SENTINEL[OTHER[business]] not in text
+    assert not other_sentinel_in(text, business)
+
+
+def test_the_data_probe_catches_a_planted_cross_business_read(env, monkeypatch):
+    """Companion: a repository that forgets the business filter must make the isolation check fail."""
+    from forqen.modules.inventory.repository import InventoryRepository
+
+    scoped = InventoryRepository.purchases
+
+    def unscoped(self, start=None, end=None):  # the planted bug: also returns another business's purchases
+        return scoped(self, start, end) + scoped(InventoryRepository(self._db, OTHER[self.business_id]), start, end)
+
+    monkeypatch.setattr(InventoryRepository, "purchases", unscoped)
+    assert other_sentinel_in(everything_readable(env, ctx_for(env, TRADERS)), TRADERS)
+
+
+def test_the_page_probe_catches_a_planted_cross_business_read(env, monkeypatch):
+    from forqen.modules.inventory.repository import InventoryRepository
+
+    scoped = InventoryRepository.purchases
+    monkeypatch.setattr(InventoryRepository, "purchases", lambda self, start=None, end=None: scoped(self, start, end)
+                        + scoped(InventoryRepository(self._db, OTHER[self.business_id]), start, end))  # fmt: skip
+    _, text = _render("inventory-purchases", KITCHEN)
+    assert other_sentinel_in(text, KITCHEN)
 
 
 # ------------------------------------------------------------------ assistant tools
@@ -110,7 +144,7 @@ def test_every_assistant_tool_stays_inside_its_business(env, business):
     for spec in specs:
         # share_names=True so counterparty and customer names are visible to this check too
         outputs[spec.name] = registry.run(ctx, spec.name, tool_args(spec, business), share_names=True).as_text()
-        assert SENTINEL[OTHER[business]] not in outputs[spec.name], f"{spec.name} leaked the other business's data"
+        assert not other_sentinel_in(outputs[spec.name], business), f"{spec.name} leaked the other business's data"
     # Probe sanity check: the business's own marker shows up where records are listed by category.
     assert SENTINEL[business] in outputs["finance.get_expense_breakdown"]
 
@@ -125,6 +159,8 @@ def _page(page_name: str, business_id: str) -> None:
     from forqen.frontend.pages import help as help_page  # noqa: F401 - navigation imports it
     from forqen.frontend.pages import home
     from forqen.frontend.pages.finance import documents, import_page, insights, invoices, metrics_center, overview, transactions
+    from forqen.frontend.pages.inventory import adjustments, counts, product, purchases, stock_list
+    from forqen.frontend.pages.inventory import overview as inventory_overview
     from forqen.frontend.pages.sales import customers, orders, products
     from forqen.frontend.pages.sales import import_page as sales_import
     from forqen.frontend.pages.sales import overview as sales_overview
@@ -136,12 +172,15 @@ def _page(page_name: str, business_id: str) -> None:
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), business_id)
     pages = {"home": home, "overview": overview, "transactions": transactions, "invoices": invoices, "insights": insights,
              "metrics": metrics_center, "documents": documents, "import": import_page, "sales": sales_overview,
-             "sales-orders": orders, "sales-customers": customers, "sales-products": products, "sales-import": sales_import}  # fmt: skip
+             "sales-orders": orders, "sales-customers": customers, "sales-products": products, "sales-import": sales_import,
+             "inventory": inventory_overview, "inventory-stock": stock_list, "inventory-product": product,
+             "inventory-purchases": purchases, "inventory-counts": counts, "inventory-adjustments": adjustments}  # fmt: skip
     pages[page_name].render(services, ctx)
 
 
 PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", "documents", "import",
-         "sales", "sales-orders", "sales-customers", "sales-products", "sales-import"]
+         "sales", "sales-orders", "sales-customers", "sales-products", "sales-import",
+         "inventory", "inventory-stock", "inventory-product", "inventory-purchases", "inventory-counts", "inventory-adjustments"]
 
 
 _RENDERED: dict[tuple[str, str], tuple[AppTest, str]] = {}
@@ -171,13 +210,13 @@ def _render(page: str, business: str) -> tuple[AppTest, str]:
 @pytest.mark.slow
 def test_rendered_pages_never_show_the_other_business(env, page, business):
     _, text = render(page, business)
-    assert SENTINEL[OTHER[business]] not in text
+    assert not other_sentinel_in(text, business)
 
 
 def test_rendered_pages_can_show_their_own_sentinel(env):
     # Sanity check for the page probe: the transactions table and categories do show the business's own marker.
     for business in (TRADERS, KITCHEN):
-        for page in ("transactions", "sales-customers", "sales-products"):
+        for page in ("transactions", "sales-customers", "sales-products", "inventory-purchases", "inventory-stock"):
             assert SENTINEL[business] in render(page, business)[1], page
 
 
@@ -267,6 +306,12 @@ def test_the_assistant_answers_honestly_for_the_empty_business(env):
         ("sales-orders", "No orders yet"),
         ("sales-customers", "No customers yet"),
         ("sales-products", "No products yet"),
+        ("inventory", "No stock records yet"),
+        ("inventory-stock", "No products track stock yet"),
+        ("inventory-product", "No products yet"),
+        ("inventory-purchases", "No purchases yet"),
+        ("inventory-counts", "No counts yet"),
+        ("inventory-adjustments", "No adjustments yet"),
     ],
 )
 @pytest.mark.slow

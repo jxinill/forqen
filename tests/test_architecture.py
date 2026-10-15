@@ -1,4 +1,9 @@
-"""Guards the layer boundaries described in docs/ARCHITECTURE.md."""
+"""Guards the layer boundaries described in docs/ARCHITECTURE.md.
+
+Each guard is a function that scans a package folder and returns its violations. The tests run every guard on the
+real `forqen` package (no violations allowed) and, as a companion, on a small temporary package with one violation
+planted, which the guard must report. A guard that cannot fail is a bug.
+"""
 
 import ast
 import re
@@ -9,6 +14,8 @@ import pytest
 PACKAGE = Path(__file__).resolve().parent.parent / "forqen"
 NON_UI_LAYERS = ["models", "data", "services", "ai", "assistant", "modules", "demo", "config.py", "errors.py", "app_factory.py",
                  "demo_reset.py"]
+SALES_TABLES = ("sales_orders", "sales_order_lines", "sales_import_batches")
+PORT = "forqen.services.sold_quantities"
 
 
 def _imports(path: Path) -> set[str]:
@@ -22,71 +29,180 @@ def _imports(path: Path) -> set[str]:
     return names
 
 
-def _files(layer: str) -> list[Path]:
-    target = PACKAGE / layer
-    return [target] if target.is_file() else sorted(target.rglob("*.py"))
+def _files(root: Path, layer: str) -> list[Path]:
+    target = root / layer
+    if target.is_file():
+        return [target]
+    return sorted(target.rglob("*.py")) if target.exists() else []
 
 
-@pytest.mark.parametrize("layer", NON_UI_LAYERS)
-def test_backend_layers_do_not_depend_on_the_ui(layer):
-    for path in _files(layer):
-        # pandas is allowed (file parsing in the finance importer); UI libraries are not.
-        bad = {name for name in _imports(path) if name.split(".")[0] in {"streamlit", "altair"}
-               or name.startswith("forqen.frontend")}  # fmt: skip
-        assert not bad, f"{path.relative_to(PACKAGE)} imports UI code: {bad}"
+def _rel(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
 
 
-def test_models_do_not_depend_on_data_or_services():
-    for path in _files("models"):
-        bad = {name for name in _imports(path) if name.startswith(("forqen.data", "forqen.services", "forqen.ai"))}
-        assert not bad, f"{path.relative_to(PACKAGE)} imports {bad}"
+# ---------------------------------------------------------------------------------------------------- the guards
 
 
-def test_frontend_does_not_use_repositories_directly():
-    for path in _files("frontend"):
-        bad = {name for name in _imports(path) if name.startswith("forqen.data")}
-        assert not bad, f"{path.relative_to(PACKAGE)} bypasses services: {bad}"
+def ui_imports_in_backend(root: Path) -> list[str]:
+    """Backend layers never import UI code (pandas is allowed for file parsing; streamlit and altair are not)."""
+    out = []
+    for layer in NON_UI_LAYERS:
+        for path in _files(root, layer):
+            bad = {n for n in _imports(path) if n.split(".")[0] in {"streamlit", "altair"} or n.startswith("forqen.frontend")}
+            out += [f"{_rel(root, path)} imports UI code: {sorted(bad)}"] if bad else []
+    return out
 
 
-def test_assistant_core_never_imports_modules():
+def models_depending_on_lower_layers(root: Path) -> list[str]:
+    out = []
+    for path in _files(root, "models"):
+        bad = {n for n in _imports(path) if n.startswith(("forqen.data", "forqen.services", "forqen.ai"))}
+        out += [f"{_rel(root, path)} imports {sorted(bad)}"] if bad else []
+    return out
+
+
+def frontend_using_repositories(root: Path) -> list[str]:
+    out = []
+    for path in _files(root, "frontend"):
+        bad = {n for n in _imports(path) if n.startswith("forqen.data")}
+        out += [f"{_rel(root, path)} bypasses services: {sorted(bad)}"] if bad else []
+    return out
+
+
+def assistant_core_importing_modules(root: Path) -> list[str]:
     """The core is module-agnostic: modules plug in through manifests listed in forqen/assistant/plugins.py."""
-    core = _files("assistant/core")
-    assert core, "forqen/assistant/core is missing"
-    for path in core:
-        bad = {name for name in _imports(path) if name.startswith(("forqen.modules", "forqen.assistant.plugins"))}
-        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
+    out = []
+    for path in _files(root, "assistant/core"):
+        bad = {n for n in _imports(path) if n.startswith(("forqen.modules", "forqen.assistant.plugins", "forqen.assistant.bridges"))}
+        out += [f"{_rel(root, path)} imports module or bridge code: {sorted(bad)}"] if bad else []
+    return out
 
 
-def test_assistant_core_never_names_a_module():
-    for path in _files("assistant/core"):
-        # "financial year" is the shared Indian calendar (1 April – 31 March), not a module.
+def assistant_core_naming_a_module(root: Path) -> list[str]:
+    """"financial year" is the shared Indian calendar (1 April – 31 March), not a module, so only whole words count."""
+    out = []
+    for path in _files(root, "assistant/core"):
         text = path.read_text(encoding="utf-8").lower()
-        assert not re.search(r"\bfinance\b", text), f"{path.relative_to(PACKAGE)} mentions a specific module"
+        found = sorted(set(re.findall(r"\bfinance\b", text)))
+        out += [f"{_rel(root, path)} mentions a specific module: {found}"] if found else []
+    return out
 
 
-@pytest.mark.parametrize("layer", ["models", "data", "services"])
-def test_shared_core_never_imports_a_module(layer):
-    """Customers and products live in the core so Sales, Finance and Inventory can share them; the core
-    must therefore never depend on any one module."""
-    for path in _files(layer):
-        bad = {name for name in _imports(path) if name.startswith(("forqen.modules", "forqen.demo"))}
-        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
+def shared_core_importing_a_module(root: Path) -> list[str]:
+    """Customers, products and suppliers live in the core so every module can share them; the core (models, data,
+    services) therefore never depends on any one module."""
+    out = []
+    for layer in ("models", "data", "services"):
+        for path in _files(root, layer):
+            bad = {n for n in _imports(path) if n.startswith(("forqen.modules", "forqen.demo"))}
+            out += [f"{_rel(root, path)} imports module code: {sorted(bad)}"] if bad else []
+    return out
 
 
-def test_no_module_imports_another_module():
+def modules_importing_each_other(root: Path) -> list[str]:
     """Modules share code only through the core (models, data, services such as services/importing)."""
-    modules = [p.name for p in (PACKAGE / "modules").iterdir() if p.is_dir() and not p.name.startswith("_")]
-    for module in modules:
-        for path in _files(f"modules/{module}"):
+    out = []
+    modules_dir = root / "modules"
+    for module in sorted(p.name for p in modules_dir.iterdir() if p.is_dir() and not p.name.startswith("_")):
+        for path in _files(root, f"modules/{module}"):
             bad = {n for n in _imports(path) if n.startswith("forqen.modules.") and n.split(".")[2] != module}
-            assert not bad, f"{path.relative_to(PACKAGE)} imports another module: {bad}"
+            out += [f"{_rel(root, path)} imports another module: {sorted(bad)}"] if bad else []
+    return out
 
 
-def test_bridges_never_import_module_code_and_the_core_never_imports_bridges():
+def bridges_importing_module_code(root: Path) -> list[str]:
     """Bridges get figures only through the core's invoker (module tools), never by importing a module."""
-    for path in _files("assistant/bridges"):
+    out = []
+    for path in _files(root, "assistant/bridges"):
         bad = {n for n in _imports(path) if n.startswith(("forqen.modules", "forqen.assistant.plugins", "forqen.demo"))}
-        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
-    for path in _files("assistant/core"):
-        bad = {n for n in _imports(path) if n.startswith("forqen.assistant.bridges")}
-        assert not bad, f"{path.relative_to(PACKAGE)} imports a bridge: {bad}"
+        out += [f"{_rel(root, path)} imports module code: {sorted(bad)}"] if bad else []
+    return out
+
+
+def inventory_reaching_sales_around_the_port(root: Path) -> list[str]:
+    """Inventory gets quantities sold only through the shared read-only port (forqen/services/sold_quantities.py):
+    it never names Sales' tables or code, and its service takes the port's interface."""
+    out = []
+    for path in _files(root, "modules/inventory"):
+        text = path.read_text(encoding="utf-8")
+        tables = [t for t in SALES_TABLES if re.search(rf"\b{t}\b", text)]
+        names = re.findall(r"\b(SalesRepository|SalesService|SalesSoldQuantities)\b", text)
+        bad = {n for n in _imports(path) if n.startswith("forqen.modules.sales")}
+        if tables or names or bad:
+            out.append(f"{_rel(root, path)} reaches Sales around the port: {sorted({*tables, *names, *bad})}")
+    service = root / "modules" / "inventory" / "service.py"
+    if service.exists() and PORT not in _imports(service):
+        out.append(f"{_rel(root, service)} does not take quantities sold through {PORT}")
+    return out
+
+
+GUARDS = [ui_imports_in_backend, models_depending_on_lower_layers, frontend_using_repositories, assistant_core_importing_modules,
+          assistant_core_naming_a_module, shared_core_importing_a_module, modules_importing_each_other,
+          bridges_importing_module_code, inventory_reaching_sales_around_the_port]  # fmt: skip
+
+
+@pytest.mark.parametrize("guard", GUARDS, ids=lambda g: g.__name__)
+def test_the_real_package_has_no_violations(guard):
+    assert guard(PACKAGE) == []
+
+
+def test_the_port_is_supplied_by_sales_in_the_app(settings):
+    from forqen.app_factory import build_services
+    from forqen.modules.sales.sold_quantities import SalesSoldQuantities
+
+    assert isinstance(build_services(settings).inventory._sales, SalesSoldQuantities)
+
+
+# ---------------------------------------------------------------------------------------------------- companions
+
+
+def _package(tmp_path: Path, files: dict[str, str]) -> Path:
+    """A minimal package tree: an innocent file in every layer the guards scan, plus the planted files."""
+    root = tmp_path / "forqen"
+    innocent = {
+        "models/x.py": "from forqen.errors import ValidationError\n", "data/x.py": "import sqlite3\n",
+        "services/x.py": "from forqen.data.x import y\n", "frontend/x.py": "import streamlit\n",
+        "assistant/core/x.py": "import re  # financial year\n", "assistant/bridges/x.py": "from forqen.assistant.core import x\n",
+        "modules/alpha/x.py": "from forqen.modules.alpha import y\n", "modules/beta/x.py": "import json\n",
+        "modules/inventory/service.py": f"from {PORT} import SoldQuantitiesReader\n",
+    }  # fmt: skip
+    for rel, source in {**innocent, **files}.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+    return root
+
+
+VIOLATIONS = [
+    (ui_imports_in_backend, {"services/bad.py": "import streamlit as st\n"}),
+    (ui_imports_in_backend, {"modules/beta/bad.py": "from forqen.frontend.state import x\n"}),
+    (models_depending_on_lower_layers, {"models/bad.py": "from forqen.data.parties import ProductRepository\n"}),
+    (frontend_using_repositories, {"frontend/bad.py": "from forqen.data.parties import ProductRepository\n"}),
+    (assistant_core_importing_modules, {"assistant/core/bad.py": "from forqen.modules.alpha import tools\n"}),
+    (assistant_core_importing_modules, {"assistant/core/bad.py": "import forqen.assistant.bridges.x\n"}),
+    (assistant_core_naming_a_module, {"assistant/core/bad.py": "# send money questions to Finance first\n"}),
+    (assistant_core_naming_a_module, {"assistant/core/bad.py": "LABEL = 'Finance'\n"}),
+    (shared_core_importing_a_module, {"data/bad.py": "from forqen.modules.alpha.models import Thing\n"}),
+    (shared_core_importing_a_module, {"services/bad.py": "from forqen.demo.profiles import generate\n"}),
+    (modules_importing_each_other, {"modules/beta/bad.py": "from forqen.modules.alpha.service import AlphaService\n"}),
+    (bridges_importing_module_code, {"assistant/bridges/bad.py": "from forqen.modules.alpha import service\n"}),
+    (inventory_reaching_sales_around_the_port, {"modules/inventory/bad.py": "SQL = 'SELECT quantity FROM sales_order_lines'\n"}),
+    (inventory_reaching_sales_around_the_port, {"modules/inventory/bad.py": "from forqen.modules.sales.repository import SalesRepository\n"}),
+    (inventory_reaching_sales_around_the_port, {"modules/inventory/service.py": "class InventoryService:\n    pass\n"}),
+]
+
+
+def test_the_innocent_package_passes_every_guard(tmp_path):
+    root = _package(tmp_path, {})
+    assert {g.__name__: g(root) for g in GUARDS} == {g.__name__: [] for g in GUARDS}
+
+
+@pytest.mark.parametrize("guard, planted", VIOLATIONS, ids=[f"{g.__name__}-{i}" for i, (g, _) in enumerate(VIOLATIONS)])
+def test_every_guard_fails_on_a_planted_violation(tmp_path, guard, planted):
+    found = guard(_package(tmp_path, planted))
+    assert found, f"{guard.__name__} did not report the planted violation"
+    assert any(Path(rel).name in message for rel in planted for message in found)
+
+
+def test_every_guard_has_a_companion():
+    assert {g for g, _ in VIOLATIONS} == set(GUARDS)
