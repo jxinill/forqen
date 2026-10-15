@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -13,6 +13,7 @@ from forqen.data.parties import CustomerRepository, ProductRepository
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import ValidationError
 from forqen.models.parties import CustomerDraft, ProductDraft, Unit, name_key
+from forqen.services.sold_quantities import SoldQuantity
 
 from .models import Channel, Order, OrderDraft, OrderLine, OrderStatus, SalesDataState, SalesImportBatch
 
@@ -72,6 +73,33 @@ class SalesRepository(TenantScopedRepository):
                   r["batch_id"], tuple(lines.get(r["id"], ())))  # fmt: skip
             for r in rows
         ]
+
+    def sold_quantities(self, product_ids: Collection[int] | None = None, start: date | None = None,
+                        end: date | None = None) -> list[SoldQuantity]:  # fmt: skip
+        """Quantity sold per product per day, from completed orders' lines (Decimal sums, never floats)."""
+        where, args = ["o.business_id = ?", "o.status = ?"], [self.business_id, OrderStatus.COMPLETED.value]
+        if start:
+            where.append("o.order_date >= ?")
+            args.append(start.isoformat())
+        if end:
+            where.append("o.order_date <= ?")
+            args.append(end.isoformat())
+        if product_ids is not None:
+            ids = sorted(set(product_ids))
+            if not ids:
+                return []
+            where.append(f"l.product_id IN ({', '.join('?' * len(ids))})")
+            args.extend(ids)
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT l.product_id, o.order_date, l.quantity FROM sales_order_lines l JOIN sales_orders o "  # noqa: S608
+                f"ON o.id = l.order_id AND o.business_id = l.business_id WHERE {' AND '.join(where)}", args,
+            ).fetchall()  # fmt: skip
+        totals: dict[tuple[int, str], Decimal] = {}
+        for r in rows:
+            key = (r["product_id"], r["order_date"])
+            totals[key] = totals.get(key, Decimal(0)) + Decimal(r["quantity"])
+        return [SoldQuantity(pid, date.fromisoformat(day), qty) for (pid, day), qty in sorted(totals.items())]
 
     def fingerprints(self) -> set[str]:
         with self._db.transaction() as conn:
