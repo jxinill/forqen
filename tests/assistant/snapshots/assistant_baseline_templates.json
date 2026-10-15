@@ -510,7 +510,7 @@
     "tool": "finance.compare_periods"
    }
   ],
-  "text": "In September 2026, your expenses did not go up: they were ₹8,82,319, against ₹9,71,089 in August 2026, a change of −₹88,770 (-9.1%).\nSome categories still rose:\n- Stock purchases: ₹5,65,580, up from ₹4,22,150, a change of +₹1,43,430 (+34.0%)\n- Transport: ₹22,690, up from ₹16,120, a change of +₹6,570 (+40.8%)\n- Electricity: ₹12,450, up from ₹11,170, a change of +₹1,280 (+11.5%)\nThese figures show which categories changed, not why they changed. The transactions in those categories will show what was bought or paid.",
+  "text": "In September 2026, your expenses did not go up. You spent ₹8,82,319, compared with ₹9,71,089 in August 2026: a change of −₹88,770 (-9.1%).\nA few categories still went up:\n- Stock purchases: from ₹4,22,150 to ₹5,65,580, a change of +₹1,43,430 (+34.0%)\n- Transport: from ₹16,120 to ₹22,690, a change of +₹6,570 (+40.8%)\n- Electricity: from ₹11,170 to ₹12,450, a change of +₹1,280 (+11.5%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
   "unverified": []
  },
  "t-expense-increase-kitchen-3m": {
@@ -629,7 +629,7 @@
     "tool": "finance.compare_periods"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses went up: they were ₹15,46,090, against ₹14,41,720 in Apr 2026 – Jun 2026, a change of +₹1,04,370 (+7.2%).\nThe categories that rose the most were:\n- Repairs & maintenance: ₹1,95,950, up from ₹8,200, a change of +₹1,87,750 (+2289.6%)\n- Platform commission: ₹1,29,900, up from ₹1,24,370, a change of +₹5,530 (+4.4%)\n- Gas: ₹61,420, up from ₹58,560, a change of +₹2,860 (+4.9%)\nThese figures show which categories changed, not why they changed. The transactions in those categories will show what was bought or paid.",
+  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses went up. You spent ₹15,46,090, compared with ₹14,41,720 in Apr 2026 – Jun 2026: a change of +₹1,04,370 (+7.2%).\nThese categories went up the most:\n- Repairs & maintenance: from ₹8,200 to ₹1,95,950, a change of +₹1,87,750 (+2289.6%)\n- Platform commission: from ₹1,24,370 to ₹1,29,900, a change of +₹5,530 (+4.4%)\n- Gas: from ₹58,560 to ₹61,420, a change of +₹2,860 (+4.9%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
   "unverified": []
  },
  "t-history-redacted-follow-up": {

@@ -197,8 +197,9 @@ def test_templates_handle_empty_data_and_too_few_named_customers_honestly(app):
 def test_the_expense_template_says_what_changed_never_why(app):
     answer = app.assistant.answer(ctx(app), "Why did my expenses go up?")
     assert answer.intent == "finance.expense_increase"
-    assert "did not go up" in answer.text and "Some categories still rose:" in answer.text  # Traders: −₹88,770 in September
-    assert "not why they changed" in answer.text and "because" not in answer.text.lower()
+    assert "did not go up" in answer.text and "A few categories still went up:" in answer.text  # Traders: −₹88,770 in September
+    assert "your records don't show the reasons behind them" in answer.text and "because" not in answer.text.lower()
+    assert "+₹0 " not in answer.text  # an unchanged category is never listed as having gone up
     kitchen_3m = app.assistant.answer(ctx(app, "biz_demo_kitchen"), "Why did expenses increase in the last 3 months?")
     assert kitchen_3m.text.startswith("In the last 3 complete months (July 2026 to September 2026), your expenses")
 
@@ -304,3 +305,24 @@ def test_the_no_ai_router_no_longer_adds_finance_tools_to_sales_questions(app):
 
     calls = [c.name for c in route("Which customers stopped buying?", app.assistant.registry, ctx(app))]
     assert calls == ["sales.get_lapsed_customers"]
+
+
+def test_a_customer_in_the_history_and_in_the_tool_results_gets_exactly_the_same_label(app):
+    """One redactor per request: a name keeps the label it first got (history is redacted first, with the neutral
+    "Party"), so the tool results of the same request use that exact label for the same customer."""
+    import json
+
+    from forqen.ai.providers import ChatMessage
+
+    c = ctx(app)
+    template = app.assistant.answer(c, "Review my outstanding invoices.")  # real names, e.g. Sai Builders & Developers
+    plan = AIReply(tool_calls=(ToolCall("finance__get_receivables", {}),))  # its results name the same customers
+    provider = ScriptedProvider([plan, AIReply("They have several invoices overdue.")])
+    history = [ChatMessage("user", "Review my outstanding invoices."), ChatMessage("assistant", template.text)]
+    Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(c, "Why is that customer so late?", history)
+    answer_request = provider.requests[1]
+    in_history = re.search(r"INV-DT-403 from ([A-Z][a-z]+ [A-Z]\d*)", answer_request["messages"][1].content).group(1)
+    data = json.loads(answer_request["system"].split("VERIFIED DATA (JSON from Forqen's calculations):\n", 1)[1])
+    in_results = next(row["customer"] for r in data for row in r.get("rows", []) if row.get("invoice") == "INV-DT-403")
+    assert in_history == in_results == "Party A"
+    assert "Sai Builders" not in str(provider.requests)

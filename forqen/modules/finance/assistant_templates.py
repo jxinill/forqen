@@ -115,20 +115,21 @@ def expense_increase(inp: TemplateInput) -> str:
     change = result.fact("Expenses change")
     before_label = before.label.removeprefix("Expenses ")
     latest_key = latest.label.removeprefix("Expenses ")
-    risen = [r for r in result.rows if str(r.get("change", "")).startswith("+")][:3]
+    # only categories that really rose: the compare tool writes an unchanged category as "+₹0 (+0.0%)"
+    risen = [r for r in result.rows if str(r.get("change", "")).startswith("+") and r[latest_key] != r[before_label]][:3]
     if change.amount > 0:
-        lines = [f"{inp.when}, your expenses went up: they were {latest.value}, against {before.value} in {before_label}, "
-                 f"a change of {change.value}."]  # fmt: skip
+        lines = [f"{inp.when}, your expenses went up. You spent {latest.value}, compared with {before.value} in "
+                 f"{before_label}: a change of {change.value}."]  # fmt: skip
         if risen:
-            lines.append("The categories that rose the most were:")
+            lines.append("These categories went up the most:" if len(risen) > 1 else "This category went up the most:")
     else:
-        lines = [f"{inp.when}, your expenses did not go up: they were {latest.value}, against {before.value} in "
-                 f"{before_label}, a change of {change.value}."]  # fmt: skip
+        lines = [f"{inp.when}, your expenses did not go up. You spent {latest.value}, compared with {before.value} in "
+                 f"{before_label}: a change of {change.value}."]  # fmt: skip
         if risen:
-            lines.append("Some categories still rose:")
-    lines += [f"- {r['category']}: {r[latest_key]}, up from {r[before_label]}, a change of {r['change']}" for r in risen]
-    lines.append("These figures show which categories changed, not why they changed. The transactions in those categories "
-                 "will show what was bought or paid.")  # fmt: skip
+            lines.append("A few categories still went up:" if len(risen) > 1 else "One category still went up:")
+    lines += [f"- {r['category']}: from {r[before_label]} to {r[latest_key]}, a change of {r['change']}" for r in risen]
+    lines.append("These are the categories that changed; your records don't show the reasons behind them. The "
+                 "transactions in each category show what was bought or paid.")  # fmt: skip
     return "\n".join(lines)
 
 
