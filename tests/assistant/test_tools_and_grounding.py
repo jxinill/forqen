@@ -76,7 +76,7 @@ def test_advertising_uses_records_and_never_invents_attributed_revenue(registry,
     assert "ROAS" not in " ".join(f) and "attributed revenue" in result.missing[0]
     with_platform = run(registry, seeded, "get_advertising_performance", period="last_month", attributed_revenue=75000, clicks=5000)
     f = facts(with_platform)
-    assert f["Return on ad spend (ROAS)"] == "3.00x" and f["Cost per click (CPC)"] == "₹5.00"
+    assert f["Return on ad spend (ROAS)"] == "3.00x" and f["Cost per click (CPC)"] == "₹5"
     assert all(fact.kind == "provided" for fact in with_platform.facts if "ROAS" in fact.label)
 
 

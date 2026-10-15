@@ -9,17 +9,20 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 
 from forqen.ai.providers import AIProvider, ChatMessage, ToolCall
+from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import read_cache
 
-from .contracts import ToolResult
+from .contracts import Redactor, ToolResult
 from .grounding import unverified_figures
-from .registry import ToolRegistry
+from .derived import COMPARE_DESCRIPTION, COMPARE_PARAMETERS, COMPARE_TOOL, automatic_pairs, derive, requested_pairs
+from .registry import ToolRegistry, wire_name
 from .router import route
 
 logger = logging.getLogger(__name__)
@@ -40,7 +43,10 @@ Today's date is {today}. Amounts are in Indian rupees (INR)."""
 ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
-   Copy amounts exactly as written (₹ with Indian digit grouping).
+   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit
+   grouping, paise and the decimals of percentages. Never round a figure, never write "about" or "roughly", never
+   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is
+   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.
 2. Always say which period and data source the figures cover.
 3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.
 4. Structure the reply with these short sections when relevant:
@@ -60,6 +66,7 @@ class AnswerMode(StrEnum):
     AI_GENERAL = "ai_general"  # model answered a general question without business data
     OFFLINE = "offline"  # no AI available: verified figures only
     AI_ERROR = "ai_error"  # AI failed or was withheld: verified figures only, with the reason
+    AI_REJECTED = "ai_rejected"  # the AI's answer failed the grounding check: not shown; verified figures instead
 
 
 @dataclass(frozen=True)
@@ -69,9 +76,19 @@ class AssistantAnswer:
     mode: AnswerMode
     results: tuple[ToolResult, ...] = ()
     unverified: tuple[str, ...] = ()
-    provider_label: str = ""
+    provider_label: str = ""  # the provider and model that wrote the answer
     error: str = ""
     planned_by: str = ""  # "ai" | "rules"
+    model: str = ""  # the model that wrote the answer ("" when no AI wrote it)
+    models_contacted: tuple[str, ...] = ()  # every model this question's data was sent to, in order
+    main_model: str = ""  # the configured model; a different `model` means the fallback model wrote the answer
+    error_detail: str = ""  # the provider's own code and message for the failure (made safe: no key, no request data)
+    rejected_text: str = ""  # AI_REJECTED: the AI's answer that failed the grounding check (for the answer details only)
+    provider_errors: tuple[str, ...] = ()  # the kind of each failed request in this question ("503", "timeout", ...)
+
+    @property
+    def by_fallback_model(self) -> bool:
+        return bool(self.model and self.main_model and self.model != self.main_model)
 
     @property
     def is_ai_written(self) -> bool:
@@ -124,12 +141,31 @@ class Assistant:
     def _history(self, history: Sequence[ChatMessage]) -> list[ChatMessage]:
         return [m for m in history if m.role in ("user", "assistant")][-HISTORY_TURNS * 2 :]
 
-    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool) -> tuple[ToolResult, ...]:
+    def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
+        tools = self.registry.provider_tools(ctx)
+        if len(self.registry.modules()) > 1:  # comparing figures only makes sense across modules
+            tools.append(ProviderTool(wire_name(COMPARE_TOOL), COMPARE_DESCRIPTION, COMPARE_PARAMETERS))
+        return tools
+
+    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "") -> tuple[ToolResult, ...]:
+        compare = [c for c in calls if c.name in (COMPARE_TOOL, wire_name(COMPARE_TOOL))]
         unique: list[ToolCall] = []
         for call in calls:
-            if not any(c.name == call.name and c.arguments == call.arguments for c in unique):
+            if call not in compare and not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
-        return tuple(self.registry.run(ctx, c.name, c.arguments, share_names=share_names) for c in unique[:MAX_TOOL_CALLS])
+        names = Redactor(share_names)  # one per answer: a customer keeps the same label in every tool and module
+        calls = unique[:MAX_TOOL_CALLS]
+        with read_cache():  # the tools of one answer read each set of records once
+            results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
+            # One answer is one money view: if any output shows paise, every output in the answer shows paise.
+            decimals = max((r.money_decimals for r in results), default=0)
+            if decimals:
+                results = tuple(r if r.money_decimals == decimals else
+                                self.registry.run(ctx, c.name, c.arguments, redactor=names, money_minimum=decimals)
+                                for r, c in zip(results, calls, strict=True))  # fmt: skip
+        pairs = [p for c in compare for p in requested_pairs(c.arguments)] + automatic_pairs(question, results)
+        derived = derive(results, pairs, minimum=decimals) if pairs else None
+        return results + ((derived,) if derived is not None else ())
 
     def answer(
         self,
@@ -145,21 +181,30 @@ class Assistant:
         today = self.clock()
 
         if not self.provider.available:
-            results = self._run(ctx, route(question, self.registry, ctx), share_names)
+            results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
                                    AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
 
+        with self.provider.question() as scope:  # one time budget and one circuit-breaker outcome per question
+            answer = self._answer_with_ai(ctx, question, history, share_names, today)
+        models = tuple(scope.models) or ((self.provider.model,) if answer.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL) else ())
+        detail = (answer.error_detail or scope.error_detail) if answer.mode is AnswerMode.AI_ERROR else ""
+        return replace(answer, models_contacted=models, main_model=self.provider.model, error_detail=detail,
+                       provider_errors=tuple(scope.errors))  # fmt: skip
+
+    def _answer_with_ai(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], share_names: bool,
+                        today) -> AssistantAnswer:  # fmt: skip
         messages = [*self._history(history), ChatMessage("user", question)]
         try:
-            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.registry.provider_tools(ctx))
+            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=self.provider_tools(ctx))
             planned_by = "ai"
             calls = list(plan.tool_calls)
             if not calls:
                 if plan.text and not self.needs_data(question):
-                    return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label,
-                                           planned_by="ai")  # fmt: skip
+                    return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label_for(plan.model),
+                                           planned_by="ai", model=plan.model or self.provider.model)  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
-            results = self._run(ctx, calls, share_names)
+            results = self._run(ctx, calls, share_names, question)
             if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
                 logger.warning("Withheld data from the AI: result of %s contained a customer or supplier name while "
                                "name sharing is off.", ", ".join(sorted(set(leaks))))  # fmt: skip
@@ -167,22 +212,34 @@ class Assistant:
                                        provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by=planned_by)  # fmt: skip
             reply = self.provider.chat(messages, system=self.answer_prompt(results))
         except AIProviderError as exc:
-            logger.info("Assistant fell back to verified figures: %s", exc.user_message)
-            results = self._run(ctx, route(question, self.registry, ctx), share_names)
+            logger.info("Assistant fell back to verified figures: %s%s", exc.user_message,
+                        f" [{exc.detail}]" if exc.detail else "")  # fmt: skip
+            results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, exc.user_message), AnswerMode.AI_ERROR, results,
-                                   provider_label=self.provider.label, error=exc.user_message, planned_by="rules")  # fmt: skip
+                                   provider_label=self.provider.label, error=exc.user_message, planned_by="rules",
+                                   error_detail=exc.detail)  # fmt: skip
 
         verified_texts = [r.as_text() for r in results] + [question]
-        return AssistantAnswer(
-            question, reply.text, AnswerMode.AI, results,
-            unverified=tuple(unverified_figures(reply.text, verified_texts)),
-            provider_label=self.provider.label, planned_by=planned_by,
-        )  # fmt: skip
+        unverified = tuple(unverified_figures(reply.text, verified_texts))
+        label, model = self.provider.label_for(reply.model), reply.model or self.provider.model
+        if unverified:
+            # Core principle: an AI answer is shown only if every figure in it is verified. Otherwise the user sees the
+            # verified figures, labelled; the AI's text is kept only for the answer details, marked as rejected.
+            reason = (f"the AI's answer contained {'a figure' if len(unverified) == 1 else 'figures'} that could not be "
+                      f"matched to your records ({', '.join(unverified)}), so it is not shown")  # fmt: skip
+            logger.warning("AI answer rejected by the grounding check: %d unverified figure(s).", len(unverified))
+            return AssistantAnswer(
+                question, offline_text(results, reason, heading="The AI's answer could not be verified"), AnswerMode.AI_REJECTED,
+                results, unverified, provider_label=label, error=reason, planned_by=planned_by, model=model,
+                rejected_text=reply.text,
+            )  # fmt: skip
+        return AssistantAnswer(question, reply.text, AnswerMode.AI, results, provider_label=label, planned_by=planned_by,
+                               model=model)  # fmt: skip
 
 
-def offline_text(results: Sequence[ToolResult], reason: str = "") -> str:
+def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = "AI explanation is not available") -> str:
     """A plain, non-AI rendering of verified results."""
-    lines = ["**AI explanation is not available**" + (f": {reason}" if reason else "."),
+    lines = [f"**{heading}**" + (f": {reason}" if reason else "."),
              "These are the verified figures from your records that relate to your question — no AI was used to write this."]  # fmt: skip
     for r in results:
         lines.append(f"\n**{r.title}**" + (f" · {r.period}" if r.period else ""))

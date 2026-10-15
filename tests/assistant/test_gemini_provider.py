@@ -124,3 +124,66 @@ def test_the_test_suite_cannot_reach_the_real_gemini_api():
 
     with pytest.raises(RuntimeError, match="must not call the real Gemini API"):
         httpx.Client().get("https://generativelanguage.googleapis.com/v1beta/models")
+
+
+def test_the_eval_harness_never_runs_inside_pytest():
+    from tools.eval_assistant import QUESTIONS, main
+
+    assert main([]) == 3  # refuses: it calls the real provider
+    assert len(QUESTIONS) == 25 and sum(area == "finance" for *_, area in QUESTIONS) >= 8
+
+
+# ------------------------------------------------------------------ the API's minimum deadline (diagnosed 2026-10-14)
+# The SDK sends the request timeout (milliseconds) to the API as X-Server-Timeout in whole seconds. The API answers
+# HTTP 400 INVALID_ARGUMENT "Manually set deadline 5s is too short. Minimum allowed deadline is 10s." below 10 s. The
+# question budget once cut an answer request to 8 s after a slow plan step, and Gemini rejected it.
+
+
+def _deadline_ms(models) -> int:
+    return models.calls[-1]["config"].http_options.timeout
+
+
+def test_requests_never_carry_a_deadline_under_the_apis_minimum():
+    from forqen.ai import budget
+
+    clock = SimpleNamespace(now=0.0)
+    reply = SimpleNamespace(function_calls=None, text="OK")
+    gemini, models = provider(reply)  # configured timeout 7 s: below the minimum
+    gemini.chat(HELLO)
+    assert _deadline_ms(models) == 10_000  # raised to 10 s, in milliseconds as the SDK expects
+    with budget.deadline(20.0, clock=lambda: clock.now):
+        clock.now = 5.0  # 15 s left
+        gemini._settings = AISettings(AIProviderName.GEMINI, "gemini-3.8-flash", "", "test-key-not-real", 30)
+        gemini.chat(HELLO)
+        assert _deadline_ms(models) == 15_000  # cut to what is left of the budget
+        clock.now = 11.0  # 9 s left: not enough for a request the API would accept
+        sent = len(models.calls)
+        with pytest.raises(AIProviderError, match="not enough time left") as raised:
+            gemini.chat(HELLO)
+        assert len(models.calls) == sent and not raised.value.transient  # nothing sent; not retried, no fallback
+
+
+def test_a_slow_plan_step_no_longer_makes_the_answer_step_a_400():
+    """The case seen in the eval: the plan took 11 s of the 20 s budget. The answer step is not sent with an 8 s deadline;
+    the question falls back to verified figures at once, without a retry or the fallback model."""
+    from forqen.ai.resilience import CircuitBreaker, ResilientProvider
+
+    clock = SimpleNamespace(now=0.0)
+    plan_then_answer = []
+
+    class SlowPlanModels(FakeModels):
+        def generate_content(self, *, model, contents, config):
+            plan_then_answer.append(config.http_options.timeout)
+            clock.now += 11.0
+            return SimpleNamespace(function_calls=None, text="Here is a plan.")
+
+    main = GeminiProvider(AISettings(AIProviderName.GEMINI, "main", "", "k", 30), client=SimpleNamespace(models=SlowPlanModels(None)))
+    spare_models = FakeModels(SimpleNamespace(function_calls=None, text="never"))
+    spare = GeminiProvider(AISettings(AIProviderName.GEMINI, "spare", "", "k", 30), client=SimpleNamespace(models=spare_models))
+    resilient = ResilientProvider(main, spare, budget_seconds=20, breaker=CircuitBreaker(clock=lambda: clock.now),
+                                  sleep=lambda s: None, clock=lambda: clock.now)  # fmt: skip
+    with resilient.question():
+        resilient.chat(HELLO)  # the plan step: 11 s
+        with pytest.raises(AIProviderError, match="not enough time left"):
+            resilient.chat(HELLO)  # the answer step: 9 s left
+    assert plan_then_answer == [20_000] and spare_models.calls == []

@@ -53,9 +53,13 @@ def ctx_for(services, business_id):
     return services.access.open_business(services.auth.sign_in("usr_demo_asha"), business_id)
 
 
-def tool_args(spec):
+def tool_args(spec, business=TRADERS):
     if spec.name.endswith(".calculate_metric"):
         return METRIC_ARGS
+    if spec.name == "sales.compare_periods":
+        return {"period_a": "this_month", "period_b": "all"}
+    if spec.name == "sales.get_product_performance":
+        return {"product": "Isolation probe", "period": "all"}  # neutral: the answer echoes the name asked for
     return {"period": "all"} if spec.takes_period else {}
 
 
@@ -100,11 +104,11 @@ def test_every_assistant_tool_stays_inside_its_business(env, business):
     ctx = ctx_for(env, business)
     registry = env.assistant.registry
     specs = registry.tools_for(ctx)
-    assert len(specs) == 12
+    assert specs and {s.namespace for s in specs} >= {"finance"}  # every tool this role may use, whatever the number
     outputs = {}
     for spec in specs:
         # share_names=True so counterparty and customer names are visible to this check too
-        outputs[spec.name] = registry.run(ctx, spec.name, tool_args(spec), share_names=True).as_text()
+        outputs[spec.name] = registry.run(ctx, spec.name, tool_args(spec, business), share_names=True).as_text()
         assert SENTINEL[OTHER[business]] not in outputs[spec.name], f"{spec.name} leaked the other business's data"
     # Probe sanity check: the business's own marker shows up where records are listed by category.
     assert SENTINEL[business] in outputs["finance.get_expense_breakdown"]
@@ -139,7 +143,18 @@ PAGES = ["home", "overview", "transactions", "invoices", "insights", "metrics", 
          "sales", "sales-orders", "sales-customers", "sales-products", "sales-import"]
 
 
+_RENDERED: dict[tuple[str, str], tuple[AppTest, str]] = {}
+
+
 def render(page: str, business: str) -> tuple[AppTest, str]:
+    """The page as rendered for the business, and its visible text. Each (page, business) is rendered once per module
+    and reused by the tests that read it (the module's data is not changed by any page test)."""
+    if (page, business) not in _RENDERED:
+        _RENDERED[(page, business)] = _render(page, business)
+    return _RENDERED[(page, business)]
+
+
+def _render(page: str, business: str) -> tuple[AppTest, str]:
     at = AppTest.from_function(_page, args=(page, business), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
@@ -299,3 +314,13 @@ def test_a_viewer_can_see_sales_but_not_import_or_change_it(env, page):
     assert not at.get("file_uploader")
     if page == "sales-import":
         assert any("view-only access to sales" in i.value for i in at.info)
+
+
+@pytest.mark.parametrize("business", PAIRS)
+def test_another_business_product_cannot_be_looked_up(env, business):
+    other_product = f"{SENTINEL[OTHER[business]]} Product"
+    result = env.assistant.registry.run(ctx_for(env, business), "sales.get_product_performance", {"product": other_product},
+                                        share_names=True)  # fmt: skip
+    assert result.facts == () and result.rows == () and "No product called" in result.missing[0]
+    suggestions = result.missing[0].split("similar name:")[-1]
+    assert SENTINEL[OTHER[business]] not in suggestions  # suggestions come only from this business's products

@@ -7,7 +7,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from forqen.ai.providers import AIProvider, create_ai_provider
+from forqen.ai.providers import AIProvider
+from forqen.ai.resilience import create_resilient_provider
+from forqen.ai.secrets import SecretFilter
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.config import Environment, Settings, load_settings
@@ -40,9 +42,14 @@ class AppServices:
     assistant: Assistant
 
 
-def configure_logging(level: str) -> None:
+def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
+    """Log to the console. Every handler removes the configured API keys (and anything shaped like a Google API key)
+    from every record, whichever library wrote it."""
     logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("forqen").setLevel(level)
+    for handler in logging.getLogger().handlers:
+        handler.filters = [f for f in handler.filters if not isinstance(f, SecretFilter)]
+        handler.addFilter(SecretFilter(secrets))
 
 
 def migration_backup_dir(settings: Settings) -> Path | None:
@@ -56,7 +63,7 @@ def migration_backup_dir(settings: Settings) -> Path | None:
 
 def build_services(settings: Settings | None = None) -> AppServices:
     settings = settings or load_settings()
-    configure_logging(settings.log_level)
+    configure_logging(settings.log_level, (settings.ai.api_key,))
 
     db = SQLiteDatabase(settings.database_path)
     db.migrate(backup_dir=migration_backup_dir(settings))
@@ -71,12 +78,12 @@ def build_services(settings: Settings | None = None) -> AppServices:
         businesses=BusinessService(db),
         finance=(finance := FinanceService()),
         metrics=(metrics := MetricsService(finance)),
-        ai=(ai := create_ai_provider(settings.ai)),
+        ai=(ai := create_resilient_provider(settings.ai)),  # retries, time budget, fallback model, circuit breaker
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
-        assistant=Assistant(ai, build_registry(finance, metrics, documents), clock=finance.today),
+        sales=(sales := SalesService(clock=finance.today)),  # same clock as Finance
+        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales), clock=finance.today),
         parties=PartiesService(),
-        sales=SalesService(clock=finance.today),  # same clock as Finance
     )
     if settings.seed_demo_data and settings.seed_demo_finance:
         seed_demo_finance(services)

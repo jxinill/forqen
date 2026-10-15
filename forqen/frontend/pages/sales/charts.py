@@ -7,16 +7,17 @@ from collections.abc import Sequence
 import altair as alt
 import pandas as pd
 
-from forqen.modules.finance.money import format_inr
+from forqen.models.money import as_one_view, format_money
 from forqen.modules.sales.calculations import ChannelSales, MonthlySales
 
 from ...design.theme import CATEGORY_COLOURS, TOKENS
 from ..finance.charts import _AXIS, money_unit
 
 
+@as_one_view
 def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> alt.Chart:
     divisor, unit = money_unit(max((m.booked_paise for m in monthly), default=0))
-    frame = pd.DataFrame([{"Month": m.label, "Sales booked": m.booked_paise / divisor, "Label": format_inr(m.booked_paise),
+    frame = pd.DataFrame([{"Month": m.label, "Sales booked": m.booked_paise / divisor, "Label": format_money(m.booked_paise),
                            "Orders": m.orders} for m in monthly])  # fmt: skip
     return (
         alt.Chart(frame)
@@ -30,8 +31,9 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
     )
 
 
+@as_one_view
 def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt.Chart:
-    frame = pd.DataFrame([{"Channel": c.channel.label, "Share": round(c.share_pct, 1), "Label": format_inr(c.booked_paise),
+    frame = pd.DataFrame([{"Channel": c.channel.label, "Share": round(c.share_pct, 1), "Label": format_money(c.booked_paise),
                            "Orders": c.orders} for c in channels])  # fmt: skip
     return (
         alt.Chart(frame)

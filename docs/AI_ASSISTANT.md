@@ -7,9 +7,9 @@ The **Home** page is a chat with an assistant that answers questions from your o
 1. **You ask** a question, for example "Why did my net profit decrease?"
 2. **Planning.** The AI model chooses from Forqen's **read-only tools** (below). Without AI, a built-in rule-based router chooses instead.
 3. **Retrieval and calculation.** Each tool reads only what it needs and calculates with the same Python functions as the dashboard: `FinanceService.overview`, the calculations module, the insights rules, unusual-transaction detection and the Metrics Center engine. A net profit discussed by the AI is therefore the same number the Finance overview shows.
-4. **Explanation.** Only the tools' results go to the model: summarised figures with their period, source and calculation. The model must use only those figures, say what is missing, and separate facts, interpretation and suggestions.
-5. **Grounding check.** Every amount or percentage in the AI's answer is compared with the verified results. Anything that doesn't match is shown in a warning above the answer.
-6. **Display.** Each answer is labelled ("AI-written · Google Gemini", "Verified figures · no AI", or "AI unavailable"). **Verified data used** lists every figure with its period, source and calculation.
+4. **Explanation.** Only the tools' results go to the model: summarised figures with their period, source and calculation. The model must use only those figures, copy each one exactly as written (never rounding it or converting it to lakh or crore), say what is missing, and separate facts, interpretation and suggestions.
+5. **Grounding check.** Every amount or percentage in the AI's answer is compared with the verified results. If any does not match, the AI's answer is **not shown**: the user sees the verified figures, labelled "AI answer could not be verified · verified figures shown". The rejected AI text appears only in the answer details, in a section marked "Rejected AI answer (not verified, not used)", for checking the problem.
+6. **Display.** Each answer is labelled ("AI-written · Google Gemini" with "Figures checked against your records", "Verified figures · no AI", "AI unavailable", or "AI answer could not be verified"). **Verified data used** lists every figure with its period, source and calculation.
 
 The model never runs SQL or code, cannot change records and cannot make payments.
 
@@ -33,7 +33,7 @@ Finance AI tools (all prefixed `finance.`):
 | Tool | What it returns |
 |---|---|
 | `get_financial_summary` | Revenue, expenses, net profit, margin, and amounts excluded from profit, for a period |
-| `compare_periods` | The two latest complete months: revenue, expenses, profit, and the categories that changed most |
+| `compare_periods` | Revenue, expenses, profit and the categories that changed most, between `period_a` (default: last month) and `period_b` (default: the period just before) |
 | `get_expense_breakdown` | Expenses by category |
 | `get_revenue_breakdown` | Revenue by category and top customers (names hidden by default) |
 | `get_monthly_trend` | Month-by-month figures |
@@ -44,8 +44,67 @@ Finance AI tools (all prefixed `finance.`):
 | `get_financial_insights` | Rule-based observations |
 | `get_data_coverage` | Date range, record counts and unclassified bank movements |
 | `get_reported_statements` | Totals from uploaded P&L documents, labelled *as reported, not reconciled* |
+| `get_billing_status` | Invoices issued in a period: invoiced, paid within the period, still unpaid; money received for earlier invoices; refunds |
 
 Periods: this month (in progress), last month, last 3 or 6 complete months, this or last financial year (1 April – 31 March), all dates, or custom dates.
+
+**A tool uses exactly the period it is asked for, or refuses.** A missing or unknown period, dates given with a named period, or a period argument the tool does not take (for example a period for the as-of-today receivables) is refused with a clear message; the tool is not run, and no figures for all dates or another period are shown in its place. Compare tools take `period_a` and `period_b`; `period_b=previous_period` (the default) is the same number of calendar months just before `period_a` (Jul–Sep → Apr–Jun), or the same number of days for a part month. All dates cannot be compared. `tests/assistant/test_tool_periods.py` runs every tool with every period value the planner can produce.
+
+## Sales tools
+
+All prefixed `sales.`, all read-only and requiring Sales view access. Every figure is **Sales booked** (completed orders placed), never money received; cancelled orders are excluded and each result says so.
+
+| Tool | What it returns |
+|---|---|
+| `get_sales_summary` | Sales booked, orders, average order value; change vs the previous period of the same length only when that period has orders |
+| `get_sales_trend` | Sales booked by day (latest 31 days), week (latest 16) or month |
+| `get_top_products` | Best sellers by value or quantity; orders imported as totals only are left out, with a note |
+| `get_top_customers` | Named customers (labels unless you share names) plus a line for sales with no named customer; no ranking when fewer than 3 named customers or under 20% of Sales booked |
+| `get_sales_by_channel` | Counter, phone, WhatsApp, delivery platform, B2B |
+| `get_sales_by_weekday` | Each weekday's total and average, busiest day, weekend share |
+| `get_lapsed_customers` | Customers with at least 3 orders 365–61 days ago and none in the last 60 days (rule fixed in code, returned with the result) |
+| `compare_periods` | `period_a` against `period_b` (default: the period just before), overall and by product and named customer |
+| `get_product_performance` | One product: Sales booked, quantity, monthly trend, channels (exact name; similar names offered, never guessed) |
+
+## Comparing figures across modules
+
+The core compares figures from different tools only when they have the **same unit, the same period dates and the same business**: difference, percentage difference and ratio, each naming its two source figures. The model can ask for a comparison (`core.compare_figures`), and comparison questions ("higher than", "vs", ...) compare the main figures of different modules automatically. "All dates" is never compared, because each module's records cover different dates. These derived figures are part of the verified data; any other number in an answer still fails the grounding check.
+
+## Why Sales booked differs from revenue received
+
+`insights.explain_booked_vs_received` is a **bridge**: it owns no data and uses no module code. It asks the Sales and Finance tools for their figures through the core (same business, same permission checks, same customer labels) and explains the gap: invoices still unpaid, refunds to customers, payments for invoices issued earlier, and the part **not explained** by these, always shown to the paisa. It needs both Finance and Sales view access, and says it cannot explain the gap (with no figures) if anything it needs is missing.
+
+## When the AI provider has trouble
+
+`forqen/ai/resilience.py` wraps the configured provider (the app builds it in `forqen/app_factory.py`):
+
+- **Retries.** HTTP 429, 500, 503 and 504 and timeouts are retried, up to 3 attempts in all, waiting 1 s then 2 s
+  (exponential backoff with jitter). When the provider says how long to wait (a Retry-After header, or Gemini's
+  RetryInfo), that wait is used. Other errors (a rejected key, a bad request) are not retried.
+- **Time budget.** Each question gets 20 s in all (`FORQEN_AI_TIME_BUDGET_SECONDS`). Requests are cut to what is left,
+  and no retry starts that could not finish in time. When the budget runs out the Home page shows verified figures
+  with the usual "AI unavailable" label.
+- **Fallback model.** If `FORQEN_AI_FALLBACK_MODEL` is set and the main model still fails after its retries (a
+  temporary error, or the model is not found), the fallback model is tried once, within the same budget. Its answer
+  goes through exactly the same privacy redaction, leak check and grounding check. The answer keeps the usual labels
+  ("AI-written · ...", "Figures checked against your records"), naming the model that wrote it, and its details say
+  that the fallback model wrote it; the "Sent to" note lists every model the question was sent to.
+- **Gemini's minimum deadline.** The SDK sends each request's timeout to the API as its deadline (`X-Server-Timeout`,
+  whole seconds; the SDK's `HttpOptions.timeout` is in milliseconds). Gemini rejects a deadline under 10 s with HTTP 400
+  INVALID_ARGUMENT, so a request is never sent with less: when under 10 s of the budget is left (for example after a
+  slow plan step), the question goes straight to verified figures. Diagnosed on 14 Oct 2026.
+- **Errors you can diagnose.** The provider's code and message (for example `HTTP 400 INVALID_ARGUMENT: Manually set
+  deadline 5s is too short...`) are written to the server log and shown in the answer details when the AI could not
+  answer. They are made safe first (`forqen/ai/secrets.py`): the API key, `key=` parameters and quoted values (which
+  could echo a question, a figure or a name) are removed. Every log handler also removes the API key from every log
+  line, whichever library wrote it.
+- **Circuit breaker.** After 3 failed questions in a row (`FORQEN_AI_BREAKER_FAILURES`), AI calls are skipped for
+  2 minutes (`FORQEN_AI_BREAKER_COOLDOWN_SECONDS`) and questions go straight to verified figures. The first question
+  after the pause tries the AI again; if it fails, the pause starts again.
+
+## Checking the assistant against the real AI (on demand)
+
+`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

@@ -159,3 +159,108 @@ def test_imported_statement_reaches_transactions_and_insights():
     assert "Classify bank movements" in html(at)
     insights_page = run("insights", "statement")
     assert "not classified yet" in html(insights_page)
+
+
+def _home_sales(business_id: str, user_id: str, drop_sales_view: bool) -> None:
+    from datetime import date
+
+    from forqen.demo.loader import load_demo
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages import home
+    from forqen.frontend.state import get_services
+    from forqen.models.identity import ROLE_PERMISSIONS, Permission, Role
+
+    apply_theme()
+    services = get_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    owner = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_kitchen")
+    if services.sales.data_state(owner).is_empty:
+        load_demo(services, owner, months=1)
+    if drop_sales_view:
+        ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] - {Permission.SALES_VIEW}
+    try:
+        home.render(services, services.access.open_business(services.auth.sign_in(user_id), business_id))
+    finally:
+        ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | {Permission.SALES_VIEW}
+
+
+@pytest.mark.parametrize(
+    ("business", "user", "drop", "shown"),
+    [
+        ("biz_demo_kitchen", "usr_demo_asha", False, True),  # sales data, may view Sales
+        ("biz_demo_kitchen", "usr_demo_meera", False, True),  # a Viewer still has SALES_VIEW
+        ("biz_demo_kitchen", "usr_demo_meera", True, False),  # without SALES_VIEW: no Sales prompts
+        ("biz_demo_newshop", "usr_demo_asha", False, False),  # no sales data: no Sales prompts
+    ],
+    ids=["owner-with-sales", "viewer-with-sales", "viewer-without-sales-view", "no-sales-data"],
+)
+def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop, shown):
+    from forqen.frontend.pages.home import SALES_PROMPTS, SUGGESTED_PROMPTS
+
+    at = AppTest.from_function(_home_sales, args=(business, user, drop), default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert all(p in labels for p in SUGGESTED_PROMPTS)  # the Finance prompts are always there
+    assert all((p in labels) is shown for p in SALES_PROMPTS)
+
+
+def _fallback_answer() -> None:
+    from types import SimpleNamespace
+
+    from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
+    from forqen.config import AIProviderName
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages.home import _render_answer
+
+    apply_theme()
+    answer = AssistantAnswer("How did I do?", "Revenue was steady.", AnswerMode.AI,
+                             (ToolResult("finance.get_financial_summary", "Financial summary", "Last month"),),
+                             provider_label="Google Gemini · spare-model", model="spare-model", main_model="main-model",
+                             models_contacted=("main-model", "spare-model"))  # fmt: skip
+    services = SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI))
+    _render_answer(answer, services, shared_names=False)
+
+
+def test_an_answer_by_the_fallback_model_keeps_its_labels_and_says_which_model_wrote_it():
+    at = AppTest.from_function(_fallback_answer, default_timeout=30)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    shown, captions = html(at), " ".join(c.value for c in at.caption)
+    assert "AI-written · Google Gemini · spare-model" in shown and "Figures checked against your records" in shown
+    assert "written by the fallback model spare-model, because the main model main-model did not answer" in captions
+    assert "Sent to Google Gemini · main-model and spare-model" in captions
+
+
+def _rejected_answer() -> None:
+    from types import SimpleNamespace
+
+    from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
+    from forqen.assistant.core.contracts import Fact
+    from forqen.assistant.core.assistant import offline_text
+    from forqen.config import AIProviderName
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages.home import _render_answer
+
+    apply_theme()
+    results = (ToolResult("finance.get_financial_summary", "Financial summary", "Last month",
+                          facts=(Fact("Revenue", "₹7,34,793", amount=73479300, unit="paise"),)),)  # fmt: skip
+    reason = "the AI's answer contained a figure that could not be matched to your records (₹7.3 lakh), so it is not shown"
+    answer = AssistantAnswer("How much revenue?", offline_text(results, reason, heading="The AI's answer could not be verified"),
+                             AnswerMode.AI_REJECTED, results, ("₹7.3 lakh",), provider_label="Google Gemini · m",
+                             error=reason, model="m", rejected_text="Revenue was about ₹7.3 lakh last month.")  # fmt: skip
+    _render_answer(answer, SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI)), shared_names=False)
+
+
+def test_a_rejected_ai_answer_is_not_shown_only_the_verified_figures_with_a_label():
+    at = AppTest.from_function(_rejected_answer, default_timeout=30)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert "AI answer could not be verified · verified figures shown" in html(at)
+    assert "AI-written" not in html(at) and "Figures checked against your records" not in html(at)
+    main = " ".join(m.value for m in at.markdown)
+    assert "Revenue: ₹7,34,793" in main and "Revenue was about" not in main  # the AI text is not in the answer
+    details = at.expander[-1]
+    assert details.label == "Rejected AI answer (not verified, not used)"
+    assert at.code[0].value == "Revenue was about ₹7.3 lakh last month."  # only in the details, marked as rejected
+    assert "Sent to Google Gemini · m" in " ".join(c.value for c in at.caption)  # the data did go to the AI

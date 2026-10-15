@@ -2,6 +2,11 @@
 
 Known follow-ups, not yet scheduled. Newest first within each section.
 
+## AI assistant
+
+- **"How did my business perform last month?" is routed to the wrong tools (priority: high).** In the eval of 14 Oct 2026, gemini-3.5-flash-lite answered it with `finance.compare_periods`, `finance.get_financial_insights` and `sales.compare_periods` instead of `finance.get_financial_summary`. Fix it with a template-based router for common questions: well-known questions (performance last month, who owes me, top expenses, best-selling products, ...) map to fixed tool calls with the detected period before the model plans, so the model cannot pick the wrong tools for them; the model plans only the questions no template covers. Check with `tools/eval_assistant.py` (question 1).
+- **No AI routing pulls in unrelated Finance tools (priority: high).** In no AI mode, Sales questions containing words such as "customers" or "why" also match Finance routes (for example `finance.get_revenue_breakdown`, `finance.compare_periods`), so the verified-figures answer is noisy. Replace the per-rule keyword matching in `forqen/assistant/core/router.py` with a proper router that scores each module against the question and calls tools only from the best-matching module (or modules, for a genuinely cross-module question). High priority because no AI mode is what users see whenever the AI provider is down.
+
 ## Sales and customers
 
 - **Merge duplicate customers.** Let users merge customer records that are the same business under different names (for example "Sharma Traders" and "Sharma Traders Pvt Ltd", or names that differ only by capitals or spaces after the invoice-linking migration), moving their invoices and orders to one record, with an audit entry.

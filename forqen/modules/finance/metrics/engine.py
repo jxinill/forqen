@@ -20,6 +20,8 @@ from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Any
 
+from forqen.models.money import as_one_view
+
 from .formatting import Formatter, Unit
 
 
@@ -185,6 +187,7 @@ def parse_number(raw: Any) -> Decimal | None:
     return value
 
 
+@as_one_view  # the result and its notes are shown together: one money precision
 def evaluate(
     metric: Metric,
     raw: Mapping[str, Any],

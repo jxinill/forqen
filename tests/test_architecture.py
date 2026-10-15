@@ -80,3 +80,13 @@ def test_no_module_imports_another_module():
         for path in _files(f"modules/{module}"):
             bad = {n for n in _imports(path) if n.startswith("forqen.modules.") and n.split(".")[2] != module}
             assert not bad, f"{path.relative_to(PACKAGE)} imports another module: {bad}"
+
+
+def test_bridges_never_import_module_code_and_the_core_never_imports_bridges():
+    """Bridges get figures only through the core's invoker (module tools), never by importing a module."""
+    for path in _files("assistant/bridges"):
+        bad = {n for n in _imports(path) if n.startswith(("forqen.modules", "forqen.assistant.plugins", "forqen.demo"))}
+        assert not bad, f"{path.relative_to(PACKAGE)} imports module code: {bad}"
+    for path in _files("assistant/core"):
+        bad = {n for n in _imports(path) if n.startswith("forqen.assistant.bridges")}
+        assert not bad, f"{path.relative_to(PACKAGE)} imports a bridge: {bad}"

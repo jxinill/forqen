@@ -9,7 +9,7 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.demo.loader import load_demo, remove_demo
 from forqen.models.identity import Permission
-from forqen.modules.finance.money import format_inr
+from forqen.models.money import format_money
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice
@@ -31,7 +31,7 @@ def can_edit(ctx: BusinessContext) -> bool:
 
 
 def money(paise: int | None) -> str:
-    return "—" if paise is None else format_inr(paise)
+    return "—" if paise is None else format_money(paise)  # at the current money view's precision
 
 
 def quantity(value) -> str:

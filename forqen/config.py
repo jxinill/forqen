@@ -60,6 +60,11 @@ class AISettings:
     api_key: str | None = field(default=None, repr=False)
     timeout_seconds: float = 30.0
     share_names: bool = False  # send customer/supplier names to the AI provider (off by default)
+    # Resilience (forqen/ai/resilience.py)
+    fallback_model: str = ""  # tried once when the main model still fails after its retries
+    time_budget_seconds: float = 20.0  # most a user question may wait for the AI before verified figures are shown
+    breaker_failures: int = 3  # consecutive failed questions that pause AI calls...
+    breaker_cooldown_seconds: float = 120.0  # ...for this long
 
     @property
     def enabled(self) -> bool:
@@ -80,6 +85,8 @@ class AISettings:
             "Base URL": self.base_url or "—",
             "API key": "set" if self.api_key else "not set",
             "Timeout": f"{self.timeout_seconds:g} s",
+            "Fallback model": self.fallback_model or "—",
+            "Time budget per question": f"{self.time_budget_seconds:g} s",
         }
 
 
@@ -171,19 +178,25 @@ def _load_ai_settings(values: Mapping[str, str]) -> AISettings:
     api_key = values.get("FORQEN_AI_API_KEY", "").strip() or None
     timeout = _positive_float(values, "FORQEN_AI_TIMEOUT_SECONDS", 30.0)
     share_names = _bool(values, "FORQEN_AI_SHARE_NAMES", default=False)
+    resilience = {
+        "fallback_model": values.get("FORQEN_AI_FALLBACK_MODEL", "").strip(),
+        "time_budget_seconds": _positive_float(values, "FORQEN_AI_TIME_BUDGET_SECONDS", 20.0),
+        "breaker_failures": int(_positive_float(values, "FORQEN_AI_BREAKER_FAILURES", 3)),
+        "breaker_cooldown_seconds": _positive_float(values, "FORQEN_AI_BREAKER_COOLDOWN_SECONDS", 120.0),
+    }
 
     if provider is AIProviderName.NONE:
         return AISettings(timeout_seconds=timeout)
     if provider is AIProviderName.GEMINI:
         # A missing key is not fatal: the app runs and explains how to configure AI.
-        return AISettings(provider, model or DEFAULT_GEMINI_MODEL, "", gemini_key or api_key, timeout, share_names)
+        return AISettings(provider, model or DEFAULT_GEMINI_MODEL, "", gemini_key or api_key, timeout, share_names, **resilience)
     if not model:
         raise ConfigurationError("FORQEN_AI_MODEL is required when FORQEN_AI_PROVIDER is set.")
     if not base_url:
         raise ConfigurationError(f"FORQEN_AI_BASE_URL is required for provider {provider.value!r}.")
     if not base_url.startswith(("http://", "https://")):
         raise ConfigurationError("FORQEN_AI_BASE_URL must start with http:// or https://.")
-    return AISettings(provider, model, base_url, api_key, timeout, share_names)
+    return AISettings(provider, model, base_url, api_key, timeout, share_names, **resilience)
 
 
 def load_settings(

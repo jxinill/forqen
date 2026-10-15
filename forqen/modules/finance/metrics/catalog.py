@@ -303,9 +303,12 @@ PROFITABILITY = [
            "Profit from day-to-day operations, before interest and tax.",
            "Operating profit = Gross profit − Operating expenses = Revenue − COGS − Operating expenses",
            (REVENUE, COGS, OPEX), _operating_profit),
-    Metric("net_profit", "Net profit", Category.PROFITABILITY, Unit.MONEY,
-           "What remains after every expense. Total expenses = COGS + operating expenses + interest + tax + other expenses.",
-           "Net profit = Revenue − (COGS + Operating expenses + Interest + Tax + Other expenses)",
+    # Not the Finance overview's "Net profit" (Revenue − Expenses, which leaves tax payments out of profit).
+    Metric("net_profit", "Net profit after interest and tax", Category.PROFITABILITY, Unit.MONEY,
+           "What remains after every expense, including interest and income tax. Total expenses = COGS + operating "
+           "expenses + interest + tax + other expenses. The Finance overview's Net profit is Revenue − Expenses and leaves "
+           "tax payments out.",
+           "Net profit after interest and tax = Revenue − (COGS + Operating expenses + Interest + Tax + Other expenses)",
            (REVENUE, COGS, OPEX,
             money("interest_expense", "Interest expense", "Interest on loans (not the principal repaid).", required=False),
             money("tax_expense", "Tax expense", "Income tax for the period. Leave blank if not known.", required=False),
@@ -362,8 +365,8 @@ PROFITABILITY = [
 
 
 def _aov(v, f):
-    aov = _div(v["revenue"], v["orders"], "Number of orders")
-    return Outcome(aov, f"Customers spent {f.money(aov)} per order on average.")
+    aov = _div(v["revenue"], v["orders"], "Number of sales transactions")
+    return Outcome(aov, f"Each sale brought in {f.money(aov)} of revenue on average.")
 
 
 def _revenue_per_customer(v, f):
@@ -381,18 +384,24 @@ def _asp(v, f):
 
 
 SALES = [
-    Metric("aov", "Average order value (AOV)", Category.SALES, Unit.MONEY,
-           "The average amount spent per order.", "AOV = Revenue ÷ Number of orders",
-           (REVENUE, count("orders", "Number of orders")), _aov),
+    # Key "aov" kept so saved calculations still open. Not the Sales overview's "Average order value" (Sales booked ÷
+    # completed orders): from your records this is revenue ÷ Income transactions.
+    Metric("aov", "Average sale per transaction", Category.SALES, Unit.MONEY,
+           "The average revenue from each sale. From your records, each Income transaction counts as one sale, so this is "
+           "revenue ÷ Income transactions; it is not the Sales overview's average order value, which is Sales booked ÷ "
+           "completed orders.", "Average sale per transaction = Revenue ÷ Number of sales transactions",
+           (REVENUE, count("orders", "Number of sales transactions", "From your records: the number of Income transactions. "
+                           "If you enter it yourself, count each sale once.")), _aov),
     Metric("revenue_per_customer", "Revenue per customer", Category.SALES, Unit.MONEY,
            "Average revenue from each different customer in the period.", "Revenue per customer = Revenue ÷ Unique customers",
            (REVENUE, count("unique_customers", "Unique customers", "Count each customer once, however many times they bought.")),
            _revenue_per_customer),
-    Metric("sales_growth", "Sales growth", Category.SALES, Unit.PERCENT,
-           "How much sales changed compared with an earlier period. A negative result means sales fell.",
-           "Sales growth = (Current sales − Previous sales) ÷ Previous sales × 100",
-           (money("current_sales", "Current-period sales", allow_negative=True),
-            money("previous_sales", "Previous-period sales", allow_negative=True)), _sales_growth, (GROWTH_NOTE,)),
+    Metric("sales_growth", "Sales revenue growth", Category.SALES, Unit.PERCENT,
+           "How much revenue from sales changed compared with an earlier period. From your records this is revenue (money "
+           "from sales in your transactions), not Sales booked from orders. A negative result means it fell.",
+           "Sales revenue growth = (Current sales revenue − Previous sales revenue) ÷ Previous sales revenue × 100",
+           (money("current_sales", "Current-period sales revenue", allow_negative=True),
+            money("previous_sales", "Previous-period sales revenue", allow_negative=True)), _sales_growth, (GROWTH_NOTE,)),
     Metric("average_selling_price", "Units sold & average selling price", Category.SALES, Unit.MONEY,
            "The average price you actually received per unit sold.", "Average selling price = Revenue ÷ Units sold",
            (REVENUE, count("units_sold", "Units sold")), _asp),
@@ -480,8 +489,8 @@ CUSTOMERS = [
            (count("customers_lost", "Customers lost"), count("customers_start", "Customers at start of period")), _churn),
     Metric("ltv", "Customer lifetime value (LTV)", Category.CUSTOMERS, Unit.MONEY,
            "Estimated gross profit an average customer brings over their whole relationship with you.",
-           "LTV = Average order value × Purchases per year × Customer lifespan (years) × Gross margin %",
-           (money("average_order_value", "Average order value"),
+           "LTV = Average spend per purchase × Purchases per year × Customer lifespan (years) × Gross margin %",
+           (money("average_order_value", "Average spend per purchase", "What a customer spends each time they buy."),
             number("purchases_per_year", "Purchases per customer per year"),
             number("customer_lifespan_years", "Expected customer lifespan", InputKind.YEARS),
             number("gross_margin_pct", "Gross margin", InputKind.PERCENT, allow_negative=True)),

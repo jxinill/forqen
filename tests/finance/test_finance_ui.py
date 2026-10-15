@@ -6,6 +6,8 @@ test_service.py; these tests check that saved data actually drives what the page
 
 from datetime import date
 
+from decimal import Decimal
+
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
@@ -45,6 +47,14 @@ def _page(page_name: str, user_id: str, business_id: str, setup: str = "") -> No
         st.session_state["seeded"] = True
         if setup == "demo":
             services.finance.load_demo_data(ctx, months=3)  # labels and blocking only need a little data
+        elif setup == "paise":
+            rows = [
+                {"row": 2, "date": "10/08/2026", "type": "Income", "amount": "50000.50", "category": "Sales", "description": "a"},
+                {"row": 3, "date": "12/08/2026", "type": "Expense", "amount": "20000.25", "category": "Rent", "description": "b"},
+                {"row": 4, "date": "14/08/2026", "type": "Refund to customer", "amount": "100.10", "category": "Sales", "description": "c"},
+            ]
+            report = validate_rows(rows, ParseOptions(today=date(2026, 10, 9)), services.finance.existing_records(ctx))
+            services.finance.import_transactions(ctx, build_plan(report, [2, 3, 4], source_name="paise.csv"))
         elif setup == "real":
             rows = [
                 {"row": 2, "date": "10/08/2026", "type": "Income", "amount": "50000", "category": "Sales", "description": "a"},
@@ -153,3 +163,39 @@ def test_invalid_invoice_shows_validation_error():
     at = _run("invoices")
     next(b for b in at.button if b.label == "Add invoice").click().run()
     assert at.error and "Invoice number is required" in at.error[0].value
+
+
+# ------------------------------------------------------------------ money display rule on the overview
+
+
+def _shown(value: str) -> Decimal:
+    return Decimal(value.replace("₹", "").replace(",", "").replace("−", "-"))
+
+
+def _cards(at) -> dict[str, tuple[str, str]]:
+    return {m.label: (m.value, m.proto.help) for m in at.metric}
+
+
+@pytest.mark.parametrize("setup, paise", [("paise", True), ("real", False), ("demo", None)])
+def test_overview_cards_add_up_exactly_as_displayed(setup, paise):
+    """Revenue − Expenses = Net profit, Income − refunds = Revenue, Expenses − supplier refunds = Expenses, exactly as
+    displayed; one precision for the card group (with paise only when a figure has paise)."""
+    import re
+
+    at = _run("overview", setup=setup)
+    cards = _cards(at)
+    revenue, expenses = _shown(cards["Revenue"][0]), _shown(cards["Expenses"][0])
+    profit = _shown((cards.get("Net profit") or cards["Net loss"])[0])
+    assert revenue - expenses == profit
+    money = re.compile(r"[−-]?₹[\d,]+(?:\.\d{2})?")
+    income, refunds = (_shown(t) for t in money.findall(cards["Revenue"][1]))
+    assert income - refunds == revenue
+    spent, supplier_refunds = (_shown(t) for t in money.findall(cards["Expenses"][1]))
+    assert spent - supplier_refunds == expenses
+    group = [cards["Revenue"][0], cards["Expenses"][0], *money.findall(cards["Revenue"][1] + cards["Expenses"][1])]
+    with_paise = {"." in v for v in group}
+    assert len(with_paise) == 1  # one precision for the whole card group
+    if paise is not None:
+        assert with_paise == {paise}
+    if setup == "paise":
+        assert cards["Revenue"][0] == "₹49,900.40" and cards["Expenses"][0] == "₹20,000.25" and profit == Decimal("29900.15")

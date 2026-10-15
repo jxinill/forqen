@@ -21,6 +21,7 @@ from forqen.assistant.core import AnswerMode, AssistantAnswer
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
+from forqen.models.money import money_view
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.metrics.sources import previous_period
 from forqen.services.auth import BusinessContext
@@ -36,6 +37,13 @@ SUGGESTED_PROMPTS = (
     "Explain my revenue and expenses.",
     "Review my outstanding invoices.",
     "Identify unusual transactions.",
+)
+# Shown only when the business has sales orders and the user may view Sales.
+SALES_PROMPTS = (
+    "Which products sold best last month?",
+    "Which customers stopped buying?",
+    "Which days are busiest?",
+    "Why are my sales higher than revenue received?",
 )
 PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
@@ -67,23 +75,17 @@ def _mode_badges(answer: AssistantAnswer) -> str:
         AnswerMode.AI_GENERAL: badge("General explanation · no business data used", "neutral"),
         AnswerMode.OFFLINE: badge("Verified figures · no AI", "neutral"),
         AnswerMode.AI_ERROR: badge("AI unavailable · verified figures shown", "warning"),
+        AnswerMode.AI_REJECTED: badge("AI answer could not be verified · verified figures shown", "danger"),
     }
     html = labels[answer.mode]
     if answer.mode is AnswerMode.AI and answer.results:
-        html += badge("Figures checked against your records", "success") if not answer.unverified else badge(
-            "Some figures could not be verified", "danger")  # fmt: skip
+        html += badge("Figures checked against your records", "success")  # an AI answer is shown only when every figure is
     return f'<div class="fq-label-row">{html}</div>'
 
 
 def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(_mode_badges(answer))
-    if answer.unverified:
-        st.warning(
-            "These figures in the answer could not be matched to your verified data, so treat them with caution: "
-            + ", ".join(answer.unverified),
-            icon=":material/report:",
-        )
-    st.markdown(answer.text)
+    st.markdown(answer.text)  # for a rejected AI answer this is the verified figures, never the AI's text
     if answer.results:
         with st.expander(f"Verified data used ({len(answer.results)})", icon=":material/fact_check:"):
             for result in answer.results:
@@ -103,9 +105,20 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
                 for item in result.missing:
                     st.caption(f"Missing: {item}")
-    if answer.is_ai_written and services.ai.external:
+    if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
+        with st.expander("Rejected AI answer (not verified, not used)", icon=":material/block:"):
+            st.caption(f"Rejected because these figures could not be matched to your records: {', '.join(answer.unverified)}. "
+                       "Shown here only so the problem can be checked; do not rely on it.")  # fmt: skip
+            st.code(answer.rejected_text, language=None, wrap_lines=True)
+    if answer.mode is AnswerMode.AI_ERROR and answer.error_detail:
+        st.caption(f"Answer details: the AI provider reported {answer.error_detail}")
+    if answer.by_fallback_model:
+        st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
+                   f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip
+    if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
+        sent_to = services.ai.name.label + " · " + " and ".join(answer.models_contacted or (answer.model,))
         st.caption(
-            f"Sent to {answer.provider_label}: your question and the summarised figures above"
+            f"Sent to {sent_to}: your question and the summarised figures above"
             + ("" if shared_names else " (customer and supplier names hidden)") + ". Individual transactions were not sent."
         )
 
@@ -188,6 +201,12 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period
 # ------------------------------------------------------------------ AI assistant card
 
 
+def _sales_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
+    if not ctx.can(Permission.SALES_VIEW) or services.sales.data_state(ctx).is_empty:
+        return ()
+    return SALES_PROMPTS
+
+
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
@@ -202,7 +221,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             "from your verified records.</p>"
         )
         prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
-        for prompt in SUGGESTED_PROMPTS:
+        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
@@ -262,14 +281,15 @@ def _kpi_cards(data: dict[str, Any], period: Period) -> None:
     compare = "vs previous period of equal length" if previous else (
         "no records in the previous period to compare" if period.start else "all recorded dates")  # fmt: skip
     k1, k2 = st.columns(2, gap="small")
-    k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
-                 _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
-                 compare if has else "No transactions in this period"))  # fmt: skip
-    label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
-    k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
-                 _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
-                 (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
-                 if has else "No transactions in this period"))  # fmt: skip
+    with money_view((totals.revenue_paise, totals.net_profit_paise) if has else ()):  # one card group, one precision
+        k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
+                     _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
+                     compare if has else "No transactions in this period"))  # fmt: skip
+        label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
+        k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
+                     _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
+                     (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
+                     if has else "No transactions in this period"))  # fmt: skip
 
 
 def _trend_card(data: dict[str, Any]) -> None:
@@ -285,25 +305,27 @@ def _trend_card(data: dict[str, Any]) -> None:
 def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, Any]) -> None:
     receivables = data["overview"].receivables
     lines = [("receipt_long", "Owed by customers", f"{receivables.open_count} open invoice(s) · as of today",
-              money(receivables.outstanding_paise) if receivables.has_invoices else "No invoices", not receivables.has_invoices,
+              receivables.outstanding_paise if receivables.has_invoices else "No invoices", not receivables.has_invoices,
               False)]  # fmt: skip
     if receivables.has_invoices:
         lines.append(("schedule", "Overdue", f"{receivables.overdue_count} invoice(s) past due",
-                      money(receivables.overdue_paise), False, receivables.overdue_paise > 0))  # fmt: skip
+                      receivables.overdue_paise, False, receivables.overdue_paise > 0))  # fmt: skip
     if data["start"] and data["end"] and data["overview"].totals.transaction_count:
         try:
             figures = services.metrics.imported_figures(ctx, data["start"], data["end"])
             cash_in, cash_out = figures.get("cash_inflows"), figures.get("cash_outflows")
             if cash_in and cash_out:
                 net = int((cash_in.value - cash_out.value) * 100)
-                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", money(net), False, net < 0))
+                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", net, False, net < 0))
         except ForqenError:
             pass
     statement = services.documents.latest_bank_balance(ctx)
     if statement is not None:
         when = f"{statement.period_end:%d %b %Y}" if statement.period_end else "latest statement"
-        lines.append(("account_balance", "Bank balance", f"per statement · {when}", money(statement.closing_balance_paise), False,
+        lines.append(("account_balance", "Bank balance", f"per statement · {when}", statement.closing_balance_paise, False,
                       statement.closing_balance_paise < 0))  # fmt: skip
+    with money_view(v for *_, v, _m, _n in lines if isinstance(v, int)):  # one card, one precision
+        lines = [(*line[:3], money(line[3]) if isinstance(line[3], int) else line[3], *line[4:]) for line in lines]
     html = "".join(
         f'<div class="line"><span class="k"><span class="ic">{_icon(icon)}</span><span>{escape(title)}<small>{escape(sub)}</small></span></span>'
         f'<span class="v{" muted" if muted else ""}{" neg" if negative else ""}">{escape(value)}</span></div>'

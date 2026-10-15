@@ -18,10 +18,13 @@ import logging
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
+from forqen.ai.budget import find_retry_delay, parse_retry_after, request_timeout
+from forqen.ai.secrets import safe_detail
 from forqen.config import AIProviderName, AISettings
 from forqen.errors import AIProviderError
 
@@ -56,6 +59,7 @@ class ToolCall:
 class AIReply:
     text: str = ""
     tool_calls: tuple[ToolCall, ...] = ()
+    model: str = ""  # the model that wrote this reply (set by the resilience layer; "" = the provider's own model)
 
 
 def http_post_json(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> dict[str, Any]:
@@ -70,20 +74,46 @@ def http_post_json(url: str, payload: dict[str, Any], headers: dict[str, str], t
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         # Do not include the response body or request headers: they may echo credentials.
+        retry_after = parse_retry_after(exc.headers.get("Retry-After")) if exc.headers else None
+        detail = safe_detail(f"HTTP {exc.code} {exc.reason or ''}")
+        logger.warning("AI request failed: %s", detail)
         if exc.code == 429:
-            raise AIProviderError("The AI provider's rate limit was reached. Wait a minute and try again.") from None
-        raise AIProviderError(f"The AI provider returned HTTP {exc.code}.") from None
+            raise AIProviderError("The AI provider's rate limit was reached. Wait a minute and try again.",
+                                  status=429, retry_after=retry_after, detail=detail) from None  # fmt: skip
+        raise AIProviderError(f"The AI provider returned HTTP {exc.code}.", status=exc.code, retry_after=retry_after,
+                              detail=detail) from None  # fmt: skip
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise AIProviderError(f"Could not reach the AI provider ({reason}).") from None
+        timed_out = isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError) or "timed out" in str(reason).lower()
+        detail = safe_detail(f"{type(exc).__name__}: {reason}")
+        logger.warning("AI request failed: %s", detail)
+        if timed_out:
+            raise AIProviderError(f"The AI provider did not answer within {timeout:g} seconds.", timeout=True, detail=detail) from None
+        raise AIProviderError(f"Could not reach the AI provider ({reason}).", detail=detail) from None
     except (json.JSONDecodeError, UnicodeDecodeError):
         raise AIProviderError("The AI provider returned an unreadable response.") from None
+
+
+@dataclass
+class QuestionScope:
+    """What happened to the AI calls of one user question (filled in by the resilience layer)."""
+
+    models: list[str] = field(default_factory=list)  # every model this question's data was sent to, in order
+    failed: bool = False
+    errors: list[str] = field(default_factory=list)  # the kind of each failed request ("503", "timeout", "budget", ...)
+    error_detail: str = ""  # the provider's code and message for the last failure (made safe)
 
 
 class AIProvider(ABC):
     name: AIProviderName
     model: str = ""
     external: bool = True  # whether data leaves this computer
+
+    @contextmanager
+    def question(self) -> Iterator[QuestionScope]:
+        """Groups the calls made for one user question. A plain provider records nothing; the resilience layer uses
+        it for the question's time budget and the circuit breaker."""
+        yield QuestionScope()
 
     @property
     def available(self) -> bool:
@@ -92,6 +122,10 @@ class AIProvider(ABC):
     @property
     def label(self) -> str:
         return f"{self.name.label} · {self.model}" if self.model else self.name.label
+
+    def label_for(self, model: str) -> str:
+        """The label for a reply written by `model` (this provider's own label for its own model)."""
+        return self.label if not model or model == self.model else f"{self.name.label} · {model}"
 
     def complete(self, messages: Sequence[ChatMessage]) -> str:
         """Return the assistant's plain-text reply to `messages`."""
@@ -146,7 +180,7 @@ class _HTTPProvider(AIProvider):
     def _post(self, path: str, payload: dict[str, Any], headers: dict[str, str] | None = None) -> dict[str, Any]:
         url = f"{self._settings.base_url}{path}"
         logger.info("AI request to %s (model=%s, tools=%d)", self.name.value, self._settings.model, len(payload.get("tools", [])))
-        return self._transport(url, payload, headers or {}, self._settings.timeout_seconds)
+        return self._transport(url, payload, headers or {}, request_timeout(self._settings.timeout_seconds))
 
     @staticmethod
     def _with_system(messages: Sequence[ChatMessage], system: str) -> list[dict[str, str]]:
@@ -207,11 +241,19 @@ class GeminiProvider(AIProvider):
 
     name = AIProviderName.GEMINI
     external = True
+    # The SDK sends the request timeout to the API as its deadline (X-Server-Timeout, whole seconds). The API rejects a
+    # deadline under 10 s with HTTP 400 INVALID_ARGUMENT ("Minimum allowed deadline is 10s"), so never send less.
+    MIN_DEADLINE_SECONDS = 10.0
 
     def __init__(self, settings: AISettings, client: Any = None) -> None:
         self._settings = settings
         self._client = client
         self.model = settings.model
+
+    def request_timeout(self) -> float:
+        """Seconds for the next request: the configured timeout, cut to the question's remaining budget, never below
+        the API's minimum deadline (raises AIProviderError when less than that is left)."""
+        return request_timeout(self._settings.timeout_seconds, self.MIN_DEADLINE_SECONDS)
 
     def _get_client(self) -> Any:
         if self._client is None:
@@ -222,24 +264,44 @@ class GeminiProvider(AIProvider):
                 raise AIProviderError("The Google Gen AI SDK is not installed. Run: pip install -r requirements.txt") from None
             self._client = genai.Client(
                 api_key=self._settings.api_key,
-                http_options=types.HttpOptions(timeout=int(self._settings.timeout_seconds * 1000)),
+                http_options=types.HttpOptions(timeout=int(max(self._settings.timeout_seconds, self.MIN_DEADLINE_SECONDS) * 1000)),
             )
         return self._client
 
     def _error(self, exc: Exception) -> AIProviderError:
+        error = self._mapped_error(exc)
+        status = getattr(exc, "status", None)
+        message = getattr(exc, "message", None) or str(exc)
+        head = (f"HTTP {error.status}" + (f" {status}" if isinstance(status, str) else "")) if error.status else type(exc).__name__
+        error.detail = safe_detail(f"{head}: {message}", (self._settings.api_key,))
+        logger.warning("Gemini request failed (model %s): %s", self.model, error.detail)
+        return error
+
+    def _mapped_error(self, exc: Exception) -> AIProviderError:
         code = getattr(exc, "code", None)
+        code = code if isinstance(code, int) else None
+        response = getattr(exc, "response", None)
+        headers = getattr(response, "headers", None) or {}
+        retry_after = parse_retry_after(headers.get("retry-after")) if hasattr(headers, "get") else None
+        if retry_after is None:
+            retry_after = find_retry_delay(getattr(exc, "details", None))
         if code == 429:
-            return AIProviderError("Gemini's rate limit or quota was reached. Wait a minute and try again, or check your Google AI plan.")
+            return AIProviderError("Gemini's rate limit or quota was reached. Wait a minute and try again, or check your Google AI plan.",
+                                   status=429, retry_after=retry_after)  # fmt: skip
         if code in (401, 403):
-            return AIProviderError("Gemini rejected the request. Check that GEMINI_API_KEY is correct and allowed to use this model.")
+            return AIProviderError("Gemini rejected the request. Check that GEMINI_API_KEY is correct and allowed to use this model.",
+                                   status=code)  # fmt: skip
         if code == 404:
-            return AIProviderError(f"Gemini model “{self.model}” was not found. Set FORQEN_AI_MODEL to a model your key can use.")
+            return AIProviderError(f"Gemini model “{self.model}” was not found. Set FORQEN_AI_MODEL to a model your key can use.",
+                                   status=404)  # fmt: skip
         if code == 400:
-            return AIProviderError("Gemini could not process this request (HTTP 400).")
-        if isinstance(code, int) and code >= 500:
-            return AIProviderError(f"Gemini is temporarily unavailable (HTTP {code}). Try again shortly.")
+            return AIProviderError("Gemini could not process this request (HTTP 400).", status=400)
+        if code is not None and code >= 500:
+            return AIProviderError(f"Gemini is temporarily unavailable (HTTP {code}). Try again shortly.", status=code,
+                                   retry_after=retry_after)  # fmt: skip
         if "timeout" in type(exc).__name__.lower() or "timed out" in str(exc).lower():
-            return AIProviderError(f"Gemini did not answer within {self._settings.timeout_seconds:g} seconds. Try again.")
+            return AIProviderError(f"Gemini did not answer within {self._settings.timeout_seconds:g} seconds. Try again.",
+                                   timeout=True)  # fmt: skip
         return AIProviderError("Could not reach Gemini. Check your internet connection and try again.")
 
     def chat(self, messages, *, system="", tools=(), json_mode=False) -> AIReply:
@@ -262,6 +324,8 @@ class GeminiProvider(AIProvider):
                 for t in tools])] if tools else None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True) if tools else None,
             response_mime_type="application/json" if json_mode else None,
+            # never longer than what is left of the question's time budget (forqen.ai.budget)
+            http_options=types.HttpOptions(timeout=int(self.request_timeout() * 1000)),  # milliseconds, as the SDK expects
         )  # fmt: skip
         logger.info("AI request to gemini (model=%s, tools=%d)", self.model, len(tools))
         try:
@@ -269,8 +333,7 @@ class GeminiProvider(AIProvider):
         except AIProviderError:
             raise
         except Exception as exc:  # SDK raises errors.APIError subclasses, httpx timeouts, network errors
-            logger.warning("Gemini request failed: %s", type(exc).__name__)
-            raise self._error(exc) from None
+            raise self._error(exc) from None  # logged there, with the provider's code and message (made safe)
 
         calls = tuple(ToolCall(str(fc.name), dict(fc.args or {})) for fc in (getattr(response, "function_calls", None) or []))
         text = ""

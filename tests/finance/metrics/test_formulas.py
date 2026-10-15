@@ -173,7 +173,7 @@ def test_blank_values_are_missing_but_zero_is_a_real_value():
     assert run("cpc", {"ad_spend": "", "clicks": 10}).status is Status.MISSING
     assert run("cpc", {"ad_spend": None, "clicks": 10}).status is Status.MISSING
     zero = run("cpc", {"ad_spend": 0, "clicks": 10})
-    assert zero.status is Status.OK and zero.value == 0 and zero.display == "₹0.00"
+    assert zero.status is Status.OK and zero.value == 0 and zero.display == "₹0"
 
 
 def test_optional_inputs_default_to_zero_with_a_note():
@@ -269,7 +269,7 @@ def test_cash_runway_without_net_burn_is_not_applicable(burn):
 def test_monthly_burn_when_cash_is_growing_is_not_applicable():
     result = run("monthly_burn", {"cash_inflows": 400000, "cash_outflows": 300000, "months": 2})
     assert result.status is Status.NOT_APPLICABLE
-    assert "₹50,000.00" in result.message and "not burning cash" in result.message
+    assert "₹50,000" in result.message and "not burning cash" in result.message
 
 
 def test_runway_with_zero_cash_is_zero_months():

@@ -105,3 +105,23 @@ def test_env_file_can_be_disabled_via_environment(tmp_path: Path):
     assert settings.log_level == "INFO"
     with pytest.raises(ConfigurationError):
         load_settings(environ={"FORQEN_ENV_FILE": str(env_file)})
+
+
+def test_ai_resilience_settings_have_defaults_and_can_be_set():
+    defaults = load_settings(environ={"GEMINI_API_KEY": "k"}, env_file=None).ai
+    assert (defaults.fallback_model, defaults.time_budget_seconds, defaults.breaker_failures,
+            defaults.breaker_cooldown_seconds) == ("", 20.0, 3, 120.0)  # fmt: skip
+    ai = load_settings(environ={"GEMINI_API_KEY": "k", "FORQEN_AI_FALLBACK_MODEL": " spare-model ",
+                                "FORQEN_AI_TIME_BUDGET_SECONDS": "12", "FORQEN_AI_BREAKER_FAILURES": "5",
+                                "FORQEN_AI_BREAKER_COOLDOWN_SECONDS": "30"}, env_file=None).ai  # fmt: skip
+    assert (ai.fallback_model, ai.time_budget_seconds, ai.breaker_failures, ai.breaker_cooldown_seconds) == ("spare-model", 12.0, 5, 30.0)
+    assert ai.safe_summary()["Fallback model"] == "spare-model" and "k" not in str(ai.safe_summary().values())
+    with pytest.raises(ConfigurationError, match="FORQEN_AI_TIME_BUDGET_SECONDS"):
+        load_settings(environ={"GEMINI_API_KEY": "k", "FORQEN_AI_TIME_BUDGET_SECONDS": "0"}, env_file=None)
+
+
+def test_env_example_documents_an_empty_fallback_model():
+    from forqen.config import PROJECT_ROOT
+
+    lines = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
+    assert "FORQEN_AI_FALLBACK_MODEL=" in lines

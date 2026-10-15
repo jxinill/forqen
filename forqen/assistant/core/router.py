@@ -51,5 +51,12 @@ def route(question: str, registry: ToolRegistry, ctx: BusinessContext) -> list[T
     calls = []
     for name in names[:MAX_ROUTED_TOOLS]:
         tool = registry.resolve(name)
-        calls.append(ToolCall(name, {"period": period.value} if tool and tool.takes_period else {}))
+        declared = (tool.parameters or {}).get("properties", {}) if tool else {}
+        if tool and tool.takes_period:
+            args = {"period": period.value}
+        elif "period_a" in declared and period is not PeriodName.ALL:  # compare tools: the period asked about
+            args = {"period_a": period.value}
+        else:
+            args = {}
+        calls.append(ToolCall(name, args))
     return calls

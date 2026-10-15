@@ -59,11 +59,20 @@ def financial_year_start(d: date) -> date:
     return date(d.year if d.month >= 4 else d.year - 1, 4, 1)
 
 
+PERIOD_VALUES = ", ".join(p.value for p in PeriodName)
+
+
 def resolve_period(name: str | None, today: date, start: str | None = None, end: str | None = None) -> Period:
+    """The period a tool was asked for. Never guesses: a missing or unknown period, or dates given with a named period,
+    is refused with a clear message instead of quietly using all dates or another period."""
+    if name is None or not str(name).strip():
+        raise ValidationError(f"No period was given. Use one of: {PERIOD_VALUES}.")
     try:
-        period = PeriodName(name or PeriodName.ALL)
+        period = PeriodName(str(name).strip())
     except ValueError:
-        raise ValidationError(f"Unknown period “{name}”.") from None
+        raise ValidationError(f"Unknown period “{name}”. Use one of: {PERIOD_VALUES}.") from None
+    if period is not PeriodName.CUSTOM and (start or end):
+        raise ValidationError(f"start_date and end_date are only used with period=custom, not with period={period.value}.")
 
     match period:
         case PeriodName.THIS_MONTH:
@@ -91,6 +100,71 @@ def resolve_period(name: str | None, today: date, start: str | None = None, end:
             return Period(s, e, "Custom period")
         case _:
             return Period(None, None, "All recorded dates")
+
+
+# ------------------------------------------------------------------ comparing two periods
+
+PREVIOUS_PERIOD = "previous_period"
+COMPARE_PARAMETERS: dict = {
+    "period_a": {"type": "string", "enum": [p.value for p in PeriodName if p is not PeriodName.ALL],
+                 "description": "The period to look at (default last_month). Use custom with start_date and end_date."},
+    "start_date": {"type": "string", "description": "YYYY-MM-DD, only with period_a=custom"},
+    "end_date": {"type": "string", "description": "YYYY-MM-DD, only with period_a=custom"},
+    "period_b": {"type": "string", "enum": [PREVIOUS_PERIOD, *(p.value for p in PeriodName if p is not PeriodName.ALL)],
+                 "description": "What to compare it with (default previous_period: the same number of calendar months, "
+                                "or days, just before period_a). Use custom with compare_start_date and compare_end_date."},
+    "compare_start_date": {"type": "string", "description": "YYYY-MM-DD, only with period_b=custom"},
+    "compare_end_date": {"type": "string", "description": "YYYY-MM-DD, only with period_b=custom"},
+}  # fmt: skip
+
+
+def short_label(start: date, end: date) -> str:
+    """'September 2026', 'Jul 2026 – Sep 2026' for whole calendar months, else the dates."""
+    if start.day == 1 and end == month_end(end):
+        if (start.year, start.month) == (end.year, end.month):
+            return f"{start:%B %Y}"
+        return f"{start:%b %Y} – {end:%b %Y}"
+    return f"{start:%d %b %Y} – {end:%d %b %Y}"
+
+
+def is_whole_months(period: Period) -> bool:
+    return period.start is not None and period.end is not None and period.start.day == 1 and period.end == month_end(period.end)
+
+
+def period_before(period: Period) -> Period:
+    """The same number of calendar months just before a whole-month period (Jul–Sep -> Apr–Jun), otherwise the same
+    number of days just before it."""
+    if period.start is None or period.end is None:
+        raise ValidationError("All recorded dates have no period before them to compare with. Choose a specific period.")
+    if is_whole_months(period):
+        months = (period.end.year - period.start.year) * 12 + period.end.month - period.start.month + 1
+        start, end = _months_back(period.start, months), period.start - timedelta(days=1)
+    else:
+        end = period.start - timedelta(days=1)
+        start = end - timedelta(days=(period.end - period.start).days)
+    return Period(start, end, short_label(start, end))
+
+
+def resolve_comparison(args: dict, today: date) -> tuple[Period, Period]:
+    """(a, b) for a compare tool from period_a (+ start_date/end_date) and period_b (+ compare_start_date/
+    compare_end_date). Refuses all dates and anything unknown; never substitutes another period.
+
+    Labels: a named period that was asked for keeps its relative wording ("Last month, September 2026"); custom dates,
+    the period just before, and period_a left to its default are labelled by their dates ("September 2026")."""
+    a = resolve_period(args.get("period_a", PeriodName.LAST_MONTH.value), today, args.get("start_date"), args.get("end_date"))
+    if a.start is None or a.end is None:
+        raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_a.")
+    if "period_a" not in args or args["period_a"] == PeriodName.CUSTOM.value:
+        a = Period(a.start, a.end, short_label(a.start, a.end), a.note)
+    wanted = args.get("period_b", PREVIOUS_PERIOD)
+    if wanted == PREVIOUS_PERIOD:
+        if args.get("compare_start_date") or args.get("compare_end_date"):
+            raise ValidationError("compare_start_date and compare_end_date are only used with period_b=custom.")
+        return a, period_before(a)
+    b = resolve_period(wanted, today, args.get("compare_start_date"), args.get("compare_end_date"))
+    if b.start is None or b.end is None:
+        raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_b.")
+    return a, b if wanted != PeriodName.CUSTOM.value else Period(b.start, b.end, short_label(b.start, b.end), b.note)
 
 
 def comparison_pair(today: date) -> tuple[Period, Period]:

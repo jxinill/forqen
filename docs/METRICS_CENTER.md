@@ -38,7 +38,7 @@ Optional inputs (such as interest expense in Net profit) are treated as 0 only w
 
 ## Metrics by how much imported data can fill them
 
-**Fully from imported records (14):** Ad spend % of revenue · Gross profit · Gross margin · Operating profit · Net profit · Net profit margin · Revenue growth · Expense growth · Average order value · Revenue per customer · Sales growth · Net cash flow · Operating cash flow (simplified) · Average monthly net cash burn
+**Fully from imported records (14):** Ad spend % of revenue · Gross profit · Gross margin · Operating profit · Net profit after interest and tax · Net profit margin · Revenue growth · Expense growth · Average sale per transaction · Revenue per customer · Sales revenue growth · Net cash flow · Operating cash flow (simplified) · Average monthly net cash burn
 
 **Partly from imported records, the rest typed in (16):**
 
@@ -63,7 +63,7 @@ The **Cash Flow & Liquidity** tab also shows an *accounts receivable summary*, a
 |---|---|
 | Advertising & Marketing | ROAS = attributed revenue ÷ ad spend · ACOS = ad spend ÷ attributed revenue × 100 · CPA = ad spend ÷ conversions · CPC = ad spend ÷ clicks · CPM = ad spend ÷ impressions × 1,000 · CTR = clicks ÷ impressions × 100 · Conversion rate = conversions ÷ clicks × 100 · Ad spend % = ad spend ÷ total revenue × 100 · CPL = ad spend ÷ leads · Lead-to-customer = customers ÷ leads × 100 |
 | Finance & Profitability | Gross profit · Gross margin · Operating profit · Net profit (COGS + operating + interest + tax + other expenses) · Net margin · Expense ratio · Revenue growth · Expense growth · Break-even units = fixed costs ÷ (price − variable cost) · Break-even revenue = fixed costs ÷ contribution margin ratio · ROI · ROE · ROA |
-| Sales & Growth | AOV · Revenue per customer · Sales growth · Units sold & average selling price |
+| Sales & Growth | Average sale per transaction · Revenue per customer · Sales revenue growth · Units sold & average selling price |
 | Customer Acquisition & Retention | CAC · Repeat purchase rate · Retention rate · Churn rate · LTV (gross-margin based, always an estimate) · LTV : CAC (requires confirmation) · CAC payback |
 | Cash Flow & Liquidity | Net cash flow · Operating cash flow (simplified direct method) · Average monthly net burn · Cash runway · Current ratio · Quick ratio = (cash + marketable securities + receivables) ÷ current liabilities · Working capital · DSO · DPO |
 | Inventory & Operations | Inventory turnover = COGS ÷ average inventory · Inventory days · Sell-through = units sold ÷ (opening units + units received) × 100 · GMROI · Stock-out indicator · Slow-moving stock indicator |

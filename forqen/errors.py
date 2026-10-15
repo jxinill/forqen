@@ -37,5 +37,24 @@ class DatabaseError(ForqenError):
     default_message = "The database could not complete the request."
 
 
+# HTTP statuses worth retrying: rate limited (429) and temporary server trouble (500, 503, 504).
+RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 503, 504})
+
+
 class AIProviderError(ForqenError):
+    """An AI request failed. `status` is the HTTP status when there was one; `retry_after` the seconds the provider
+    asked us to wait (Retry-After); `transient` whether trying again may work (the statuses above, or a timeout)."""
+
     default_message = "The AI provider could not complete the request."
+
+    def __init__(self, message: str | None = None, *, status: int | None = None, retry_after: float | None = None,
+                 timeout: bool = False, detail: str = "", kind: str = "") -> None:  # fmt: skip
+        super().__init__(message)
+        self.status = status
+        self.retry_after = retry_after
+        self.timeout = timeout
+        self.transient = timeout or status in RETRYABLE_HTTP_STATUSES
+        # The provider's own code and message, made safe (forqen.ai.secrets.safe_detail): for logs and answer details.
+        self.detail = detail
+        # What went wrong, for counting: "503", "timeout", "budget" (no time left), "paused" (circuit breaker), "error".
+        self.kind = kind or (str(status) if status else "timeout" if timeout else "error")

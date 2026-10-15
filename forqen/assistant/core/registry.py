@@ -19,9 +19,11 @@ from typing import Any
 
 from forqen.ai.providers import ToolSpec as ProviderTool
 from forqen.errors import ForqenError
+from forqen.models.money import no_view, one_view
 from forqen.services.auth import BusinessContext
+from forqen.services.read_cache import read_cache
 
-from .contracts import TOOL_NAME, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
+from .contracts import TOOL_NAME, ModuleKind, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +44,27 @@ class RegistryError(ValueError):
     """A module manifest breaks the plugin contract."""
 
 
+class DependencyUnavailable(Exception):
+    """A bridge asked for a tool it cannot use here (missing, not declared, another bridge, or not permitted)."""
+
+
+# Arguments that choose dates. A tool that does not declare one of them would ignore it and report another period
+# (all dates, today, the last complete month) as if it were the one asked for, so the call is refused instead.
+PERIOD_ARGUMENTS = ("period", "period_a", "period_b", "start_date", "end_date", "compare_start_date", "compare_end_date", "as_of")
+
+
+def undeclared_period_arguments(tool: ToolSpec, arguments: dict[str, Any] | None) -> str:
+    """A clear refusal when the call passes a date argument the tool does not take, else ''."""
+    declared = set((tool.parameters or {}).get("properties", {}))
+    for key in PERIOD_ARGUMENTS:
+        if key in (arguments or {}) and key not in declared:
+            takes = [k for k in PERIOD_ARGUMENTS if k in declared]
+            how = f"it takes {', '.join(takes)}" if takes else "it does not take a period"
+            return (f"{tool.name} cannot use {key}={arguments[key]!r}: {how}. It was not run, so no figures for another "
+                    "period are shown in its place.")
+    return ""
+
+
 class ToolRegistry:
     def __init__(self) -> None:
         self._modules: list[ModuleManifest] = []
@@ -53,6 +76,8 @@ class ToolRegistry:
     def register(self, manifest: ModuleManifest) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9]*", manifest.id):
             raise RegistryError(f"Module id {manifest.id!r} must be lower-case letters and digits.")
+        if manifest.id == "core":
+            raise RegistryError("The module id 'core' is reserved for the assistant core's own tools.")
         if any(m.id == manifest.id for m in self._modules):
             raise RegistryError(f"Module {manifest.id!r} is already registered.")
         names = [t.name for t in manifest.tools]
@@ -72,10 +97,31 @@ class ToolRegistry:
                 raise RegistryError(f"Route {rule.pattern!r} in {manifest.id!r} names tools it does not define: {sorted(unknown)}")
         if set(manifest.default_tools) - known:
             raise RegistryError(f"Default tools of {manifest.id!r} must be its own tools.")
+        self._check_bridge_rules(manifest)
         self._modules.append(manifest)
         for tool in manifest.tools:
             self._tools[tool.name] = (manifest, tool)
             self._wire[wire_name(tool.name)] = tool.name
+
+    def _check_bridge_rules(self, manifest: ModuleManifest) -> None:
+        """Bridges may depend only on regular module tools (no chains); modules declare no dependencies."""
+        if manifest.kind is ModuleKind.MODULE:
+            if manifest.depends_on:
+                raise RegistryError(f"Module {manifest.id!r} cannot declare depends_on; only bridges invoke other tools.")
+            return
+        if not manifest.depends_on:
+            raise RegistryError(f"Bridge {manifest.id!r} must declare the module tools it depends on.")
+        for dep in manifest.depends_on:
+            if not TOOL_NAME.fullmatch(dep) or dep.split(".", 1)[0] == manifest.id:
+                raise RegistryError(f"Bridge {manifest.id!r}: dependency {dep!r} must be another module's tool.")
+            owner = self._tools.get(dep)
+            if owner is not None and owner[0].kind is ModuleKind.BRIDGE:
+                raise RegistryError(f"Bridge {manifest.id!r} cannot depend on {dep!r}: bridge tools may not call other bridges.")
+            if any(m.kind is ModuleKind.BRIDGE and m.id == dep.split(".", 1)[0] for m in self._modules):
+                raise RegistryError(f"Bridge {manifest.id!r} cannot depend on {dep!r}: bridge tools may not call other bridges.")
+        for other in self._modules:
+            if other.kind is ModuleKind.BRIDGE and any(d.split(".", 1)[0] == manifest.id for d in other.depends_on):
+                raise RegistryError(f"Bridge {other.id!r} already depends on {manifest.id!r}; bridges may not call other bridges.")
 
     # ------------------------------------------------------------------ queries
 
@@ -85,7 +131,7 @@ class ToolRegistry:
 
     def tools_for(self, ctx: BusinessContext) -> list[ToolSpec]:
         """Tools this business context may use: available modules only, filtered by the role's permissions."""
-        return [t for m in self.modules() for t in m.tools if ctx.can(t.required_permission)]
+        return [t for m in self.modules() for t in m.tools if all(ctx.can(p) for p in t.permissions)]
 
     def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
         return [ProviderTool(wire_name(t.name), t.description, t.parameters) for t in self.tools_for(ctx)]
@@ -99,20 +145,63 @@ class ToolRegistry:
 
     def is_permitted(self, ctx: BusinessContext, name: str) -> bool:
         tool = self.resolve(name)
-        return tool is not None and ctx.can(tool.required_permission)
+        return tool is not None and all(ctx.can(p) for p in tool.permissions)
 
     # ------------------------------------------------------------------ running
 
-    def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool) -> ToolResult:
+    def run(self, ctx: BusinessContext, name: str, arguments: dict[str, Any] | None, *, share_names: bool = False,
+            redactor: Redactor | None = None, money_minimum: int = 0) -> ToolResult:  # fmt: skip
+        """Run one tool for this business. Pass the answer's shared `redactor` so every tool in one answer gives the
+        same customer the same label; without one, a fresh redactor is created from `share_names`.
+
+        The output is one money view (forqen.models.money): every amount in it is shown at one precision, with paise
+        if any has paise (or if `money_minimum` is 2). Tools are read-only, so the handler may run twice to decide."""
         tool = self.resolve(name)
         if tool is None:
             return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
+        names = redactor if redactor is not None else Redactor(share_names)
+        manifest = self._tools[tool.name][0]
+        if refusal := undeclared_period_arguments(tool, arguments):
+            return ToolResult(tool.name, tool.name, error=refusal, business_id=ctx.business.id)
         try:
-            ctx.require(tool.required_permission)
-            result = tool.handler(ctx, dict(arguments or {}), Redactor(share_names))
+            for permission in tool.permissions:
+                ctx.require(permission)
+            if manifest.kind is ModuleKind.BRIDGE:
+                build = lambda: tool.handler(ctx, dict(arguments or {}), names, self._invoker(ctx, manifest, names))  # noqa: E731
+            else:
+                build = lambda: tool.handler(ctx, dict(arguments or {}), names)  # noqa: E731
+            with read_cache():  # both build passes read the records once
+                result, decimals = one_view(build, minimum=money_minimum)
         except ForqenError as exc:
-            return ToolResult(tool.name, tool.name, error=exc.user_message)
-        return replace(result, tool=tool.name)
+            return ToolResult(tool.name, tool.name, error=exc.user_message, business_id=ctx.business.id)
+        return replace(result, tool=tool.name, business_id=ctx.business.id, money_decimals=decimals)
+
+    def _invoker(self, ctx: BusinessContext, bridge: ModuleManifest, names: Redactor):
+        """What a bridge gets instead of direct access: runs a declared module tool for the same business, with the
+        same permission checks and the same per-answer redactor. Raises DependencyUnavailable otherwise."""
+
+        def invoke(name: str, arguments: dict[str, Any]) -> ToolResult:
+            if name not in bridge.depends_on:
+                raise DependencyUnavailable(f"{name} is not a declared dependency of {bridge.id}.")
+            entry = self._tools.get(name)
+            if entry is None or entry[0].status is not ModuleStatus.AVAILABLE:
+                raise DependencyUnavailable(f"{name} is not available.")
+            owner, tool = entry
+            if owner.kind is ModuleKind.BRIDGE:
+                raise DependencyUnavailable(f"{name} belongs to another bridge; bridges may not call bridges.")
+            missing = [p for p in tool.permissions if not ctx.can(p)]
+            if missing:
+                raise DependencyUnavailable(f"Your role ({ctx.role.label}) does not allow you to {missing[0].label}.")
+            if refusal := undeclared_period_arguments(tool, arguments):
+                raise DependencyUnavailable(refusal)
+            try:
+                with no_view():  # the bridge reads amounts; these outputs are not part of the bridge's view
+                    result = tool.handler(ctx, dict(arguments or {}), names)
+            except ForqenError as exc:
+                raise DependencyUnavailable(f"{name} could not run: {exc.user_message}") from None
+            return replace(result, tool=tool.name, business_id=ctx.business.id)
+
+        return invoke
 
     # ------------------------------------------------------------------ privacy safety net
 
@@ -164,4 +253,4 @@ def _scannable(names: Iterable[str]) -> set[str]:
     return out
 
 
-__all__ = ["RegistryError", "ToolRegistry", "wire_name"]
+__all__ = ["DependencyUnavailable", "RegistryError", "ToolRegistry", "wire_name"]

@@ -6,6 +6,8 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.models.money import money_view
+from forqen.modules.finance.calculations import Totals
 from forqen.modules.finance.models import ProfitEffect, TransactionType
 from forqen.services.auth import BusinessContext
 
@@ -19,6 +21,28 @@ def _rules_table() -> pd.DataFrame:
     return pd.DataFrame(
         [{"Transaction type": t.label, "Effect": t.effect.label, "What it means": t.description} for t in TransactionType]
     )
+
+
+def pnl_amounts(totals: Totals) -> tuple[int, ...]:
+    """Every amount the profit and loss cards show (values and their help text)."""
+    return (totals.revenue_paise, totals.expenses_paise, totals.net_profit_paise, totals.income_paise,
+            totals.refunds_to_customers_paise, totals.expense_paise, totals.refunds_from_suppliers_paise)  # fmt: skip
+
+
+def pnl_cards(totals: Totals) -> list[tuple[str, str, str]]:
+    """(label, value, help) for the profit and loss cards. One card group, one precision (forqen.models.money): with
+    paise if any amount has paise, so Revenue − Expenses = Net profit exactly as displayed, and so do the help lines."""
+    margin = totals.profit_margin_pct
+    with money_view(pnl_amounts(totals)):
+        return [
+            ("Revenue", money(totals.revenue_paise),
+             f"Income {money(totals.income_paise)} − refunds to customers {money(totals.refunds_to_customers_paise)}"),
+            ("Expenses", money(totals.expenses_paise),
+             f"Expenses {money(totals.expense_paise)} − refunds from suppliers {money(totals.refunds_from_suppliers_paise)}"),
+            ("Net loss" if totals.net_profit_paise < 0 else "Net profit", money(totals.net_profit_paise), "Revenue − Expenses"),
+            ("Profit margin", "—" if margin is None else f"{margin:.1f}%",
+             "Net profit ÷ Revenue × 100" if margin is not None else "Needs revenue above zero in the selected period."),
+        ]  # fmt: skip
 
 
 def render_calculation_rules() -> None:
@@ -82,26 +106,20 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     section_title("Profit and loss", badge_html=badge("Calculated", "primary"))
     st.caption(f"{period_label(flt)} · {totals.transaction_count:,} transactions" + (" · selected categories" if flt.categories else ""))
     pl = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics")
-    pl.metric("Revenue", money(totals.revenue_paise), border=True,
-              help=f"Income {money(totals.income_paise)} − refunds to customers {money(totals.refunds_to_customers_paise)}")
-    pl.metric("Expenses", money(totals.expenses_paise), border=True,
-              help=f"Expenses {money(totals.expense_paise)} − refunds from suppliers {money(totals.refunds_from_suppliers_paise)}")
-    pl.metric("Net loss" if totals.net_profit_paise < 0 else "Net profit", money(totals.net_profit_paise), border=True,
-              help="Revenue − Expenses")
-    margin = totals.profit_margin_pct
-    pl.metric("Profit margin", "—" if margin is None else f"{margin:.1f}%", border=True,
-              help="Net profit ÷ Revenue × 100" if margin is not None else "Needs revenue above zero in the selected period.")  # fmt: skip
+    for label, value, help_text in pnl_cards(totals):
+        pl.metric(label, value, border=True, help=help_text)
 
     receivables = overview.receivables
     section_title("Money owed to you", badge_html=badge("Calculated · as of today", "primary"))
     st.caption("From your invoices. Not affected by the date or category filters.")
     rc = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-receivables")
-    rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
-              help=f"Unpaid balance across {receivables.open_count} open invoice(s).")
-    rc.metric("Overdue invoices", money(receivables.overdue_paise), border=True,
-              delta=f"{receivables.overdue_count} invoice(s) past due" if receivables.overdue_count else None,
-              delta_color="inverse", delta_arrow="off",
-              help="Unpaid balance of invoices whose due date has passed.")  # fmt: skip
+    with money_view((receivables.outstanding_paise, receivables.overdue_paise)):  # overdue is part of outstanding
+        rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
+                  help=f"Unpaid balance across {receivables.open_count} open invoice(s).")
+        rc.metric("Overdue invoices", money(receivables.overdue_paise), border=True,
+                  delta=f"{receivables.overdue_count} invoice(s) past due" if receivables.overdue_count else None,
+                  delta_color="inverse", delta_arrow="off",
+                  help="Unpaid balance of invoices whose due date has passed.")  # fmt: skip
     if not receivables.has_invoices:
         page_link("finance-invoices", "Add invoices to track receivables", ":material/receipt_long:")
 
@@ -127,7 +145,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         with right, st.container(border=True):
             st.markdown("**Not counted in profit**")
             excluded = [(t, totals.excluded_paise.get(t, 0)) for t in TransactionType if t.effect is ProfitEffect.EXCLUDED]
-            rows = [{"Type": t.label, "Amount": money(v)} for t, v in excluded if v]
+            with money_view(v for _, v in excluded):
+                rows = [{"Type": t.label, "Amount": money(v)} for t, v in excluded if v]
             if rows:
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
             else:

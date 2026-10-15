@@ -1,6 +1,6 @@
 """Currencies and consistent display precision for metric results.
 
-Precision rules: money 2 decimals · percentages 2 decimals · multiples and ratios 2 decimals ·
+Precision rules: money as in forqen.models.money (one precision per view: paise if any figure has paise) · percentages 2 decimals · multiples and ratios 2 decimals ·
 days and months 1 decimal · units 2 decimals · counts whole numbers.
 """
 
@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+
+from forqen.models.money import to_paise, view_decimals
 
 from ..money import MINUS, group_indian
 
@@ -68,9 +70,12 @@ class Formatter:
         self.currency = CURRENCIES[currency]
 
     def money(self, value: Decimal | int) -> str:
+        """At the current money view's precision (forqen.models.money): with paise if any amount shown with it has
+        paise, else whole units. A figure on its own is a view of one."""
         value = Decimal(value)
-        text = f"{self.currency.symbol}{_grouped(value, 2, self.currency.indian_grouping)}"
-        return f"{MINUS}{text}" if quantize(value, 2) < 0 else text
+        places = view_decimals(to_paise(value))
+        text = f"{self.currency.symbol}{_grouped(value, places, self.currency.indian_grouping)}"
+        return f"{MINUS}{text}" if quantize(value, places) < 0 else text
 
     def number(self, value: Decimal | int, places: int = 2) -> str:
         value = Decimal(value)
