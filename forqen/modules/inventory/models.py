@@ -41,7 +41,8 @@ def parse_quantity(value: object, *, allow_zero: bool = False, allow_negative: b
         raise ValidationError(f"{label} is unrealistically large.")
     if quantity.as_tuple().exponent < -3:
         raise ValidationError(f"{label} can have at most 3 decimal places.")
-    return quantity.normalize() if quantity == quantity.to_integral_value() else quantity
+    # Whole numbers without an exponent: Decimal("60").normalize() would give 6E+1.
+    return quantity.quantize(Decimal(1)) if quantity == quantity.to_integral_value() else quantity.normalize()
 
 
 def line_total(quantity: Decimal, unit_cost_paise: int) -> int:

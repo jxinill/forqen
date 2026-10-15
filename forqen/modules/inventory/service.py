@@ -7,7 +7,7 @@ module implements and `app_factory` supplies. Inventory never reads Sales' table
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -297,6 +297,34 @@ class InventoryService:
         level = "no reorder level" if reorder_level is None else f"reorder level {reorder_level} {product.unit.label}"
         self._audit(ctx, "product.stock_settings", f"{product.name}: {ProductKind(kind).label}, "
                     f"{'tracks stock' if tracks_stock else 'does not track stock'}, {level}.")  # fmt: skip
+
+    def insert_demo(self, ctx: BusinessContext, purchases: Sequence[PlannedPurchase], counts: Sequence[tuple[str, date, Decimal]],
+                    adjustments: Sequence[tuple[str, AdjustmentDraft]]) -> int:  # fmt: skip
+        """Used by the demo data loader only (labelled DEMO DATA). Products must already exist with their stock
+        settings. Counts are recorded in date order with the expected stock and variance at the time of each."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        repo = self._repo(ctx)
+        if not repo.data_state().is_empty:
+            raise ValidationError("Demo inventory can only be loaded into a business with no inventory records.")
+        products = ctx.repository(ProductRepository)
+        if purchases:
+            repo.insert_purchases(purchases, source_name="DEMO DATA (synthetic)", rows_in_file=len(purchases),
+                                  user_id=ctx.principal.user.id, is_demo=True, create_missing=True)  # fmt: skip
+        for name, draft in adjustments:
+            product = products.find(name)
+            if product is None:
+                raise NotFoundError(f"Demo product {name} is missing.")
+            repo.insert_adjustment(replace(draft, product_id=product.id).validated(), user_id=None, user_name="Demo data", is_demo=True)
+        rows = [_NewCount(name, products.find(name), Unit.PIECE, quantity, when) for name, when, quantity in counts]
+        if any(r.product is None for r in rows):
+            raise NotFoundError("A demo product for a stock count is missing.")
+        if rows:
+            repo.insert_counts(self._plan_counts(ctx, rows), source=CountSource.DEMO, user_id=None, user_name="Demo data",
+                               source_name="DEMO DATA (synthetic)", rows_in_file=len(rows), is_demo=True)  # fmt: skip
+        total = len(purchases) + len(counts) + len(adjustments)
+        self._audit(ctx, "inventory.demo_loaded", f"Loaded DEMO DATA: {len(purchases)} purchases, {len(counts)} stock counts and "
+                                                  f"{len(adjustments)} adjustments.")  # fmt: skip
+        return total
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.INVENTORY_EDIT)
