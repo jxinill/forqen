@@ -66,6 +66,7 @@ def _home_with_data(period: str) -> None:
     home.render(services, ctx)
 
 
+@pytest.mark.slow
 def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
     from forqen.assistant.core.periods import PeriodName
     from forqen.modules.finance.calculations import TransactionFilter
@@ -127,6 +128,7 @@ def run(page, seed=""):
     return at
 
 
+@pytest.mark.slow
 def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_forqens():
     at = run("home", "statement")
     next(b for b in at.button if b.label == "Review my outstanding invoices.").click().run()
@@ -202,6 +204,7 @@ def _home_sales(business_id: str, user_id: str, drop_sales_view: bool) -> None:
     ],
     ids=["owner-with-sales", "viewer-with-sales", "viewer-without-sales-view", "no-sales-data"],
 )
+@pytest.mark.slow
 def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop, shown):
     from forqen.frontend.pages.home import SALES_PROMPTS, SUGGESTED_PROMPTS
 

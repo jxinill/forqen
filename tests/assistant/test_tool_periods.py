@@ -69,6 +69,7 @@ def is_bridge(tool) -> bool:
 
 
 @pytest.mark.parametrize("business", ["biz_demo_traders", "biz_demo_kitchen"])
+@pytest.mark.slow
 def test_every_tool_with_every_period_value_uses_exactly_that_period_or_refuses(app, tools, business):
     checked = refused = 0
     with read_cache():  # the demo data is read-only: load each business's records once for these ~1,000 calls

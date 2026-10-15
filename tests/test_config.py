@@ -16,16 +16,30 @@ from forqen.errors import ConfigurationError
 def test_defaults_run_without_any_configuration():
     settings = load_settings(environ={}, env_file=None)
     assert settings.env is Environment.DEVELOPMENT
-    assert settings.auth_mode is AuthMode.DEMO
+    assert settings.auth_mode is AuthMode.PASSWORD and settings.demo_mode is False  # real sign-in unless demo mode is on
+    assert (settings.session_idle_minutes, settings.session_max_days) == (120.0, 7.0)
     assert settings.seed_demo_data is True
     assert settings.ai.provider is AIProviderName.NONE
     assert settings.ai.enabled is False
     assert settings.database_path == PROJECT_ROOT / "data" / "forqen.db"
 
 
-def test_production_refuses_demo_auth():
+def test_production_refuses_demo_mode():
+    assert load_settings(environ={"FORQEN_ENV": "production"}, env_file=None).demo_mode is False  # off by default
     with pytest.raises(ConfigurationError, match="no authentication"):
-        load_settings(environ={"FORQEN_ENV": "production"}, env_file=None)
+        load_settings(environ={"FORQEN_ENV": "production", "FORQEN_DEMO_MODE": "true"}, env_file=None)
+
+
+def test_demo_mode_is_opt_in_and_the_old_auth_mode_setting_is_ignored(caplog):
+    assert load_settings(environ={"FORQEN_DEMO_MODE": "true"}, env_file=None).auth_mode is AuthMode.DEMO
+    with caplog.at_level("WARNING"):
+        settings = load_settings(environ={"FORQEN_AUTH_MODE": "demo"}, env_file=None)
+    assert settings.demo_mode is False and "FORQEN_AUTH_MODE is no longer used" in caplog.text
+
+
+def test_session_timeouts_can_be_configured():
+    settings = load_settings(environ={"FORQEN_SESSION_IDLE_MINUTES": "30", "FORQEN_SESSION_MAX_DAYS": "1"}, env_file=None)
+    assert (settings.session_idle_minutes, settings.session_max_days) == (30.0, 1.0)
 
 
 def test_production_does_not_seed_demo_data_by_default():

@@ -193,6 +193,7 @@ def test_imported_income_linked_to_invoice_pays_it(finance, owner_ctx):
 # ------------------------------------------------------------------ demo data
 
 
+@pytest.mark.slow
 def test_demo_data_is_labelled_and_kept_separate(finance, owner_ctx):
     loaded = finance.load_demo_data(owner_ctx)
     expected = generate(profile_for(owner_ctx.business.business_type), finance.today())

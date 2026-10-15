@@ -343,6 +343,55 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
         8,  # Link existing invoices to shared customers (exact names; variants are reported, never merged).
         (_link_invoice_customers,),
     ),
+    (
+        9,  # Real accounts: passwords, server-side sessions, invites and security events (Phase 4.0).
+        (
+            # password_hash holds the scrypt parameters with the salt and hash ("scrypt$n$r$p$salt$hash"), so the
+            # cost can be raised later. NULL = no password (demo users), which can never sign in with one.
+            "ALTER TABLE users ADD COLUMN password_hash TEXT",
+            "ALTER TABLE users ADD COLUMN password_changed_at TEXT",
+            "ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN failed_logins INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN first_failed_at TEXT",
+            "ALTER TABLE users ADD COLUMN locked_until TEXT",
+            """
+            CREATE TABLE sessions (
+                token_hash TEXT PRIMARY KEY,  -- SHA-256 of the random token; the token itself is never stored
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                last_active_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL  -- absolute expiry; the idle timeout is checked against last_active_at
+            )
+            """,
+            "CREATE INDEX idx_sessions_user ON sessions (user_id)",
+            """
+            CREATE TABLE invites (
+                id TEXT PRIMARY KEY,
+                code_hash TEXT NOT NULL UNIQUE,  -- SHA-256 of the code; the code itself is never stored
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                role TEXT NOT NULL,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                used_at TEXT,
+                revoked_at TEXT
+            )
+            """,
+            "CREATE INDEX idx_invites_business ON invites (business_id)",
+            """
+            CREATE TABLE security_events (  -- sign-in events, which belong to no business
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                email TEXT NOT NULL DEFAULT '',
+                event TEXT NOT NULL,
+                details TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_security_events_user ON security_events (user_id, id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

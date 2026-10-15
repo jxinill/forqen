@@ -37,8 +37,8 @@ def detect_period(question: str) -> PeriodName:
 
 def route(question: str, registry: ToolRegistry, ctx: BusinessContext) -> list[ToolCall]:
     """Tools for a question without AI. Only the modules the question is about are consulted (the same module scoring
-    the planner uses), so a Sales question no longer pulls in Finance tools through a shared word like "customers";
-    when the scoring is unsure, every module is."""
+    the planner uses), so a question about one module no longer pulls in another's tools through a shared word like
+    "customers"; when the scoring is unsure, every module is."""
     text = question.lower()
     period = detect_period(question)
     selected = select_modules(question, registry.modules())

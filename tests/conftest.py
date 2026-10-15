@@ -1,4 +1,9 @@
+import os
 from pathlib import Path
+
+# The existing tests run in demo mode (the demo user switcher, synthetic users) so development and eval workflows keep
+# working; tests of real accounts and of demo-mode gating set or clear FORQEN_DEMO_MODE themselves.
+os.environ.setdefault("FORQEN_DEMO_MODE", "true")
 
 import httpx
 import pytest
@@ -11,7 +16,7 @@ from forqen.services.auth import AccessControl, DemoAuthProvider
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(env=Environment.TEST, database_path=tmp_path / "test.db")
+    return Settings(env=Environment.TEST, database_path=tmp_path / "test.db", demo_mode=True)  # demo users, like the app in development
 
 
 @pytest.fixture

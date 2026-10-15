@@ -47,14 +47,13 @@ _PERMISSION_LABELS = {
     Permission.SALES_EDIT: "edit sales data",
 }
 
-# Initial role design; revisit when Finance AI (Phase 1) adds real finance records.
+# Only Owners manage team members (invites, roles, removal, password resets) since Phase 4.0.
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.OWNER: frozenset(Permission),
     Role.ADMIN: frozenset(
         {
             Permission.BUSINESS_VIEW,
             Permission.BUSINESS_EDIT,
-            Permission.MEMBERS_MANAGE,
             Permission.AUDIT_VIEW,
             Permission.FINANCE_VIEW,
             Permission.SALES_VIEW,

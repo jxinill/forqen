@@ -176,7 +176,6 @@ def monthly_trend(inp: TemplateInput) -> str:
 
 
 def data_coverage(inp: TemplateInput) -> str:
-    result = inp.result(COVERAGE)
     transactions, invoices = inp.value(COVERAGE, "Transactions"), inp.value(COVERAGE, "Invoices")
     span = inp.value(COVERAGE, "Date range")
     if not inp.amount(COVERAGE, "Transactions"):
@@ -221,7 +220,7 @@ INTENTS = (
     Intent("finance.expense_increase", (
         rf"why (?:did|have|has) {MY}expenses (?:go up|gone up|increase|increased|rise|risen|grow|grown)",
         rf"why (?:are|were) {MY}expenses (?:up|higher|so high|increasing|rising)",
-        rf"why (?:did|have) (?:i|we) spend more",
+        r"why (?:did|have) (?:i|we) spend more",
     ), (COMPARE,), expense_increase, period=PeriodUse.SPECIFIC, explains_causes=True),
     Intent("finance.receivables", (
         rf"(?:review|show|list|check) {MY}(?:outstanding|unpaid|overdue|open) invoices",

@@ -58,6 +58,7 @@ def test_a_set_with_paise_is_shown_with_paise_and_a_whole_rupee_set_without():
 
 @pytest.mark.parametrize("business", BUSINESSES)
 @pytest.mark.parametrize("period_args", PERIODS, ids=PERIOD_IDS)
+@pytest.mark.slow
 def test_the_bridge_explanation_adds_up_as_displayed(app, business, period_args):
     result = app.assistant.registry.run(ctx(app, business), BRIDGE, period_args, share_names=False)
     v = {f.label: f.value for f in result.facts}
@@ -93,6 +94,7 @@ def _paise_figures(app, business, period_args):
 
 @pytest.mark.parametrize("business", BUSINESSES)
 @pytest.mark.parametrize("period_args", PERIODS[:4], ids=PERIOD_IDS[:4])
+@pytest.mark.slow
 def test_every_derived_difference_adds_up_as_displayed(app, business, period_args):
     results, refs = _paise_figures(app, business, period_args)
     pairs = [(a, b) for (ra, a), (rb, b) in combinations(refs, 2) if ra.tool.split(".")[0] != rb.tool.split(".")[0]]

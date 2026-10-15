@@ -131,6 +131,8 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     from forqen.app_factory import build_services
     from forqen.demo.loader import load_demo
 
+    if not settings.demo_mode:
+        raise ResetRefused("Demo data can only be reset in demo mode. Set FORQEN_DEMO_MODE=true and run it again.")
     current = plan_reset(plan.database, plan.as_of)  # re-check: refuses if anything changed since the dry run
     if current != plan:
         raise ResetRefused("The database changed since the dry run. Run the dry run again, then apply.")

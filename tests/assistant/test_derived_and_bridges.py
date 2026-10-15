@@ -12,7 +12,6 @@ from forqen.ai.providers import AIReply, ToolCall
 from forqen.assistant.core import (
     COMPARE_TOOL,
     DERIVED_TOOL,
-    AnswerMode,
     Assistant,
     DependencyUnavailable,
     Fact,

@@ -62,6 +62,7 @@ def facts(result):
 # ------------------------------------------------------------------ each tool
 
 
+@pytest.mark.slow
 def test_summary_matches_the_orders_and_compares_only_with_real_data(app):
     result = run(app, TRADERS, "get_sales_summary", period="last_month")
     orders = booked(app, TRADERS, "last_month")
@@ -77,6 +78,7 @@ def test_summary_matches_the_orders_and_compares_only_with_real_data(app):
     assert "Change in Sales booked" not in everything  # no previous period for "all dates"
 
 
+@pytest.mark.slow
 def test_trend_by_day_week_and_month(app):
     monthly = run(app, KITCHEN, "get_sales_trend", period="all", granularity="month")
     assert len(monthly.rows) == 12 and facts(monthly)["Sales booked"].amount == sum(o.total_paise for o in booked(app, KITCHEN, "all"))

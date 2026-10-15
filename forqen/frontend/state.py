@@ -7,6 +7,8 @@ import streamlit as st
 from forqen.app_factory import AppServices, build_services
 
 SESSION_USER_ID = "fq_demo_user_id"
+# The sign-in session token. Tab-scoped: only in this tab's server-side session state, never in the URL or a cookie.
+SESSION_TOKEN = "fq_session_token"
 SESSION_BUSINESS_ID = "fq_business_id"
 SESSION_FLASH = "fq_flash"
 SESSION_REMEMBERED = "fq_remembered_business"  # avoids re-saving the same preference on every rerun

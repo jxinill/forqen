@@ -9,7 +9,8 @@ Each manifest lists `topics` as (regular expression, weight): 3 for phrases that
 
 * No module sure (only shared words, or nothing): None, meaning every module.
 * Some modules sure: just those. A shared word ("customers") in the question is explained by the sure module, so a
-  module that only matched shared words is left out (a Sales question about customers no longer pulls in Finance).
+  module that only matched shared words is left out (a question about one module's customers no longer pulls in
+  another module).
 * A module that declares no topics cannot be scored, so it is always kept.
 * A bridge comes with the modules it depends on: included when all of them are, or when the bridge itself is sure
   (its dependencies are then added).

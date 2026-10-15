@@ -1,0 +1,217 @@
+"""Normal mode: the real app with demo mode OFF, the way real users run it.
+
+These tests use the development defaults (demo businesses seeded, demo finance seeding switched on) with
+FORQEN_DEMO_MODE=false, because that combination crashed the app at its first start during the Phase 4.0 live check.
+Accounts are created through the pages themselves where possible, with the real password parameters.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pytest
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+from forqen.config import PROJECT_ROOT, load_settings
+from forqen.errors import PermissionDeniedError
+from forqen.models.business import BusinessProfileInput, BusinessType
+from forqen.models.identity import Role
+from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
+from forqen.services.accounts import SIGN_IN_FAILED
+
+APP = str(PROJECT_ROOT / "app.py")
+PASSWORD = "harbour-lantern-42"
+TOKEN = "fq_session_token"
+
+
+@pytest.fixture(autouse=True)
+def normal_mode(tmp_path, monkeypatch):
+    monkeypatch.setenv("FORQEN_ENV_FILE", "")  # ignore the local .env (it may turn demo mode on)
+    monkeypatch.setenv("FORQEN_ENV", "development")  # development defaults: demo data and demo finance seeding on
+    monkeypatch.setenv("FORQEN_DEMO_MODE", "false")
+    monkeypatch.setenv("FORQEN_AI_PROVIDER", "none")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("FORQEN_DATABASE_PATH", str(tmp_path / "forqen.db"))
+    st.cache_resource.clear()
+    yield
+    st.cache_resource.clear()
+
+
+def services():
+    """The same services the running app uses (built once per process, like the app)."""
+    from forqen.frontend.state import get_services
+
+    return get_services()
+
+
+def run(at: AppTest | None = None, token: str | None = None) -> AppTest:
+    at = at or AppTest.from_file(APP, default_timeout=60)
+    if token:
+        at.session_state[TOKEN] = token
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def open_page(at: AppTest, url_path: str) -> AppTest:
+    """Open a page registered by st.navigation, as a click in the sidebar would (AppTest only switches to files)."""
+    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == url_path)
+    return run(at)
+
+
+def text(at: AppTest) -> str:
+    parts = [m.value for m in at.markdown] + [c.value for c in at.caption] + [e.value for e in at.error]
+    parts += [str(getattr(h, "proto", "")) for h in at.get("html")]
+    return "\n".join(parts)
+
+
+def field(at: AppTest, label: str):
+    return next(t for t in at.text_input if t.label == label)
+
+
+def sign_up_owner(email: str = "ravi@example.com", name: str = "Ravi Kumar") -> str:
+    signed = services().accounts.sign_up(email, name, PASSWORD,
+                                         business=BusinessProfileInput(f"{name} Traders", "IN", "INR", BusinessType.RETAIL))  # fmt: skip
+    return signed.token
+
+
+def owner_ctx(token: str):
+    s = services()
+    principal = s.accounts.principal_for(token)
+    return s.access.open_business(principal, s.access.accessible_businesses(principal)[0][0].id)
+
+
+# ---------------------------------------------------------------- startup
+
+
+def test_settings_are_normal_mode_with_development_seeding():
+    settings = load_settings()
+    assert not settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance  # the crash's combination
+
+
+def test_the_app_starts_cleanly_with_an_empty_database():
+    at = run()
+    assert "Sign in to Forqen" in text(at) and not at.error
+    assert services().auth is None  # no demo switcher outside demo mode
+
+
+def test_the_app_starts_cleanly_with_an_existing_database():
+    run()  # first start creates and seeds the database
+    token = sign_up_owner()
+    st.cache_resource.clear()  # restart: the services are rebuilt from the existing file
+    assert "Sign in to Forqen" in text(run())
+    st.cache_resource.clear()
+    assert services().accounts.principal_for(token) is not None  # sessions survive a restart
+    assert "Ravi Kumar" in text(run(token=token))
+
+
+# ---------------------------------------------------------------- sign up and sign in through the pages
+
+
+def test_sign_up_then_log_out_then_sign_in_through_the_pages():
+    at = open_page(run(), "signup")
+    field(at, "Your name").input("Asha Patel")
+    field(at, "Email").input("Asha@Example.com")
+    field(at, "Password").input(PASSWORD)
+    field(at, "Confirm password").input(PASSWORD)
+    field(at, "Business name").input("Asha Stores")
+    field(at, "State").input("Gujarat")
+    field(at, "City").input("Surat")
+    next(b for b in at.button if b.label == "Create account").click()
+    run(at)
+    page = text(at)
+    assert "Asha Patel" in page and "asha@example.com · Owner in this business" in page
+    assert [s for s in at.selectbox if s.label == "Business"][0].options == ["Asha Stores"]
+
+    next(b for b in at.button if b.label == "Log out").click()
+    run(at)
+    assert TOKEN not in at.session_state and not [b for b in at.button if b.label == "Log out"]
+    open_page(at, "")  # Sign in is the default page, registered with an empty url path
+    assert "Sign in to Forqen" in text(at)
+
+    field(at, "Email").input("asha@example.com")
+    field(at, "Password").input("not-the-password")
+    next(b for b in at.button if b.label == "Sign in").click()
+    run(at)
+    assert SIGN_IN_FAILED in text(at) and TOKEN not in at.session_state
+
+    field(at, "Password").input(PASSWORD)
+    next(b for b in at.button if b.label == "Sign in").click()
+    run(at)
+    assert "Asha Patel" in text(at) and at.session_state[TOKEN]
+    user_id = services().accounts.principal_for(at.session_state[TOKEN]).user.id
+    events = [e.event for e in services().accounts.events() if e.user_id == user_id]
+    assert {"signup", "login_success", "login_failure", "logout"} <= set(events)
+
+
+# ---------------------------------------------------------------- pages and permissions
+
+
+def test_every_page_loads_for_a_signed_in_owner():
+    token = sign_up_owner()
+    at = run(token=token)
+    pages = sorted(at.session_state["fq_pages"])
+    assert {"members", "account", "finance-import", "sales-import"} <= set(pages)
+    for url_path in pages:
+        open_page(at, url_path)
+        assert not [e.value for e in at.error if not e.value.startswith("Not production-ready")], url_path
+        assert "<h1" in text(at) and "Sign in to Forqen" not in text(at), url_path  # the page itself rendered
+
+
+def test_viewer_permissions_hold():
+    owner = sign_up_owner()
+    ctx = owner_ctx(owner)
+    accounts = services().accounts
+    _, code = accounts.create_invite(ctx, Role.VIEWER)
+    viewer = accounts.sign_up("meera@example.com", "Meera", PASSWORD, invite_code=code)
+
+    at = run(token=viewer.token)
+    assert "Viewer in this business" in text(at)
+    assert "members" not in at.session_state["fq_pages"]  # no Members page for a Viewer
+    for url_path in ("finance-import", "sales-import"):
+        open_page(at, url_path)
+        assert any("view-only access" in i.value for i in at.info), url_path
+    viewer_ctx = services().access.open_business(viewer.principal, ctx.business.id)
+    with pytest.raises(PermissionDeniedError):
+        services().finance.load_demo_data(viewer_ctx, months=1)
+    with pytest.raises(PermissionDeniedError):
+        accounts.create_invite(viewer_ctx, Role.OWNER)
+
+
+def test_the_only_owner_has_no_remove_button():
+    token = sign_up_owner()
+    ctx = owner_ctx(token)
+    me = ctx.principal.user.id
+    at = open_page(run(token=token), "members")
+    assert f"fq_remove_{me}" not in [b.key for b in at.button] and "The only Owner" in text(at)
+
+    _, code = services().accounts.create_invite(ctx, Role.OWNER)
+    second = services().accounts.sign_up("priya@example.com", "Priya", PASSWORD, invite_code=code)
+    run(at)
+    keys = [b.key for b in at.button]
+    assert f"fq_remove_{me}" in keys and f"fq_remove_{second.principal.user.id}" in keys  # two Owners: either can go
+
+
+# ---------------------------------------------------------------- the assistant on a signed-up business
+
+
+def test_the_assistant_answers_on_a_signed_up_business_with_imported_data():
+    token = sign_up_owner()
+    ctx = owner_ctx(token)
+    finance = services().finance
+    today = finance.today()
+    last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=5)
+    rows = [{"row": 2, "date": last_month.strftime("%d/%m/%Y"), "type": "Income", "amount": "84000", "category": "Sales",
+             "counterparty": "Alpha Retail", "description": "invoice 1"},
+            {"row": 3, "date": last_month.strftime("%d/%m/%Y"), "type": "Expense", "amount": "21000", "category": "Rent",
+             "counterparty": "Landlord Co", "description": "rent"}]  # fmt: skip
+    report = validate_rows(rows, ParseOptions(today=today), finance.existing_records(ctx))
+    finance.import_transactions(ctx, build_plan(report, [2, 3], source_name="statement.csv"))
+
+    at = run(token=token)
+    at.chat_input[0].set_value("What was my revenue and profit last month?")
+    run(at)
+    assert len(at.chat_message) == 2
+    answer = text(at)
+    assert "84,000" in answer and ("Verified" in answer or "verified" in answer)

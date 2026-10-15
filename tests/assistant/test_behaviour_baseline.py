@@ -242,6 +242,7 @@ def test_cases_cover_the_required_scenarios():
     assert modes == {"offline", "ai"}
 
 
+@pytest.mark.slow
 def test_finance_only_behaviour_and_prompts_are_byte_identical(services):
     """With only Finance registered, every case is identical to the snapshot, system prompts included. The only
     difference allowed is that the newer Finance tool(s) are also offered to the model."""
@@ -262,6 +263,7 @@ def test_finance_only_behaviour_and_prompts_are_byte_identical(services):
                 assert {t["name"] for t in request["tools"]} - NEW_FINANCE_TOOLS == {t["name"] for t in expected[case_id]["requests"][0]["tools"]}
 
 
+@pytest.mark.slow
 def test_with_every_module_registered_existing_answers_are_unchanged(services):
     """With Sales and the bridge registered as well, every existing case keeps its label, planner route, tools,
     arguments, figures, rows, answer text and grounding. Only the system prompts and offered tool lists differ."""
@@ -390,6 +392,7 @@ def test_sales_and_cross_module_cases_cover_what_was_asked():
     assert {c[1] for c in SALES_CASES} == {"traders", "kitchen", "newshop"} and {c[4] for c in SALES_CASES} == {"offline", "ai"}
 
 
+@pytest.mark.slow
 def test_sales_and_cross_module_behaviour_matches_its_baseline(services):
     current = _record(services, SALES_CASES)
     if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
@@ -443,6 +446,7 @@ TEMPLATE_CASES = [
 ]
 
 
+@pytest.mark.slow
 def test_template_answers_match_their_baseline(services):
     current = _record(services, TEMPLATE_CASES)
     if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":

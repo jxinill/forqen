@@ -12,7 +12,7 @@ baseRadius = "10px"
 backgroundColor = "#0E131B"
 secondaryBackgroundColor = "#111827"
 
-# Demo mode has no login, so only accept connections from this computer.
+# A local prototype (no HTTPS, and demo mode has no login), so only accept connections from this computer.
 [server]
 address = "localhost"
 # Upload limit (MB). The importers also enforce this.
