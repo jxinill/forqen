@@ -2,6 +2,10 @@
 
 Known follow-ups, not yet scheduled. Newest first within each section.
 
+## Hosting
+
+- **Priority: high. Replace tab-scoped sessions with a secure cookie.** Since Phase 4.0 the sign-in token lives only in the browser tab's Streamlit session (Streamlit can read cookies but not set them), so a reload or a new tab asks the user to sign in again. Mobile browsers reload tabs often, so Owners would be logged out constantly. When Forqen is hosted, have the reverse proxy or web server in front of Streamlit set the session token as an `HttpOnly`, `Secure`, `SameSite` cookie and pass it to the app, which keeps validating it server-side (idle timeout, absolute expiry, logout) exactly as today.
+
 ## AI assistant
 
 - **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
