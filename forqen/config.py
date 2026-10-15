@@ -7,6 +7,7 @@ code, and are excluded from `repr()` so they cannot leak into logs or the UI.
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -31,8 +32,8 @@ class Environment(StrEnum):
 
 
 class AuthMode(StrEnum):
-    DEMO = "demo"  # No authentication. Local development only.
-    OIDC = "oidc"  # Planned — see docs/AUTH_PLAN.md.
+    DEMO = "demo"  # FORQEN_DEMO_MODE=true: pick a synthetic user, no authentication. Local development only.
+    PASSWORD = "password"  # Real accounts: email and password, server-side sessions (the default).
 
 
 class AIProviderName(StrEnum):
@@ -93,16 +94,22 @@ class AISettings:
 @dataclass(frozen=True)
 class Settings:
     env: Environment = Environment.DEVELOPMENT
-    auth_mode: AuthMode = AuthMode.DEMO
+    demo_mode: bool = False  # FORQEN_DEMO_MODE: the demo user switcher, no authentication; never in production
     database_path: Path = DEFAULT_DATABASE_PATH
     seed_demo_data: bool = True
     seed_demo_finance: bool = False  # 12 months of synthetic finance data for the demo businesses at startup
     log_level: str = "INFO"
     ai: AISettings = field(default_factory=AISettings)
+    session_idle_minutes: float = 120.0  # a session ends after this long without activity...
+    session_max_days: float = 7.0  # ...and in any case this long after sign-in
 
     @property
     def is_production(self) -> bool:
         return self.env is Environment.PRODUCTION
+
+    @property
+    def auth_mode(self) -> AuthMode:
+        return AuthMode.DEMO if self.demo_mode else AuthMode.PASSWORD
 
 
 def parse_env_file(path: Path) -> dict[str, str]:
@@ -218,11 +225,15 @@ def load_settings(
     values.update(environ)
 
     env = _choice(values, "FORQEN_ENV", Environment, Environment.DEVELOPMENT)
-    auth_mode = _choice(values, "FORQEN_AUTH_MODE", AuthMode, AuthMode.DEMO)
-    if env is Environment.PRODUCTION and auth_mode is AuthMode.DEMO:
+    demo_mode = _bool(values, "FORQEN_DEMO_MODE", default=False)
+    if env is Environment.PRODUCTION and demo_mode:
         raise ConfigurationError(
-            "FORQEN_AUTH_MODE=demo has no authentication and cannot run with FORQEN_ENV=production."
+            "FORQEN_DEMO_MODE=true has no authentication and cannot run with FORQEN_ENV=production."
         )
+    if values.get("FORQEN_AUTH_MODE", "").strip():
+        logging.getLogger(__name__).warning(
+            "FORQEN_AUTH_MODE is no longer used and is ignored. Use FORQEN_DEMO_MODE=true for the demo user switcher "
+            "(local development only); without it Forqen asks users to sign in.")
 
     db_raw = values.get("FORQEN_DATABASE_PATH", "").strip()
     database_path = Path(db_raw) if db_raw else DEFAULT_DATABASE_PATH
@@ -235,11 +246,13 @@ def load_settings(
 
     return Settings(
         env=env,
-        auth_mode=auth_mode,
+        demo_mode=demo_mode,
         database_path=database_path,
         seed_demo_data=_bool(values, "FORQEN_SEED_DEMO_DATA", default=env is not Environment.PRODUCTION),
         # Off in tests (they seed explicitly with a fixed date) and in production.
         seed_demo_finance=_bool(values, "FORQEN_SEED_DEMO_FINANCE", default=env is Environment.DEVELOPMENT),
         log_level=log_level,
         ai=_load_ai_settings(values),
+        session_idle_minutes=_positive_float(values, "FORQEN_SESSION_IDLE_MINUTES", 120.0),
+        session_max_days=_positive_float(values, "FORQEN_SESSION_MAX_DAYS", 7.0),
     )
