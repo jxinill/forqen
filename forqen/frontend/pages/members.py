@@ -34,7 +34,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     accounts = services.accounts
 
     section_title("Team")
-    for user, role in accounts.members(ctx):
+    team = accounts.members(ctx)
+    owner_count = sum(1 for _, role in team if role is Role.OWNER)
+    for user, role in team:
         with st.container(border=True):
             left, middle, right = st.columns([3, 2, 2], vertical_alignment="center")
             left.markdown(f"**{user.display_name}**  \n{user.email}" + ("  \n*(you)*" if user.id == ctx.principal.user.id else ""))
@@ -57,7 +59,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                     else:
                         st.session_state[NEW_PASSWORD] = (user.display_name, temporary)
                         st.rerun()
-                if st.button("Remove", key=f"fq_remove_{user.id}"):
+                if role is Role.OWNER and owner_count == 1:
+                    st.caption("The only Owner")  # cannot be removed; the service refuses it too
+                elif st.button("Remove", key=f"fq_remove_{user.id}"):
                     try:
                         accounts.remove_member(ctx, user.id)
                     except ForqenError as exc:

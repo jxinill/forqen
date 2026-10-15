@@ -123,6 +123,7 @@ class AccountService:
                                                              details=f"{display_name} signed up and created {profile.name}.")  # fmt: skip
         else:
             self._join(user, invite)
+        self._repo.add_event("login_success", user_id=user.id, details="signed in at signup")  # signup starts a session
         return self._start_session(user, must_change=False)
 
     def sign_in(self, email: str, password: str) -> SignedIn:
