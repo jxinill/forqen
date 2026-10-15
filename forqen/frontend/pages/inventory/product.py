@@ -8,7 +8,6 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
-from forqen.models.money import money_view
 from forqen.models.parties import ProductKind, parse_reorder_level
 from forqen.modules.inventory.calculations import MovementKind, counts_as_usage
 from forqen.services.auth import BusinessContext
@@ -127,7 +126,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                                    for c in detail.counts]), hide_index=True, width="stretch")  # fmt: skip
     if detail.adjustments:
         section_title("Adjustments")
-        with money_view(()):
-            st.dataframe(pd.DataFrame([{"Date": a.adjustment_date, "Change": ("+" if a.quantity_change > 0 else "") + qty(a.quantity_change, product),
-                                        "Reason": a.reason.label, "Note": a.note or "—", "By": a.created_by_name or "—"}
-                                       for a in detail.adjustments]), hide_index=True, width="stretch")  # fmt: skip
+        st.dataframe(pd.DataFrame([{"Date": a.adjustment_date, "Change": ("+" if a.quantity_change > 0 else "") + qty(a.quantity_change, product),
+                                    "Reason": a.reason.label, "Note": a.note or "—", "By": a.created_by_name or "—"}
+                                   for a in detail.adjustments]), hide_index=True, width="stretch")  # fmt: skip

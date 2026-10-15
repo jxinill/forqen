@@ -24,8 +24,11 @@ These rules are enforced by `tests/test_architecture.py`. Because only `forqen/f
 
 Modules never import each other (an architecture test enforces this). What they share lives in the core:
 
-- `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers and products, used by Finance invoices and Sales orders.
-- `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads and the Sales import.
+- `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers, products (with their stock settings) and suppliers, used by Finance invoices, Sales orders and Inventory purchases.
+- `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads, the Sales import and the Inventory imports.
+- `forqen/services/sold_quantities.py`: a **read-only port**. When a module needs another module's data, the core defines the interface, the owning module implements it, and `forqen/app_factory.py` connects them. Sales implements quantities sold per product per day; Inventory uses them. `tests/test_architecture.py` checks that Inventory never reaches Sales' tables or code any other way.
+
+Every architecture guard in `tests/test_architecture.py` has a companion test that plants a violation in a temporary package and confirms the guard reports it: a guard that cannot fail is a bug.
 
 ## Showing money
 
