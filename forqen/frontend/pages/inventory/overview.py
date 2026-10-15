@@ -50,13 +50,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     section_title("Stock position", badge_html=badge(f"as of {overview.as_of:%d %b %Y}", "primary"))
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-inventory")
-    with money_view((s.stock_value_paise, s.dead_stock_value_paise)):
+    counts = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-inventory-counts")
+    with money_view((s.stock_value_paise, s.dead_stock_value_paise)):  # two money cards per row, so figures fit
         row.metric("Stock value (weighted average cost)", money(s.stock_value_paise), border=True, help=VALUE_HELP)
-        row.metric("Low stock items", f"{s.low_stock_products:,}", border=True,
-                   help="Expected stock at or below the product's own reorder level. Products without a reorder level never count.")  # fmt: skip
         row.metric("Dead stock value", money(s.dead_stock_value_paise), border=True, help=DEAD_HELP)
-        row.metric("Not counted yet", f"{s.not_counted_products:,}", border=True,
-                   help="Tracked products that have never been counted: their expected stock starts from the first purchase.")  # fmt: skip
+    counts.metric("Low stock items", f"{s.low_stock_products:,}", border=True,
+                  help="Expected stock at or below the product's own reorder level. Products without a reorder level never count.")  # fmt: skip
+    counts.metric("Not counted yet", f"{s.not_counted_products:,}", border=True,
+                  help="Tracked products that have never been counted: their expected stock starts from the first purchase.")  # fmt: skip
     notes = [f"Costing method: {COSTING_METHOD}"]
     if s.cost_unknown_products:
         notes.append(f"{s.cost_unknown_products} product(s) with stock but no purchase cost are shown as “cost unknown” and "
