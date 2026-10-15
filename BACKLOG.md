@@ -4,8 +4,8 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## AI assistant
 
-- **"How did my business perform last month?" is routed to the wrong tools (priority: high).** In the eval of 14 Oct 2026, gemini-3.5-flash-lite answered it with `finance.compare_periods`, `finance.get_financial_insights` and `sales.compare_periods` instead of `finance.get_financial_summary`. Fix it with a template-based router for common questions: well-known questions (performance last month, who owes me, top expenses, best-selling products, ...) map to fixed tool calls with the detected period before the model plans, so the model cannot pick the wrong tools for them; the model plans only the questions no template covers. Check with `tools/eval_assistant.py` (question 1).
-- **No AI routing pulls in unrelated Finance tools (priority: high).** In no AI mode, Sales questions containing words such as "customers" or "why" also match Finance routes (for example `finance.get_revenue_breakdown`, `finance.compare_periods`), so the verified-figures answer is noisy. Replace the per-rule keyword matching in `forqen/assistant/core/router.py` with a proper router that scores each module against the question and calls tools only from the best-matching module (or modules, for a genuinely cross-module question). High priority because no AI mode is what users see whenever the AI provider is down.
+- **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
+- **The planner prompt still lists every module when its tools are preselected.** Phase 3.2 offers the planner only the relevant modules' tools but keeps the prompt's "Areas you can look into" list unchanged, so existing AI answers stayed identical apart from the tool list. Consider listing only the selected modules once the eval shows no effect on routing.
 
 ## Sales and customers
 
@@ -13,7 +13,7 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## Privacy
 
-- **Redact names in the user's typed question.** Today only tool results are redacted. When name sharing is off, replace customer and supplier names in the user's question (and earlier conversation turns) with labels before sending to the AI, then map the labels back to the real names in the answer shown to the user.
+- **Redact names in the user's typed question.** Tool results and earlier conversation turns are redacted (earlier turns since Phase 3.2, with the same labels as the tool results, and the leak check scans them). The question being asked is still sent as typed: when name sharing is off, replace customer and supplier names in it with labels before sending, then map the labels back to the real names in the answer shown to the user.
 - **Known limits of the AI payload leak check** (`forqen/assistant/core/registry.py`, `leaking_tools`):
   - names shorter than 3 characters are not scanned (they would match ordinary words);
   - a supplier or customer whose name is identical to a category or transaction-type word is not scanned (Finance treats it as business vocabulary);
