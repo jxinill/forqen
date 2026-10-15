@@ -27,7 +27,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
-from forqen.ai.budget import deadline, remaining
+from forqen.ai.budget import MIN_REQUEST_SECONDS, deadline, remaining
 from forqen.ai.providers import AIProvider, AIReply, ChatMessage, QuestionScope, ToolSpec
 from forqen.errors import AIProviderError
 
@@ -185,11 +185,17 @@ class ResilientProvider(AIProvider):
                     raise
                 wait = self.policy.delay(attempt, exc.retry_after, self._rnd)
                 left = remaining()
-                if left is not None and wait >= left:
+                # A wait is only worth it if the request after it still fits in the budget (Gemini needs at least
+                # 10 s). If not, give up on this model now: the error is temporary, so the fallback model (with its
+                # own quota) is tried straight away instead of after a wait that could not end in an answer.
+                needed = wait + getattr(provider, "MIN_DEADLINE_SECONDS", MIN_REQUEST_SECONDS)
+                if left is not None and needed > left:
+                    skipped = "asked to wait" if exc.status == 429 else "would wait"
                     raise AIProviderError(
                         f"The AI did not answer within the {self.budget_seconds:g}-second limit for a question, so verified "
-                        "figures are shown.", status=exc.status, timeout=True, kind="budget",
-                        detail=f"{exc.detail or exc.kind}; no time left in the {self.budget_seconds:g} s budget to retry",
+                        "figures are shown.", status=exc.status, timeout=True, kind="skipped_wait",
+                        detail=f"{exc.detail or exc.kind}; {skipped} {wait:.0f} s with {left:.0f} s left of the "
+                               f"{self.budget_seconds:g} s budget, so the wait was skipped",
                     ) from None  # fmt: skip
                 logger.info("AI request failed (%s); retrying in %.1f s (attempt %d of %d).",
                             exc.status or "timeout", wait, attempt + 1, attempts)  # fmt: skip

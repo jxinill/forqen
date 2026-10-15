@@ -76,6 +76,7 @@ def _mode_badges(answer: AssistantAnswer) -> str:
         AnswerMode.OFFLINE: badge("Verified figures · no AI", "neutral"),
         AnswerMode.AI_ERROR: badge("AI unavailable · verified figures shown", "warning"),
         AnswerMode.AI_REJECTED: badge("AI answer could not be verified · verified figures shown", "danger"),
+        AnswerMode.TEMPLATE: badge("Verified answer · written by Forqen from your records", "success", dot=True),
     }
     html = labels[answer.mode]
     if answer.mode is AnswerMode.AI and answer.results:
@@ -137,10 +138,11 @@ def _handle(services: AppServices, ctx: BusinessContext, submitted: Any, share_n
     chat: list[dict[str, Any]] = st.session_state.setdefault(_chat_key(ctx), [])
     history = [ChatMessage(m["role"], m["text"] if m["role"] == "user" else m["answer"].text) for m in chat]
     chat.append({"role": "user", "text": question})
+    # A question with no period of its own covers the reporting period selected above (as the cards do).
+    selected = st.session_state.get("fq_home_period")
+    default_period = getattr(selected, "value", selected) or None
     with st.status("Reading your verified records…", expanded=False) as status:
-        if services.ai.available:
-            status.update(label=f"Asking {services.ai.label} to explain your verified figures…")
-        answer = services.assistant.answer(ctx, question, history, share_names=share_names)
+        answer = services.assistant.answer(ctx, question, history, share_names=share_names, default_period=default_period)
         status.update(label="Done", state="complete")
     chat.append({"role": "assistant", "answer": answer, "shared_names": share_names})
     st.rerun()

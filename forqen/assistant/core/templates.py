@@ -1,0 +1,145 @@
+"""Template answers: common questions answered by Forqen itself, from fixed tool calls, without AI.
+
+Each module declares its own intents (`Intent` in its manifest): phrasings, the tools to call and how to write the
+answer. This file only decides, conservatively, whether a question is one of them; it never names a module.
+
+Matching works on the question as typed:
+1. lower-case, straight apostrophes, common contractions expanded, polite fillers removed ("please", "can you",
+   "show me"), punctuation dropped;
+2. at most one unambiguous period phrase ("last month", "this financial year", ...) is taken out and later resolved
+   by the shared period resolver; anything else that looks like a date ("this quarter", "in August", "2026", "Q2",
+   any number) means no match;
+3. blockers: comparisons, "why", conditions ("only", "except", ...), quotes and follow-up pronouns ("that", "it")
+   mean no match, unless the intent says it handles comparisons or explains changes;
+4. what remains must match one of the intent's phrasings in full. Exactly one intent may match.
+
+No match is never an error: the question simply goes to the AI (or, without AI, to the verified-figures router).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date
+
+from .contracts import Intent, ModuleManifest, PeriodUse
+from .periods import Period, PeriodName, resolve_period
+
+_CONTRACTIONS = (
+    (r"\bwhat's\b", "what is"), (r"\bhow's\b", "how is"), (r"\bwho's\b", "who is"), (r"\bwhere's\b", "where is"),
+    (r"\bdidn't\b", "did not"), (r"\bdoesn't\b", "does not"), (r"\bisn't\b", "is not"), (r"\baren't\b", "are not"),
+    (r"\bi'm\b", "i am"), (r"\bwe're\b", "we are"), (r"\bi've\b", "i have"), (r"\bwe've\b", "we have"),
+)  # fmt: skip
+_FILLERS = re.compile(
+    r"\b(please|kindly|can you|could you|would you|will you|tell me|show me|let me know|let me see|i want to know|"
+    r"i would like to know|i'd like to know|give me|quickly|briefly)\b"
+)
+# One period phrase per question, each mapped to a named period of the shared resolver.
+_PERIODS: tuple[tuple[str, PeriodName], ...] = (
+    (r"(?:so far )?this financial year(?: so far)?|this fiscal year|financial year to date|this fy", PeriodName.THIS_FINANCIAL_YEAR),
+    (r"last financial year|last fiscal year|previous financial year|last fy", PeriodName.LAST_FINANCIAL_YEAR),
+    (r"(?:the )?(?:last|past) (?:3|three) months", PeriodName.LAST_3_MONTHS),
+    (r"(?:the )?(?:last|past) (?:6|six) months", PeriodName.LAST_6_MONTHS),
+    (r"(?:so far )?this month(?: so far)?|month to date", PeriodName.THIS_MONTH),
+    (r"(?:the )?last month|(?:the )?previous month", PeriodName.LAST_MONTH),
+    (r"(?:of )?all time|since the (?:start|beginning)|in total", PeriodName.ALL),
+)  # fmt: skip
+_PERIOD = re.compile(r"\b(?:in |for |during |over )?(?:" + "|".join(f"(?P<p{i}>{p})" for i, (p, _) in enumerate(_PERIODS)) + r")\b")
+# Anything else that names a time: the template cannot honour it, so the AI must handle the question.
+_OTHER_TIME = re.compile(
+    r"\d|\b(quarter|week|weekly|yesterday|today|tomorrow|daily|year|years|annual|q[1-4]|fy\d*|"
+    r"jan(uary)?|feb(ruary)?|march|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?|"
+    r"diwali|season|festival|morning|evening|night|hour|since|until|till|before|after|between)\b"
+)
+_COMPARISON = re.compile(r"\b(compare|compared|comparing|comparison|versus|vs|than|against|relative to)\b")
+_CAUSE = re.compile(r"\b(why|reason|reasons|because|cause|caused|causes|explain why)\b")
+_CONDITION = re.compile(r"\b(only|except|excluding|exclude|without|apart from|other than|besides|but not|unless|if|when|where the)\b")
+_FOLLOW_UP = re.compile(r"\b(it|that|those|these|them|this one|the same|again|also|instead|more detail|in detail)\b")
+
+
+@dataclass(frozen=True)
+class IntentMatch:
+    intent: Intent
+    module: ModuleManifest
+    period_name: str | None  # a PeriodName value, or None for an as-of-today intent
+    stated_period: bool
+
+
+def normalise(question: str) -> str:
+    text = question.lower().replace("’", "'").replace("‘", "'")
+    for pattern, replacement in _CONTRACTIONS:
+        text = re.sub(pattern, replacement, text)
+    text = _FILLERS.sub(" ", text)
+    text = re.sub(r"[?!.,;:]+", " ", text)
+    return " ".join(text.split())
+
+
+def _take_period(text: str) -> tuple[str, PeriodName | None, bool]:
+    """(text without the period phrase, the period, False if more than one period phrase was found)."""
+    found = list(_PERIOD.finditer(text))
+    if not found:
+        return text, None, True
+    if len(found) > 1:
+        return text, None, False
+    match = found[0]
+    index = next(int(k[1:]) for k, v in match.groupdict().items() if v)
+    rest = " ".join((text[: match.start()] + " " + text[match.end() :]).split())
+    return rest, _PERIODS[index][1], True
+
+
+def match_intent(question: str, modules, default_period: str | None = None) -> IntentMatch | None:
+    """The one intent this question asks for, or None. `modules` are the registered manifests the user may use."""
+    if not question or any(q in question for q in ('"', "“", "”")):
+        return None
+    text = normalise(question)
+    rest, period, single = _take_period(text)
+    if not single or not rest or _OTHER_TIME.search(rest) or _CONDITION.search(rest) or _FOLLOW_UP.search(rest):
+        return None
+    found: list[IntentMatch] = []
+    for module in modules:
+        for intent in module.intents:
+            if _COMPARISON.search(rest) and not intent.comparison:
+                continue
+            if _CAUSE.search(rest) and not intent.explains_causes:
+                continue
+            if not any(re.fullmatch(p, rest) for p in intent.phrasings):
+                continue
+            if intent.period is PeriodUse.NONE:
+                if period is not None:
+                    continue  # "who owes me money last month": an as-of-today answer cannot honour it
+                found.append(IntentMatch(intent, module, None, False))
+                continue
+            name = (period or PeriodName(default_period or PeriodName.LAST_MONTH)).value
+            if intent.period is PeriodUse.SPECIFIC and name == PeriodName.ALL.value:
+                if period is not None:
+                    continue  # "why did expenses go up of all time": nothing to compare it with
+                name = PeriodName.LAST_MONTH.value
+            found.append(IntentMatch(intent, module, name, period is not None))
+    return found[0] if len(found) == 1 else None
+
+
+def opening(period_name: str | None, today: date, coverage: tuple[date, date] | None = None) -> str:
+    """The first words of a template answer, naming the period it covers."""
+    if period_name is None:
+        return f"As of {today.day} {today:%B %Y}"
+    period: Period = resolve_period(period_name, today)
+    s, e = period.start, period.end
+    match PeriodName(period_name):
+        case PeriodName.LAST_MONTH:
+            return f"In {s:%B %Y}"
+        case PeriodName.THIS_MONTH:
+            return f"So far this month ({s.day} to {e.day} {e:%B %Y})"
+        case PeriodName.LAST_3_MONTHS | PeriodName.LAST_6_MONTHS:
+            months = 3 if period_name == PeriodName.LAST_3_MONTHS.value else 6
+            return f"In the last {months} complete months ({s:%B %Y} to {e:%B %Y})"
+        case PeriodName.THIS_FINANCIAL_YEAR:
+            return f"In the financial year {s.year}–{str(s.year + 1)[-2:]} so far ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+        case PeriodName.LAST_FINANCIAL_YEAR:
+            return f"In the financial year {s.year}–{str(s.year + 1)[-2:]} ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+        case _:
+            if coverage:
+                return f"Across all your records ({coverage[0].day} {coverage[0]:%B %Y} to {coverage[1].day} {coverage[1]:%B %Y})"
+            return "Across all your records"
+
+
+__all__ = ["IntentMatch", "match_intent", "normalise", "opening"]

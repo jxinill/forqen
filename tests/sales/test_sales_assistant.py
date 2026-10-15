@@ -201,8 +201,8 @@ def test_tools_are_refused_without_sales_view(app, monkeypatch):
 def test_a_customer_keeps_one_label_across_finance_and_sales_in_one_answer(app):
     plan = AIReply(tool_calls=(ToolCall("finance__get_receivables", {}), ToolCall("sales__get_top_customers", {"period": "all", "limit": 8}),
                                ToolCall("sales__get_lapsed_customers", {})))  # fmt: skip
-    redacted = Assistant(ScriptedProvider([plan, AIReply("ok")]), app.assistant.registry, clock=lambda: TODAY)
-    shared = Assistant(ScriptedProvider([plan, AIReply("ok")]), app.assistant.registry, clock=lambda: TODAY)
+    redacted = Assistant(ScriptedProvider([plan, AIReply("ok")]), app.assistant.registry, clock=lambda: TODAY, templates=False)
+    shared = Assistant(ScriptedProvider([plan, AIReply("ok")]), app.assistant.registry, clock=lambda: TODAY, templates=False)
     a = redacted.answer(ctx(app, TRADERS), "Who owes me and who buys most?")
     b = shared.answer(ctx(app, TRADERS), "Who owes me and who buys most?", share_names=True)
     label_to_name: dict[str, str] = {}
@@ -229,5 +229,5 @@ def test_the_leak_check_catches_a_raw_customer_name_in_sales_output(app):
     registry.register(finance_manifest(app.finance, app.metrics, app.documents))
     registry.register(replace(manifest, tools=tools))
     provider = ScriptedProvider([AIReply(tool_calls=(ToolCall("sales__get_top_customers", {"period": "all"}),))])
-    answer = Assistant(provider, registry, clock=lambda: TODAY).answer(ctx(app, TRADERS), "Top customers?")
+    answer = Assistant(provider, registry, clock=lambda: TODAY, templates=False).answer(ctx(app, TRADERS), "Top customers?")
     assert answer.mode is AnswerMode.AI_ERROR and "privacy check" in answer.error and len(provider.requests) == 1

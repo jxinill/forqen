@@ -46,7 +46,7 @@ def registry(finance):
 @pytest.fixture
 def assistant(registry, finance):
     """Builds the assistant around a given provider, with the same clock as the calculations."""
-    return lambda provider: Assistant(provider, registry, clock=finance.today)
+    return lambda provider: Assistant(provider, registry, clock=finance.today, templates=False)  # the AI path; templates have their own tests
 
 
 @pytest.fixture

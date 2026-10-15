@@ -60,6 +60,7 @@ class AIReply:
     text: str = ""
     tool_calls: tuple[ToolCall, ...] = ()
     model: str = ""  # the model that wrote this reply (set by the resilience layer; "" = the provider's own model)
+    prompt_tokens: int | None = None  # the size of the request, as counted by the provider (when it says)
 
 
 def http_post_json(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> dict[str, Any]:
@@ -346,7 +347,9 @@ class GeminiProvider(AIProvider):
                 raise AIProviderError(
                     "Gemini returned an empty answer (it may have been blocked by a safety filter). Try rephrasing the question."
                 )
-        return AIReply(text.strip(), calls)
+        usage = getattr(response, "usage_metadata", None)
+        tokens = getattr(usage, "prompt_token_count", None)
+        return AIReply(text.strip(), calls, prompt_tokens=tokens if isinstance(tokens, int) else None)
 
 
 def create_ai_provider(settings: AISettings, transport: Transport = http_post_json) -> AIProvider:

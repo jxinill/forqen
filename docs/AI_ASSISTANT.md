@@ -13,6 +13,30 @@ The **Home** page is a chat with an assistant that answers questions from your o
 
 The model never runs SQL or code, cannot change records and cannot make payments.
 
+## Template answers and tool preselection (Phase 3.2)
+
+- **Template answers.** About 16 common questions (every Home suggested prompt among them) are answered by Forqen itself,
+  without AI, from fixed tool calls: performance, revenue and expenses, profit, top expenses, why expenses went up,
+  receivables, unusual transactions, monthly trend, data coverage, sales summary, best products, top customers, channels,
+  busiest days, lapsed customers, and sales booked vs revenue received. Each module declares its own intents in its
+  manifest (`intents`: phrasings, tools, how to write the answer); the core (`forqen/assistant/core/templates.py`) only
+  decides, conservatively, whether a question is one of them. The whole question must match a phrasing once polite
+  words and one clear period ("last month", "this financial year") are taken out; comparisons, "why" (except where the
+  template explains changes), conditions ("only", "except"), names, other dates and follow-ups go to the AI instead.
+- **What a template answer says.** Its first sentence names the period ("In September 2026, ..."). A question with no
+  period covers the reporting period selected on Home (elsewhere the last complete month). Figures are inserted only
+  exactly as the tools display them, and the answer still goes through the grounding check; a template that fails it is
+  not shown. Real customer names are used, because nothing is sent anywhere. The label is "Verified answer · written by
+  Forqen from your records", never "AI-written". Templates also answer when AI is not configured.
+- **Names in the conversation history.** When an earlier answer (a template answer shows real names) is sent to an AI
+  provider as history, customer and supplier names in it are replaced with the same labels the tool results of that
+  request use, and the leak check scans the history as well as the tool results. History that cannot be checked is
+  withheld.
+- **Tool preselection.** For other questions each module's declared `topics` are scored (`forqen/assistant/core/scoring.py`).
+  When a question is clearly about one module, the planner is offered only that module's tools (plus bridge tools when
+  two modules score); when scoring is unsure, it gets every tool, so a question can never become unanswerable. The same
+  scoring keeps no-AI routing to the relevant modules.
+
 ## How modules plug in
 
 The assistant is split into a module-agnostic **core** and **plugins**:

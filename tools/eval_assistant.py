@@ -68,6 +68,17 @@ QUESTIONS: list[tuple[str, str, list[set[str]], str]] = [
     ("newshop", "Why are my sales higher than revenue received?", [{"insights.explain_booked_vs_received"}], "cross"),
 ]  # fmt: skip
 BUSINESSES = {"traders": "biz_demo_traders", "kitchen": "biz_demo_kitchen", "newshop": "biz_demo_newshop"}
+# Questions a template answer should handle (forqen/assistant/core/templates.py). Any of these answered another way is
+# listed as a missed template. (Question 25 matches too, but New Shop has nothing for the bridge to explain, so the
+# template correctly declines and the question takes the normal path.)
+TEMPLATE_EXPECTED = {
+    "How did my business perform last month?", "Who owes me money?", "Why did my expenses go up?",
+    "What are my top expenses in the last 3 months?", "Show me any unusual transactions",
+    "Show my monthly trend this financial year", "What data do you have about my business?",
+    "Which products sold best last month?", "Which customers stopped buying?", "Which days are busiest?",
+    "Which channel brings most of our orders?", "How were sales last month?",
+    "Why are my sales higher than revenue received?", "Why is sales booked different from money received last month?",
+}  # fmt: skip
 
 
 def _match(chosen: set[str], acceptable: list[set[str]]) -> str:
@@ -99,10 +110,14 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
         # shown instead). An unverified AI answer shown to the user would be "SHOWN-UNVERIFIED" and must never happen.
         grounding = {AnswerMode.AI: "SHOWN-UNVERIFIED" if answer.unverified else "pass",
                      AnswerMode.AI_REJECTED: "fail"}.get(answer.mode, "—")  # fmt: skip
+        path = ("template" if answer.mode is AnswerMode.TEMPLATE else
+                "ai" if answer.mode in (AnswerMode.AI, AnswerMode.AI_GENERAL, AnswerMode.AI_REJECTED) else "no_ai")  # fmt: skip
         record = {
-            "n": n, "area": area, "business": business, "question": question, "label": answer.mode.value,
+            "n": n, "area": area, "business": business, "question": question, "label": answer.mode.value, "path": path,
+            "intent": answer.intent, "tools_offered": answer.tools_offered, "planning_tokens": answer.planning_tokens,
+            "template_expected": question in TEMPLATE_EXPECTED and not (business == "newshop" and "revenue received" in question),
             "planned_by": answer.planned_by, "tools_chosen": sorted(chosen), "expected": [sorted(s) for s in acceptable],
-            "match": _match(chosen, acceptable) if answer.planned_by == "ai" else "n/a (not planned by AI)",
+            "match": _match(chosen, acceptable) if answer.planned_by in ("ai", "template") else "n/a (not planned by AI)",
             "grounding": grounding, "unverified": list(answer.unverified), "rejected_text": answer.rejected_text, "derived_figures": any(r.tool == DERIVED for r in answer.results),
             "latency_s": round(latency, 2), "error": answer.error, "answer": answer.text,
             "model": answer.model or "—", "by_fallback_model": answer.by_fallback_model,
@@ -110,8 +125,8 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
             "provider_errors": list(answer.provider_errors), "error_detail": answer.error_detail,
         }  # fmt: skip
         records.append(record)
-        print(f"{n:>2}. [{area:7}] {business:7} {record['label']:10} match={record['match']:<8} grounding={grounding:4} "
-              f"{latency:5.1f}s  {record['model']:<22} {question[:52]}")  # fmt: skip
+        print(f"{n:>2}. [{area:7}] {business:7} {path:8} match={record['match']:<8} grounding={grounding:4} "
+              f"{latency:5.1f}s  tools={answer.tools_offered or '-':<3} {record['model']:<22} {question[:46]}")  # fmt: skip
         if answer.mode is AnswerMode.AI_ERROR and "privacy check" not in answer.error:
             failures_in_a_row += 1
             print(f"    failed: {answer.error}" + (f" [{answer.error_detail}]" if answer.error_detail else ""))
@@ -183,6 +198,15 @@ def _summary(records: list[dict]) -> dict:
     out["answered by model"] = {m: sum(r["model"] == m for r in records) for m in sorted({r["model"] for r in records})}
     out["answered by the fallback model"] = sum(r["by_fallback_model"] for r in records)
     out["failed questions"] = sum(r["label"] == "ai_error" and "privacy check" not in r["error"] for r in records)
+    out["answers by path"] = {p: sum(r["path"] == p for r in records) for p in ("template", "ai", "no_ai")}
+    out["template hit rate"] = f"{sum(r['path'] == 'template' for r in records)}/{len(records)}"
+    out["templates expected but missed"] = [r["question"] for r in records if r["template_expected"] and r["path"] != "template"]
+    out["tools match (all answers planned by AI or a template)"] = rate(records, "match", "yes")
+    planned = [r for r in records if r["tools_offered"]]
+    out["average tools offered to the AI planner"] = round(sum(r["tools_offered"] for r in planned) / len(planned), 1) if planned else 0
+    tokens = [r["planning_tokens"] for r in records if r["planning_tokens"]]
+    out["planning request tokens (average / smallest / largest)"] = (
+        f"{round(sum(tokens) / len(tokens))} / {min(tokens)} / {max(tokens)}" if tokens else "—")  # fmt: skip
     out["unverified AI answers shown to users"] = sum(r["grounding"] == "SHOWN-UNVERIFIED" for r in records)
     out["average latency (s)"] = round(sum(r["latency_s"] for r in records) / len(records), 1) if records else 0
     out["slowest latency (s)"] = max((r["latency_s"] for r in records), default=0)

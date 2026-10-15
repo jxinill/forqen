@@ -92,7 +92,7 @@ def test_an_answer_that_falls_back_carries_the_detail_and_each_error(registry, f
     clock = SimpleNamespace(now=0.0)
     provider = ResilientProvider(Failing(), budget_seconds=60, breaker=CircuitBreaker(clock=lambda: clock.now),
                                  sleep=lambda s: None, clock=lambda: clock.now)  # fmt: skip
-    answer = Assistant(provider, registry, clock=finance.today).answer(seeded, "How did I do last month?")
+    answer = Assistant(provider, registry, clock=finance.today, templates=False).answer(seeded, "How did I do last month?")
     assert answer.mode is AnswerMode.AI_ERROR and answer.results
     assert answer.error_detail == "HTTP 503 UNAVAILABLE: The model is overloaded."
     assert answer.provider_errors == ("503", "503", "503")
@@ -100,7 +100,7 @@ def test_an_answer_that_falls_back_carries_the_detail_and_each_error(registry, f
 
 def test_a_successful_answer_has_no_error_detail(registry, finance, seeded):
     plan = AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "last_month"}),))
-    answer = Assistant(ScriptedProvider([plan, AIReply("Fine.")]), registry, clock=finance.today).answer(seeded, "How did I do?")
+    answer = Assistant(ScriptedProvider([plan, AIReply("Fine.")]), registry, clock=finance.today, templates=False).answer(seeded, "How did I do?")
     assert answer.mode is AnswerMode.AI and answer.error_detail == "" and answer.provider_errors == ()
 
 
