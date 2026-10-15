@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -66,7 +66,10 @@ def undeclared_period_arguments(tool: ToolSpec, arguments: dict[str, Any] | None
 
 
 class ToolRegistry:
-    def __init__(self) -> None:
+    def __init__(self, shared_party_names: Callable[[BusinessContext], Iterable[str]] | None = None) -> None:
+        # Names in the business's shared records (customers, suppliers) that no module may own. The leak check
+        # always includes them, whatever modules the user can use: more names only ever withholds more.
+        self._shared_party_names = shared_party_names
         self._modules: list[ModuleManifest] = []
         self._tools: dict[str, tuple[ModuleManifest, ToolSpec]] = {}
         self._wire: dict[str, str] = {}
@@ -265,7 +268,7 @@ class ToolRegistry:
         return any(pattern.search(fixed.sub(" ", t) if fixed else t) for t in texts)
 
     def _party_names(self, ctx: BusinessContext) -> set[str]:
-        names: set[str] = set()
+        names: set[str] = set(_scannable(self._shared_party_names(ctx))) if self._shared_party_names else set()
         for module in self.modules():
             if module.party_names is None or not any(ctx.can(t.required_permission) for t in module.tools):
                 continue
