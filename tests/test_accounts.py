@@ -111,6 +111,13 @@ def test_sign_up_creates_the_user_their_business_and_owner_membership(env):
         accounts.sign_up("RAVI@example.com", "Someone", PASSWORD, business=SHOP)
 
 
+def test_sign_up_records_both_signup_and_login_success(env):
+    _, accounts, _, _ = env
+    signed = accounts.sign_up("ravi@example.com", "Ravi Kumar", PASSWORD, business=SHOP)
+    events = [e.event for e in reversed(accounts.events()) if e.user_id == signed.principal.user.id]
+    assert events == ["signup", "login_success"]  # signing up also signs the user in
+
+
 def test_sign_in_gives_a_new_token_every_time_and_failures_never_reveal_whether_the_email_exists(env):
     db, accounts, _, _ = env
     first, _ = owner(env)
@@ -190,6 +197,7 @@ def test_idle_timeout_ends_a_session_and_activity_keeps_it_alive(env):
     assert accounts.principal_for(signed.token) is None and sessions(db) == []  # expired and cleaned up
 
 
+@pytest.mark.slow
 def test_absolute_expiry_ends_even_an_active_session_after_7_days(env):
     _, accounts, clock, _ = env
     signed, _ = owner(env)
