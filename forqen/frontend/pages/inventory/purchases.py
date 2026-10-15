@@ -1,0 +1,132 @@
+"""Purchases: what was bought, from whom and at what cost, and the purchase import (upload → map → review → save)."""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+from forqen.app_factory import AppServices
+from forqen.errors import ForqenError
+from forqen.models.money import money_view
+from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions, RecordStatus, validate_purchase_rows
+from forqen.services.auth import BusinessContext
+
+from ...design.components import empty_state, notice, page_header, section_title
+from ...state import flash, show_flash
+from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
+from .upload import upload_and_map
+
+KEY = "inv_purchases"
+
+
+def _purchases(services: AppServices, ctx: BusinessContext) -> None:
+    purchases = services.inventory.purchases(ctx)
+    section_title(f"Purchases ({len(purchases):,})")
+    if not purchases:
+        empty_state("No purchases yet", "Import a purchase file to record what you bought, from whom and at what cost.", glyph="▦")
+        return
+    with money_view(p.total_paise for p in purchases):
+        st.dataframe(pd.DataFrame([{"Date": p.purchase_date, "Supplier": p.supplier_name or "—", "Reference": p.reference or "—",
+                                    "Lines": len(p.lines), "Total": money(p.total_paise)} for p in purchases[:1000]]),
+                     hide_index=True, width="stretch")  # fmt: skip
+    with st.expander("Purchase lines", icon=":material/list_alt:"):
+        rows = [{"Date": p.purchase_date, "Reference": p.reference or "—", "Product": line.product_name,
+                 "Quantity": qty(line.quantity) + f" {line.unit.label}", "Unit cost": money(line.unit_cost_paise),
+                 "Line total": money(line.line_total_paise)} for p in purchases[:300] for line in p.lines]  # fmt: skip
+        with money_view(r for p in purchases[:300] for line in p.lines for r in (line.unit_cost_paise, line.line_total_paise)):
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:
+    batches = [b for b in services.inventory.import_batches(ctx) if not b.is_demo and b.kind == "purchases"]
+    if not batches:
+        return
+    section_title("Previous purchase imports")
+    for batch in batches:
+        cols = st.columns([4, 1])
+        cols[0].markdown(f"**{batch.source_name}** · {batch.records_imported:,} purchases · {batch.created_at[:10]}")
+        if can_edit(ctx) and cols[1].button("Delete", key=f"{KEY}_del_{batch.id}", icon=":material/delete:"):
+            removed = services.inventory.delete_import(ctx, batch.id)
+            flash(f"Deleted {removed} purchases from {batch.source_name}.")
+            st.rerun()
+
+
+def _import(services: AppServices, ctx: BusinessContext) -> None:
+    section_title("Import purchases")
+    st.markdown("One row per purchase line: **purchase reference**, **date**, **supplier**, **product**, **quantity** and "
+                "**unit cost** (optional line total and unit). Rows with the same reference form one purchase, whose total is "
+                "the sum of its lines.")  # fmt: skip
+    staged = upload_and_map(ImportKind.PURCHASES, key=KEY)
+    if staged is None:
+        return
+    uploaded, table, rows, date_format = staged
+    report = validate_purchase_rows(rows, InventoryParseOptions(date_format, services.inventory.today()),
+                                    existing_fingerprints=services.inventory.purchase_fingerprints(ctx),
+                                    known_products=services.inventory.known_products(ctx),
+                                    known_suppliers=services.inventory.supplier_names(ctx))  # fmt: skip
+    section_title("Review")
+    m = st.container(horizontal=True, wrap=True, gap="medium")
+    m.metric("Purchases ready", f"{report.count(RecordStatus.READY):,}", border=True)
+    m.metric("Duplicates skipped", f"{report.count(RecordStatus.DUPLICATE):,}", border=True)
+    m.metric("Errors skipped", f"{report.count(RecordStatus.ERROR):,}", border=True)
+    m.metric("Total to add", money(sum(c.draft.total_paise for c in report.ready)), border=True)
+    problems = [c for c in report.purchases if c.status is not RecordStatus.READY]
+    if problems:
+        with st.expander(f"Skipped purchases ({len(problems)})", icon=":material/report:"):
+            st.dataframe(pd.DataFrame([{"File rows": ", ".join(map(str, c.rows)), "Status": c.status.label, "Why": " ".join(c.messages)}
+                                       for c in problems]), hide_index=True, width="stretch")  # fmt: skip
+    confirm_new = True
+    if report.needs_confirmation:
+        section_title("New products and suppliers")
+        st.caption("Names are compared ignoring capital letters and extra spaces; no fuzzy matching. Nothing is created or "
+                   "changed unless you confirm below.")  # fmt: skip
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            st.markdown(f"**New products ({len(report.new_products)})** · created as stock items")
+            if report.new_products:
+                st.dataframe(pd.DataFrame([{"Product": p.name, "Unit": p.unit.label} for p in report.new_products]), hide_index=True)
+        with c2:
+            st.markdown(f"**New suppliers ({len(report.new_suppliers)})**")
+            if report.new_suppliers:
+                st.dataframe(pd.DataFrame({"Supplier": report.new_suppliers}), hide_index=True)
+        with c3:
+            st.markdown(f"**Start tracking stock ({len(report.start_tracking)})**")
+            if report.start_tracking:
+                st.caption("Existing products you sell that do not track stock yet. They become stock and sold items, so "
+                           "sales will reduce their expected stock.")  # fmt: skip
+                st.dataframe(pd.DataFrame({"Product": report.start_tracking}), hide_index=True)
+        confirm_new = st.checkbox("I have reviewed these. Create the new products and suppliers and start tracking stock for "
+                                  "the products listed.", key=f"{KEY}_confirm_new_{table.file_sha256[:8]}")  # fmt: skip
+    if not report.ready:
+        st.info("Nothing to import: every purchase is a duplicate or has an error.", icon=":material/info:")
+        return
+    confirmed = st.checkbox(f"I have reviewed these {len(report.ready):,} purchases.", key=f"{KEY}_confirm_{table.file_sha256[:8]}")
+    if st.button(f"Import {len(report.ready):,} purchases", type="primary", disabled=not (confirmed and confirm_new),
+                 key=f"{KEY}_go", icon=":material/upload:"):  # fmt: skip
+        try:
+            result = services.inventory.import_purchases(ctx, report, source_name=uploaded.name, file_sha256=table.file_sha256,
+                                                         confirmed=confirm_new and report.needs_confirmation)  # fmt: skip
+        except ForqenError as exc:
+            st.error(exc.user_message, icon=":material/error:")
+            return
+        flash(f"Imported {result.purchases:,} purchases from {uploaded.name}.")
+        st.session_state.pop(f"{KEY}_file", None)
+        st.rerun()
+
+
+def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    page_header("Purchases", "What you bought, from whom and at what cost.", eyebrow=inventory_eyebrow(ctx))
+    if ctx is None:
+        st.info("You are not a member of any business yet.", icon=":material/info:")
+        return
+    show_flash()
+    demo_banner(services, ctx, key=KEY)
+    if not can_edit(ctx):
+        st.info(f"You have view-only access to inventory as **{ctx.role.label}**. Owners and Accountants can import purchases.",
+                icon=":material/lock:")  # fmt: skip
+    elif services.inventory.data_state(ctx).has_demo:
+        notice("This business has DEMO DATA. Remove it before importing your own purchases.", title="DEMO DATA loaded", tone="warning")
+    else:
+        _import(services, ctx)
+        _previous_imports(services, ctx)
+    _purchases(services, ctx)
