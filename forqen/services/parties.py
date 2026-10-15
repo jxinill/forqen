@@ -1,6 +1,7 @@
 """Use cases for the shared customer and product records. Every method checks permissions; every change is audited.
 
-Viewing needs Sales or Finance view access (both modules use these records); changing them needs SALES_EDIT.
+Viewing needs Sales, Finance or Inventory view access (all three use these records); changing customers and products
+needs SALES_EDIT. A product's stock settings and suppliers are changed by the Inventory module (INVENTORY_EDIT).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from forqen.services.auth import BusinessContext
 
 
 def _require_view(ctx: BusinessContext) -> None:
-    if not (ctx.can(Permission.SALES_VIEW) or ctx.can(Permission.FINANCE_VIEW)):
+    if not (ctx.can(Permission.SALES_VIEW) or ctx.can(Permission.FINANCE_VIEW) or ctx.can(Permission.INVENTORY_VIEW)):
         raise PermissionDeniedError(f"Your role ({ctx.role.label}) does not allow you to view customers and products.")
 
 

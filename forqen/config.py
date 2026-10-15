@@ -102,6 +102,7 @@ class Settings:
     ai: AISettings = field(default_factory=AISettings)
     session_idle_minutes: float = 120.0  # a session ends after this long without activity...
     session_max_days: float = 7.0  # ...and in any case this long after sign-in
+    inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
 
     @property
     def is_production(self) -> bool:
@@ -159,6 +160,15 @@ def _bool(values: Mapping[str, str], key: str, default: bool) -> bool:
     if raw in _FALSE:
         return False
     raise ConfigurationError(f"{key} must be true or false, not {raw!r}.")
+
+
+def _positive_int(values: Mapping[str, str], key: str, default: int) -> int:
+    raw = values.get(key, "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or int(raw) <= 0:
+        raise ConfigurationError(f"{key} must be a whole number of days above zero, not {raw!r}.")
+    return int(raw)
 
 
 def _positive_float(values: Mapping[str, str], key: str, default: float) -> float:
@@ -255,4 +265,5 @@ def load_settings(
         ai=_load_ai_settings(values),
         session_idle_minutes=_positive_float(values, "FORQEN_SESSION_IDLE_MINUTES", 120.0),
         session_max_days=_positive_float(values, "FORQEN_SESSION_MAX_DAYS", 7.0),
+        inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
     )
