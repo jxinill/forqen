@@ -1,0 +1,3058 @@
+{
+ "t-best-products": {
+  "error": "",
+  "intent": "sales.best_products",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Which products sold best last month?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "From the items of completed orders. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked from orders with items",
+      "₹9,41,093.50",
+      "verified"
+     ],
+     [
+      "Products sold",
+      "21",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "orders": 9,
+      "product": "LED panel 12W",
+      "quantity": "413 piece",
+      "rank": 1,
+      "sales_booked": "₹1,21,930.00"
+     },
+     {
+      "orders": 5,
+      "product": "Modular switch 6A",
+      "quantity": "2241 piece",
+      "rank": 2,
+      "sales_booked": "₹81,298.00"
+     },
+     {
+      "orders": 3,
+      "product": "LED batten 20W",
+      "quantity": "245 piece",
+      "rank": 3,
+      "sales_booked": "₹78,190.00"
+     },
+     {
+      "orders": 2,
+      "product": "Copper wire 2.5 sq mm (90 m roll)",
+      "quantity": "26 roll",
+      "rank": 4,
+      "sales_booked": "₹71,018.00"
+     },
+     {
+      "orders": 3,
+      "product": "Modular plate 8-module",
+      "quantity": "510 piece",
+      "rank": 5,
+      "sales_booked": "₹68,280.00"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Top products by Sales booked",
+    "tool": "sales.get_top_products"
+   }
+  ],
+  "text": "In September 2026, your best-selling products by Sales booked were:\n1. LED panel 12W: ₹1,21,930.00 (413 piece, 9 orders)\n2. Modular switch 6A: ₹81,298.00 (2241 piece, 5 orders)\n3. LED batten 20W: ₹78,190.00 (245 piece, 3 orders)\n4. Copper wire 2.5 sq mm (90 m roll): ₹71,018.00 (26 roll, 2 orders)\n5. Modular plate 8-module: ₹68,280.00 (510 piece, 3 orders)\nSales booked counts orders placed, not money received.",
+  "unverified": []
+ },
+ "t-best-products-kitchen": {
+  "error": "",
+  "intent": "sales.best_products",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What are my top selling products this month?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "From the items of completed orders. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked from orders with items",
+      "₹2,14,640",
+      "verified"
+     ],
+     [
+      "Products sold",
+      "19",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "This month, October 2026 (01 Oct 2026 – 09 Oct 2026); month still in progress",
+    "rows": [
+     {
+      "orders": 58,
+      "product": "Chicken biryani",
+      "quantity": "123 plate",
+      "rank": 1,
+      "sales_booked": "₹29,520"
+     },
+     {
+      "orders": 66,
+      "product": "Veg thali",
+      "quantity": "123 plate",
+      "rank": 2,
+      "sales_booked": "₹22,140"
+     },
+     {
+      "orders": 43,
+      "product": "Paneer butter masala",
+      "quantity": "80 plate",
+      "rank": 3,
+      "sales_booked": "₹17,600"
+     },
+     {
+      "orders": 24,
+      "product": "Mutton biryani",
+      "quantity": "50 plate",
+      "rank": 4,
+      "sales_booked": "₹16,000"
+     },
+     {
+      "orders": 29,
+      "product": "Special thali",
+      "quantity": "54 plate",
+      "rank": 5,
+      "sales_booked": "₹14,040"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Top products by Sales booked",
+    "tool": "sales.get_top_products"
+   }
+  ],
+  "text": "So far this month (1 to 9 October 2026), your best-selling products by Sales booked were:\n1. Chicken biryani: ₹29,520 (123 plate, 58 orders)\n2. Veg thali: ₹22,140 (123 plate, 66 orders)\n3. Paneer butter masala: ₹17,600 (80 plate, 43 orders)\n4. Mutton biryani: ₹16,000 (50 plate, 24 orders)\n5. Special thali: ₹14,040 (54 plate, 29 orders)\nSales booked counts orders placed, not money received.",
+  "unverified": []
+ },
+ "t-booked-vs-received": {
+  "error": "",
+  "intent": "insights.booked_vs_received",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Why are my sales higher than revenue received?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Gap = Sales booked − revenue received. Explained = still unpaid on invoices issued in the period + refunds to customers − money received in the period for invoices issued earlier. Not explained = Gap − Explained (for example counter or platform takings recorded differently from orders, or payments not linked to an invoice).",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked",
+      "₹9,41,093.50",
+      "verified"
+     ],
+     [
+      "Revenue received",
+      "₹7,34,793.00",
+      "verified"
+     ],
+     [
+      "Gap (Sales booked minus revenue received)",
+      "+₹2,06,300.50",
+      "verified"
+     ],
+     [
+      "Booked but still unpaid on invoices issued in the period",
+      "+₹6,68,308.50",
+      "verified"
+     ],
+     [
+      "Refunds to customers (reduce revenue, not orders)",
+      "₹0.00",
+      "verified"
+     ],
+     [
+      "Received for invoices issued earlier (received now, booked before)",
+      "−₹4,62,008.00",
+      "verified"
+     ],
+     [
+      "Explained by these",
+      "+₹2,06,300.50",
+      "verified"
+     ],
+     [
+      "Not explained by these",
+      "₹0.00",
+      "verified"
+     ],
+     [
+      "Cancelled orders (in neither figure)",
+      "₹0.00",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Sales: completed orders placed in the period. Finance: revenue from your transactions. Invoices and payments from Finance.",
+    "title": "Why Sales booked differs from revenue received",
+    "tool": "insights.explain_booked_vs_received"
+   }
+  ],
+  "text": "In September 2026, you booked ₹9,41,093.50 of sales and received ₹7,34,793.00 in revenue, a gap of +₹2,06,300.50. What accounts for it:\n- Invoices issued in the period that are still unpaid: +₹6,68,308.50\n- Refunds to customers, which reduce revenue but not orders: ₹0.00\n- Money received now for invoices issued earlier: −₹4,62,008.00\nTogether these account for +₹2,06,300.50; ₹0.00 is not explained by them (for example counter or platform takings recorded differently from orders, or payments not linked to an invoice).\nCancelled orders (₹0.00) are in neither figure.",
+  "unverified": []
+ },
+ "t-busiest-kitchen": {
+  "error": "",
+  "intent": "sales.busiest_days",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Which days are busiest?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Average per day = that weekday's Sales booked ÷ number of those weekdays from 01 Sep 2026 to 30 Sep 2026. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked",
+      "₹5,48,695.00",
+      "verified"
+     ],
+     [
+      "Weekend share (Saturday and Sunday)",
+      "34.2%",
+      "verified"
+     ],
+     [
+      "Busiest day on average",
+      "Saturday",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "average_per_day": "₹17,530.00",
+      "day": "Monday",
+      "orders": 108,
+      "sales_booked": "₹70,120.00"
+     },
+     {
+      "average_per_day": "₹15,612.00",
+      "day": "Tuesday",
+      "orders": 108,
+      "sales_booked": "₹78,060.00"
+     },
+     {
+      "average_per_day": "₹15,521.00",
+      "day": "Wednesday",
+      "orders": 111,
+      "sales_booked": "₹77,605.00"
+     },
+     {
+      "average_per_day": "₹16,810.00",
+      "day": "Thursday",
+      "orders": 104,
+      "sales_booked": "₹67,240.00"
+     },
+     {
+      "average_per_day": "₹17,062.50",
+      "day": "Friday",
+      "orders": 99,
+      "sales_booked": "₹68,250.00"
+     },
+     {
+      "average_per_day": "₹23,567.50",
+      "day": "Saturday",
+      "orders": 145,
+      "sales_booked": "₹94,270.00"
+     },
+     {
+      "average_per_day": "₹23,287.50",
+      "day": "Sunday",
+      "orders": 138,
+      "sales_booked": "₹93,150.00"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Sales booked by day of the week",
+    "tool": "sales.get_sales_by_weekday"
+   }
+  ],
+  "text": "In September 2026, your busiest day on average was Saturday, with ₹23,567.50 of Sales booked per Saturday (145 orders in all). Saturdays and Sundays together brought 34.2% of Sales booked.\nBy day of the week:\n- Monday: ₹70,120.00 from 108 orders (₹17,530.00 per day on average)\n- Tuesday: ₹78,060.00 from 108 orders (₹15,612.00 per day on average)\n- Wednesday: ₹77,605.00 from 111 orders (₹15,521.00 per day on average)\n- Thursday: ₹67,240.00 from 104 orders (₹16,810.00 per day on average)\n- Friday: ₹68,250.00 from 99 orders (₹17,062.50 per day on average)\n- Saturday: ₹94,270.00 from 145 orders (₹23,567.50 per day on average)\n- Sunday: ₹93,150.00 from 138 orders (₹23,287.50 per day on average)",
+  "unverified": []
+ },
+ "t-channels-kitchen": {
+  "error": "",
+  "intent": "sales.channels",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Which channel brings most of our orders?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Share = channel's Sales booked ÷ all Sales booked. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked",
+      "₹5,48,695",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "channel": "Counter",
+      "orders": 525,
+      "sales_booked": "₹3,56,750",
+      "share": "65.0%"
+     },
+     {
+      "channel": "Delivery platform",
+      "orders": 273,
+      "sales_booked": "₹1,79,105",
+      "share": "32.6%"
+     },
+     {
+      "channel": "WhatsApp",
+      "orders": 8,
+      "sales_booked": "₹6,625",
+      "share": "1.2%"
+     },
+     {
+      "channel": "Phone",
+      "orders": 7,
+      "sales_booked": "₹6,215",
+      "share": "1.1%"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Sales booked by channel",
+    "tool": "sales.get_sales_by_channel"
+   }
+  ],
+  "text": "In September 2026, most of your orders came through Counter: 525 orders, ₹3,56,750 of Sales booked (65.0%). All channels:\n- Counter: 525 orders, ₹3,56,750 (65.0%)\n- Delivery platform: 273 orders, ₹1,79,105 (32.6%)\n- WhatsApp: 8 orders, ₹6,625 (1.2%)\n- Phone: 7 orders, ₹6,215 (1.1%)\nSales booked counts orders placed, not money received.",
+  "unverified": []
+ },
+ "t-coverage": {
+  "error": "",
+  "intent": "finance.data_coverage",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What data do you have about my business?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "",
+    "error": "",
+    "facts": [
+     [
+      "Date range",
+      "02 Nov 2025 – 09 Oct 2026",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "417",
+      "verified"
+     ],
+     [
+      "Invoices",
+      "101",
+      "verified"
+     ],
+     [
+      "Note",
+      "Some records are DEMO DATA",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "As of 09 Oct 2026",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Data available",
+    "tool": "finance.get_data_coverage"
+   }
+  ],
+  "text": "As of 9 October 2026, Forqen has 417 transactions from 02 Nov 2025 – 09 Oct 2026 and 101 invoices for this business. Some of these records are DEMO DATA.",
+  "unverified": []
+ },
+ "t-expense-increase": {
+  "error": "",
+  "intent": "finance.expense_increase",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Why did my expenses go up?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Same definitions as the Finance overview; category changes are net expenses per category.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue Last month, September 2026",
+      "₹7,34,793",
+      "verified"
+     ],
+     [
+      "Revenue August 2026",
+      "₹8,17,311",
+      "verified"
+     ],
+     [
+      "Revenue change",
+      "−₹82,518 (-10.1%)",
+      "verified"
+     ],
+     [
+      "Expenses Last month, September 2026",
+      "₹8,82,319",
+      "verified"
+     ],
+     [
+      "Expenses August 2026",
+      "₹9,71,089",
+      "verified"
+     ],
+     [
+      "Expenses change",
+      "−₹88,770 (-9.1%)",
+      "verified"
+     ],
+     [
+      "Net profit Last month, September 2026",
+      "−₹1,47,526",
+      "verified"
+     ],
+     [
+      "Net profit August 2026",
+      "−₹1,53,778",
+      "verified"
+     ],
+     [
+      "Net profit change",
+      "+₹6,252",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "August 2026 (01 Aug 2026 – 31 Aug 2026) vs Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "August 2026": "₹2,48,350",
+      "Last month, September 2026": "₹8,300",
+      "category": "Repairs & maintenance",
+      "change": "−₹2,40,050 (-96.7%)"
+     },
+     {
+      "August 2026": "₹4,22,150",
+      "Last month, September 2026": "₹5,65,580",
+      "category": "Stock purchases",
+      "change": "+₹1,43,430 (+34.0%)"
+     },
+     {
+      "August 2026": "₹16,120",
+      "Last month, September 2026": "₹22,690",
+      "category": "Transport",
+      "change": "+₹6,570 (+40.8%)"
+     },
+     {
+      "August 2026": "₹11,170",
+      "Last month, September 2026": "₹12,450",
+      "category": "Electricity",
+      "change": "+₹1,280 (+11.5%)"
+     },
+     {
+      "August 2026": "₹9,800",
+      "Last month, September 2026": "₹9,800",
+      "category": "Finance costs",
+      "change": "+₹0 (+0.0%)"
+     },
+     {
+      "August 2026": "₹68,000",
+      "Last month, September 2026": "₹68,000",
+      "category": "Rent",
+      "change": "+₹0 (+0.0%)"
+     },
+     {
+      "August 2026": "₹1,92,000",
+      "Last month, September 2026": "₹1,92,000",
+      "category": "Salaries",
+      "change": "+₹0 (+0.0%)"
+     },
+     {
+      "August 2026": "₹3,499",
+      "Last month, September 2026": "₹3,499",
+      "category": "Software & internet",
+      "change": "+₹0 (+0.0%)"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Month-on-month comparison",
+    "tool": "finance.compare_periods"
+   }
+  ],
+  "text": "In September 2026, your expenses did not go up: they were ₹8,82,319, against ₹9,71,089 in August 2026, a change of −₹88,770 (-9.1%).\nSome categories still rose:\n- Stock purchases: ₹5,65,580, up from ₹4,22,150, a change of +₹1,43,430 (+34.0%)\n- Transport: ₹22,690, up from ₹16,120, a change of +₹6,570 (+40.8%)\n- Electricity: ₹12,450, up from ₹11,170, a change of +₹1,280 (+11.5%)\nThese figures show which categories changed, not why they changed. The transactions in those categories will show what was bought or paid.",
+  "unverified": []
+ },
+ "t-expense-increase-kitchen-3m": {
+  "error": "",
+  "intent": "finance.expense_increase",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Why did expenses increase in the last 3 months?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Same definitions as the Finance overview; category changes are net expenses per category.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue Last 3 complete months",
+      "₹16,48,810",
+      "verified"
+     ],
+     [
+      "Revenue Apr 2026 – Jun 2026",
+      "₹16,84,000",
+      "verified"
+     ],
+     [
+      "Revenue change",
+      "−₹35,190 (-2.1%)",
+      "verified"
+     ],
+     [
+      "Expenses Last 3 complete months",
+      "₹15,46,090",
+      "verified"
+     ],
+     [
+      "Expenses Apr 2026 – Jun 2026",
+      "₹14,41,720",
+      "verified"
+     ],
+     [
+      "Expenses change",
+      "+₹1,04,370 (+7.2%)",
+      "verified"
+     ],
+     [
+      "Net profit Last 3 complete months",
+      "₹1,02,720",
+      "verified"
+     ],
+     [
+      "Net profit Apr 2026 – Jun 2026",
+      "₹2,42,280",
+      "verified"
+     ],
+     [
+      "Net profit change",
+      "−₹1,39,560 (-57.6%)",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Apr 2026 – Jun 2026 (01 Apr 2026 – 30 Jun 2026) vs Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "Apr 2026 – Jun 2026": "₹8,200",
+      "Last 3 complete months": "₹1,95,950",
+      "category": "Repairs & maintenance",
+      "change": "+₹1,87,750 (+2289.6%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹4,63,640",
+      "Last 3 complete months": "₹3,74,530",
+      "category": "Ingredients",
+      "change": "−₹89,110 (-19.2%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹1,24,370",
+      "Last 3 complete months": "₹1,29,900",
+      "category": "Platform commission",
+      "change": "+₹5,530 (+4.4%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹46,750",
+      "Last 3 complete months": "₹43,300",
+      "category": "Utilities",
+      "change": "−₹3,450 (-7.4%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹58,560",
+      "Last 3 complete months": "₹61,420",
+      "category": "Gas",
+      "change": "+₹2,860 (+4.9%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹26,200",
+      "Last 3 complete months": "₹26,990",
+      "category": "Packaging",
+      "change": "+₹790 (+3.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹2,76,000",
+      "Last 3 complete months": "₹2,76,000",
+      "category": "Rent",
+      "change": "+₹0 (+0.0%)"
+     },
+     {
+      "Apr 2026 – Jun 2026": "₹4,38,000",
+      "Last 3 complete months": "₹4,38,000",
+      "category": "Staff wages",
+      "change": "+₹0 (+0.0%)"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Period comparison",
+    "tool": "finance.compare_periods"
+   }
+  ],
+  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses went up: they were ₹15,46,090, against ₹14,41,720 in Apr 2026 – Jun 2026, a change of +₹1,04,370 (+7.2%).\nThe categories that rose the most were:\n- Repairs & maintenance: ₹1,95,950, up from ₹8,200, a change of +₹1,87,750 (+2289.6%)\n- Platform commission: ₹1,29,900, up from ₹1,24,370, a change of +₹5,530 (+4.4%)\n- Gas: ₹61,420, up from ₹58,560, a change of +₹2,860 (+4.9%)\nThese figures show which categories changed, not why they changed. The transactions in those categories will show what was bought or paid.",
+  "unverified": []
+ },
+ "t-history-redacted-follow-up": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Why is that customer so late?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Review my outstanding invoices.",
+      "role": "user"
+     },
+     {
+      "content": "As of 9 October 2026, customers owe you ₹15,37,166.50 on 20 open invoices. 12 of them are past the due date, together ₹6,43,699.00. The longest overdue:\n- INV-DT-403 from Party A: ₹56,864.00 still due, 339 days overdue",
+      "role": "assistant"
+     },
+     {
+      "content": "Why is that customer so late?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+      "name": "finance__get_financial_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "name": "finance__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expenses by category for a period, largest first, with shares.",
+      "name": "finance__get_expense_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Revenue by category and largest customers for a period.",
+      "name": "finance__get_revenue_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Month-by-month revenue, expenses and net profit for a period.",
+      "name": "finance__get_monthly_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Outstanding and overdue customer invoices as of today, with ageing.",
+      "name": "finance__get_receivables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+      "name": "finance__find_unusual_transactions",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Advertising spend from the user's records (marketing/ads categories) and its share of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+      "name": "finance__get_advertising_performance",
+      "parameters": {
+       "properties": {
+        "attributed_revenue": {
+         "description": "Ad-platform attributed revenue stated by the user",
+         "type": "number"
+        },
+        "clicks": {
+         "type": "number"
+        },
+        "conversions": {
+         "type": "number"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "impressions": {
+         "type": "number"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Calculate a Metrics Center metric from values the user stated in the conversation. metric_key is one of: acos, ad_spend_share, aov, average_selling_price, break_even_revenue, break_even_units, cac, cac_payback, cash_runway, churn_rate, conversion_rate, cost_per_lead, cpa, cpc, cpm, ctr, current_ratio, dpo, dso, expense_growth, expense_ratio, gmroi, gross_margin, gross_profit, inventory_days, inventory_turnover, lead_to_customer, ltv, ltv_cac_ratio, monthly_burn, net_cash_flow, net_margin, net_profit, operating_cash_flow, operating_profit, quick_ratio, repeat_purchase_rate, retention_rate, revenue_growth, revenue_per_customer, roa, roas, roe, roi, sales_growth, sell_through_rate, slow_moving_share, stockout_rate, working_capital.",
+      "name": "finance__calculate_metric",
+      "parameters": {
+       "properties": {
+        "inputs": {
+         "items": {
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "name",
+           "value"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "metric_key": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "metric_key",
+        "inputs"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+      "name": "finance__get_financial_insights",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "name": "finance__get_data_coverage",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
+      "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
+      "name": "finance__get_reported_statements",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, payments for earlier invoices, and the part not explained by these.",
+      "name": "insights__explain_booked_vs_received",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compute the difference, percentage difference and ratio between figures returned by other tools in this answer (for example sales booked vs revenue received). Call it together with the tools that produce those figures.",
+      "name": "core__compare_figures",
+      "parameters": {
+       "properties": {
+        "pairs": {
+         "description": "Figures to compare, each as {\"a\": \"tool_name:Figure label\", \"b\": \"tool_name:Figure label\"}. Use the tools' own names and the figure labels they return. Only figures with the same unit and period are compared.",
+         "items": {
+          "properties": {
+           "a": {
+            "type": "string"
+           },
+           "b": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "a",
+           "b"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "pairs"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Review my outstanding invoices.",
+      "role": "user"
+     },
+     {
+      "content": "As of 9 October 2026, customers owe you ₹15,37,166.50 on 20 open invoices. 12 of them are past the due date, together ₹6,43,699.00. The longest overdue:\n- INV-DT-403 from Party A: ₹56,864.00 still due, 339 days overdue",
+      "role": "assistant"
+     },
+     {
+      "content": "Why is that customer so late?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹15,37,166.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹6,43,699.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"12\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-403\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹56,864.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 339\n   },\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   }\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.",
+    "error": "",
+    "facts": [
+     [
+      "Outstanding",
+      "₹15,37,166.50",
+      "verified"
+     ],
+     [
+      "Overdue",
+      "₹6,43,699.00",
+      "verified"
+     ],
+     [
+      "Open invoices",
+      "20",
+      "verified"
+     ],
+     [
+      "Overdue invoices",
+      "12",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "customer": "Party A",
+      "days_overdue": 339,
+      "invoice": "INV-DT-403",
+      "outstanding": "₹56,864.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Party A",
+      "days_overdue": 275,
+      "invoice": "INV-DT-421",
+      "outstanding": "₹55,181.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Party A",
+      "days_overdue": 214,
+      "invoice": "INV-DT-439",
+      "outstanding": "₹31,603.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Party A",
+      "days_overdue": 143,
+      "invoice": "INV-DT-449",
+      "outstanding": "₹41,823.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Party A",
+      "days_overdue": 95,
+      "invoice": "INV-DT-467",
+      "outstanding": "₹27,878.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Customer B",
+      "days_overdue": 77,
+      "invoice": "INV-DT-469",
+      "outstanding": "₹57,120.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Customer B",
+      "days_overdue": 62,
+      "invoice": "INV-DT-474",
+      "outstanding": "₹62,350.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Party A",
+      "days_overdue": 40,
+      "invoice": "INV-DT-485",
+      "outstanding": "₹26,650.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Customer B",
+      "days_overdue": 36,
+      "invoice": "INV-DT-487",
+      "outstanding": "₹42,248.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Customer C",
+      "days_overdue": 26,
+      "invoice": "INV-DT-491",
+      "outstanding": "₹57,965.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Customer C",
+      "days_overdue": 6,
+      "invoice": "INV-DT-504",
+      "outstanding": "₹65,004.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Customer B",
+      "days_overdue": 1,
+      "invoice": "INV-DT-492",
+      "outstanding": "₹1,19,013.00",
+      "status": "Overdue"
+     }
+    ],
+    "source": "Your Forqen invoices and recorded payments; customer names replaced with labels",
+    "title": "Money owed to you",
+    "tool": "finance.get_receivables"
+   }
+  ],
+  "text": "**What your records show**\n₹15,37,166.50; ₹6,43,699.00; 20",
+  "unverified": []
+ },
+ "t-lapsed": {
+  "error": "",
+  "intent": "sales.lapsed_customers",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Which customers stopped buying?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Lapsed = at least 3 completed orders between 09 Oct 2025 and 09 Aug 2026 (365 to 61 days before 09 Oct 2026), and none from 10 Aug 2026 to 09 Oct 2026 (the last 60 days). Customers without a name cannot be tracked. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Lapsed customers",
+      "2",
+      "verified"
+     ],
+     [
+      "Regular customers in the earlier window",
+      "8",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "customer": "Sahyadri Interiors",
+      "days_since_last_order": 175,
+      "last_order": "2026-04-17",
+      "orders_in_earlier_window": 6,
+      "sales_booked_in_earlier_window": "₹6,84,822"
+     },
+     {
+      "customer": "Om Sai Contractors",
+      "days_since_last_order": 186,
+      "last_order": "2026-04-06",
+      "orders_in_earlier_window": 6,
+      "sales_booked_in_earlier_window": "₹4,83,596"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Customers who stopped buying",
+    "tool": "sales.get_lapsed_customers"
+   }
+  ],
+  "text": "As of 9 October 2026, 2 of your 8 regular customers have stopped buying (a regular customer here is one with at least 3 completed orders in the earlier window, and one who stopped has placed none in the last 60 days):\n- Sahyadri Interiors: 6 orders worth ₹6,84,822 earlier; last order on 2026-04-17, 175 days ago\n- Om Sai Contractors: 6 orders worth ₹4,83,596 earlier; last order on 2026-04-06, 186 days ago",
+  "unverified": []
+ },
+ "t-near-miss-to-ai": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Which products sold best on weekends last month?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Which products sold best on weekends last month?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Which products sold best on weekends last month?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by Sales booked\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"LED panel 12W\",\n    \"quantity\": \"413 piece\",\n    \"sales_booked\": \"₹1,21,930.00\",\n    \"orders\": 9\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Modular switch 6A\",\n    \"quantity\": \"2241 piece\",\n    \"sales_booked\": \"₹81,298.00\",\n    \"orders\": 5\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"LED batten 20W\",\n    \"quantity\": \"245 piece\",\n    \"sales_booked\": \"₹78,190.00\",\n    \"orders\": 3\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"quantity\": \"26 roll\",\n    \"sales_booked\": \"₹71,018.00\",\n    \"orders\": 2\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Modular plate 8-module\",\n    \"quantity\": \"510 piece\",\n    \"sales_booked\": \"₹68,280.00\",\n    \"orders\": 3\n   }\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "From the items of completed orders. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked from orders with items",
+      "₹9,41,093.50",
+      "verified"
+     ],
+     [
+      "Products sold",
+      "21",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "orders": 9,
+      "product": "LED panel 12W",
+      "quantity": "413 piece",
+      "rank": 1,
+      "sales_booked": "₹1,21,930.00"
+     },
+     {
+      "orders": 5,
+      "product": "Modular switch 6A",
+      "quantity": "2241 piece",
+      "rank": 2,
+      "sales_booked": "₹81,298.00"
+     },
+     {
+      "orders": 3,
+      "product": "LED batten 20W",
+      "quantity": "245 piece",
+      "rank": 3,
+      "sales_booked": "₹78,190.00"
+     },
+     {
+      "orders": 2,
+      "product": "Copper wire 2.5 sq mm (90 m roll)",
+      "quantity": "26 roll",
+      "rank": 4,
+      "sales_booked": "₹71,018.00"
+     },
+     {
+      "orders": 3,
+      "product": "Modular plate 8-module",
+      "quantity": "510 piece",
+      "rank": 5,
+      "sales_booked": "₹68,280.00"
+     }
+    ],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Top products by Sales booked",
+    "tool": "sales.get_top_products"
+   }
+  ],
+  "text": "**What your records show**\n₹9,41,093.50; 21",
+  "unverified": []
+ },
+ "t-newshop-performance": {
+  "error": "",
+  "intent": "finance.performance",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Analyse my financial performance.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "",
+    "error": "",
+    "facts": [],
+    "missing": [
+     "No transactions are recorded for Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)."
+    ],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   }
+  ],
+  "text": "In September 2026, your records have no transactions, so there is nothing to show yet.",
+  "unverified": []
+ },
+ "t-newshop-sales": {
+  "error": "",
+  "intent": "sales.summary",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "How were sales last month?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "",
+    "error": "",
+    "facts": [],
+    "missing": [
+     "No sales orders are recorded yet."
+    ],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Sales summary",
+    "tool": "sales.get_sales_summary"
+   }
+  ],
+  "text": "In September 2026, there is nothing to show: No sales orders are recorded yet.",
+  "unverified": []
+ },
+ "t-performance-default": {
+  "error": "",
+  "intent": "finance.performance",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Analyse my financial performance.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue",
+      "₹7,34,793.00",
+      "verified"
+     ],
+     [
+      "Expenses",
+      "₹8,82,319.00",
+      "verified"
+     ],
+     [
+      "Net loss",
+      "−₹1,47,526.00",
+      "verified"
+     ],
+     [
+      "Profit margin",
+      "-20.1%",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "38",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Tax payment",
+      "₹56,460.00",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Loan repayment",
+      "₹31,000.00",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   }
+  ],
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹8,82,319.00, so you made a net loss: your net result was −₹1,47,526.00 (a profit margin of -20.1%). This is calculated from 38 transactions in your records. Some money movements are not counted in profit: tax payment ₹56,460.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-performance-fy-kitchen": {
+  "error": "",
+  "intent": "finance.performance",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "How is my business doing this financial year?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue",
+      "₹34,94,570",
+      "verified"
+     ],
+     [
+      "Expenses",
+      "₹31,69,070",
+      "verified"
+     ],
+     [
+      "Net profit",
+      "₹3,25,500",
+      "verified"
+     ],
+     [
+      "Profit margin",
+      "9.3%",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "591",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Tax payment",
+      "₹1,05,920",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   }
+  ],
+  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), your revenue was ₹34,94,570 and your expenses were ₹31,69,070, so you made a net profit of ₹3,25,500 (a profit margin of 9.3%). This is calculated from 591 transactions in your records. Some money movements are not counted in profit: tax payment ₹1,05,920.\n\nThese records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-performance-home-period": {
+  "error": "",
+  "intent": "finance.performance",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Analyse my financial performance.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue",
+      "₹21,22,846.00",
+      "verified"
+     ],
+     [
+      "Expenses",
+      "₹25,16,537.00",
+      "verified"
+     ],
+     [
+      "Net loss",
+      "−₹3,93,691.00",
+      "verified"
+     ],
+     [
+      "Profit margin",
+      "-18.5%",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "107",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Tax payment",
+      "₹1,37,380.00",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Loan repayment",
+      "₹93,000.00",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   }
+  ],
+  "text": "In the last 3 complete months (July 2026 to September 2026), your revenue was ₹21,22,846.00 and your expenses were ₹25,16,537.00, so you made a net loss: your net result was −₹3,93,691.00 (a profit margin of -18.5%). This is calculated from 107 transactions in your records. Some money movements are not counted in profit: tax payment ₹1,37,380.00 and loan repayment ₹93,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-profit-this-month-kitchen": {
+  "error": "",
+  "intent": "finance.profit",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What was my profit this month?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue",
+      "₹1,61,760",
+      "verified"
+     ],
+     [
+      "Expenses",
+      "₹1,81,260",
+      "verified"
+     ],
+     [
+      "Net loss",
+      "−₹19,500",
+      "verified"
+     ],
+     [
+      "Profit margin",
+      "-12.1%",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "28",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "This month, October 2026 (01 Oct 2026 – 09 Oct 2026); month still in progress",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   }
+  ],
+  "text": "So far this month (1 to 9 October 2026), you made a net loss: your net result was −₹19,500 (a profit margin of -12.1%): revenue of ₹1,61,760 less expenses of ₹1,81,260.\n\nThese records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-receivables": {
+  "error": "",
+  "intent": "finance.receivables",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Review my outstanding invoices.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.",
+    "error": "",
+    "facts": [
+     [
+      "Outstanding",
+      "₹15,37,166.50",
+      "verified"
+     ],
+     [
+      "Overdue",
+      "₹6,43,699.00",
+      "verified"
+     ],
+     [
+      "Open invoices",
+      "20",
+      "verified"
+     ],
+     [
+      "Overdue invoices",
+      "12",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 339,
+      "invoice": "INV-DT-403",
+      "outstanding": "₹56,864.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 275,
+      "invoice": "INV-DT-421",
+      "outstanding": "₹55,181.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 214,
+      "invoice": "INV-DT-439",
+      "outstanding": "₹31,603.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 143,
+      "invoice": "INV-DT-449",
+      "outstanding": "₹41,823.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 95,
+      "invoice": "INV-DT-467",
+      "outstanding": "₹27,878.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Patil Construction Co.",
+      "days_overdue": 77,
+      "invoice": "INV-DT-469",
+      "outstanding": "₹57,120.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Patil Construction Co.",
+      "days_overdue": 62,
+      "invoice": "INV-DT-474",
+      "outstanding": "₹62,350.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Sai Builders & Developers",
+      "days_overdue": 40,
+      "invoice": "INV-DT-485",
+      "outstanding": "₹26,650.00",
+      "status": "Overdue · part paid"
+     },
+     {
+      "customer": "Patil Construction Co.",
+      "days_overdue": 36,
+      "invoice": "INV-DT-487",
+      "outstanding": "₹42,248.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Moraya Electric Works",
+      "days_overdue": 26,
+      "invoice": "INV-DT-491",
+      "outstanding": "₹57,965.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Moraya Electric Works",
+      "days_overdue": 6,
+      "invoice": "INV-DT-504",
+      "outstanding": "₹65,004.00",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Patil Construction Co.",
+      "days_overdue": 1,
+      "invoice": "INV-DT-492",
+      "outstanding": "₹1,19,013.00",
+      "status": "Overdue"
+     }
+    ],
+    "source": "Your Forqen invoices and recorded payments",
+    "title": "Money owed to you",
+    "tool": "finance.get_receivables"
+   }
+  ],
+  "text": "As of 9 October 2026, customers owe you ₹15,37,166.50 on 20 open invoices. 12 of them are past the due date, together ₹6,43,699.00. The longest overdue:\n- INV-DT-403 from Sai Builders & Developers: ₹56,864.00 still due, 339 days overdue\n- INV-DT-421 from Sai Builders & Developers: ₹55,181.00 still due, 275 days overdue\n- INV-DT-439 from Sai Builders & Developers: ₹31,603.00 still due, 214 days overdue\n- INV-DT-449 from Sai Builders & Developers: ₹41,823.00 still due, 143 days overdue\n- INV-DT-467 from Sai Builders & Developers: ₹27,878.00 still due, 95 days overdue",
+  "unverified": []
+ },
+ "t-revenue-expenses": {
+  "error": "",
+  "intent": "finance.revenue_and_expenses",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Explain my revenue and expenses.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Revenue = Income − Refunds to customers; Expenses = Expense − Refunds from suppliers; Net profit = Revenue − Expenses; Margin = Net profit ÷ Revenue. Owner money, loans, assets, tax, transfers and uncategorised bank movements are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Revenue",
+      "₹7,34,793.00",
+      "verified"
+     ],
+     [
+      "Expenses",
+      "₹8,82,319.00",
+      "verified"
+     ],
+     [
+      "Net loss",
+      "−₹1,47,526.00",
+      "verified"
+     ],
+     [
+      "Profit margin",
+      "-20.1%",
+      "verified"
+     ],
+     [
+      "Transactions",
+      "38",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Tax payment",
+      "₹56,460.00",
+      "verified"
+     ],
+     [
+      "Not counted in profit: Loan repayment",
+      "₹31,000.00",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Financial summary",
+    "tool": "finance.get_financial_summary"
+   },
+   {
+    "calculation": "Income − Refunds to customers, grouped by category and by customer.",
+    "error": "",
+    "facts": [
+     [
+      "Total revenue",
+      "₹7,34,793.00",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "category": "Wholesale sales",
+      "revenue": "₹5,32,406.00"
+     },
+     {
+      "category": "Counter sales",
+      "revenue": "₹2,02,387.00"
+     },
+     {
+      "customer": "Walk-in customers",
+      "revenue": "₹2,02,387.00"
+     },
+     {
+      "customer": "Kothrud Hardware Mart",
+      "revenue": "₹1,90,839.00"
+     },
+     {
+      "customer": "Shree Ganesh Electricals",
+      "revenue": "₹1,72,061.00"
+     },
+     {
+      "customer": "Deccan Switchgear Traders",
+      "revenue": "₹92,188.00"
+     },
+     {
+      "customer": "Moraya Electric Works",
+      "revenue": "₹77,318.00"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Revenue breakdown",
+    "tool": "finance.get_revenue_breakdown"
+   },
+   {
+    "calculation": "Per category: Expense − Refunds from suppliers.",
+    "error": "",
+    "facts": [
+     [
+      "Total expenses",
+      "₹8,82,319.00",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "amount": "₹5,65,580.00",
+      "category": "Stock purchases",
+      "share": "64.1%"
+     },
+     {
+      "amount": "₹1,92,000.00",
+      "category": "Salaries",
+      "share": "21.8%"
+     },
+     {
+      "amount": "₹68,000.00",
+      "category": "Rent",
+      "share": "7.7%"
+     },
+     {
+      "amount": "₹22,690.00",
+      "category": "Transport",
+      "share": "2.6%"
+     },
+     {
+      "amount": "₹12,450.00",
+      "category": "Electricity",
+      "share": "1.4%"
+     },
+     {
+      "amount": "₹9,800.00",
+      "category": "Finance costs",
+      "share": "1.1%"
+     },
+     {
+      "amount": "₹8,300.00",
+      "category": "Repairs & maintenance",
+      "share": "0.9%"
+     },
+     {
+      "amount": "₹3,499.00",
+      "category": "Software & internet",
+      "share": "0.4%"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Expenses by category",
+    "tool": "finance.get_expense_breakdown"
+   }
+  ],
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹8,82,319.00, so you made a net loss: your net result was −₹1,47,526.00 (a profit margin of -20.1%). Most of your revenue came from Wholesale sales (₹5,32,406.00) and Counter sales (₹2,02,387.00). Your largest expenses were Stock purchases (₹5,65,580.00, 64.1%), Salaries (₹1,92,000.00, 21.8%) and Rent (₹68,000.00, 7.7%). Some money movements are not counted in profit: tax payment ₹56,460.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-sales-summary": {
+  "error": "",
+  "intent": "sales.summary",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "How were sales last month?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Sales booked = total of completed orders. Average order value = Sales booked ÷ number of completed orders. Cancelled orders are excluded. Change compares with the period of the same length just before, only when it has orders.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked",
+      "₹9,41,093.50",
+      "verified"
+     ],
+     [
+      "Orders",
+      "21",
+      "verified"
+     ],
+     [
+      "Average order value",
+      "₹44,813.98",
+      "verified"
+     ],
+     [
+      "Cancelled orders (not counted)",
+      "0",
+      "verified"
+     ],
+     [
+      "Value of cancelled orders (not counted)",
+      "₹0.00",
+      "verified"
+     ],
+     [
+      "First order date",
+      "2026-09-01",
+      "verified"
+     ],
+     [
+      "Last order date",
+      "2026-09-27",
+      "verified"
+     ],
+     [
+      "Sales booked in the previous period",
+      "₹8,00,527.00",
+      "verified"
+     ],
+     [
+      "Change in Sales booked",
+      "+₹1,40,566.50 (+17.6%)",
+      "verified"
+     ],
+     [
+      "Change in orders",
+      "+4",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Sales summary",
+    "tool": "sales.get_sales_summary"
+   }
+  ],
+  "text": "In September 2026, you booked ₹9,41,093.50 of sales from 21 completed orders, an average order value of ₹44,813.98. Against the period of the same length just before (₹8,00,527.00 of Sales booked), that is a change of +₹1,40,566.50 (+17.6%). Sales booked counts orders placed, not money received.",
+  "unverified": []
+ },
+ "t-top-customers-too-few-kitchen": {
+  "error": "",
+  "intent": "sales.top_customers",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Who are my top customers?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "A customer ranking is shown only when at least 3 named customers ordered and they account for at least 20% of Sales booked. Cancelled orders are excluded.",
+    "error": "",
+    "facts": [
+     [
+      "Sales booked",
+      "₹5,48,695",
+      "verified"
+     ],
+     [
+      "Sales booked from named customers",
+      "₹12,840",
+      "verified"
+     ],
+     [
+      "Sales booked with no named customer",
+      "₹5,35,855",
+      "verified"
+     ],
+     [
+      "Share from named customers",
+      "2.3%",
+      "verified"
+     ],
+     [
+      "Named customers who ordered",
+      "5",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Only 2.3% of Sales booked comes from 5 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given."
+    ],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "title": "Top customers",
+    "tool": "sales.get_top_customers"
+   }
+  ],
+  "text": "In September 2026, there is no customer ranking to give. Only 2.3% of Sales booked comes from 5 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given. Named customers accounted for ₹12,840 (2.3%) of your ₹5,48,695 of Sales booked; ₹5,35,855 came from orders with no customer name.",
+  "unverified": []
+ },
+ "t-top-expenses-3m": {
+  "error": "",
+  "intent": "finance.top_expenses",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What are my top expenses in the last 3 months?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Per category: Expense − Refunds from suppliers.",
+    "error": "",
+    "facts": [
+     [
+      "Total expenses",
+      "₹25,16,537",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
+    "rows": [
+     {
+      "amount": "₹13,43,910",
+      "category": "Stock purchases",
+      "share": "53.4%"
+     },
+     {
+      "amount": "₹5,76,000",
+      "category": "Salaries",
+      "share": "22.9%"
+     },
+     {
+      "amount": "₹2,63,210",
+      "category": "Repairs & maintenance",
+      "share": "10.5%"
+     },
+     {
+      "amount": "₹2,04,000",
+      "category": "Rent",
+      "share": "8.1%"
+     },
+     {
+      "amount": "₹52,440",
+      "category": "Transport",
+      "share": "2.1%"
+     },
+     {
+      "amount": "₹37,080",
+      "category": "Electricity",
+      "share": "1.5%"
+     },
+     {
+      "amount": "₹29,400",
+      "category": "Finance costs",
+      "share": "1.2%"
+     },
+     {
+      "amount": "₹10,497",
+      "category": "Software & internet",
+      "share": "0.4%"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Expenses by category",
+    "tool": "finance.get_expense_breakdown"
+   }
+  ],
+  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses came to ₹25,16,537. The biggest were:\n- Stock purchases: ₹13,43,910 (53.4% of expenses)\n- Salaries: ₹5,76,000 (22.9% of expenses)\n- Repairs & maintenance: ₹2,63,210 (10.5% of expenses)\n- Rent: ₹2,04,000 (8.1% of expenses)\n- Transport: ₹52,440 (2.1% of expenses)\n- and 3 smaller categories",
+  "unverified": []
+ },
+ "t-trend-fy": {
+  "error": "",
+  "intent": "finance.monthly_trend",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Show my monthly trend this financial year",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Calendar months; same definitions as the Finance overview.",
+    "error": "",
+    "facts": [],
+    "missing": [],
+    "period": "Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress",
+    "rows": [
+     {
+      "expenses": "₹7,63,179.00",
+      "month": "Apr 2026",
+      "net_profit": "₹3,81,578.50",
+      "revenue": "₹11,44,757.50"
+     },
+     {
+      "expenses": "₹7,81,449.00",
+      "month": "May 2026",
+      "net_profit": "₹1,71,840.00",
+      "revenue": "₹9,53,289.00"
+     },
+     {
+      "expenses": "₹8,68,189.00",
+      "month": "Jun 2026",
+      "net_profit": "₹1,77,922.00",
+      "revenue": "₹10,46,111.00"
+     },
+     {
+      "expenses": "₹6,63,129.00",
+      "month": "Jul 2026",
+      "net_profit": "−₹92,387.00",
+      "revenue": "₹5,70,742.00"
+     },
+     {
+      "expenses": "₹9,71,089.00",
+      "month": "Aug 2026",
+      "net_profit": "−₹1,53,778.00",
+      "revenue": "₹8,17,311.00"
+     },
+     {
+      "expenses": "₹8,82,319.00",
+      "month": "Sep 2026",
+      "net_profit": "−₹1,47,526.00",
+      "revenue": "₹7,34,793.00"
+     },
+     {
+      "expenses": "₹2,78,419.00",
+      "month": "Oct 2026",
+      "net_profit": "−₹1,46,089.00",
+      "revenue": "₹1,32,330.00"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Monthly trend",
+    "tool": "finance.get_monthly_trend"
+   }
+  ],
+  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), month by month:\n- Apr 2026: revenue ₹11,44,757.50, expenses ₹7,63,179.00, net profit ₹3,81,578.50\n- May 2026: revenue ₹9,53,289.00, expenses ₹7,81,449.00, net profit ₹1,71,840.00\n- Jun 2026: revenue ₹10,46,111.00, expenses ₹8,68,189.00, net profit ₹1,77,922.00\n- Jul 2026: revenue ₹5,70,742.00, expenses ₹6,63,129.00, net profit −₹92,387.00\n- Aug 2026: revenue ₹8,17,311.00, expenses ₹9,71,089.00, net profit −₹1,53,778.00\n- Sep 2026: revenue ₹7,34,793.00, expenses ₹8,82,319.00, net profit −₹1,47,526.00\n- Oct 2026: revenue ₹1,32,330.00, expenses ₹2,78,419.00, net profit −₹1,46,089.00",
+  "unverified": []
+ },
+ "t-unusual": {
+  "error": "",
+  "intent": "finance.unusual",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Identify unusual transactions.",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Rules: > 3× the category median (with ≥ 5 to compare); one expense > 25% of all expenses; same date, amount, type and counterparty recorded twice.",
+    "error": "",
+    "facts": [
+     [
+      "Transactions checked",
+      "38",
+      "verified"
+     ],
+     [
+      "Flagged",
+      "0",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
+    "rows": [],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Unusual transactions",
+    "tool": "finance.find_unusual_transactions"
+   }
+  ],
+  "text": "In September 2026, Forqen checked 38 transactions and none looks unusual by its rules.",
+  "unverified": []
+ },
+ "t-unusual-all-time": {
+  "error": "",
+  "intent": "finance.unusual",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Any unusual transactions of all time?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Rules: > 3× the category median (with ≥ 5 to compare); one expense > 25% of all expenses; same date, amount, type and counterparty recorded twice.",
+    "error": "",
+    "facts": [
+     [
+      "Transactions checked",
+      "417",
+      "verified"
+     ],
+     [
+      "Flagged",
+      "2",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "All recorded dates",
+    "rows": [
+     {
+      "amount": "₹86,400",
+      "category": "Stock purchases",
+      "counterparty": "Jyoti Switchgear Industries",
+      "date": "2026-06-17",
+      "reason": "Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).",
+      "type": "Expense"
+     },
+     {
+      "amount": "₹2,45,000",
+      "category": "Repairs & maintenance",
+      "counterparty": "Bhosari Fabricators",
+      "date": "2026-08-21",
+      "reason": "₹2,45,000 is 39.6× the typical expense in “Repairs & maintenance” (median ₹6,190, 13 transactions compared).",
+      "type": "Expense"
+     }
+    ],
+    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "title": "Unusual transactions",
+    "tool": "finance.find_unusual_transactions"
+   }
+  ],
+  "text": "Across all your records, Forqen checked 417 transactions and flagged 2 as worth a look:\n- 2026-06-17 · Expense · Stock purchases · ₹86,400 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹2,45,000 (Bhosari Fabricators): ₹2,45,000 is 39.6× the typical expense in “Repairs & maintenance” (median ₹6,190, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
+  "unverified": []
+ },
+ "t-who-owes-kitchen": {
+  "error": "",
+  "intent": "finance.receivables",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Who owes me money?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.",
+    "error": "",
+    "facts": [
+     [
+      "Outstanding",
+      "₹1,13,900",
+      "verified"
+     ],
+     [
+      "Overdue",
+      "₹64,500",
+      "verified"
+     ],
+     [
+      "Open invoices",
+      "2",
+      "verified"
+     ],
+     [
+      "Overdue invoices",
+      "1",
+      "verified"
+     ]
+    ],
+    "missing": [],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "customer": "Lakeview Residents Association",
+      "days_overdue": 172,
+      "invoice": "SK-CAT-104",
+      "outstanding": "₹64,500",
+      "status": "Overdue"
+     },
+     {
+      "customer": "Greenfield Montessori School",
+      "days_overdue": 0,
+      "invoice": "SK-CAT-107",
+      "outstanding": "₹49,400",
+      "status": "Unpaid"
+     }
+    ],
+    "source": "Your Forqen invoices and recorded payments",
+    "title": "Money owed to you",
+    "tool": "finance.get_receivables"
+   }
+  ],
+  "text": "As of 9 October 2026, customers owe you ₹1,13,900 on 2 open invoices. 1 of them is past the due date, together ₹64,500. The longest overdue:\n- SK-CAT-104 from Lakeview Residents Association: ₹64,500 still due, 172 days overdue",
+  "unverified": []
+ }
+}

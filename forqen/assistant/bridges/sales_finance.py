@@ -22,12 +22,14 @@ from typing import Any
 
 from forqen.assistant.core.contracts import (
     Fact,
+    Intent,
     Invoke,
     ModuleKind,
     ModuleManifest,
     ModuleStatus,
     Redactor,
     RouteRule,
+    TemplateInput,
     ToolResult,
     ToolSpec,
 )
@@ -140,6 +142,42 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
     )  # fmt: skip
 
 
+# ------------------------------------------------------------------ template answer (no AI)
+
+
+def booked_vs_received(inp: TemplateInput) -> str:
+    """The bridge's explanation in plain sentences, every figure exactly as displayed. Says what accounts for the
+    gap and how much it does not account for; never more."""
+    r = inp.result(TOOL)
+
+    def value(label: str) -> str:
+        return r.fact(label).value
+
+    lines = [f"{inp.when}, you booked {value('Sales booked')} of sales and received {value('Revenue received')} in revenue, "
+             f"a gap of {value('Gap (Sales booked minus revenue received)')}. What accounts for it:"]  # fmt: skip
+    lines += [
+        f"- Invoices issued in the period that are still unpaid: {value('Booked but still unpaid on invoices issued in the period')}",
+        f"- Refunds to customers, which reduce revenue but not orders: {value('Refunds to customers (reduce revenue, not orders)')}",
+        f"- Money received now for invoices issued earlier: {value('Received for invoices issued earlier (received now, booked before)')}",
+        f"Together these account for {value('Explained by these')}; {value('Not explained by these')} is not explained by them "
+        "(for example counter or platform takings recorded differently from orders, or payments not linked to an invoice).",
+        f"Cancelled orders ({value('Cancelled orders (in neither figure)')}) are in neither figure.",
+    ]  # fmt: skip
+    lines += [note if note.endswith(".") else note + "." for note in r.missing]
+    return "\n".join(lines)
+
+
+INTENT = Intent(
+    "insights.booked_vs_received",
+    (
+        r"why (?:are|is) (?:my |our )?sales(?: booked)? (?:higher|lower|more|less|bigger|smaller) than (?:my |our |the )?(?:revenue|money)(?: received)?",
+        r"why (?:are|is) (?:my |our )?sales booked (?:different from|not the same as) (?:my |our |the )?(?:revenue|money) received",
+        r"why (?:do|does) (?:my |our )?sales(?: booked)? (?:not match|differ from) (?:my |our |the )?(?:revenue|money)(?: received)?",
+    ),
+    (TOOL,), booked_vs_received, explains_causes=True, comparison=True,
+)  # fmt: skip
+
+
 def sales_finance_bridge() -> ModuleManifest:
     period = {"type": "string", "enum": [p.value for p in PeriodName],
               "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales "
@@ -159,9 +197,12 @@ def sales_finance_bridge() -> ModuleManifest:
         depends_on=tuple(REQUIRED_FACTS),
         planner_rules=(f"To explain why Sales booked differs from revenue received, use {TOOL}.",),
         data_keywords=("revenue received",),
+        intents=(INTENT,),
+        topics=((r"\bbooked\b.{0,60}\b(?:received|revenue|collect)", 3), (r"\b(?:revenue|money) received\b", 3),
+                (r"\bselling\b.{0,40}\bcollect", 3)),
         routes=(RouteRule(r"(sales|booked)\b.{0,40}\b(higher|lower|more|less|than|vs\.?|versus|differ\w*|compared?)\b.{0,40}"
                           r"\b(revenue|received|money)|revenue received|booked vs", (TOOL,)),),  # fmt: skip
     )
 
 
-__all__ = ["REQUIRED_DATES", "REQUIRED_FACTS", "TOOL", "explain", "sales_finance_bridge"]
+__all__ = ["INTENT", "REQUIRED_DATES", "REQUIRED_FACTS", "TOOL", "booked_vs_received", "explain", "sales_finance_bridge"]

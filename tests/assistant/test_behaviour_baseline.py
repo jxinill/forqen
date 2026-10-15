@@ -175,22 +175,26 @@ def _run_case(services, case) -> dict:
     case_id, business, user, question, mode, plan, options = case
     ctx = services.access.open_business(services.auth.sign_in(USERS[user]), BUSINESSES[business])
     history = [ChatMessage(role, text) for role, text in options.get("history", [])]
-    original = services.assistant.provider
+    original, templates = services.assistant.provider, services.assistant.templates
+    # Existing cases record the AI path and the no-AI router underneath template answers; template cases opt in.
+    services.assistant.templates = options.get("templates", False)
     fake = None
     if mode == "ai":
         fake = BaselineProvider(plan, invent=options.get("invent", False), fail_at=options.get("fail_at", ""),
                                 answer=options.get("answer", ""))  # fmt: skip
         services.assistant.provider = fake
     try:
-        answer = services.assistant.answer(ctx, question, history, share_names=options.get("share", False))
+        answer = services.assistant.answer(ctx, question, history, share_names=options.get("share", False),
+                                           default_period=options.get("default_period"))  # fmt: skip
     finally:
-        services.assistant.provider = original
+        services.assistant.provider, services.assistant.templates = original, templates
     return ({
         "question": question, "mode": answer.mode.value, "planned_by": answer.planned_by,
         "provider_label": answer.provider_label, "error": answer.error, "text": answer.text,
         "unverified": list(answer.unverified), "results": [_result(r) for r in answer.results],
         "requests": fake.requests if fake else [],
         **({"rejected_text": answer.rejected_text} if answer.rejected_text else {}),  # only for rejected AI answers
+        **({"intent": answer.intent} if answer.intent else {}),  # only for template answers
     })  # fmt: skip
 
 
@@ -395,3 +399,65 @@ def test_sales_and_cross_module_behaviour_matches_its_baseline(services):
     assert sorted(current) == sorted(expected), "The set of Sales baseline questions changed"
     for case_id in expected:
         assert json.loads(json.dumps(current[case_id], ensure_ascii=False)) == expected[case_id], f"Case {case_id!r} changed"
+
+
+# ----------------------------------------------------------------- template answers (Phase 3.2)
+
+TEMPLATE_SNAPSHOT = SNAPSHOT.parent / "assistant_baseline_templates.json"
+T = {"templates": True}
+OWED = ("As of 9 October 2026, customers owe you ₹15,37,166.50 on 20 open invoices. 12 of them are past the due date, "
+        "together ₹6,43,699.00. The longest overdue:\n- INV-DT-403 from Sai Builders & Developers: ₹56,864.00 still due, "
+        "339 days overdue")  # a template answer, with a real customer name  # fmt: skip
+TEMPLATE_CASES = [
+    ("t-performance-default", "traders", "asha", "Analyse my financial performance.", "offline", None, T),
+    ("t-performance-home-period", "traders", "asha", "Analyse my financial performance.", "offline", None,
+     {**T, "default_period": "last_3_months"}),
+    ("t-performance-fy-kitchen", "kitchen", "asha", "How is my business doing this financial year?", "offline", None, T),
+    ("t-revenue-expenses", "traders", "asha", "Explain my revenue and expenses.", "offline", None, T),
+    ("t-profit-this-month-kitchen", "kitchen", "asha", "What was my profit this month?", "offline", None, T),
+    ("t-top-expenses-3m", "traders", "asha", "What are my top expenses in the last 3 months?", "offline", None, T),
+    ("t-expense-increase", "traders", "asha", "Why did my expenses go up?", "offline", None, T),
+    ("t-expense-increase-kitchen-3m", "kitchen", "asha", "Why did expenses increase in the last 3 months?", "offline", None, T),
+    ("t-receivables", "traders", "asha", "Review my outstanding invoices.", "offline", None, T),
+    ("t-who-owes-kitchen", "kitchen", "asha", "Who owes me money?", "offline", None, T),
+    ("t-unusual", "traders", "asha", "Identify unusual transactions.", "offline", None, T),
+    ("t-unusual-all-time", "traders", "asha", "Any unusual transactions of all time?", "offline", None, T),
+    ("t-trend-fy", "traders", "asha", "Show my monthly trend this financial year", "offline", None, T),
+    ("t-coverage", "traders", "asha", "What data do you have about my business?", "offline", None, T),
+    ("t-best-products", "traders", "asha", "Which products sold best last month?", "offline", None, T),
+    ("t-best-products-kitchen", "kitchen", "asha", "What are my top selling products this month?", "offline", None, T),
+    ("t-lapsed", "traders", "asha", "Which customers stopped buying?", "offline", None, T),
+    ("t-busiest-kitchen", "kitchen", "asha", "Which days are busiest?", "offline", None, T),
+    ("t-sales-summary", "traders", "asha", "How were sales last month?", "offline", None, T),
+    ("t-top-customers-too-few-kitchen", "kitchen", "asha", "Who are my top customers?", "offline", None, T),
+    ("t-channels-kitchen", "kitchen", "asha", "Which channel brings most of our orders?", "offline", None, T),
+    ("t-booked-vs-received", "traders", "asha", "Why are my sales higher than revenue received?", "offline", None, T),
+    ("t-newshop-sales", "newshop", "asha", "How were sales last month?", "offline", None, T),
+    ("t-newshop-performance", "newshop", "asha", "Analyse my financial performance.", "offline", None, T),
+    ("t-near-miss-to-ai", "traders", "asha", "Which products sold best on weekends last month?", "ai",
+     [("get_top_products", {"period": "last_month"})], T),
+    # An AI follow-up after a template answer that showed a real customer name: the name is replaced in the history
+    # with the same label the tool results of that request use, and nothing raw is sent.
+    ("t-history-redacted-follow-up", "traders", "asha", "Why is that customer so late?", "ai", [("get_receivables", {})],
+     {**T, "history": [("user", "Review my outstanding invoices."), ("assistant", OWED)]}),
+]
+
+
+def test_template_answers_match_their_baseline(services):
+    current = _record(services, TEMPLATE_CASES)
+    if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
+        TEMPLATE_SNAPSHOT.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        pytest.skip("Template baseline re-recorded")
+    expected = json.loads(TEMPLATE_SNAPSHOT.read_text(encoding="utf-8"))
+    assert sorted(current) == sorted(expected), "The set of template baseline questions changed"
+    for case_id in expected:
+        assert json.loads(json.dumps(current[case_id], ensure_ascii=False)) == expected[case_id], f"Case {case_id!r} changed"
+
+
+def test_the_recorded_template_answers_are_labelled_as_forqens_and_the_follow_up_sends_no_raw_name(services):
+    recorded = json.loads(TEMPLATE_SNAPSHOT.read_text(encoding="utf-8"))
+    templates = {k: v for k, v in recorded.items() if v["mode"] == "template"}
+    assert len(templates) >= 23 and all(v["requests"] == [] for v in templates.values())  # no AI request at all
+    assert recorded["t-near-miss-to-ai"]["mode"] == "ai"
+    sent = json.dumps(recorded["t-history-redacted-follow-up"]["requests"], ensure_ascii=False)
+    assert "Sai Builders" not in sent and "INV-DT-403 from Party A" in sent

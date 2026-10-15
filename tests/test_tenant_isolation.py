@@ -234,7 +234,10 @@ def test_the_empty_business_has_no_figures_in_any_assistant_tool(env):
 
 def test_the_assistant_answers_honestly_for_the_empty_business(env):
     ctx = ctx_for(env, NEW_SHOP)
-    offline = env.assistant.answer(ctx, "How did my business perform last month?")
+    template = env.assistant.answer(ctx, "How did my business perform last month?")
+    assert template.mode is AnswerMode.TEMPLATE and "₹" not in template.text
+    assert template.text == "In September 2026, your records have no transactions, so there is nothing to show yet."
+    offline = env.assistant.answer(ctx, "Give me everything about my business")  # no template: the router, without AI
     assert offline.mode is AnswerMode.OFFLINE and "₹" not in offline.text and "No transactions are recorded" in offline.text
 
     original = env.assistant.provider

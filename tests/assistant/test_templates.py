@@ -1,0 +1,306 @@
+"""Template answers (common questions answered by Forqen without AI), module scoring and tool preselection.
+
+Uses the shared read-only demo app (Traders, Kitchen, empty New Shop; today = 9 Oct 2026)."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+import pytest
+
+from forqen.ai.providers import AIReply, ToolCall
+from forqen.assistant.core import AnswerMode, Assistant
+from forqen.assistant.core.assistant import PRIVACY_BLOCK
+from forqen.assistant.core.scoring import select_modules
+from forqen.assistant.core.templates import match_intent, opening
+from forqen.services.read_cache import read_cache
+
+from .conftest import ScriptedProvider
+
+TODAY = date(2026, 10, 9)
+BUSINESSES = ("biz_demo_traders", "biz_demo_kitchen", "biz_demo_newshop")
+MONEY = re.compile(r"[−-]?\+?₹\d{1,3}(?:,\d{2,3})*(?:\.\d{2})?")
+PERIODS = ("last_month", "this_month", "last_3_months", "this_financial_year", "all")
+
+
+@pytest.fixture(scope="module")
+def app(demo_services):
+    return demo_services  # shared, read-only (tests/conftest.py)
+
+
+def ctx(app, business="biz_demo_traders"):
+    return app.access.open_business(app.auth.sign_in("usr_demo_asha"), business)
+
+
+def modules(app):
+    return app.assistant.registry.modules()
+
+
+# ------------------------------------------------------------------ what matches
+
+MATCHES = {
+    # every Home suggested prompt
+    "Analyse my financial performance.": ("finance.performance", None),
+    "Explain my revenue and expenses.": ("finance.revenue_and_expenses", None),
+    "Review my outstanding invoices.": ("finance.receivables", None),
+    "Identify unusual transactions.": ("finance.unusual", None),
+    "Which products sold best last month?": ("sales.best_products", "last_month"),
+    "Which customers stopped buying?": ("sales.lapsed_customers", None),
+    "Which days are busiest?": ("sales.busiest_days", None),
+    "Why are my sales higher than revenue received?": ("insights.booked_vs_received", None),
+    # other phrasings
+    "How did my business perform last month?": ("finance.performance", "last_month"),
+    "how is my business doing this financial year": ("finance.performance", "this_financial_year"),
+    "What was my profit this month?": ("finance.profit", "this_month"),
+    "Did we make a profit in the last 3 months?": ("finance.profit", "last_3_months"),
+    "What are my top expenses in the last 3 months?": ("finance.top_expenses", "last_3_months"),
+    "Where is my money going?": ("finance.top_expenses", None),
+    "Why did my expenses go up?": ("finance.expense_increase", None),
+    "Why did expenses increase last month?": ("finance.expense_increase", "last_month"),
+    "Who owes me money?": ("finance.receivables", None),
+    "Can you please show me my overdue invoices?": ("finance.receivables", None),
+    "Show my monthly trend this financial year": ("finance.monthly_trend", "this_financial_year"),
+    "What data do you have about my business?": ("finance.data_coverage", None),
+    "How were sales last month?": ("sales.summary", "last_month"),
+    "What's my average order value?": ("sales.summary", None),
+    "What are my top selling products?": ("sales.best_products", None),
+    "Who are my biggest customers?": ("sales.top_customers", None),
+    "Which channel brings most of our orders?": ("sales.channels", None),
+    "Why is sales booked different from money received last month?": ("insights.booked_vs_received", "last_month"),
+}
+
+# Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
+NEAR_MISSES = [
+    "Which products sold best on weekends?",  # a condition
+    "Which products sold best in August?",  # a month name
+    "Which products sold best in 2026?",  # a year
+    "Which products sold best this quarter?",  # a period the templates do not take
+    "Which products sold best this week?",
+    "Which products sold best yesterday?",
+    "Which products sold best last month compared with the month before?",  # a comparison
+    "Who owes me money last month?",  # an as-of-today answer cannot honour a period
+    "Who owes me money except Sharma Traders?",  # an exclusion and a name
+    "Which customers stopped buying last month?",
+    "How did my business perform last month vs the month before?",
+    "How did my business perform last month and this month?",  # two periods
+    "Why is my profit so low?",  # "why" for an intent that does not explain causes
+    "Why did revenue fall last month?",
+    "Why did my sales drop?",
+    "What are my top expenses only in rent?",
+    "What are my top expenses excluding salaries?",
+    "What are my top expenses for the shop in Pune?",  # a place
+    "How is the chicken biryani selling?",  # a product name
+    "How much did Sai Builders & Developers buy?",  # a customer name
+    "Who are my top customers by orders?",  # an ordering the template does not use
+    "Who are my top 3 customers?",  # a number
+    "Which days are busiest for delivery orders?",
+    "Which channel brings most of our orders on weekends?",
+    "What was my profit if I ignore the loan?",
+    "And what about last month?",  # a follow-up
+    "Show me that again",
+    "Explain it in more detail",
+    "How did my business perform during Diwali?",
+    'Which products sold "best"?',  # quotes
+    "Are we selling more than we are collecting this quarter?",
+    "Compare sales booked with revenue for last month",
+    "What would my profit be if I raised prices by 10%?",
+    "How were sales between 1 and 15 September?",
+    "Which products sold best in the last 2 months?",
+    "What is my cash position?",  # intent 17 was not built: no read-only cash tool
+    "How do I improve my profit?",
+    "Who owes me money and which products sold best?",  # two questions in one
+    "Why are my sales higher than revenue received in August?",
+    "Show my monthly trend for the last 12 months",
+    "What did we sell most of last month?",  # not a declared phrasing: the AI handles it
+]
+
+
+def test_there_are_enough_near_misses():
+    assert len(NEAR_MISSES) >= 30
+
+
+@pytest.mark.parametrize("question", list(MATCHES))
+def test_common_questions_match_their_intent_and_period(app, question):
+    found = match_intent(question, modules(app))
+    intent, period = MATCHES[question]
+    assert found is not None and found.intent.id == intent, question
+    assert found.stated_period is (period is not None)
+    if period:
+        assert found.period_name == period
+
+
+@pytest.mark.parametrize("question", NEAR_MISSES)
+def test_near_misses_do_not_match(app, question):
+    assert match_intent(question, modules(app)) is None, question
+
+
+def test_without_a_stated_period_the_default_is_used_and_specific_intents_never_use_all_dates(app):
+    assert match_intent("Analyse my financial performance.", modules(app)).period_name == "last_month"
+    assert match_intent("Analyse my financial performance.", modules(app), "last_6_months").period_name == "last_6_months"
+    assert match_intent("Why did my expenses go up?", modules(app), "all").period_name == "last_month"  # nothing to compare all with
+    assert match_intent("Who owes me money?", modules(app), "last_6_months").period_name is None  # as of today
+
+
+def test_the_opening_names_the_period(app):
+    assert opening("last_month", TODAY) == "In September 2026"
+    assert opening("this_month", TODAY) == "So far this month (1 to 9 October 2026)"
+    assert opening("last_3_months", TODAY) == "In the last 3 complete months (July 2026 to September 2026)"
+    assert opening("this_financial_year", TODAY) == "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026)"
+    assert opening(None, TODAY) == "As of 9 October 2026"
+
+
+# ------------------------------------------------------------------ the answers
+
+
+def _displayed(results) -> set[str]:
+    """Every money figure exactly as the tools display it."""
+    texts = [f.value for r in results for f in r.facts] + [str(v) for r in results for row in r.rows for v in row.values()]
+    texts += list(m for r in results for m in r.missing)
+    return {token for text in texts for token in MONEY.findall(text)}
+
+
+@pytest.mark.parametrize("business", BUSINESSES)
+@pytest.mark.parametrize("period", PERIODS)
+def test_every_template_on_every_business_and_period(app, business, period):
+    c = ctx(app, business)
+    seen = 0
+    with read_cache():  # the demo data is read-only: each set of records is read once for the ~26 answers
+        answers = {q: app.assistant.answer(c, q, default_period=period) for q in MATCHES}
+    for question, (intent, stated) in MATCHES.items():
+        answer = answers[question]
+        if answer.mode is not AnswerMode.TEMPLATE:
+            # only the bridge may decline (New Shop has nothing to explain); it then shows verified figures, no AI
+            assert intent == "insights.booked_vs_received" and business == "biz_demo_newshop", (question, answer.mode)
+            assert answer.mode is AnswerMode.OFFLINE
+            continue
+        seen += 1
+        assert answer.intent == intent and not answer.is_ai_written and answer.unverified == ()
+        found = match_intent(question, modules(app), period)
+        assert answer.text.startswith(opening(found.period_name, TODAY) + ","), (question, answer.text[:80])
+        assert set(MONEY.findall(answer.text)) <= _displayed(answer.results), question  # figures exactly as displayed
+    bridge = sum(intent == "insights.booked_vs_received" for intent, _ in MATCHES.values())
+    assert seen == len(MATCHES) - (bridge if business == "biz_demo_newshop" else 0)
+
+
+def test_templates_handle_empty_data_and_too_few_named_customers_honestly(app):
+    shop = ctx(app, "biz_demo_newshop")
+    assert app.assistant.answer(shop, "How did my business perform last month?").text == (
+        "In September 2026, your records have no transactions, so there is nothing to show yet.")
+    assert "No sales orders are recorded yet." in app.assistant.answer(shop, "How were sales last month?").text
+    kitchen = app.assistant.answer(ctx(app, "biz_demo_kitchen"), "Who are my top customers?")
+    assert "there is no customer ranking to give" in kitchen.text and "A customer ranking would be misleading" in kitchen.text
+    partial = app.assistant.answer(ctx(app), "What was my profit this month?")
+    assert partial.text.startswith("So far this month (1 to 9 October 2026),")
+
+
+def test_the_expense_template_says_what_changed_never_why(app):
+    answer = app.assistant.answer(ctx(app), "Why did my expenses go up?")
+    assert answer.intent == "finance.expense_increase"
+    assert "did not go up" in answer.text and "Some categories still rose:" in answer.text  # Traders: −₹88,770 in September
+    assert "not why they changed" in answer.text and "because" not in answer.text.lower()
+    kitchen_3m = app.assistant.answer(ctx(app, "biz_demo_kitchen"), "Why did expenses increase in the last 3 months?")
+    assert kitchen_3m.text.startswith("In the last 3 complete months (July 2026 to September 2026), your expenses")
+
+
+def test_template_answers_use_real_names_and_are_labelled_as_forqens(app):
+    answer = app.assistant.answer(ctx(app), "Review my outstanding invoices.")
+    assert answer.mode is AnswerMode.TEMPLATE and "Sai Builders & Developers" in answer.text  # nothing left the computer
+    assert not answer.is_ai_written and answer.models_contacted == ()
+
+
+def test_a_template_that_fails_the_grounding_check_is_not_shown(app):
+    intent = next(i for m in modules(app) for i in m.intents if i.id == "finance.profit")
+    real = intent.render
+    object.__setattr__(intent, "render", lambda inp: f"{inp.when}, you made ₹9,99,999.")  # Intent is frozen
+    try:
+        answer = app.assistant.answer(ctx(app), "What was my profit last month?")
+    finally:
+        object.__setattr__(intent, "render", real)
+    assert answer.mode is not AnswerMode.TEMPLATE and "₹9,99,999" not in answer.text  # the normal path answered
+
+
+# ------------------------------------------------------------------ history sent to an AI provider
+
+
+def test_names_from_a_template_answer_are_replaced_in_the_history_sent_to_the_ai(app):
+    from forqen.ai.providers import ChatMessage
+
+    c = ctx(app)
+    template = app.assistant.answer(c, "Review my outstanding invoices.")
+    raw = "Sai Builders & Developers"
+    assert raw in template.text
+    plan = AIReply(tool_calls=(ToolCall("finance__get_receivables", {}),))
+    provider = ScriptedProvider([plan, AIReply("They have 5 invoices overdue.")])
+    history = [ChatMessage("user", "Review my outstanding invoices."), ChatMessage("assistant", template.text)]
+    Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(c, "Why is that customer so late?", history)
+    sent = str(provider.requests)
+    assert raw not in sent and "Party A" in sent
+    names = app.assistant.registry._party_names(c)
+    assert not [n for n in names if n in sent]  # no raw customer or supplier name anywhere in either request
+
+
+def test_history_that_cannot_be_checked_is_withheld(app, monkeypatch):
+    from forqen.ai.providers import ChatMessage
+
+    c = ctx(app)
+    monkeypatch.setattr(type(app.assistant.registry), "_party_names", lambda self, ctx: (_ for _ in ()).throw(RuntimeError("down")))
+    provider = ScriptedProvider([])
+    answer = Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(
+        c, "Why is that customer so late?", [ChatMessage("assistant", "Sai Builders & Developers owes ₹56,864.00")])
+    assert answer.error == PRIVACY_BLOCK and provider.requests == []  # nothing was sent
+
+
+def test_names_are_left_alone_when_the_user_shares_names(app):
+    from forqen.ai.providers import ChatMessage
+
+    provider = ScriptedProvider([AIReply("Hello, nothing to look up.")])
+    Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(
+        ctx(app), "Thanks!", [ChatMessage("assistant", "Sai Builders & Developers owes you money.")], share_names=True)
+    assert "Sai Builders & Developers" in str(provider.requests)
+
+
+# ------------------------------------------------------------------ module scoring and tool preselection
+
+
+@pytest.mark.parametrize("question, expected", [
+    ("Which customers stopped buying?", {"sales"}),
+    ("Show sales by channel last month", {"sales"}),
+    ("What did we sell most of last month?", {"sales"}),
+    ("How much revenue did I make last month?", {"finance"}),
+    ("Which customers brought the most revenue last month?", {"finance"}),
+    ("Who owes me money?", {"finance"}),
+    ("Why are sales and revenue different last month?", None),  # both modules: every tool, the bridge included
+    ("Compare sales booked with revenue for last month", None),
+    ("Are we selling more than we are collecting this quarter?", None),
+    ("Who are my top customers?", None),  # only a shared word: unsure, every module
+    ("Tell me something useful", None),
+])  # fmt: skip
+def test_module_scoring(app, question, expected):
+    assert select_modules(question, modules(app)) == expected
+
+
+def test_the_planner_gets_only_the_relevant_tools_and_every_tool_when_unsure(app):
+    c = ctx(app)
+    all_tools = {t.name for t in app.assistant.provider_tools(c)}
+    sales_only = {t.name for t in app.assistant.provider_tools(c, "Which customers stopped buying?")}
+    unsure = {t.name for t in app.assistant.provider_tools(c, "Tell me something useful")}
+    both = {t.name for t in app.assistant.provider_tools(c, "Why are sales and revenue different last month?")}
+    assert sales_only and all(n.startswith("sales__") for n in sales_only) and sales_only < all_tools
+    assert unsure == all_tools and both == all_tools and "insights__explain_booked_vs_received" in both
+    assert "core__compare_figures" not in sales_only  # comparing across modules needs two modules
+
+
+def test_a_module_that_declares_no_topics_is_never_left_out(app):
+    from dataclasses import replace
+
+    plain = [m for m in modules(app) if m.id in ("finance", "sales")]
+    silent = [replace(plain[1], topics=())]
+    assert select_modules("Who owes me money?", [plain[0], *silent]) is None  # Sales cannot be ruled out
+
+
+def test_the_no_ai_router_no_longer_adds_finance_tools_to_sales_questions(app):
+    from forqen.assistant.core.router import route
+
+    calls = [c.name for c in route("Which customers stopped buying?", app.assistant.registry, ctx(app))]
+    assert calls == ["sales.get_lapsed_customers"]

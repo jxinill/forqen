@@ -25,6 +25,7 @@ from forqen.services.auth import BusinessContext
 from . import calculations as calc
 from .models import Order
 from .service import SalesService
+from .assistant_templates import INTENTS, TOPICS
 
 MODULE_ID = "sales"
 MAX_ROWS = 12
@@ -460,6 +461,8 @@ def sales_manifest(sales: SalesService) -> ModuleManifest:
             "Sales booked counts orders placed, not money received; never call Sales booked revenue.",
         ),
         data_keywords=("orders", "sold", "products", "booked", "busiest", "channel"),
+        intents=INTENTS,
+        topics=TOPICS,
         routes=(
             route(r"\bsold\b|best.?sell|top.?(selling|products?)|which products?|popular (items?|dish(es)?|products?)",
                   "get_top_products"),

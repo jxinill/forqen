@@ -39,6 +39,7 @@ from forqen.modules.finance.models import ProfitEffect, TransactionType
 from forqen.models.money import format_money
 from forqen.modules.finance.service import FinanceService
 from forqen.services.auth import BusinessContext
+from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
 
 MODULE_ID = "finance"
 MAX_ROWS = 12
@@ -492,6 +493,8 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
             "Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.",
         ),
         data_keywords=("revenue", "expense", "profit", "invoice", "sales", "spend", "spent", "cash", "transactions", "customers"),
+        intents=INTENTS,
+        topics=TOPICS,
         routes=(
             route(r"report|summar|overall|overview|performance|how (am i|are we|is my business) doing|health",
                   "get_financial_summary", "compare_periods", "get_expense_breakdown", "get_receivables", "get_financial_insights"),
