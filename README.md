@@ -116,6 +116,7 @@ To test with a different user's permissions in demo mode, switch **View as demo 
 | Run the app | `.\.venv\Scripts\python.exe -m streamlit run app.py` |
 | Run all tests (**required before every merge**) | `.\.venv\Scripts\python.exe -m pytest` |
 | Quick test run while developing (skips tests marked `slow`, those taking 1 s or more) | `.\.venv\Scripts\python.exe -m pytest -m "not slow"` |
+| Check for code errors (ruff, errors only: unused or undefined names, invalid code) | `.\.venv\Scripts\python.exe -m ruff check .` |
 | Run only the normal-mode tests (demo mode off, as real users run it) | `.\.venv\Scripts\python.exe -m pytest tests\test_normal_mode.py -v` |
 | Run one test file | `.\.venv\Scripts\python.exe -m pytest tests\test_access_control.py -v` |
 | Run only Finance AI tests | `.\.venv\Scripts\python.exe -m pytest tests\finance -v` |

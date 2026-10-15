@@ -10,3 +10,10 @@ pythonpath = ["."]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning:altair.*"]
 markers = ["slow: takes 1 s or more; skipped by the quick development run (pytest -m \"not slow\"), always run before a merge"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Errors only (undefined or unused names, syntax errors, invalid code), not style preferences.
+select = ["F", "E9", "PLE"]
