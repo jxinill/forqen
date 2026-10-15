@@ -66,6 +66,7 @@ def render(page: str, business: str, user: str = "usr_demo_asha", product: str =
     return at, "\n".join(parts)
 
 
+@pytest.mark.slow
 def test_traders_overview_shows_value_with_its_costing_method_low_dead_stock_and_variances(env):
     at, text = render("inventory", TRADERS)
     metrics = {m.label: m.value for m in at.metric}
@@ -103,6 +104,7 @@ def test_the_stock_list_shows_expected_stock_counts_estimates_and_statuses(env):
     assert all("Copper" in name for name in at.dataframe[0].value["Product"])
 
 
+@pytest.mark.slow
 def test_a_viewer_sees_inventory_but_no_import_count_or_adjustment_forms(env):
     for page in ("inventory-purchases", "inventory-counts", "inventory-adjustments"):
         at, text = render(page, KITCHEN, user="usr_demo_meera")
