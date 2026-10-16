@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from forqen.data.parties import CustomerRepository, ProductRepository
 from forqen.errors import ValidationError
@@ -31,11 +32,11 @@ class SalesOverview:
     state: SalesDataState
 
     @property
-    def booked_change_pct(self) -> float | None:
+    def booked_change_pct(self) -> Decimal | None:
         return None if self.previous is None else calc.change_pct(self.totals.booked_paise, self.previous.booked_paise)
 
     @property
-    def orders_change_pct(self) -> float | None:
+    def orders_change_pct(self) -> Decimal | None:
         return None if self.previous is None else calc.change_pct(self.totals.orders, self.previous.orders)
 
 

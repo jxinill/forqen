@@ -369,12 +369,12 @@
      ],
      [
       "Transactions",
-      "482",
+      "485",
       "verified"
      ],
      [
       "Invoices",
-      "101",
+      "104",
       "verified"
      ],
      [
@@ -391,7 +391,7 @@
     "tool": "finance.get_data_coverage"
    }
   ],
-  "text": "As of 9 October 2026, Forqen has 482 transactions from 02 Nov 2025 – 09 Oct 2026 and 101 invoices for this business. Some of these records are DEMO DATA.",
+  "text": "As of 9 October 2026, Forqen has 485 transactions from 02 Nov 2025 – 09 Oct 2026 and 104 invoices for this business. Some of these records are DEMO DATA.",
   "unverified": []
  },
  "t-expense-increase": {
@@ -424,7 +424,7 @@
      ],
      [
       "Expenses Last month, September 2026",
-      "₹10,83,591",
+      "₹9,85,875",
       "verified"
      ],
      [
@@ -434,12 +434,12 @@
      ],
      [
       "Expenses change",
-      "+₹1,89,940 (+21.3%)",
+      "+₹92,224 (+10.3%)",
       "verified"
      ],
      [
       "Net profit Last month, September 2026",
-      "−₹3,48,798",
+      "−₹2,51,082",
       "verified"
      ],
      [
@@ -449,7 +449,7 @@
      ],
      [
       "Net profit change",
-      "−₹2,72,458",
+      "−₹1,74,742",
       "verified"
      ]
     ],
@@ -458,9 +458,9 @@
     "rows": [
      {
       "August 2026": "₹7,16,802",
-      "Last month, September 2026": "₹9,84,032",
+      "Last month, September 2026": "₹8,86,316",
       "category": "Stock purchases",
-      "change": "+₹2,67,230 (+37.3%)"
+      "change": "+₹1,69,514 (+23.6%)"
      },
      {
       "August 2026": "₹86,670",
@@ -510,7 +510,7 @@
     "tool": "finance.compare_periods"
    }
   ],
-  "text": "In September 2026, your expenses went up. You spent ₹10,83,591, compared with ₹8,93,651 in August 2026: a change of +₹1,89,940 (+21.3%).\nThese categories went up the most:\n- Stock purchases: from ₹7,16,802 to ₹9,84,032, a change of +₹2,67,230 (+37.3%)\n- Transport: from ₹11,300 to ₹15,880, a change of +₹4,580 (+40.5%)\n- Electricity: from ₹5,580 to ₹6,230, a change of +₹650 (+11.6%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
+  "text": "In September 2026, your expenses went up. You spent ₹9,85,875, compared with ₹8,93,651 in August 2026: a change of +₹92,224 (+10.3%).\nThese categories went up the most:\n- Stock purchases: from ₹7,16,802 to ₹8,86,316, a change of +₹1,69,514 (+23.6%)\n- Transport: from ₹11,300 to ₹15,880, a change of +₹4,580 (+40.5%)\n- Electricity: from ₹5,580 to ₹6,230, a change of +₹650 (+11.6%)\nThese are the categories that changed; your records don't show the reasons behind them. The transactions in each category show what was bought or paid.",
   "unverified": []
  },
  "t-expense-increase-kitchen-3m": {
@@ -1462,7 +1462,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹15,37,166.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹6,43,699.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"12\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-403\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹56,864.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 339\n   },\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹14,80,302.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹5,86,835.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"19\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"11\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   },\n   {\n    \"invoice\": \"INV-DT-506\",\n    \"customer\": \"Customer D\",\n    \"outstanding\": \"₹1,35,363.00\",\n    \"status\": \"Unpaid\",\n    \"days_overdue\": 0\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -1473,35 +1473,28 @@
     "facts": [
      [
       "Outstanding",
-      "₹15,37,166.50",
+      "₹14,80,302.50",
       "verified"
      ],
      [
       "Overdue",
-      "₹6,43,699.00",
+      "₹5,86,835.00",
       "verified"
      ],
      [
       "Open invoices",
-      "20",
+      "19",
       "verified"
      ],
      [
       "Overdue invoices",
-      "12",
+      "11",
       "verified"
      ]
     ],
     "missing": [],
     "period": "As of 09 Oct 2026",
     "rows": [
-     {
-      "customer": "Party A",
-      "days_overdue": 339,
-      "invoice": "INV-DT-403",
-      "outstanding": "₹56,864.00",
-      "status": "Overdue · part paid"
-     },
      {
       "customer": "Party A",
       "days_overdue": 275,
@@ -1578,6 +1571,13 @@
       "invoice": "INV-DT-492",
       "outstanding": "₹1,19,013.00",
       "status": "Overdue"
+     },
+     {
+      "customer": "Customer D",
+      "days_overdue": 0,
+      "invoice": "INV-DT-506",
+      "outstanding": "₹1,35,363.00",
+      "status": "Unpaid"
      }
     ],
     "source": "Your Forqen invoices and recorded payments; customer names replaced with labels",
@@ -1585,7 +1585,7 @@
     "tool": "finance.get_receivables"
    }
   ],
-  "text": "**What your records show**\n₹15,37,166.50; ₹6,43,699.00; 20",
+  "text": "**What your records show**\n₹14,80,302.50; ₹5,86,835.00; 19",
   "unverified": []
  },
  "t-lapsed": {
@@ -2134,17 +2134,17 @@
      ],
      [
       "Expenses",
-      "₹10,83,591.00",
+      "₹9,85,875.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹3,48,798.00",
+      "−₹2,51,082.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-47.5%",
+      "-34.2%",
       "verified"
      ],
      [
@@ -2173,7 +2173,7 @@
     "tool": "finance.get_financial_summary"
    }
   ],
-  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹10,83,591.00, so you made a net loss: your net result was −₹3,48,798.00 (a profit margin of -47.5%). This is calculated from 44 transactions in your records. Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹9,85,875.00, so you made a net loss: your net result was −₹2,51,082.00 (a profit margin of -34.2%). This is calculated from 44 transactions in your records. Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-performance-fy-kitchen": {
@@ -2253,17 +2253,17 @@
      ],
      [
       "Expenses",
-      "₹27,18,488.00",
+      "₹26,20,772.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹5,95,642.00",
+      "−₹4,97,926.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-28.1%",
+      "-23.5%",
       "verified"
      ],
      [
@@ -2292,7 +2292,7 @@
     "tool": "finance.get_financial_summary"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), your revenue was ₹21,22,846.00 and your expenses were ₹27,18,488.00, so you made a net loss: your net result was −₹5,95,642.00 (a profit margin of -28.1%). This is calculated from 124 transactions in your records. Some money movements are not counted in profit: tax payment ₹96,160.00 and loan repayment ₹93,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In the last 3 complete months (July 2026 to September 2026), your revenue was ₹21,22,846.00 and your expenses were ₹26,20,772.00, so you made a net loss: your net result was −₹4,97,926.00 (a profit margin of -23.5%). This is calculated from 124 transactions in your records. Some money movements are not counted in profit: tax payment ₹96,160.00 and loan repayment ₹93,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-profit-this-month-kitchen": {
@@ -2362,35 +2362,28 @@
     "facts": [
      [
       "Outstanding",
-      "₹15,37,166.50",
+      "₹14,80,302.50",
       "verified"
      ],
      [
       "Overdue",
-      "₹6,43,699.00",
+      "₹5,86,835.00",
       "verified"
      ],
      [
       "Open invoices",
-      "20",
+      "19",
       "verified"
      ],
      [
       "Overdue invoices",
-      "12",
+      "11",
       "verified"
      ]
     ],
     "missing": [],
     "period": "As of 09 Oct 2026",
     "rows": [
-     {
-      "customer": "Sai Builders & Developers",
-      "days_overdue": 339,
-      "invoice": "INV-DT-403",
-      "outstanding": "₹56,864.00",
-      "status": "Overdue · part paid"
-     },
      {
       "customer": "Sai Builders & Developers",
       "days_overdue": 275,
@@ -2467,6 +2460,13 @@
       "invoice": "INV-DT-492",
       "outstanding": "₹1,19,013.00",
       "status": "Overdue"
+     },
+     {
+      "customer": "Deccan Switchgear Traders",
+      "days_overdue": 0,
+      "invoice": "INV-DT-506",
+      "outstanding": "₹1,35,363.00",
+      "status": "Unpaid"
      }
     ],
     "source": "Your Forqen invoices and recorded payments",
@@ -2474,7 +2474,7 @@
     "tool": "finance.get_receivables"
    }
   ],
-  "text": "As of 9 October 2026, customers owe you ₹15,37,166.50 on 20 open invoices. 12 of them are past the due date, together ₹6,43,699.00. The longest overdue:\n- INV-DT-403 from Sai Builders & Developers: ₹56,864.00 still due, 339 days overdue\n- INV-DT-421 from Sai Builders & Developers: ₹55,181.00 still due, 275 days overdue\n- INV-DT-439 from Sai Builders & Developers: ₹31,603.00 still due, 214 days overdue\n- INV-DT-449 from Sai Builders & Developers: ₹41,823.00 still due, 143 days overdue\n- INV-DT-467 from Sai Builders & Developers: ₹27,878.00 still due, 95 days overdue",
+  "text": "As of 9 October 2026, customers owe you ₹14,80,302.50 on 19 open invoices. 11 of them are past the due date, together ₹5,86,835.00. The longest overdue:\n- INV-DT-421 from Sai Builders & Developers: ₹55,181.00 still due, 275 days overdue\n- INV-DT-439 from Sai Builders & Developers: ₹31,603.00 still due, 214 days overdue\n- INV-DT-449 from Sai Builders & Developers: ₹41,823.00 still due, 143 days overdue\n- INV-DT-467 from Sai Builders & Developers: ₹27,878.00 still due, 95 days overdue\n- INV-DT-469 from Patil Construction Co.: ₹57,120.00 still due, 77 days overdue",
   "unverified": []
  },
  "t-revenue-expenses": {
@@ -2497,17 +2497,17 @@
      ],
      [
       "Expenses",
-      "₹10,83,591.00",
+      "₹9,85,875.00",
       "verified"
      ],
      [
       "Net loss",
-      "−₹3,48,798.00",
+      "−₹2,51,082.00",
       "verified"
      ],
      [
       "Profit margin",
-      "-47.5%",
+      "-34.2%",
       "verified"
      ],
      [
@@ -2587,7 +2587,7 @@
     "facts": [
      [
       "Total expenses",
-      "₹10,83,591.00",
+      "₹9,85,875.00",
       "verified"
      ]
     ],
@@ -2595,29 +2595,29 @@
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "amount": "₹9,84,032.00",
+      "amount": "₹8,86,316.00",
       "category": "Stock purchases",
-      "share": "90.8%"
+      "share": "89.9%"
      },
      {
       "amount": "₹42,000.00",
       "category": "Salaries",
-      "share": "3.9%"
+      "share": "4.3%"
      },
      {
       "amount": "₹18,000.00",
       "category": "Rent",
-      "share": "1.7%"
+      "share": "1.8%"
      },
      {
       "amount": "₹15,880.00",
       "category": "Transport",
-      "share": "1.5%"
+      "share": "1.6%"
      },
      {
       "amount": "₹9,800.00",
       "category": "Finance costs",
-      "share": "0.9%"
+      "share": "1.0%"
      },
      {
       "amount": "₹6,230.00",
@@ -2632,7 +2632,7 @@
      {
       "amount": "₹3,499.00",
       "category": "Software & internet",
-      "share": "0.3%"
+      "share": "0.4%"
      }
     ],
     "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
@@ -2640,7 +2640,7 @@
     "tool": "finance.get_expense_breakdown"
    }
   ],
-  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹10,83,591.00, so you made a net loss: your net result was −₹3,48,798.00 (a profit margin of -47.5%). Most of your revenue came from Wholesale sales (₹5,32,406.00) and Counter sales (₹2,02,387.00). Your largest expenses were Stock purchases (₹9,84,032.00, 90.8%), Salaries (₹42,000.00, 3.9%) and Rent (₹18,000.00, 1.7%). Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
+  "text": "In September 2026, your revenue was ₹7,34,793.00 and your expenses were ₹9,85,875.00, so you made a net loss: your net result was −₹2,51,082.00 (a profit margin of -34.2%). Most of your revenue came from Wholesale sales (₹5,32,406.00) and Counter sales (₹2,02,387.00). Your largest expenses were Stock purchases (₹8,86,316.00, 89.9%), Salaries (₹42,000.00, 4.3%) and Rent (₹18,000.00, 1.8%). Some money movements are not counted in profit: tax payment ₹39,520.00 and loan repayment ₹31,000.00.\n\nThese records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-sales-summary": {
@@ -2785,7 +2785,7 @@
     "facts": [
      [
       "Total expenses",
-      "₹27,18,488",
+      "₹26,20,772",
       "verified"
      ]
     ],
@@ -2793,24 +2793,24 @@
     "period": "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
     "rows": [
      {
-      "amount": "₹23,49,241",
+      "amount": "₹22,51,525",
       "category": "Stock purchases",
-      "share": "86.4%"
+      "share": "85.9%"
      },
      {
       "amount": "₹1,26,000",
       "category": "Salaries",
-      "share": "4.6%"
+      "share": "4.8%"
      },
      {
       "amount": "₹94,100",
       "category": "Repairs & maintenance",
-      "share": "3.5%"
+      "share": "3.6%"
      },
      {
       "amount": "₹54,000",
       "category": "Rent",
-      "share": "2.0%"
+      "share": "2.1%"
      },
      {
       "amount": "₹36,710",
@@ -2838,7 +2838,7 @@
     "tool": "finance.get_expense_breakdown"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses came to ₹27,18,488. The biggest were:\n- Stock purchases: ₹23,49,241 (86.4% of expenses)\n- Salaries: ₹1,26,000 (4.6% of expenses)\n- Repairs & maintenance: ₹94,100 (3.5% of expenses)\n- Rent: ₹54,000 (2.0% of expenses)\n- Transport: ₹36,710 (1.4% of expenses)\n- and 3 smaller categories",
+  "text": "In the last 3 complete months (July 2026 to September 2026), your expenses came to ₹26,20,772. The biggest were:\n- Stock purchases: ₹22,51,525 (85.9% of expenses)\n- Salaries: ₹1,26,000 (4.8% of expenses)\n- Repairs & maintenance: ₹94,100 (3.6% of expenses)\n- Rent: ₹54,000 (2.1% of expenses)\n- Transport: ₹36,710 (1.4% of expenses)\n- and 3 smaller categories",
   "unverified": []
  },
  "t-trend-fy": {
@@ -2866,8 +2866,8 @@
      {
       "expenses": "₹7,53,778.00",
       "month": "May 2026",
-      "net_profit": "₹1,99,511.00",
-      "revenue": "₹9,53,289.00"
+      "net_profit": "₹3,56,352.00",
+      "revenue": "₹11,10,130.00"
      },
      {
       "expenses": "₹7,10,079.00",
@@ -2888,15 +2888,15 @@
       "revenue": "₹8,17,311.00"
      },
      {
-      "expenses": "₹10,83,591.00",
+      "expenses": "₹9,85,875.00",
       "month": "Sep 2026",
-      "net_profit": "−₹3,48,798.00",
+      "net_profit": "−₹2,51,082.00",
       "revenue": "₹7,34,793.00"
      },
      {
-      "expenses": "₹1,33,734.00",
+      "expenses": "₹1,74,309.00",
       "month": "Oct 2026",
-      "net_profit": "−₹1,404.00",
+      "net_profit": "−₹41,979.00",
       "revenue": "₹1,32,330.00"
      }
     ],
@@ -2905,7 +2905,7 @@
     "tool": "finance.get_monthly_trend"
    }
   ],
-  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), month by month:\n- Apr 2026: revenue ₹11,44,757.50, expenses ₹9,18,700.00, net profit ₹2,26,057.50\n- May 2026: revenue ₹9,53,289.00, expenses ₹7,53,778.00, net profit ₹1,99,511.00\n- Jun 2026: revenue ₹10,46,111.00, expenses ₹7,10,079.00, net profit ₹3,36,032.00\n- Jul 2026: revenue ₹5,70,742.00, expenses ₹7,41,246.00, net profit −₹1,70,504.00\n- Aug 2026: revenue ₹8,17,311.00, expenses ₹8,93,651.00, net profit −₹76,340.00\n- Sep 2026: revenue ₹7,34,793.00, expenses ₹10,83,591.00, net profit −₹3,48,798.00\n- Oct 2026: revenue ₹1,32,330.00, expenses ₹1,33,734.00, net profit −₹1,404.00",
+  "text": "In the financial year 2026–27 so far (1 April 2026 to 9 October 2026), month by month:\n- Apr 2026: revenue ₹11,44,757.50, expenses ₹9,18,700.00, net profit ₹2,26,057.50\n- May 2026: revenue ₹11,10,130.00, expenses ₹7,53,778.00, net profit ₹3,56,352.00\n- Jun 2026: revenue ₹10,46,111.00, expenses ₹7,10,079.00, net profit ₹3,36,032.00\n- Jul 2026: revenue ₹5,70,742.00, expenses ₹7,41,246.00, net profit −₹1,70,504.00\n- Aug 2026: revenue ₹8,17,311.00, expenses ₹8,93,651.00, net profit −₹76,340.00\n- Sep 2026: revenue ₹7,34,793.00, expenses ₹9,85,875.00, net profit −₹2,51,082.00\n- Oct 2026: revenue ₹1,32,330.00, expenses ₹1,74,309.00, net profit −₹41,979.00",
   "unverified": []
  },
  "t-unusual": {
@@ -2958,7 +2958,7 @@
     "facts": [
      [
       "Transactions checked",
-      "482",
+      "485",
       "verified"
      ],
      [
@@ -2992,7 +2992,7 @@
     "tool": "finance.find_unusual_transactions"
    }
   ],
-  "text": "Across all your records, Forqen checked 482 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹86,740 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
+  "text": "Across all your records, Forqen checked 485 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹86,740 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
   "unverified": []
  },
  "t-who-owes-kitchen": {

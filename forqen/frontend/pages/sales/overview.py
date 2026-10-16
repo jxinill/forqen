@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.models.money import money_view
+from forqen.models.money import format_percent, money_view
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
@@ -21,7 +21,7 @@ AOV_CARD_HELP = "Sales booked ÷ number of completed orders."
 CARD_HELP = f"Sales booked = {BOOKED_CARD_HELP} Average order value = {AOV_CARD_HELP}"
 
 def _delta(pct: float | None, days: int) -> str | None:
-    return None if pct is None else f"{pct:+.1f}% vs previous {days} days"
+    return None if pct is None else f"{format_percent(pct, signed=True)} vs previous {days} days"
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:

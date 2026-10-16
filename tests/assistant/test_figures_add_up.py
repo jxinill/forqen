@@ -78,7 +78,7 @@ def test_the_bridge_explanation_adds_up_as_displayed(app, business, period_args)
 def test_traders_twelve_months_is_shown_with_paise(app):
     result = app.assistant.registry.run(ctx(app, "biz_demo_traders"), BRIDGE, TWELVE_MONTHS, share_names=False)
     gap = result.fact("Gap (Sales booked minus revenue received)")
-    assert gap.value == format_inr(gap.amount, decimals=2) and "." in gap.value
+    assert gap.value.removeprefix("+") == format_inr(gap.amount, decimals=2) and "." in gap.value
     assert all("." in f.value for f in result.facts)  # the whole set, not just the figures that have paise
 
 
@@ -125,13 +125,15 @@ def test_some_demo_comparisons_need_paise(app):
 
 def test_grounding_accepts_figures_as_displayed_with_paise_and_their_usual_roundings(app):
     result = app.assistant.registry.run(ctx(app, "biz_demo_traders"), BRIDGE, TWELVE_MONTHS, share_names=False)
-    verified = [result.as_text()]
-    gap = result.fact("Gap (Sales booked minus revenue received)").value
-    assert gap == "−₹3,64,445.50"
-    for answer in (f"The gap is {gap}.", "The gap is −₹3,64,445.50.", "The gap is ₹3,64,445.50.",
-                   "The gap is about ₹3,64,446.", "About ₹3.64 lakh more was received than booked.",
-                   "Sales booked was ₹1,02,48,899.50 and revenue received ₹1,06,13,345.00."):  # fmt: skip
+    verified = [result]
+    unpaid = result.fact("Booked but still unpaid on invoices issued in the period").value
+    assert unpaid == "+₹13,41,440.50"
+    for answer in (f"Unpaid: {unpaid}.", "Unpaid: ₹13,41,440.50.", "Unpaid: −₹13,41,440.50.",
+                   "About ₹13,41,441 is still unpaid.", "About ₹13.41 lakh is still unpaid.", "About ₹13.4 lakh is unpaid.",
+                   "Sales booked was ₹1,02,48,899.50 and revenue received ₹1,01,56,982.50."):  # fmt: skip
         assert unverified_figures(answer, verified) == [], answer
+    assert unverified_figures("About ₹13,41,440 is still unpaid.", verified) == ["₹13,41,440"]  # rounds half up to …441
+    assert unverified_figures("About ₹13.5 lakh is still unpaid.", verified) == ["₹13.5 lakh"]
     assert unverified_figures("The gap is ₹4,10,000.", verified) == ["₹4,10,000"]
 
 

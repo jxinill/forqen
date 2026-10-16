@@ -143,7 +143,87 @@ def no_view() -> Iterator[None]:
         _VIEW.reset(token)
 
 
+# ------------------------------------------------------------------ percentages, ratios and plain amounts
+#
+# Every percentage (margin, growth, share, change) and ratio is computed as an exact Decimal from integer paise or
+# Decimal quantities, and shown through format_percent / format_number, which round half up (16.25% -> "16.3%"; Python's
+# float formatting would show "16.2%"). Nothing else in the app may format money or percentages with float formatting
+# or round() (tests/test_architecture.py). While a tool runs, every exact value formatted is recorded with the text it
+# was shown as, so the assistant's grounding check can compare figures the AI writes with the exact values behind the
+# figures the tool shows, not with the rounded text.
+
+Exact = tuple[str, Decimal, str]  # ("percent" | "number", exact value, the text it was shown as)
+_EXACT: ContextVar[list[Exact] | None] = ContextVar("forqen_exact_values", default=None)
+
+
+def round_half_up(value: Decimal | int, decimals: int = 0) -> Decimal:
+    return Decimal(value).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+
+
+def percent(part: int | Decimal, whole: int | Decimal) -> Decimal | None:
+    """part as a percentage of whole, exact (not rounded). None when whole is zero."""
+    return None if not whole else Decimal(part) * 100 / Decimal(whole)
+
+
+def change_percent(current: int | Decimal, previous: int | Decimal) -> Decimal | None:
+    """Change from previous to current in percent, exact. None when there is nothing positive to compare with."""
+    return None if previous <= 0 else (Decimal(current) - Decimal(previous)) * 100 / Decimal(previous)
+
+
+def ratio(part: int | Decimal, whole: int | Decimal) -> Decimal | None:
+    return None if not whole else Decimal(part) / Decimal(whole)
+
+
+def divide_paise(total: int, count: int) -> int:
+    """An average in whole paise, rounded half up (never Python's round(), which rounds half to even)."""
+    return int(round_half_up(Decimal(total) / Decimal(count))) if count else 0
+
+
+def record_exact(kind: str, value: Decimal | int, shown: str) -> str:
+    """Note the exact value behind a figure shown rounded as `shown` (for formatters with their own layout); returns
+    `shown`."""
+    collector = _EXACT.get()
+    if collector is not None:
+        collector.append((kind, Decimal(value), shown))
+    return shown
+
+
+def _decimal_text(value: Decimal, decimals: int, signed: bool) -> str:
+    text = f"{round_half_up(value, decimals):f}"
+    return f"+{text}" if signed and not text.startswith("-") else text
+
+
+def format_percent(value: Decimal | int, decimals: int = 1, *, signed: bool = False) -> str:
+    """'16.3%' for Decimal('16.25'): rounded half up to `decimals`; `signed` adds "+" to non-negative values."""
+    return record_exact("percent", value, _decimal_text(Decimal(value), decimals, signed) + "%")
+
+
+def format_number(value: Decimal | int, decimals: int = 1, *, signed: bool = False) -> str:
+    """A plain number such as a ratio ('39.6' for 39.63), rounded half up."""
+    return record_exact("number", value, _decimal_text(Decimal(value), decimals, signed))
+
+
+def rupees_text(paise: int) -> str:
+    """Plain rupees with two decimals and no grouping or symbol ('1818.75'), for messages and CSV values."""
+    return f"{Decimal(int(paise)) / PAISE_PER_RUPEE:.2f}"  # exact: paise always have at most two decimals
+
+
+@contextmanager
+def exact_values() -> Iterator[list[Exact]]:
+    """Collect the exact value of every percentage and number formatted inside (also passed on to an outer collector)."""
+    outer = _EXACT.get()
+    collected: list[Exact] = []
+    token = _EXACT.set(collected)
+    try:
+        yield collected
+    finally:
+        _EXACT.reset(token)
+        if outer is not None:
+            outer.extend(collected)
+
+
 __all__ = [
-    "MAX_AMOUNT_PAISE", "MINUS", "PAISE_PER_RUPEE", "as_one_view", "format_inr", "format_money", "group_indian", "money_view",
-    "no_view", "one_view", "shared_decimals", "to_paise", "view_decimals",
+    "MAX_AMOUNT_PAISE", "MINUS", "PAISE_PER_RUPEE", "Exact", "as_one_view", "change_percent", "divide_paise", "exact_values",
+    "format_inr", "format_money", "format_number", "format_percent", "group_indian", "money_view", "no_view", "one_view",
+    "percent", "ratio", "record_exact", "round_half_up", "rupees_text", "shared_decimals", "to_paise", "view_decimals",
 ]  # fmt: skip

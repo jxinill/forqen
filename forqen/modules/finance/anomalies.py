@@ -13,7 +13,9 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
+from decimal import Decimal
 
+from forqen.models.money import format_number, format_percent, percent, ratio
 from .models import ProfitEffect, Transaction, normalise_key
 from .money import format_money
 
@@ -44,8 +46,8 @@ def find_unusual_transactions(transactions: Sequence[Transaction]) -> list[Anoma
             if t.amount_paise > 3 * mid and t.amount_paise > mid + 4 * mad:
                 found.setdefault(t.id, Anomaly(
                     t, "large_for_category",
-                    f"{format_money(t.amount_paise)} is {t.amount_paise / mid:.1f}× the typical {txn_type.label.lower()} "
-                    f"in “{category}” (median {format_money(int(mid))}, {len(group)} transactions compared).",
+                    f"{format_money(t.amount_paise)} is {format_number(ratio(t.amount_paise, Decimal(str(mid))))}× the typical "
+                    f"{txn_type.label.lower()} in “{category}” (median {format_money(int(mid))}, {len(group)} transactions compared).",
                 ))  # fmt: skip
 
     expenses = [t for t in transactions if t.txn_type.effect is ProfitEffect.EXPENSE]
@@ -55,7 +57,8 @@ def find_unusual_transactions(transactions: Sequence[Transaction]) -> list[Anoma
             if t.amount_paise / total > LARGE_SHARE:
                 found.setdefault(t.id, Anomaly(
                     t, "large_share",
-                    f"This single expense is {t.amount_paise / total:.0%} of all {format_money(total)} expenses in the period.",
+                    f"This single expense is {format_percent(percent(t.amount_paise, total), 0)} of all {format_money(total)} "
+                    "expenses in the period.",
                 ))  # fmt: skip
 
     seen: dict[tuple, Transaction] = {}

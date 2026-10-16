@@ -1,7 +1,9 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
+from forqen.assistant.core.contracts import Fact, ToolResult
 from forqen.assistant.core.grounding import unverified_figures
 from forqen.assistant.core.periods import comparison_pair, resolve_period
 from forqen.assistant.core.router import detect_period, route
@@ -72,7 +74,7 @@ def test_receivables_and_redaction(registry, seeded):
 def test_advertising_uses_records_and_never_invents_attributed_revenue(registry, seeded):
     result = run(registry, seeded, "get_advertising_performance", period="last_month")
     f = facts(result)
-    assert f["Ad spend"] == "₹25,000" and f["Ad spend as % of revenue"] == "31.2%"
+    assert f["Ad spend"] == "₹25,000" and f["Ad spend as % of revenue"] == "31.3%"  # 31.25%, rounded half up
     assert "ROAS" not in " ".join(f) and "attributed revenue" in result.missing[0]
     with_platform = run(registry, seeded, "get_advertising_performance", period="last_month", attributed_revenue=75000, clicks=5000)
     f = facts(with_platform)
@@ -149,3 +151,66 @@ def test_grounding_accepts_formatting_and_rounding_variants():
 def test_grounding_flags_unsupported_numbers():
     assert unverified_figures("Expenses were ₹99,000 and margin 40%.", ['{"v": "₹98,000"}']) == ["₹99,000", "40%"]
     assert unverified_figures("Losses of −₹5,000.", ['{"v": "−₹5,000"}']) == []
+
+
+# ------------------------------------------------------------------ grounding: precision rule on exact values
+
+
+def _result(*facts, exact=()):
+    return ToolResult("finance.x", "X", facts=tuple(facts), exact=exact)
+
+
+REAL = _result(Fact("Revenue", "₹9,85,875", amount=9_85_875_00, unit="paise"))
+PAISE = _result(Fact("Gap", "₹3,64,445.50", amount=3_64_445_50, unit="paise"))
+
+
+@pytest.mark.parametrize("answer", ["Revenue was ₹9,85,875.", "Revenue was about ₹9.86 lakh.", "Revenue was about ₹9.9 lakh.",
+                                    "Revenue was about ₹10 lakh."])  # fmt: skip
+def test_a_figure_true_at_its_written_precision_is_accepted(answer):
+    assert unverified_figures(answer, [REAL]) == []
+
+
+@pytest.mark.parametrize("answer, flagged", [
+    ("Revenue was ₹9,87,654.", "₹9,87,654"),  # within 0.2% of the real figure, but wrong to the rupee
+    ("Revenue was about ₹9.8 lakh.", "₹9.8 lakh"),  # ₹9.86 lakh rounds to ₹9.9 lakh, not ₹9.8 lakh
+    ("Revenue was about ₹9.85 lakh.", "₹9.85 lakh"),
+    ("Revenue was ₹9,85,876.", "₹9,85,876"),
+])  # fmt: skip
+def test_a_figure_wrong_at_its_written_precision_is_rejected(answer, flagged):
+    assert unverified_figures(answer, [REAL]) == [flagged]
+
+
+def test_whole_rupees_round_half_up_and_paise_must_be_exact():
+    assert unverified_figures("The gap is ₹3,64,446.", [PAISE]) == []  # ₹3,64,445.50 rounded half up
+    assert unverified_figures("The gap is ₹3,64,445.50.", [PAISE]) == []
+    assert unverified_figures("The gap is ₹3,64,445.", [PAISE]) == ["₹3,64,445"]
+    assert unverified_figures("The gap is ₹3,64,445.49.", [PAISE]) == ["₹3,64,445.49"]
+
+
+def test_percentages_are_compared_with_the_exact_value_not_the_rounded_display():
+    margin = _result(Fact("Margin", "16.5%", amount=Decimal("16.45"), unit="percent"),
+                     exact=(("percent", Decimal("16.45"), "16.5%"),))  # fmt: skip
+    assert unverified_figures("A 16.5% margin.", [margin]) == []
+    assert unverified_figures("A 16.45% margin.", [margin]) == []
+    assert unverified_figures("A 16% margin.", [margin]) == []  # 16.45 to a whole percent is 16
+    assert unverified_figures("A 17% margin.", [margin]) == ["17%"]  # "16.5%" rounded again would wrongly allow 17%
+    assert unverified_figures("A 16.4% margin.", [margin]) == ["16.4%"]
+
+
+def test_a_value_recorded_but_not_shown_does_not_support_a_figure():
+    """Building a result can format figures it does not show (a page's insights); only the shown ones count."""
+    from forqen.assistant.core.registry import shown_exact_values
+
+    shown = _result(Fact("Margin", "16.3%", amount=Decimal("16.25"), unit="percent"))
+    kept = shown_exact_values(shown, [("percent", Decimal("16.25"), "16.3%"), ("percent", Decimal(35), "35%")])
+    assert kept == (("percent", Decimal("16.25"), "16.3%"),)
+
+
+def test_near_misses_at_every_precision_are_rejected():
+    """Companion: the precision rule is not a tolerance. One unit off at the written precision is always rejected."""
+    real = [REAL, PAISE, _result(Fact("M", "16.3%"), exact=(("percent", Decimal("16.25"), "16.3%"),))]
+    for near_miss in ("₹9,85,874", "₹9,85,876", "₹9.87 lakh", "₹9.85 lakh", "₹9.7 lakh", "₹3,64,447", "₹3,64,445.51",
+                      "16.2%", "16.4%", "16.26%", "15%", "17%"):  # fmt: skip
+        assert unverified_figures(f"It was {near_miss}.", real) == [near_miss], near_miss
+    for exact in ("₹9,85,875", "₹9.86 lakh", "₹9.9 lakh", "₹3,64,446", "₹3,64,445.50", "16.3%", "16.25%", "16%"):
+        assert unverified_figures(f"It was {exact}.", real) == [], exact

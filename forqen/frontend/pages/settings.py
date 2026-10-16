@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import streamlit as st
 
 from forqen.ai.providers import ChatMessage
@@ -11,6 +13,12 @@ from forqen.errors import AIProviderError
 from forqen.services.auth import BusinessContext
 
 from ..design.components import badge, key_value_list, notice, page_header
+
+
+
+def _plain(value: float) -> str:
+    """120.0 -> '120', 1.5 -> '1.5' (a setting written out in full)."""
+    return format(Decimal(str(value)).normalize(), "f")
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -38,8 +46,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                 [
                     ("Environment", settings.env.value),
                     ("Authentication", "None (demo identity picker)" if settings.auth_mode is AuthMode.DEMO
-                     else f"Email and password · sessions end after {settings.session_idle_minutes:g} min idle, "
-                          f"{settings.session_max_days:g} days at most"),
+                     else f"Email and password · sessions end after {_plain(settings.session_idle_minutes)} min idle, "
+                          f"{_plain(settings.session_max_days)} days at most"),
                     ("Demo data seeding", "On" if settings.seed_demo_data else "Off"),
                     ("Log level", settings.log_level),
                 ]

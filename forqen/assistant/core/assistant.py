@@ -237,7 +237,7 @@ class Assistant:
             logger.info("Template %s not used: a tool did not run (%s).", intent.id, "; ".join(r.error for r in results if r.error))
             return None
         text = intent.render(TemplateInput(by_tool, opening(found.period_name, today)))
-        if unverified := unverified_figures(text, [r.as_text() for r in results]):
+        if unverified := unverified_figures(text, results):
             logger.warning("Template %s not used: %d figure(s) did not match its tool results.", intent.id, len(unverified))
             return None
         return AssistantAnswer(question, text, AnswerMode.TEMPLATE, results, planned_by="template", intent=intent.id)
@@ -296,8 +296,7 @@ class Assistant:
                                    provider_label=self.provider.label, error=exc.user_message, planned_by="rules",
                                    error_detail=exc.detail)  # fmt: skip
 
-        verified_texts = [r.as_text() for r in results] + [question]
-        unverified = tuple(unverified_figures(reply.text, verified_texts))
+        unverified = tuple(unverified_figures(reply.text, results, user_texts=[question]))
         label, model = self.provider.label_for(reply.model), reply.model or self.provider.model
         if unverified:
             # Core principle: an AI answer is shown only if every figure in it is verified. Otherwise the user sees the

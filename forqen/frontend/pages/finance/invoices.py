@@ -44,7 +44,7 @@ def _label(v: InvoiceView) -> str:
 
 
 def _paise(rupees: float) -> int:
-    return rupees_to_paise(f"{rupees:.2f}")
+    return rupees_to_paise(str(rupees))  # the input's own text, never rounded through float formatting
 
 
 def _list_tab(services: AppServices, ctx: BusinessContext, views: list[InvoiceView]) -> None:

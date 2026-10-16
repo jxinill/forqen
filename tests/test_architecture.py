@@ -191,9 +191,58 @@ def table_ownership_violations(root: Path) -> list[str]:
     return out
 
 
+# A format spec with a float presentation type (".1f", ",.2f", ".0%", "g"); a bare "f" writes a Decimal out in full.
+_FLOAT_SPEC = re.compile(r"(?:[\d,_]*\.\d+[eEfFgG%]|^[\d,_]*[eEgG%])$")
+_PERCENT_STYLE = re.compile(r"(?<!%)%[-+ #0]*\d*\.\d+[eEfFgG]")  # "%.2f" % value
+_PAISE_MASK = re.compile(r"^₹?%\.2f$")  # a Streamlit input or column mask showing rupees to the paisa
+_FIGURE_LAYERS = ("models", "data", "services", "assistant", "modules", "frontend")
+_SHARED_HELPER = "models/money.py"  # the one place that rounds and formats figures
+
+
+def _spec_text(spec: ast.AST) -> str:
+    return "".join(str(v.value) for v in ast.walk(spec) if isinstance(v, ast.Constant))
+
+
+def figures_formatted_without_the_shared_helper(root: Path) -> list[str]:
+    """Money, percentages and ratios are rounded (half up) and formatted only by forqen/models/money.py. Anywhere else,
+    float formatting (f"{x:.1f}", f"{x:.0%}", "{:.2f}".format(x), "%.2f" % x, format(x, ".1f")) and round() are not
+    allowed: they round half to even on a binary float (16.25 is shown as "16.2").
+
+    Allowed: a bare "f" (a Decimal written out in full, nothing rounded) and Streamlit's `format="%.2f"` masks for
+    rupee inputs and table columns, whose values are already exact to the paisa (paise / 100), so nothing is rounded."""
+    out = []
+    for layer in _FIGURE_LAYERS:
+        for path in _files(root, layer):
+            rel = _rel(root, path)
+            if rel == _SHARED_HELPER:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            masks = {id(c) for k in ast.walk(tree) if isinstance(k, ast.keyword) and k.arg == "format"
+                     for c in ast.walk(k.value) if isinstance(c, ast.Constant) and _PAISE_MASK.match(str(c.value))}  # fmt: skip
+            for node in ast.walk(tree):
+                found = None
+                if isinstance(node, ast.FormattedValue) and node.format_spec and _FLOAT_SPEC.search(_spec_text(node.format_spec)):
+                    found = f"f-string format :{_spec_text(node.format_spec)}"
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "round":
+                    found = "round()"
+                elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "format"
+                      and len(node.args) == 2 and isinstance(node.args[1], ast.Constant)
+                      and _FLOAT_SPEC.search(str(node.args[1].value))):  # fmt: skip
+                    found = f"format(..., {node.args[1].value!r})"
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in masks:
+                    if any(_FLOAT_SPEC.search(m) for m in re.findall(r"\{[^{}]*:([^{}]*)\}", node.value)):
+                        found = "str.format float spec"
+                    elif _PERCENT_STYLE.search(node.value):
+                        found = "%-style float format"
+                if found:
+                    out.append(f"{rel}:{node.lineno} uses {found}")
+    return out
+
+
 GUARDS = [ui_imports_in_backend, models_depending_on_lower_layers, frontend_using_repositories, assistant_core_importing_modules,
           assistant_core_naming_a_module, shared_core_importing_a_module, modules_importing_each_other,
-          bridges_importing_module_code, inventory_reaching_sales_around_the_port, table_ownership_violations]  # fmt: skip
+          bridges_importing_module_code, inventory_reaching_sales_around_the_port, table_ownership_violations,
+          figures_formatted_without_the_shared_helper]  # fmt: skip
 
 
 @pytest.mark.parametrize("guard", GUARDS, ids=lambda g: g.__name__)
@@ -223,6 +272,8 @@ def _package(tmp_path: Path, files: dict[str, str]) -> Path:
         "data/database.py": 'SCHEMA = "CREATE TABLE alpha_things (id); CREATE TABLE beta_things (id); CREATE TABLE customers (id)"\n',
         "data/y.py": 'SQL = "DELETE FROM customers WHERE business_id = ?"\n',  # the shared data layer writes shared tables
         "modules/alpha/y.py": 'SQL = "INSERT INTO alpha_things (id) VALUES (?)"\n',  # a module writes its own tables
+        "frontend/y.py": 'def show(st, d, n):\n    st.number_input("Amount (₹)", format="%d" if n else "%.2f")\n'
+                         '    return format(d, "f")\n',  # a paise mask and a Decimal written out in full are allowed
     }  # fmt: skip
     for rel, source in {**innocent, **files}.items():
         path = root / rel
@@ -254,6 +305,12 @@ VIOLATIONS = [
                                                          "    for t in TABLES:\n"
                                                          '        conn.execute(f"DELETE FROM {t} WHERE business_id = ?")\n'}),
     (table_ownership_violations, {"services/bad.py": 'SQL = "DELETE FROM customers WHERE id = ?"\n'}),
+    (figures_formatted_without_the_shared_helper, {"modules/alpha/bad.py": 'def margin(p):\n    return f"{p:.1f}%"\n'}),
+    (figures_formatted_without_the_shared_helper, {"modules/beta/bad.py": 'def share(p):\n    return f"{p:.0%}"\n'}),
+    (figures_formatted_without_the_shared_helper, {"assistant/core/bad.py": "def pct(x):\n    return round(x, 1)\n"}),
+    (figures_formatted_without_the_shared_helper, {"frontend/bad.py": 'def rupees(x):\n    return "₹{:,.2f}".format(x)\n'}),
+    (figures_formatted_without_the_shared_helper, {"services/bad.py": 'def rupees(x):\n    return "%.2f" % x\n'}),
+    (figures_formatted_without_the_shared_helper, {"frontend/bad.py": 'def pct(x):\n    return format(x, ".1%")\n'}),
 ]
 
 

@@ -17,7 +17,10 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from typing import Protocol
+
+from forqen.models.money import percent
 
 from .models import DEFAULT_CATEGORY, Invoice, InvoiceStatus, ProfitEffect, TransactionType
 
@@ -82,10 +85,11 @@ class Totals:
         return self.revenue_paise - self.expenses_paise
 
     @property
-    def profit_margin_pct(self) -> float | None:
+    def profit_margin_pct(self) -> Decimal | None:
+        """Exact (not rounded): net profit as a percentage of revenue."""
         if self.revenue_paise <= 0:
             return None
-        return self.net_profit_paise / self.revenue_paise * 100
+        return percent(self.net_profit_paise, self.revenue_paise)
 
 
 def compute_totals(txns: Iterable[TransactionLike]) -> Totals:
@@ -164,7 +168,7 @@ def monthly_trend(txns: Iterable[TransactionLike]) -> list[MonthlyRow]:
 class CategoryRow:
     category: str
     amount_paise: int
-    share_pct: float
+    share_pct: Decimal  # exact
 
 
 def expense_breakdown(txns: Iterable[TransactionLike]) -> list[CategoryRow]:
@@ -179,7 +183,7 @@ def expense_breakdown(txns: Iterable[TransactionLike]) -> list[CategoryRow]:
 
     positive = {k: v for k, v in per_category.items() if v > 0}
     total = sum(positive.values())
-    rows = [CategoryRow(k, v, v / total * 100) for k, v in positive.items()]
+    rows = [CategoryRow(k, v, percent(v, total)) for k, v in positive.items()]
     return sorted(rows, key=lambda r: (-r.amount_paise, r.category))
 
 

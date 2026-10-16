@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+from forqen.models.money import change_percent, divide_paise, percent
 from forqen.models.parties import Customer, Product, Unit
 
 from .models import Channel, Order
@@ -23,7 +24,7 @@ class SalesTotals:
 
     @property
     def average_order_paise(self) -> int | None:
-        return round(self.booked_paise / self.orders) if self.orders else None
+        return divide_paise(self.booked_paise, self.orders) if self.orders else None
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ class ChannelSales:
     channel: Channel
     booked_paise: int
     orders: int
-    share_pct: float
+    share_pct: Decimal  # exact
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,7 @@ def by_channel(orders: Sequence[Order]) -> list[ChannelSales]:
         bucket = groups.setdefault(o.channel, [0, 0])
         bucket[0] += o.total_paise
         bucket[1] += 1
-    rows = [ChannelSales(c, v[0], v[1], v[0] / total * 100 if total else 0.0) for c, v in groups.items()]
+    rows = [ChannelSales(c, v[0], v[1], percent(v[0], total) if total else Decimal(0)) for c, v in groups.items()]
     return sorted(rows, key=lambda r: (-r.booked_paise, r.channel.value))
 
 
@@ -129,9 +130,9 @@ def previous_period(start: date, end: date) -> tuple[date, date]:
     return start - timedelta(days=days), start - timedelta(days=1)
 
 
-def change_pct(current: int, previous: int) -> float | None:
-    """Percentage change, only when there is a non-zero previous figure to compare with."""
-    return None if previous <= 0 else (current - previous) / previous * 100
+def change_pct(current: int, previous: int) -> Decimal | None:
+    """Percentage change, exact, only when there is a non-zero previous figure to compare with."""
+    return change_percent(current, previous)
 
 
 __all__ = [

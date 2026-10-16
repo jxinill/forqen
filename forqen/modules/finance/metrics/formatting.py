@@ -7,10 +7,10 @@ days and months 1 decimal · units 2 decimals · counts whole numbers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from enum import StrEnum
 
-from forqen.models.money import to_paise, view_decimals
+from forqen.models.money import record_exact, round_half_up, to_paise, view_decimals
 
 from ..money import MINUS, group_indian
 
@@ -53,7 +53,7 @@ class Unit(StrEnum):
 
 
 def quantize(value: Decimal, places: int) -> Decimal:
-    return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+    return round_half_up(value, places)  # the shared rule (forqen/models/money.py)
 
 
 def _grouped(value: Decimal, places: int, indian: bool) -> str:
@@ -80,10 +80,10 @@ class Formatter:
     def number(self, value: Decimal | int, places: int = 2) -> str:
         value = Decimal(value)
         text = _grouped(value, places, self.currency.indian_grouping)
-        return f"{MINUS}{text}" if quantize(value, places) < 0 else text
+        return record_exact("number", value, f"{MINUS}{text}" if quantize(value, places) < 0 else text)
 
     def pct(self, value: Decimal) -> str:
-        return f"{self.number(value, 2)}%"
+        return record_exact("percent", value, f"{self.number(value, 2)}%")
 
     def value(self, value: Decimal, unit: Unit) -> str:
         match unit:

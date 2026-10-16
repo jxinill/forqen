@@ -304,14 +304,16 @@ _FIGURE = re.compile(r"[−+-]?₹?\d[\d,]*(?:\.\d+)?%?×?")
 # Phase 4.1 regenerated Traders' demo Finance figures (stock purchases from the inventory simulation). The figures
 # changed, and the September pre-Diwali stock build-up adds one rule-based insight; nothing else in the wording did.
 _PHASE41_INSIGHT = "Expenses rose # in Sep #"
+_LOSS_MONTHS = re.compile(r"(Expenses were higher than revenue in: )[^.\\\"]*")
 
 
 def _phase41_neutral(text: str) -> list[str]:
     """Lines with every figure masked, in any order, without the one insight added by Phase 4.1's figures (its
-    observation, and one basis and one kind line for each time it appears, in the results and inside the prompt)."""
+    observation, and one basis and one kind line for each time it appears, in the results and inside the prompt), and
+    with the list of loss months masked (which months made a loss follows from the regenerated figures)."""
     lines = Counter()
     for line in text.replace("\\n", "\n").splitlines():
-        masked = _FIGURE.sub("#", line).strip()
+        masked = _LOSS_MONTHS.sub(r"\1<months>", _FIGURE.sub("#", line)).strip()
         if masked and masked not in ("{", "},", "}"):
             lines[masked] += 1
     for observation in [line for line in lines if _PHASE41_INSIGHT in line]:
@@ -328,7 +330,7 @@ def test_shared_redactor_changed_only_label_letters_in_two_cases():
     recorded cases. Everything else in those cases is unchanged, apart from later, deliberate changes that are
     undone here: money shown with paise under the display rule (rounded back to whole rupees), the
     finance__compare_periods tool definition, which gained period_a/period_b (left out of both sides), and Phase 4.1's
-    regenerated Traders figures with the one insight they add (figures masked, that insight left out)."""
+    regenerated Traders figures with the one insight they add (figures and loss months masked, that insight left out)."""
     before = json.loads((SNAPSHOT.parent / "labels_before_shared_redactor.json").read_text(encoding="utf-8"))
     current = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert sorted(before) == ["ai-duplicate-and-cap", "ai-kitchen-receivables-unusual"]
@@ -405,10 +407,13 @@ SALES_CASES = [
     ("x-bridge-invented", "traders", "asha", "Why are sales and revenue different last month?", "ai",
      [("insights.explain_booked_vs_received", M)], {"invent": True}),
     # The answer prompt tells the model to copy every figure exactly, never rounding or converting to lakh/crore. A
-    # model that rounds anyway (Traders' September revenue ₹7,34,793 written as "₹7.3 lakh") is rejected: the user sees
-    # the verified figures, and the rounded text only in the answer details, marked as rejected.
-    ("ai-rounded-to-lakh-rejected", "traders", "asha", "How much revenue did I make last month?", "ai",
+    # model that rounds anyway is checked at the precision it wrote: Traders' September revenue ₹7,34,793 written as
+    # "₹7.3 lakh" is true to a tenth of a lakh and accepted; "₹7.4 lakh" is wrong at that precision and rejected (the
+    # user sees the verified figures, and the rejected text only in the answer details).
+    ("ai-rounded-to-lakh-accepted", "traders", "asha", "How much revenue did I make last month?", "ai",
      [("finance.get_financial_summary", M)], {"answer": "Revenue last month was about ₹7.3 lakh."}),
+    ("ai-wrong-lakh-rejected", "traders", "asha", "How much revenue did I make last month?", "ai",
+     [("finance.get_financial_summary", M)], {"answer": "Revenue last month was about ₹7.4 lakh."}),
     ("ai-exact-figures-shown", "traders", "asha", "How much revenue did I make last month?", "ai",
      [("finance.get_financial_summary", M)], {"answer": "Revenue last month was ₹7,34,793.00."}),
 ]

@@ -20,6 +20,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
+from forqen.models.money import rupees_text
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
 from forqen.services.importing import DateFormat, SourceTable, cell_text, parse_amount, parse_date, read_table
@@ -222,7 +223,7 @@ def _purchase_line(row: dict[str, Any]) -> PurchaseLineDraft:
     if _text(row.get("line_total")):
         given = _money(row.get("line_total"), "Line total")
         if given != expected:
-            raise ValidationError(f"Line total {given / 100:.2f} does not equal quantity × unit cost ({expected / 100:.2f}).")
+            raise ValidationError(f"Line total {rupees_text(given)} does not equal quantity × unit cost ({rupees_text(expected)}).")
     return PurchaseLineDraft(product, quantity, cost, expected, _unit(row))
 
 

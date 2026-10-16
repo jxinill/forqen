@@ -35,10 +35,6 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 - **Streamlit's own "Page not found" notice on deep links while signed out.** Opening a page address such as `/finance` or `/members` without a session correctly shows Sign in, but Streamlit also shows its own "Page not found … Running the app's main page" notice, because signed out only Sign in and Create account exist. Suppress or replace it with a Forqen message such as "Sign in to open that page" (for example by registering the protected url paths as hidden pages that show Sign in).
 - **KPI numbers touch the card edge at around 800px width.** On the Home dashboard, large values such as ₹65,64,940 in the Total revenue and Net profit cards reach the card's edge when the window is about 800px wide. Scale the value font with the card width or let it wrap.
 
-## Finance
-
-- **Return Decimal natively from the calculations.** `profit_margin_pct` (and other percentages) are floats today; the Finance assistant plugin converts them with `Decimal(str(value))` at the boundary (`_decimal()` in `forqen/modules/finance/assistant_plugin.py`, marked TODO). Change the calculations to return `Decimal`, then remove that conversion.
-
 ## Tooling
 
 - **Reset tool leaves uploaded document files on disk.** `tools/reset_demo_data.py` deletes the demo businesses' document records (`finance_documents`) but not the stored files under the documents folder. Delete those files too (only for the reset businesses, after the backup), or report them in the dry run.

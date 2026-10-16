@@ -29,6 +29,8 @@ from ..models import (
     clean_text,
     normalise_key,
 )
+from forqen.models.money import round_half_up
+
 from ..money import format_inr, parse_amount
 from .models import Direction, DocumentType, ExtractedDocument, Reconciliation
 
@@ -109,7 +111,7 @@ def initial_rows(doc: ExtractedDocument, *, swap: bool = False) -> list[dict[str
             "index": index, "ref": record.ref, "date": record.date_text,
             "include": not record.is_balance_row and not any(f.startswith("Not found") for f in record.flags),
             "description": record.description, "direction": direction.label,
-            "amount": "" if record.amount is None else f"{record.amount:.2f}",
+            "amount": "" if record.amount is None else format(round_half_up(record.amount, 2), "f"),
             "type": txn_type.label if txn_type else "", "category": category, "counterparty": record.counterparty,
             "reference": record.reference, "proposal": reason,
             "proposed_type": txn_type.label if txn_type else "", "certain": certain,

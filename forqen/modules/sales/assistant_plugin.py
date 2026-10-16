@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
@@ -18,7 +18,7 @@ from forqen.assistant.core.periods import COMPARE_PARAMETERS, Period, PeriodName
 from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
-from forqen.models.money import format_money
+from forqen.models.money import change_percent, divide_paise, format_money, format_percent, percent, record_exact
 from forqen.models.parties import name_key
 from forqen.services.auth import BusinessContext
 
@@ -52,21 +52,21 @@ def _money(paise: int) -> str:
 
 
 def _pct(part: int, whole: int) -> Decimal | None:
-    return None if not whole else (Decimal(part) / Decimal(whole) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return percent(part, whole)  # exact; shown rounded half up by _pct_text
 
 
 def _pct_text(value: Decimal | None) -> str:
-    return "not available" if value is None else f"{value:.1f}%"
+    return "not available" if value is None else format_percent(value)
 
 
 def _change(new: int, old: int) -> str:
     diff = new - old
-    pct = f" ({Decimal(diff) / Decimal(old) * 100:+.1f}%)" if old > 0 else ""
+    pct = f" ({format_percent(change_percent(new, old), signed=True)})" if old > 0 else ""
     return f"{_money(diff) if diff < 0 else '+' + _money(diff)}{pct}"
 
 
 def _qty(value: Decimal) -> str:
-    return format(value.normalize(), "f")
+    return record_exact("number", value, format(value.normalize(), "f"))  # exact: written out in full
 
 
 PERIOD_PARAM = {
@@ -258,7 +258,7 @@ class SalesTools:
             return self._no_orders("get_sales_by_channel", "Sales booked by channel", period, everything)
         channels = calc.by_channel(orders)
         total = sum(c.booked_paise for c in channels)
-        rows = tuple({"channel": c.channel.label, "sales_booked": _money(c.booked_paise), "orders": c.orders, "share": f"{c.share_pct:.1f}%"}
+        rows = tuple({"channel": c.channel.label, "sales_booked": _money(c.booked_paise), "orders": c.orders, "share": format_percent(c.share_pct)}
                      for c in channels)  # fmt: skip
         return ToolResult(_name("get_sales_by_channel"), "Sales booked by channel", period.describe(), SOURCE,
                           f"Share = channel's Sales booked ÷ all Sales booked. {EXCLUDED}",
@@ -281,7 +281,7 @@ class SalesTools:
             totals[o.order_date.weekday()] += o.total_paise
             counts[o.order_date.weekday()] += 1
         rows = tuple({"day": WEEKDAYS[i], "sales_booked": _money(totals[i]), "orders": counts[i],
-                      "average_per_day": _money(round(totals[i] / day_counts[i])) if day_counts[i] else "—"} for i in range(7))  # fmt: skip
+                      "average_per_day": _money(divide_paise(totals[i], day_counts[i])) if day_counts[i] else "—"} for i in range(7))  # fmt: skip
         total = sum(totals)
         weekend = totals[5] + totals[6]
         averages = [totals[i] / day_counts[i] if day_counts[i] else 0 for i in range(7)]

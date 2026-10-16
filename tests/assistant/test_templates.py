@@ -325,8 +325,8 @@ def test_a_customer_in_the_history_and_in_the_tool_results_gets_exactly_the_same
     history = [ChatMessage("user", "Review my outstanding invoices."), ChatMessage("assistant", template.text)]
     Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(c, "Why is that customer so late?", history)
     answer_request = provider.requests[1]
-    in_history = re.search(r"INV-DT-403 from ([A-Z][a-z]+ [A-Z]\d*)", answer_request["messages"][1].content).group(1)
+    in_history = re.search(r"INV-DT-421 from ([A-Z][a-z]+ [A-Z]\d*)", answer_request["messages"][1].content).group(1)
     data = json.loads(answer_request["system"].split("VERIFIED DATA (JSON from Forqen's calculations):\n", 1)[1])
-    in_results = next(row["customer"] for r in data for row in r.get("rows", []) if row.get("invoice") == "INV-DT-403")
+    in_results = next(row["customer"] for r in data for row in r.get("rows", []) if row.get("invoice") == "INV-DT-421")
     assert in_history == in_results == "Party A"
     assert "Sai Builders" not in str(provider.requests)

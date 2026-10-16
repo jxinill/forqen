@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
+from forqen.models.money import format_inr
 from forqen.data.parties import ProductRepository, SupplierRepository
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
@@ -185,7 +186,7 @@ class InventoryService:
                                                   user_id=ctx.principal.user.id, file_sha256=file_sha256,
                                                   create_missing=confirmed, start_tracking=confirmed)  # fmt: skip
         total = sum(p.draft.total_paise for p in planned)
-        self._audit(ctx, "inventory.purchases_imported", f"Imported {result.purchases} purchases (₹{total / 100:,.2f}) from {source_name}.")
+        self._audit(ctx, "inventory.purchases_imported", f"Imported {result.purchases} purchases ({format_inr(total, decimals=2)}) from {source_name}.")
         for name in result.new_products:
             self._audit(ctx, "product.created", f"Added stock item {name} from purchase import {source_name}.")
         for name in result.new_suppliers:

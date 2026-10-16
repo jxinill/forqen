@@ -8,7 +8,7 @@ import altair as alt
 import pandas as pd
 
 from forqen.modules.finance.calculations import CategoryRow, MonthlyRow
-from forqen.models.money import as_one_view, format_money
+from forqen.models.money import as_one_view, format_money, format_percent
 
 from ...design.theme import CATEGORY_COLOURS, CHART_LOSS, CHART_PROFIT, CHART_SERIES, TOKENS
 
@@ -96,7 +96,7 @@ def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8)
             "Category": c.category,
             "Value": c.amount_paise / divisor,
             "Amount": format_money(c.amount_paise),
-            "Share": f"{c.share_pct:.1f}%",
+            "Share": format_percent(c.share_pct),
         }
         for c in shown
     ]
@@ -166,7 +166,7 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         shown.append(CategoryRow("Other", sum(c.amount_paise for c in rest), sum(c.share_pct for c in rest)))
     colours = list(CATEGORY_COLOURS[: len(shown)])
     total = sum(c.amount_paise for c in shown)
-    rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_money(c.amount_paise), "Share": f"{c.share_pct:.1f}%"}
+    rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_money(c.amount_paise), "Share": format_percent(c.share_pct)}
             for c in shown]  # fmt: skip
     data = pd.DataFrame(rows)
     ring = alt.Chart(data).mark_arc(innerRadius=size * 0.32, outerRadius=size * 0.46, cornerRadius=4, padAngle=0.02).encode(
@@ -178,7 +178,7 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
     label = alt.Chart(pd.DataFrame({"t": [format_money(total)]})).mark_text(
         fontSize=15, fontWeight=700, color=TOKENS["ink"]).encode(text="t:N")  # fmt: skip
     chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
-    legend = [(c.category, f"{c.share_pct:.1f}%", colour) for c, colour in zip(shown, colours, strict=True)]
+    legend = [(c.category, format_percent(c.share_pct), colour) for c, colour in zip(shown, colours, strict=True)]
     return chart, legend
 
 

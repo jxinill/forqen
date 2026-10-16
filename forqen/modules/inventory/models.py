@@ -13,6 +13,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 
+from forqen.models.money import rupees_text
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
 
@@ -74,8 +75,8 @@ class PurchaseLineDraft:
             raise ValidationError("Costs must be zero or more, in whole paise.")
         expected = line_total(quantity, self.unit_cost_paise)
         if self.line_total_paise != expected:
-            raise ValidationError(f"{name}: line total {self.line_total_paise / 100:.2f} does not equal quantity × unit cost "
-                                  f"({expected / 100:.2f}).")  # fmt: skip
+            raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit cost "
+                                  f"({rupees_text(expected)}).")  # fmt: skip
         return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit))
 
 
@@ -103,8 +104,8 @@ class PurchaseDraft:
         lines = tuple(line.validated() for line in self.lines)
         lines_sum = sum(line.line_total_paise for line in lines)
         if lines_sum != self.total_paise:
-            raise ValidationError(f"Purchase total {self.total_paise / 100:.2f} does not equal the sum of its lines "
-                                  f"({lines_sum / 100:.2f}).")  # fmt: skip
+            raise ValidationError(f"Purchase total {rupees_text(self.total_paise)} does not equal the sum of its lines "
+                                  f"({rupees_text(lines_sum)}).")  # fmt: skip
         return replace(self, reference=reference, supplier_name=supplier, lines=lines)
 
     def fingerprint(self) -> str:
