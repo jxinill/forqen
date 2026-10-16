@@ -1,6 +1,6 @@
 """On-demand quality check of the Home assistant against the REAL configured AI provider.
 
-Runs 25 fixed questions (Finance, Sales and cross-module, across the three demo businesses) on a temporary copy of
+Runs 33 fixed questions (Finance, Sales, Inventory and cross-module, across the three demo businesses) on a temporary copy of
 freshly generated demo data, never on your real database. For each question it records the tools the model chose,
 whether they match the expected tools, the grounding check, the answer label and the latency. Prints a summary
 table and saves everything to logs/eval-YYYYMMDD-HHMMSS.json.
@@ -66,6 +66,15 @@ QUESTIONS: list[tuple[str, str, list[set[str]], str]] = [
     ("kitchen", "Are we selling more than we are collecting this quarter?",
      [{"insights.explain_booked_vs_received"}, {"sales.get_sales_summary", "finance.get_financial_summary"}], "cross"),
     ("newshop", "Why are my sales higher than revenue received?", [{"insights.explain_booked_vs_received"}], "cross"),
+    # Inventory, and Finance with Inventory (Phase 4.2)
+    ("traders", "What is running low?", [{"inventory.get_low_stock"}], "inventory"),
+    ("kitchen", "What did we use most last week?", [{"inventory.get_usage"}], "inventory"),
+    ("traders", "Is any stock missing in the last 3 months?", [{"inventory.get_count_variances"}], "inventory"),
+    ("traders", "How many LED panel 12W do we have left?", [{"inventory.get_product_stock"}], "inventory"),
+    ("kitchen", "Which ingredients did we use the most of over the last 3 months?", [{"inventory.get_usage"}], "inventory"),
+    ("traders", "Which suppliers did we buy the most stock from last month?", [{"inventory.get_purchases_summary"}], "inventory"),
+    ("traders", "Why did I make a loss in September?", [{"profitstock.explain_loss_with_stock"}], "cross"),
+    ("traders", "How much of last month's loss went into stock?", [{"profitstock.explain_loss_with_stock"}], "cross"),
 ]  # fmt: skip
 BUSINESSES = {"traders": "biz_demo_traders", "kitchen": "biz_demo_kitchen", "newshop": "biz_demo_newshop"}
 # Questions a template answer should handle (forqen/assistant/core/templates.py). Any of these answered another way is
@@ -78,6 +87,8 @@ TEMPLATE_EXPECTED = {
     "Which products sold best last month?", "Which customers stopped buying?", "Which days are busiest?",
     "Which channel brings most of our orders?", "How were sales last month?",
     "Why are my sales higher than revenue received?", "Why is sales booked different from money received last month?",
+    "What is running low?", "What did we use most last week?", "Is any stock missing in the last 3 months?",
+    "Why did I make a loss in September?",
 }  # fmt: skip
 
 
