@@ -72,6 +72,13 @@ Suppliers are a shared record (`suppliers` table), created from purchase imports
 check covers both: supplier names and Finance's free-text names are never sent to an AI provider while name sharing
 is off.
 
+## In the assistant
+
+The assistant reads Inventory through read-only tools and template answers, and explains losses caused by a stock
+build-up through the Finance and Inventory bridge: see `docs/AI_ASSISTANT.md` (Inventory tools; How much of a loss is
+still held as stock). Stock value at a past date is worked out the same way as today's: from movements and average
+purchase costs up to that date only.
+
 ## Demo data
 
 Generated in `forqen/demo/stock.py`, consistent with the demo Finance and Sales records:

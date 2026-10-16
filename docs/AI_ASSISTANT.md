@@ -36,6 +36,18 @@ The model never runs SQL or code, cannot change records and cannot make payments
   When a question is clearly about one module, the planner is offered only that module's tools (plus bridge tools when
   two modules score); when scoring is unsure, it gets every tool, so a question can never become unanswerable. The same
   scoring keeps no-AI routing to the relevant modules.
+- **Weeks and named months (Phase 4.2).** An intent may opt in (`Intent.extra_periods`) to "this week" / "last week"
+  (Monday to Sunday) and "in <month>" (the most recent month of that name that has started; the current month is month
+  to date and the answer says it is still in progress). They resolve to fixed dates (`forqen/assistant/core/periods.py`)
+  passed to the tools as a custom period, and the answer's first words state them ("Last week (28 September to 4
+  October 2026)", "In September 2026"). Anything more ("in September 2026", "last year", a range, "before Diwali") is
+  not matched. They are not `PeriodName` values, so the tools' period lists are unchanged.
+- **A template may decline.** Its `render` may return nothing when its results do not fit the question (the loss
+  template below when stock did not rise); the question then takes the normal path.
+- **Which modules a prompt describes.** A module's description and planner rules are in the planner prompt when its
+  tools are offered, and its answer rules in the answer prompt when its tools' results are in the answer
+  (`ModuleManifest.in_every_prompt=False`, the default). Finance, Sales and their bridge keep `in_every_prompt=True`,
+  so their prompts are exactly as before Inventory was added.
 
 ## How modules plug in
 
@@ -98,6 +110,44 @@ The core compares figures from different tools only when they have the **same un
 
 `insights.explain_booked_vs_received` is a **bridge**: it owns no data and uses no module code. It asks the Sales and Finance tools for their figures through the core (same business, same permission checks, same customer labels) and explains the gap: invoices still unpaid, refunds to customers, payments for invoices issued earlier, and the part **not explained** by these, always shown to the paisa. It needs both Finance and Sales view access, and says it cannot explain the gap (with no figures) if anything it needs is missing.
 
+## Inventory tools (Phase 4.2)
+
+`forqen/modules/inventory/assistant_plugin.py`; all read-only, require `INVENTORY_VIEW`, and return exact Decimal
+quantities and integer paise with their source and calculation. Supplier names go through the redactor and the leak
+check; product names are not redacted.
+
+| Tool | Parameters | Returns |
+|---|---|---|
+| `inventory.get_stock_summary` | `as_of` (optional, YYYY-MM-DD) | Stock value at cost (weighted average purchase cost), products tracked, low, never counted, cost unknown, dead stock value, date stock records begin. With `as_of`, stock as it was at the end of that day (movements and costs up to it). |
+| `inventory.get_low_stock` | | At or below the reorder level: expected stock, reorder level, days of stock left (estimate). No reorder quantities. |
+| `inventory.get_slow_moving` | | Sold and tracked, with stock, no sales in the configured window (60 days), with value. |
+| `inventory.get_product_stock` | `product` | One product: expected stock, last count, average cost, value, days left, last 10 movements. |
+| `inventory.get_count_variances` | `period` | Counted minus expected for sold and tracked products, with value at cost. |
+| `inventory.get_usage` | `period` | "Used between counts" for stock items that are not sold, with value at cost. |
+| `inventory.get_purchases_summary` | `period` | Total purchased (Inventory purchase records), by product and by supplier. |
+
+Every result states its limits: no reorder levels set, products never counted, products with unknown cost left out of
+values, expected stock below zero ("check with a count"), and businesses whose sold items do not track stock (usage is
+shown instead; Forqen has no recipes). Days of stock left is the only estimate; nothing forecasts demand or suggests
+reorder quantities. Templates answer "What is running low?" / "What should I reorder?", "What isn't selling?" / "Do I
+have dead stock?", "What is my stock worth?", "How much did I buy last month?", "What did we use most this week?" and
+"Is any stock missing?". "How much did I spend on stock purchases?" is deliberately not a template: "spend" is Finance's
+word, so scoring offers Finance and Inventory tools together.
+
+## How much of a loss is still held as stock (Phase 4.2)
+
+`profitstock.explain_loss_with_stock` (`forqen/assistant/bridges/finance_inventory.py`) needs `FINANCE_VIEW` and
+`INVENTORY_VIEW` and calls only `finance.get_financial_summary`, `inventory.get_purchases_summary` and
+`inventory.get_stock_summary` (twice: as of the end of the day before the period and as of its last day) through the
+core invoker. For a period with a net loss it shows the loss, stock purchases (Inventory purchase records), stock value
+at cost at the start and the end, the change, and **not explained = loss − change in stock value**, always shown and
+computed. It is a management view of how much of the spending is still held as stock, not an accounting adjustment:
+the answer says so and never calls anything an adjusted profit. Purchases recorded in Inventory can differ from payments
+in Finance (credit, timing); that difference is part of what is not explained. It refuses, with no figures, when there
+was no loss, for all dates, when stock records begin after the period starts, or when either module has no records.
+The template "Why did I make a loss (in September / last month)?" uses it only when there was a loss and stock value
+rose; otherwise it declines and the question takes the normal path.
+
 ## When the AI provider has trouble
 
 `forqen/ai/resilience.py` wraps the configured provider (the app builds it in `forqen/app_factory.py`):
@@ -128,7 +178,7 @@ The core compares figures from different tools only when they have the **same un
 
 ## Checking the assistant against the real AI (on demand)
 
-`tools/eval_assistant.py` asks 25 fixed questions (10 Finance, 10 Sales, 5 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
+`tools/eval_assistant.py` asks 33 fixed questions (10 Finance, 10 Sales, 6 Inventory, 7 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

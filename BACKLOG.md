@@ -9,11 +9,11 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 ## AI assistant
 
 - **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
-- **The planner prompt still lists every module when its tools are preselected.** Phase 3.2 offers the planner only the relevant modules' tools but keeps the prompt's "Areas you can look into" list unchanged, so existing AI answers stayed identical apart from the tool list. Consider listing only the selected modules once the eval shows no effect on routing.
+- **The planner prompt still lists Finance and Sales when their tools are not offered.** Since Phase 4.2 a module is described in the prompts only when its tools are offered (`in_every_prompt=False`, the default, used by Inventory and its bridge); Finance, Sales and their bridge keep `in_every_prompt=True` so their recorded prompts stay byte identical. Switch them to the default once the eval shows no effect on routing, and re-record the baselines then.
 
 ## Inventory
 
-- **Inventory tools for the AI assistant (Phase 4.2).** Phase 4.1 has no assistant tools: questions about stock are not answered yet.
+- **Template matcher and "this week" for other intents.** Weeks and named months are opt-in per intent (Phase 4.2: Inventory usage and the stock-loss question). Other intents (Sales "best products this week", Finance "expenses in August") could opt in once their wording is checked.
 - **Link Finance's "Customer or supplier" text to the shared suppliers.** Purchases point at supplier records; Finance stock payments still carry the supplier as free text, like before. Link them by exact name (as migration 8 did for customers), report variants, never merge automatically.
 - **Purchases on credit.** Every demo purchase is paid on its date (cash basis). Supplier bills with due dates belong with Finance payables.
 - **Recipes.** Selling a dish does not reduce ingredient stock, because Forqen does not know recipes; the difference at each count is shown as "Used between counts". Recipes (ingredients per dish) would let Forqen estimate expected usage and show real wastage.
