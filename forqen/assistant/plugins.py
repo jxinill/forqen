@@ -15,6 +15,7 @@ from forqen.modules.sales.assistant_plugin import sales_manifest
 from forqen.modules.sales.service import SalesService
 from forqen.services.auth import BusinessContext
 
+from .bridges.finance_inventory import finance_inventory_bridge
 from .bridges.sales_finance import sales_finance_bridge
 from .core import ToolRegistry
 
@@ -34,5 +35,6 @@ def build_registry(finance: FinanceService, metrics: MetricsService, documents: 
         registry.register(sales_finance_bridge())  # explains Sales booked vs revenue received through the core
     if inventory is not None:
         registry.register(inventory_manifest(inventory))
+        registry.register(finance_inventory_bridge())  # how much of a loss is spending still held as stock
     # Admin AI is coming soon; it registers here once it has real tools.
     return registry
