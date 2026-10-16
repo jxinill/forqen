@@ -184,3 +184,15 @@ def test_a_smaller_dataset_covers_fewer_months_and_is_cached():
     assert generate(DemoProfile.KITCHEN, AS_OF, months=3) is small  # generated once per process
     with pytest.raises(ValueError):
         generate(DemoProfile.KITCHEN, AS_OF, months=13)
+
+
+def test_traders_has_a_few_realistic_stock_adjustments():
+    from forqen.modules.inventory.models import AdjustmentDraft, AdjustmentReason
+
+    data = generate(DemoProfile.TRADERS, AS_OF)
+    assert 3 <= len(data.adjustments) <= 5
+    reasons = {a.reason for a in data.adjustments}
+    assert {AdjustmentReason.DAMAGED, AdjustmentReason.RETURNED_TO_SUPPLIER, AdjustmentReason.CORRECTION} <= reasons
+    for a in data.adjustments:  # each one is a valid adjustment with a note, inside the window
+        assert AdjustmentDraft(1, a.adjustment_date, a.change, a.reason, a.note).validated() and a.note
+        assert min(t.date for t in data.transactions) <= a.adjustment_date <= AS_OF

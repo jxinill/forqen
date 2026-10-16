@@ -101,6 +101,14 @@ TRADER_DEAD_STOCK = (
     ("Ceiling fan 1050 mm (discontinued)", Unit.PIECE, "CF-1050-D", "Fans", 1_450, 12, True),
     ("Copper wire 1 sq mm (90 m roll)", Unit.ROLL, "CW-10-90", "Cables & wires", 1_250, 9, False),  # no purchase: cost unknown
 )  # fmt: skip
+# A few adjustments over the year: (month of the window, day, product, change, reason, note).
+TRADER_ADJUSTMENTS = (
+    (1, 8, "LED panel 18W", Decimal(-4), AdjustmentReason.DAMAGED, "Cracked in transit from Rajhans Lighting"),
+    (4, 15, "MCB 32A single pole", Decimal(-10), AdjustmentReason.RETURNED_TO_SUPPLIER,
+     "Faulty batch returned to Jyoti Switchgear; credit note against the next bill"),
+    (9, 3, "Conduit bend 20 mm", Decimal(2), AdjustmentReason.CORRECTION, "Two boxes found behind the rack after the last count"),
+    (10, 20, "Copper wire 1.5 sq mm (90 m roll)", Decimal(-1), AdjustmentReason.LOST_OR_STOLEN, "Roll missing after a site delivery"),
+)  # fmt: skip
 TRADER_NO_REORDER_LEVEL = ("Armoured cable 4 core 10 sq mm", "Binding wire (GI)", "Conduit bend 20 mm")
 SAFETY_DAYS = 8  # days of average sales kept in reserve
 # Reorder level: the larger of 6 days at the year's average pace and 9 days at the last 30 days' pace (in October
@@ -160,6 +168,8 @@ def trader_inventory(b: _Builder, steps: dict[str, float], season: dict[int, flo
         b.counts.append(DemoCount(name, b.start, Decimal(opening)))
         b.stock[name] = StockSettings(ProductKind.BOTH, True, Decimal(2))
     dead_to_buy = [d for d in TRADER_DEAD_STOCK if d[6]]
+    adjustments = {b.on(b.months[i], d): (name, change, reason, note)
+                   for i, d, name, change, reason, note in TRADER_ADJUSTMENTS if i < len(b.months)}  # fmt: skip
     quarter_ends = {b.on(m, 31) for i, m in enumerate(b.months) if i % 3 == 2 and i < len(b.months) - 1} - {None}
     day, number = b.start + timedelta(days=1), 2200
     while day <= b.as_of:
@@ -198,6 +208,11 @@ def trader_inventory(b: _Builder, steps: dict[str, float], season: dict[int, flo
                     add_finance(day, description, supplier, total)
         for name in by_name:
             stock[name] -= sold[name].get(day, ZERO)
+        if day in adjustments:
+            name, change, reason, note = adjustments[day]
+            if stock[name] + change >= 0:  # never take away more than is on the shelf
+                b.adjustments.append(DemoAdjustment(name, day, change, reason, note))
+                stock[name] += change
         if day in quarter_ends:  # quarterly count: most match, some show small realistic shrinkage
             for name in by_name:
                 counted = stock[name]
