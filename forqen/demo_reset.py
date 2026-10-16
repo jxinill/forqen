@@ -18,15 +18,19 @@ from datetime import date, datetime
 from pathlib import Path
 
 from forqen.config import Settings
+from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.data.repositories import AuditLogRepository
 from forqen.data.seed import DEMO_BUSINESSES, DEMO_FINANCE_BUSINESSES, DEMO_OWNER, EMPTY_DEMO_BUSINESS
 from forqen.demo.profiles import generate, profile_for
+from forqen.modules.finance.repository import FinanceRepository
+from forqen.modules.inventory.repository import InventoryRepository
+from forqen.modules.sales.repository import SalesRepository
 
 logger = logging.getLogger(__name__)
 
-# Per-business Finance, Sales and Inventory tables plus the shared customers, products and suppliers, children first
-# (so a delete never orphans a row or trips a foreign key).
-FINANCE_TABLES = (
+# The per-business Finance, Sales and Inventory tables and the shared customers, products and suppliers whose rows the
+# dry run counts. Applying deletes them through each module's repository and the shared data layer, never directly.
+RESET_TABLES = (
     "inventory_purchase_lines", "inventory_counts", "inventory_adjustments", "inventory_purchases", "inventory_import_batches",
     "sales_order_lines", "finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
     "sales_orders", "sales_import_batches", "finance_documents", "finance_saved_metrics", "customers", "products", "suppliers",
@@ -107,7 +111,7 @@ def plan_reset(database: Path, as_of: date) -> ResetPlan:
                     f"seeded demo business (demo flag: {bool(row['is_demo'])}, expected name {seeded.name!r}). Nothing was changed."
                 )
             counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t} WHERE business_id = ?", (business_id,)).fetchone()[0]  # noqa: S608
-                      for t in FINANCE_TABLES}  # fmt: skip
+                      for t in RESET_TABLES}  # fmt: skip
             plans.append(_planned(business_id, row["name"], row["business_type"], as_of, exists=True, counts=counts))
     finally:
         conn.close()
@@ -151,11 +155,14 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     backup = backup_database(plan.database, backup_dir, now)
 
     services = build_services(replace(settings, database_path=plan.database, seed_demo_data=True, seed_demo_finance=False))
-    with services.db.transaction() as conn:
+    with services.db.transaction() as conn:  # each module deletes its own records; shared records through the data layer
         for b in plan.businesses:
             if b.exists:
-                for table in FINANCE_TABLES:
-                    conn.execute(f"DELETE FROM {table} WHERE business_id = ?", (b.business_id,))  # noqa: S608
+                InventoryRepository(services.db, b.business_id).delete_business_records(conn)
+                SalesRepository(services.db, b.business_id).delete_business_records(conn)
+                FinanceRepository(services.db, b.business_id).delete_business_records(conn)
+                for shared in (CustomerRepository, ProductRepository, SupplierRepository):
+                    shared(services.db, b.business_id).delete_all(conn, demo_only=False)
     services.finance._clock = lambda: plan.as_of
     owner = services.auth.sign_in(DEMO_OWNER)
     for b in plan.businesses:
