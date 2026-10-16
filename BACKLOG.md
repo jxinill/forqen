@@ -17,7 +17,6 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 - **Link Finance's "Customer or supplier" text to the shared suppliers.** Purchases point at supplier records; Finance stock payments still carry the supplier as free text, like before. Link them by exact name (as migration 8 did for customers), report variants, never merge automatically.
 - **Purchases on credit.** Every demo purchase is paid on its date (cash basis). Supplier bills with due dates belong with Finance payables.
 - **Recipes.** Selling a dish does not reduce ingredient stock, because Forqen does not know recipes; the difference at each count is shown as "Used between counts". Recipes (ingredients per dish) would let Forqen estimate expected usage and show real wastage.
-- **Sales still writes a Finance table.** `SalesRepository.delete_batch` clears `finance_invoices.order_id` directly (Phase 3.0). Move it behind a port like `services/sold_quantities.py`, then add a general guard that no module's SQL names another module's tables.
 
 ## Sales and customers
 
