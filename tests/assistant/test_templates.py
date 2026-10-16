@@ -275,9 +275,9 @@ def test_names_are_left_alone_when_the_user_shares_names(app):
     ("How much revenue did I make last month?", {"finance"}),
     ("Which customers brought the most revenue last month?", {"finance"}),
     ("Who owes me money?", {"finance"}),
-    ("Why are sales and revenue different last month?", None),  # both modules: every tool, the bridge included
-    ("Compare sales booked with revenue for last month", None),
-    ("Are we selling more than we are collecting this quarter?", None),
+    ("Why are sales and revenue different last month?", {"finance", "sales", "insights"}),  # both modules and their bridge, not Inventory
+    ("Compare sales booked with revenue for last month", {"finance", "sales", "insights"}),
+    ("Are we selling more than we are collecting this quarter?", {"finance", "sales", "insights"}),
     ("Who are my top customers?", None),  # only a shared word: unsure, every module
     ("Tell me something useful", None),
 ])  # fmt: skip
@@ -292,7 +292,8 @@ def test_the_planner_gets_only_the_relevant_tools_and_every_tool_when_unsure(app
     unsure = {t.name for t in app.assistant.provider_tools(c, "Tell me something useful")}
     both = {t.name for t in app.assistant.provider_tools(c, "Why are sales and revenue different last month?")}
     assert sales_only and all(n.startswith("sales__") for n in sales_only) and sales_only < all_tools
-    assert unsure == all_tools and both == all_tools and "insights__explain_booked_vs_received" in both
+    assert unsure == all_tools and "insights__explain_booked_vs_received" in both
+    assert both == {n for n in all_tools if n.split("__")[0] in ("finance", "sales", "insights", "core")}  # no Inventory
     assert "core__compare_figures" not in sales_only  # comparing across modules needs two modules
 
 
