@@ -136,9 +136,64 @@ def inventory_reaching_sales_around_the_port(root: Path) -> list[str]:
     return out
 
 
+_WRITE = re.compile(r"\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+(\{\w*\}|\w+)", re.IGNORECASE)
+
+
+def _tables(root: Path) -> set[str]:
+    """Every table the migrations create."""
+    return set(re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(\w+)", (root / "data" / "database.py").read_text(encoding="utf-8")))
+
+
+def _modules(root: Path) -> list[str]:
+    return sorted(p.name for p in (root / "modules").iterdir() if p.is_dir() and not p.name.startswith("_"))
+
+
+def _written_tables(path: Path, tables: set[str]) -> set[str]:
+    """Tables this file writes with SQL: named in a write statement, or, for a statement with a placeholder
+    (f"DELETE FROM {table}"), every table name the file lists as a plain string."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    texts, literals = [], set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr):
+            texts.append("".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            texts.append(node.value)
+            if node.value in tables:
+                literals.add(node.value)
+    written = set()
+    for text in texts:
+        for target in _WRITE.findall(text):
+            written |= literals if target.startswith("{") else {target.lower()} & tables
+    return written
+
+
+def table_ownership_violations(root: Path) -> list[str]:
+    """Each module writes only its own tables (named <module>_...); shared tables (customers, products, suppliers,
+    businesses, users, ...) are written only by the shared data layer; nothing else writes a module's tables, apart from
+    the migrations in data/database.py. Reads are not restricted."""
+    tables, modules = _tables(root), _modules(root)
+    owner = {t: next((m for m in modules if t.startswith(f"{m}_")), None) for t in tables}
+    out = []
+    for path in sorted(root.rglob("*.py")):
+        rel = _rel(root, path)
+        parts = rel.split("/")
+        module = parts[1] if parts[0] == "modules" and len(parts) > 2 else None
+        for table in sorted(_written_tables(path, tables)):
+            if module is not None:
+                bad = owner[table] != module
+            elif parts[0] == "data":
+                bad = owner[table] is not None and rel != "data/database.py"
+            else:
+                bad = True
+            if bad:
+                whose = f"the {owner[table]} module's" if owner[table] else "the shared"
+                out.append(f"{rel} writes {whose} table {table}")
+    return out
+
+
 GUARDS = [ui_imports_in_backend, models_depending_on_lower_layers, frontend_using_repositories, assistant_core_importing_modules,
           assistant_core_naming_a_module, shared_core_importing_a_module, modules_importing_each_other,
-          bridges_importing_module_code, inventory_reaching_sales_around_the_port]  # fmt: skip
+          bridges_importing_module_code, inventory_reaching_sales_around_the_port, table_ownership_violations]  # fmt: skip
 
 
 @pytest.mark.parametrize("guard", GUARDS, ids=lambda g: g.__name__)
@@ -165,6 +220,9 @@ def _package(tmp_path: Path, files: dict[str, str]) -> Path:
         "assistant/core/x.py": "import re  # financial year\n", "assistant/bridges/x.py": "from forqen.assistant.core import x\n",
         "modules/alpha/x.py": "from forqen.modules.alpha import y\n", "modules/beta/x.py": "import json\n",
         "modules/inventory/service.py": f"from {PORT} import SoldQuantitiesReader\n",
+        "data/database.py": 'SCHEMA = "CREATE TABLE alpha_things (id); CREATE TABLE beta_things (id); CREATE TABLE customers (id)"\n',
+        "data/y.py": 'SQL = "DELETE FROM customers WHERE business_id = ?"\n',  # the shared data layer writes shared tables
+        "modules/alpha/y.py": 'SQL = "INSERT INTO alpha_things (id) VALUES (?)"\n',  # a module writes its own tables
     }  # fmt: skip
     for rel, source in {**innocent, **files}.items():
         path = root / rel
@@ -189,6 +247,13 @@ VIOLATIONS = [
     (inventory_reaching_sales_around_the_port, {"modules/inventory/bad.py": "SQL = 'SELECT quantity FROM sales_order_lines'\n"}),
     (inventory_reaching_sales_around_the_port, {"modules/inventory/bad.py": "from forqen.modules.sales.repository import SalesRepository\n"}),
     (inventory_reaching_sales_around_the_port, {"modules/inventory/service.py": "class InventoryService:\n    pass\n"}),
+    (table_ownership_violations, {"modules/beta/bad.py": 'SQL = "UPDATE alpha_things SET x = NULL WHERE id = ?"\n'}),
+    (table_ownership_violations, {"modules/alpha/bad.py": 'SQL = "INSERT INTO customers (name) VALUES (?)"\n'}),
+    (table_ownership_violations, {"modules/beta/bad.py": 'TABLES = ("beta_things", "alpha_things")\n'
+                                                         "def wipe(conn):\n"
+                                                         "    for t in TABLES:\n"
+                                                         '        conn.execute(f"DELETE FROM {t} WHERE business_id = ?")\n'}),
+    (table_ownership_violations, {"services/bad.py": 'SQL = "DELETE FROM customers WHERE id = ?"\n'}),
 ]
 
 
