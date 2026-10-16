@@ -302,6 +302,12 @@ class InventoryRepository(TenantScopedRepository):
             conn.execute("DELETE FROM inventory_import_batches WHERE business_id = ? AND id = ?", (self.business_id, batch_id))
         return row[0], removed
 
+    def delete_business_records(self, conn: sqlite3.Connection) -> None:
+        """Every Inventory record of this business, demo or not (used only by the guarded demo reset)."""
+        for table in ("inventory_purchase_lines", "inventory_counts", "inventory_adjustments", "inventory_purchases",
+                      "inventory_import_batches"):  # fmt: skip
+            conn.execute(f"DELETE FROM {table} WHERE business_id = ?", (self.business_id,))  # noqa: S608
+
     def delete_demo_data(self, conn: sqlite3.Connection) -> int:
         removed = 0
         for table in ("inventory_purchases", "inventory_counts", "inventory_adjustments"):

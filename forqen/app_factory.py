@@ -19,6 +19,7 @@ from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
+from forqen.modules.finance.order_links import FinanceOrderLinks
 from forqen.modules.finance.service import FinanceService
 from forqen.modules.inventory.service import InventoryService
 from forqen.modules.sales.service import SalesService
@@ -87,7 +88,8 @@ def build_services(settings: Settings | None = None) -> AppServices:
         ai=(ai := create_resilient_provider(settings.ai)),  # retries, time budget, fallback model, circuit breaker
         # Uploaded files live next to the database, in the git-ignored local data folder.
         documents=(documents := DocumentService(finance, DocumentStore(settings.database_path.parent / "documents"), ai)),
-        sales=(sales := SalesService(clock=finance.today)),  # same clock as Finance
+        # Same clock as Finance. Invoice links to deleted orders are cleared through the port, implemented by Finance.
+        sales=(sales := SalesService(clock=finance.today, order_links=FinanceOrderLinks())),
         # Inventory reads quantities sold only through the shared port, implemented here by Sales.
         inventory=InventoryService(SalesSoldQuantities(), clock=finance.today, slow_moving_days=settings.inventory_slow_moving_days),
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales), clock=finance.today),

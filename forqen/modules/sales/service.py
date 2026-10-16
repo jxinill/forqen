@@ -10,6 +10,7 @@ from forqen.data.parties import CustomerRepository, ProductRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
+from forqen.services.order_links import NoOrderLinks, OrderLinks
 from forqen.services.read_cache import cached
 
 from . import calculations as calc
@@ -39,8 +40,10 @@ class SalesOverview:
 
 
 class SalesService:
-    def __init__(self, clock: Callable[[], date] = date.today) -> None:
+    def __init__(self, clock: Callable[[], date] = date.today, *, order_links: OrderLinks | None = None) -> None:
         self._clock = clock
+        # Invoices belong to Finance: links to deleted orders are cleared through this port, never by Sales' own SQL.
+        self._order_links = order_links or NoOrderLinks()
 
     def today(self) -> date:
         return self._clock()
@@ -128,8 +131,11 @@ class SalesService:
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.SALES_EDIT)
-        removed = self._repo(ctx).delete_batch(batch_id)
-        self._audit(ctx, "sales.import_deleted", f"Deleted a sales import ({removed} orders).")
+        repo = self._repo(ctx)
+        unlinked = self._order_links.unlink_orders(ctx, repo.batch_order_ids(batch_id))
+        removed = repo.delete_batch(batch_id)
+        self._audit(ctx, "sales.import_deleted", f"Deleted a sales import ({removed} orders"
+                    + (f"; {unlinked} invoice(s) no longer point at them" if unlinked else "") + ").")  # fmt: skip
         return removed
 
     def insert_demo_orders(self, ctx: BusinessContext, planned: Sequence[PlannedOrder]) -> InsertResult:

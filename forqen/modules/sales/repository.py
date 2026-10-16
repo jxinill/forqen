@@ -184,15 +184,24 @@ class SalesRepository(TenantScopedRepository):
                 )  # fmt: skip
         return InsertResult(batch_id, len(planned), tuple(new_customers), tuple(new_products), order_ids)
 
+    def batch_order_ids(self, batch_id: int) -> list[int]:
+        with self._db.transaction() as conn:
+            return [r[0] for r in conn.execute("SELECT id FROM sales_orders WHERE business_id = ? AND batch_id = ?",
+                                               (self.business_id, batch_id))]  # fmt: skip
+
     def delete_batch(self, batch_id: int) -> int:
+        """Deletes the import and its orders. Invoice links to them are cleared by Finance (through the order-links
+        port) before this is called; the database's foreign key would clear them too."""
         with self._db.transaction() as conn:
             removed = conn.execute("SELECT COUNT(*) FROM sales_orders WHERE business_id = ? AND batch_id = ?",
                                    (self.business_id, batch_id)).fetchone()[0]  # fmt: skip
-            conn.execute("UPDATE finance_invoices SET order_id = NULL WHERE business_id = ? AND order_id IN "
-                         "(SELECT id FROM sales_orders WHERE business_id = ? AND batch_id = ?)",
-                         (self.business_id, self.business_id, batch_id))  # fmt: skip
             conn.execute("DELETE FROM sales_import_batches WHERE business_id = ? AND id = ?", (self.business_id, batch_id))
         return removed
+
+    def delete_business_records(self, conn: sqlite3.Connection) -> None:
+        """Every Sales record of this business, demo or not (used only by the guarded demo reset)."""
+        for table in ("sales_order_lines", "sales_orders", "sales_import_batches"):
+            conn.execute(f"DELETE FROM {table} WHERE business_id = ?", (self.business_id,))  # noqa: S608
 
     def delete_demo_data(self, conn: sqlite3.Connection) -> int:
         removed = conn.execute("SELECT COUNT(*) FROM sales_orders WHERE business_id = ? AND is_demo = 1", (self.business_id,)).fetchone()[0]
