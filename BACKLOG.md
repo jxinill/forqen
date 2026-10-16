@@ -8,6 +8,7 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## AI assistant
 
+- **The time budget does not stop a hung connection.** In the Phase 4.2 eval (16 Oct 2026) one question took 266 s against a 60 s budget before Gemini dropped the connection (`RemoteProtocolError: Server disconnected without sending a response`). Each request's timeout is meant to be cut to the remaining budget (`request_timeout`), so find why this one was not (for example the SDK client's own timeout, set once when the client is built, applying instead of the per-request one) and add a test with a stalled transport.
 - **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
 - **The planner prompt still lists Finance and Sales when their tools are not offered.** Since Phase 4.2 a module is described in the prompts only when its tools are offered (`in_every_prompt=False`, the default, used by Inventory and its bridge); Finance, Sales and their bridge keep `in_every_prompt=True` so their recorded prompts stay byte identical. Switch them to the default once the eval shows no effect on routing, and re-record the baselines then.
 

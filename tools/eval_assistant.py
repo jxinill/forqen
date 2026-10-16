@@ -201,7 +201,7 @@ def _summary(records: list[dict]) -> dict:
         return f"{sum(r[key] == good for r in considered)}/{len(considered)}" if considered else "0/0"
 
     out = {"questions run": len(records)}
-    for area in ("finance", "sales", "cross"):
+    for area in ("finance", "sales", "inventory", "cross"):
         rows = [r for r in records if r["area"] == area]
         out[f"{area}: tools match (AI-planned)"] = rate(rows, "match", "yes")
         out[f"{area}: grounding pass"] = rate(rows, "grounding", "pass")
