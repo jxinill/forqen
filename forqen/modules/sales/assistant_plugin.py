@@ -463,6 +463,7 @@ def sales_manifest(sales: SalesService) -> ModuleManifest:
         data_keywords=("orders", "sold", "products", "booked", "busiest", "channel"),
         intents=INTENTS,
         topics=TOPICS,
+        in_every_prompt=True,
         routes=(
             route(r"\bsold\b|best.?sell|top.?(selling|products?)|which products?|popular (items?|dish(es)?|products?)",
                   "get_top_products"),

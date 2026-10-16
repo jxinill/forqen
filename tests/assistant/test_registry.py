@@ -183,9 +183,19 @@ def test_prompts_combine_modules_when_several_are_registered(registry, finance):
     assert "a business assistant" in planner
     assert "- Finance AI:" in planner and "- Stock (test): Stock levels" in planner
     assert "- Stock counts are units, not rupees." in planner
-    answer = assistant.answer_prompt(())
+    answer = assistant.answer_prompt((ToolResult("stock.get_stock_levels", "Stock levels"),))
     assert "Forqen's business assistant" in answer
     assert "6. Revenue is not cash received" in answer and "7. Stock value is not revenue." in answer and "8. Be concise" in answer
+
+
+def test_a_module_not_in_every_prompt_appears_only_when_its_tools_are_offered_or_used(registry, finance):
+    registry.register(stock_manifest())  # in_every_prompt defaults to False
+    assistant = Assistant(ScriptedProvider([]), registry, clock=finance.today)
+    assert "- Stock (test):" not in assistant.planner_prompt(finance.today(), {"finance"})
+    assert "- Stock (test):" in assistant.planner_prompt(finance.today(), {"finance", "stock"})
+    assert "- Stock (test):" in assistant.planner_prompt(finance.today())  # offered: everything
+    finance_only = assistant.answer_prompt((ToolResult("finance.get_financial_summary", "Summary"),))
+    assert "Stock value is not revenue." not in finance_only and "7. Be concise" in finance_only  # numbering unchanged
 
 
 def test_ai_answer_with_a_namespaced_unknown_tool_is_an_error_result(assistant, seeded):

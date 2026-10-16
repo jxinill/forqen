@@ -25,7 +25,7 @@ from .derived import COMPARE_DESCRIPTION, COMPARE_PARAMETERS, COMPARE_TOOL, auto
 from .registry import ToolRegistry, wire_name
 from .router import route
 from .scoring import select_modules
-from .templates import match_intent, opening
+from .templates import match_intent, match_opening
 
 logger = logging.getLogger(__name__)
 
@@ -118,8 +118,10 @@ class Assistant:
         modules = self.registry.modules()
         return modules[0].assistant_role if len(modules) == 1 and modules[0].assistant_role else GENERAL_ROLE
 
-    def planner_prompt(self, today: date) -> str:
-        modules = self.registry.modules()
+    def planner_prompt(self, today: date, offered: set[str] | None = None) -> str:
+        """`offered`: the ids of the modules whose tools are offered (None: all). Modules that are not in every prompt
+        are described only when their tools are offered."""
+        modules = [m for m in self.registry.modules() if m.in_every_prompt or offered is None or m.id in offered]
         role = self._role()
         listing = ""
         if len(modules) > 1:
@@ -132,7 +134,8 @@ class Assistant:
         )  # fmt: skip
 
     def answer_prompt(self, results: Sequence[ToolResult]) -> str:
-        rules = [rule for m in self.registry.modules() for rule in m.answer_rules]
+        used = {r.tool.split(".", 1)[0] for r in results}
+        rules = [rule for m in self.registry.modules() if m.in_every_prompt or m.id in used for rule in m.answer_rules]
         return ANSWER_PROMPT.format(
             role=self._role(), module_rules="".join(f"{i}. {rule}\n" for i, rule in enumerate(rules, start=6)),
             last=6 + len(rules), data=results_payload(results),
@@ -225,18 +228,22 @@ class Assistant:
         check; a template answer that fails it, or whose tools fail, is not shown."""
         usable = [replace(m, intents=tuple(i for i in m.intents if all(self.registry.is_permitted(ctx, t) for t in i.tools)))
                   for m in self.registry.modules()]  # fmt: skip
-        found = match_intent(question, usable, default_period)
+        found = match_intent(question, usable, default_period, today)
         if found is None:
             return None
         intent = found.intent
-        calls = [ToolCall(tool, self._template_args(tool, found.period_name, intent.tool_args.get(tool, {})))
+        dates = {} if found.dates is None else {"start_date": found.dates.start.isoformat(), "end_date": found.dates.end.isoformat()}
+        calls = [ToolCall(tool, self._template_args(tool, found.period_name, {**dates, **intent.tool_args.get(tool, {})}))
                  for tool in intent.tools]  # fmt: skip
         results = self._run(ctx, calls, share_names=True)
         by_tool = {r.tool: r for r in results}
         if any(r.error for r in results) or set(by_tool) != set(intent.tools):
             logger.info("Template %s not used: a tool did not run (%s).", intent.id, "; ".join(r.error for r in results if r.error))
             return None
-        text = intent.render(TemplateInput(by_tool, opening(found.period_name, today)))
+        text = intent.render(TemplateInput(by_tool, match_opening(found, today)))
+        if text is None:
+            logger.info("Template %s declined: its results do not fit the question; the normal path answers it.", intent.id)
+            return None
         if unverified := unverified_figures(text, results):
             logger.warning("Template %s not used: %d figure(s) did not match its tool results.", intent.id, len(unverified))
             return None
@@ -271,7 +278,8 @@ class Assistant:
         stats["tools"] = len(tools)
         tokens: int | None = None
         try:
-            plan = self.provider.chat(messages, system=self.planner_prompt(today), tools=tools)
+            offered = {t.name.split("__", 1)[0] for t in tools}
+            plan = self.provider.chat(messages, system=self.planner_prompt(today, offered), tools=tools)
             tokens = stats["tokens"] = plan.prompt_tokens
             planned_by = "ai"
             calls = list(plan.tool_calls)

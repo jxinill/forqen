@@ -102,6 +102,46 @@ def resolve_period(name: str | None, today: date, start: str | None = None, end:
             return Period(None, None, "All recorded dates")
 
 
+# ------------------------------------------------------------------ weeks and named months
+#
+# Not PeriodName values (tools are never offered them): template answers resolve them to fixed dates and pass those
+# to the tools as a custom period.
+
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+          "december")  # fmt: skip
+
+
+def span_text(start: date, end: date) -> str:
+    """'12 to 18 October 2026', '27 October to 2 November 2026', '29 December 2025 to 4 January 2026'."""
+    if start.year != end.year:
+        return f"{start.day} {start:%B %Y} to {end.day} {end:%B %Y}"
+    if start.month != end.month:
+        return f"{start.day} {start:%B} to {end.day} {end:%B %Y}"
+    return f"{start.day} to {end.day} {end:%B %Y}"
+
+
+def week_period(which: str, today: date) -> Period:
+    """'this' or 'last' week, Monday to Sunday. This week includes days still to come (noted as in progress)."""
+    if which not in ("this", "last"):
+        raise ValidationError(f"Unknown week “{which}”: use this or last.")
+    monday = today - timedelta(days=today.weekday() + (7 if which == "last" else 0))
+    sunday = monday + timedelta(days=6)
+    label = f"{'This' if which == 'this' else 'Last'} week ({span_text(monday, sunday)})"
+    return Period(monday, sunday, label, "week still in progress" if which == "this" else "")
+
+
+def named_month_period(month: int, today: date) -> Period:
+    """The most recent occurrence of calendar month `month` (1–12) that has started. The current month runs to today
+    (month to date, still in progress); a later month name means that month last year."""
+    if not 1 <= month <= 12:
+        raise ValidationError("A month must be between 1 and 12.")
+    year = today.year if month <= today.month else today.year - 1
+    first = date(year, month, 1)
+    if (year, month) == (today.year, today.month):
+        return Period(first, today, f"{first:%B %Y} so far ({span_text(first, today)})", "month still in progress")
+    return Period(first, month_end(first), f"{first:%B %Y}")
+
+
 # ------------------------------------------------------------------ comparing two periods
 
 PREVIOUS_PERIOD = "previous_period"
