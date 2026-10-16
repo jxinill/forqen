@@ -114,7 +114,7 @@ SAFETY_DAYS = 8  # days of average sales kept in reserve
 # Reorder level: the larger of 6 days at the year's average pace and 9 days at the last 30 days' pace (in October
 # that is the festive pace, so fast movers drawn down by Diwali sales fall below it).
 REORDER_DAYS_AVERAGE, REORDER_DAYS_RECENT = 6, 9
-PRE_DIWALI_RESERVE_DAYS = 14  # September deliveries add this many days of average sales ahead of the festive season
+PRE_DIWALI_RESERVE_DAYS = 10  # September deliveries add this many days of average sales ahead of the festive season
 DUPLICATED_BILL = "Stock purchase – Jyoti Switchgear invoice 7781"  # the Finance anomaly: one bill paid twice
 
 

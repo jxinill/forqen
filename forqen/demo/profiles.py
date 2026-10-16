@@ -316,6 +316,32 @@ _TRADER_SEASON = {1: 1.05, 2: 1.0, 3: 1.12, 4: 0.95, 5: 0.92, 6: 0.82, 7: 0.78, 
 TRADER_STAFF, TRADER_SALARIES, TRADER_DIWALI_BONUS, TRADER_RENT = 3, 42_000, 15_000, 18_000
 TRADER_TRANSPORT, TRADER_ELECTRICITY, TRADER_UPKEEP, TRADER_GST = 0.7, 0.5, 0.5, 0.7  # scale factors
 TRADER_ROOF_REPAIR = 85_000  # the one unusually large repair (still many times a normal month's upkeep)
+# Collections. The business has been trading like this for years: the invoices from before the window repeat the
+# window's own invoices one window-length earlier (same customers, amounts and payment habits), so the money that
+# arrives in the window for earlier invoices matches what is still owed at its end, as in a steady business, instead of
+# depending on where the window happens to start.
+
+
+def _trader_earlier_invoices(b: _Builder, window: list[tuple]) -> None:
+    """The invoices from before the window: each window invoice still unpaid at as_of had a counterpart a year earlier
+    (same customer, amount and payment habit) whose payment arrives inside the window. A year keeps the seasons right;
+    a bill that will be paid in the rest of as_of's month moves back by the window's length instead, so its counterpart
+    is also paid inside the window. Earlier invoices settled before the window are not part of the records."""
+    year = timedelta(days=365)
+    window_length = timedelta(days=(b.as_of - b.start).days + 1)
+    for number, (customer, terms, issued, amount, delay, share) in enumerate(window, start=300):
+        if delay is None:  # the overdue customer's recent bills: their earlier counterparts were paid about half a year late
+            delay = 150 + (number * 7) % 41
+        paid = issued + timedelta(days=terms + delay)
+        if paid <= b.as_of:
+            continue  # its counterpart was paid before the window
+        shift = year if paid - year >= b.start else window_length
+        if share < 1:  # a part-paid bill's counterpart was settled at what was paid, so it is not still open
+            amount, share = _share(amount, share), 1.0
+        inv = f"INV-DT-{number}"
+        paid_on = b.invoice(inv, customer, issued - shift, terms, amount, delay_days=delay, paid_share=share)
+        if paid_on:
+            b.add(paid_on, f"Payment received – {inv}", "Wholesale sales", T.INCOME, amount, customer)
 
 
 def _traders(b: _Builder) -> None:
@@ -328,6 +354,7 @@ def _traders(b: _Builder) -> None:
     for n, (name, *_rest) in enumerate(_TRADER_CUSTOMERS):
         b.customers[name] = DemoCustomer(name, CustomerType.BUSINESS, f"+91 90000 1{n:04d}", _TRADER_CITIES[name])
     sales_no = 7000
+    window_invoices: list[tuple] = []
     for index, month in b.indexed_months():
         season = _TRADER_SEASON[month.month]
         # B2B invoices: revenue is recorded when the customer pays.
@@ -353,6 +380,9 @@ def _traders(b: _Builder) -> None:
                 delay, share = rng.randint(*behaviour), 1.0
                 if customer.startswith("Sai") and n % 2 == 0:
                     share = 0.6  # pays part of the bill
+            if index < 0:
+                continue  # lead-in months only keep the random streams in step; earlier invoices are added below
+            window_invoices.append((customer, terms, issued, amount, delay, share))
             paid_on = b.invoice(inv, customer, issued, terms, amount, delay_days=delay, paid_share=share)
             if paid_on:
                 b.add(paid_on, f"Payment received – {inv}", "Wholesale sales", T.INCOME, _share(amount, share), customer)
@@ -404,6 +434,7 @@ def _traders(b: _Builder) -> None:
             b.add(b.on(month, 14), "Return of damaged MCB boxes", "Wholesale sales", T.REFUND_TO_CUSTOMER, _paise(14_600),
                   "Kothrud Hardware Mart")  # fmt: skip
     b.add(b.on(b.months[0], 2), "Owner capital for Diwali stock", "Capital", T.OWNER_INVESTMENT, _paise(3_00_000), "Owner")
+    _trader_earlier_invoices(b, window_invoices)
     trader_inventory(b, steps, _TRADER_SEASON,
                      lambda when, description, supplier, paise: b.add(when, description, "Stock purchases", T.EXPENSE, paise, supplier))
 
