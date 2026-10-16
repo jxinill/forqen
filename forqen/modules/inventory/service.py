@@ -107,9 +107,14 @@ class InventoryService:
         return [calc.product_stock(p, movements.get(p.id, []), as_of, slow_moving_days=self.slow_moving_days,
                                    sales_available=self._sales.available) for p in products]  # fmt: skip
 
-    def overview(self, ctx: BusinessContext) -> InventoryOverview:
+    def overview(self, ctx: BusinessContext, as_of: date | None = None) -> InventoryOverview:
+        """Stock as of today, or as it was at the end of an earlier day: movements and purchase costs up to that day
+        only (later counts, purchases and sales are left out)."""
         ctx.require(Permission.INVENTORY_VIEW)
-        as_of = self.today()
+        today = self.today()
+        if as_of is not None and as_of > today:
+            raise ValidationError("Stock can only be shown up to today, not for a future date.")
+        as_of = as_of or today
         stocks = self._stocks(ctx, as_of)
         return InventoryOverview(as_of, calc.summarise(stocks, as_of), tuple(s for s in stocks if s.product.tracks_stock),
                                  self._repo(ctx).data_state(), self.slow_moving_days, self._sales.available)  # fmt: skip
@@ -133,6 +138,15 @@ class InventoryService:
     def purchases(self, ctx: BusinessContext, start: date | None = None, end: date | None = None) -> list[Purchase]:
         ctx.require(Permission.INVENTORY_VIEW)
         return self._repo(ctx).purchases(start, end)
+
+    def count_differences(self, ctx: BusinessContext, start: date | None, end: date | None
+                          ) -> list[tuple[calc.ProductStock, calc.CountDifference]]:  # fmt: skip
+        """Every count in the period that had an expected stock to compare with, for tracked products, valued at the
+        product's average cost on the last day of the period. `is_usage` marks stock items that are not sold."""
+        ctx.require(Permission.INVENTORY_VIEW)
+        last = min(end or self.today(), self.today())
+        return [(s, d) for s in self._stocks(ctx, last) if s.product.tracks_stock for d in s.differences
+                if (start is None or d.count_date >= start) and d.count_date <= last]  # fmt: skip
 
     def counts(self, ctx: BusinessContext) -> list[StockCount]:
         ctx.require(Permission.INVENTORY_VIEW)
