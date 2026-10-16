@@ -2,20 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
+from forqen.data.parties import CustomerRepository, SupplierRepository
 from forqen.modules.finance.assistant_plugin import finance_manifest
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
 from forqen.modules.sales.assistant_plugin import sales_manifest
 from forqen.modules.sales.service import SalesService
+from forqen.services.auth import BusinessContext
 
 from .bridges.sales_finance import sales_finance_bridge
 from .core import ToolRegistry
 
 
+def shared_party_names(ctx: BusinessContext) -> Iterable[str]:
+    """Customer and supplier names in the business's shared records, for the leak check. Finance's free-text
+    counterparties are added by the Finance plugin."""
+    return [c.name for c in ctx.repository(CustomerRepository).list()] + ctx.repository(SupplierRepository).names()
+
+
 def build_registry(finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None,
                    sales: SalesService | None = None) -> ToolRegistry:  # fmt: skip
-    registry = ToolRegistry()
+    registry = ToolRegistry(shared_party_names)
     registry.register(finance_manifest(finance, metrics, documents))
     if sales is not None:
         registry.register(sales_manifest(sales))

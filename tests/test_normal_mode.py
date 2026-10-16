@@ -8,6 +8,7 @@ Accounts are created through the pages themselves where possible, with the real 
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 import streamlit as st
@@ -215,3 +216,44 @@ def test_the_assistant_answers_on_a_signed_up_business_with_imported_data():
     assert len(at.chat_message) == 2
     answer = text(at)
     assert "84,000" in answer and ("Verified" in answer or "verified" in answer)
+
+
+# ---------------------------------------------------------------- inventory in normal mode
+
+
+def test_inventory_pages_show_empty_states_on_a_signed_up_business():
+    at = run(token=sign_up_owner())
+    expected = {"inventory": "No stock records yet", "inventory-stock": "No products track stock yet",
+                "inventory-product": "No products yet", "inventory-purchases": "No purchases yet",
+                "inventory-counts": "No counts yet", "inventory-adjustments": "No adjustments yet"}  # fmt: skip
+    for url_path, empty in expected.items():
+        open_page(at, url_path)
+        assert empty in text(at) and not at.error, url_path
+
+
+def test_inventory_flow_in_normal_mode_purchase_count_and_variance():
+    from forqen.modules.inventory.importer import InventoryParseOptions, validate_purchase_rows
+
+    token = sign_up_owner()
+    ctx = owner_ctx(token)
+    inventory = services().inventory
+    rows = [{"row": 2, "reference": "PB-1", "date": (inventory.today() - timedelta(days=3)).strftime("%d/%m/%Y"),
+             "supplier": "Vidyut Cables", "product": "Copper wire 1.5 sq mm", "quantity": "20", "unit_cost": "1540",
+             "line_total": None, "unit": "roll"}]  # fmt: skip
+    report = validate_purchase_rows(rows, InventoryParseOptions(today=inventory.today()), known_products=inventory.known_products(ctx))
+    inventory.import_purchases(ctx, report, source_name="bills.csv", confirmed=True)
+
+    at = open_page(run(token=token), "inventory-counts")
+    wire = next(p for p in inventory.products(ctx) if p.name == "Copper wire 1.5 sq mm")
+    at.multiselect(key="inv_counts_pick").set_value([wire.id]).run()
+    field(at, "Copper wire 1.5 sq mm · counted (roll)").input("18")
+    next(b for b in at.button if b.label == "Save counts").click()
+    run(at)
+    assert any("Saved 1 count(s)" in t.value for t in at.toast)
+    [count] = inventory.counts(ctx)
+    assert (count.expected_quantity, count.variance, count.counted_by_name) == (Decimal(20), Decimal(-2), "Ravi Kumar")
+
+    page = text(open_page(at, "inventory"))
+    assert {m.label: m.value for m in at.metric}["Stock value (weighted average cost)"] == "₹27,720"  # 18 rolls × ₹1,540
+    # A product created by a purchase import is a stock item (not sold yet), so the count difference is usage.
+    assert "Used between counts" in page and "does not know your recipes" in page

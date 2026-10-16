@@ -19,6 +19,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
+from forqen.models.money import rupees_text
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
 from forqen.services.importing import DateFormat, SourceTable, cell_text, parse_amount, parse_date, read_table
@@ -200,7 +201,7 @@ def _line(row: dict[str, Any]) -> OrderLineDraft:
     if _text(row.get("line_total")):
         given = _money(row.get("line_total"), "Line total")
         if given != expected:
-            raise ValidationError(f"Line total {given / 100:.2f} does not equal quantity × unit price ({expected / 100:.2f}).")
+            raise ValidationError(f"Line total {rupees_text(given)} does not equal quantity × unit price ({rupees_text(expected)}).")
     unit_text = _text(row.get("unit"))
     unit = Unit.parse(unit_text) if unit_text else Unit.PIECE
     if unit is None:

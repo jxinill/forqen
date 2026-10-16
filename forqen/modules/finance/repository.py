@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
+from collections.abc import Collection
 from datetime import date
 
 from forqen.data.database import utc_now
@@ -28,6 +29,10 @@ from .models import (
     normalise_key,
 )
 from .money import format_inr
+
+# Every Finance table, children first (the demo reset deletes a business's records in this order).
+FINANCE_TABLES = ("finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
+                  "finance_documents", "finance_saved_metrics")  # fmt: skip
 
 
 def _to_transaction(row: sqlite3.Row) -> Transaction:
@@ -438,7 +443,23 @@ class FinanceRepository(TenantScopedRepository):
             with self._db.transaction() as conn:
                 self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", None)
 
+    def clear_order_links(self, order_ids: Collection[int]) -> int:
+        """Invoices stop pointing at these sales orders (they are being deleted). Returns how many changed."""
+        ids = sorted(set(order_ids))
+        if not ids:
+            return 0
+        with self._db.transaction() as conn:
+            return conn.execute(
+                f"UPDATE finance_invoices SET order_id = NULL WHERE business_id = ? AND order_id IN ({', '.join('?' * len(ids))})",  # noqa: S608
+                (self.business_id, *ids),
+            ).rowcount
+
     # ---------------------------------------------------------------- demo data
+
+    def delete_business_records(self, conn: sqlite3.Connection) -> None:
+        """Every Finance record of this business, demo or not (used only by the guarded demo reset)."""
+        for table in FINANCE_TABLES:
+            conn.execute(f"DELETE FROM {table} WHERE business_id = ?", (self.business_id,))  # noqa: S608
 
     def delete_demo_data(self) -> int:
         with self._db.transaction() as conn:

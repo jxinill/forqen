@@ -15,10 +15,10 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
-from forqen.models.money import format_inr, shared_decimals
+from forqen.models.money import format_inr, format_number, format_percent, percent, ratio, shared_decimals
 
 from .contracts import Fact, ToolResult
 
@@ -74,7 +74,7 @@ def _display(amount: int | Decimal, unit: str, *, signed: bool = False, decimals
         return f"+{text}" if signed and amount > 0 else text
     if unit == "count":
         return f"{int(amount):+,}" if signed else f"{int(amount):,}"
-    return f"{Decimal(amount):+.1f} percentage points" if signed else f"{Decimal(amount):.1f}%"
+    return f"{format_number(amount, 1, signed=True)} percentage points" if signed else format_percent(amount)
 
 
 def _paise_decimals(fact: Fact) -> int:
@@ -123,10 +123,11 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
         facts.append(Fact(f"{fa.label} minus {fb.label}", _display(diff, fa.unit, signed=True, decimals=decimals), amount=diff,
                           unit=fa.unit, source=source))  # fmt: skip
         if fa.unit in ("paise", "count") and fb.amount:
-            pct = (Decimal(diff) / Decimal(fb.amount) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-            ratio = (Decimal(fa.amount) / Decimal(fb.amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            facts.append(Fact(f"{fa.label} vs {fb.label} (difference %)", f"{pct:+.1f}%", amount=pct, unit="percent", source=source))
-            facts.append(Fact(f"{fa.label} ÷ {fb.label}", f"{ratio:.2f}×", amount=ratio, source=source))
+            pct = percent(diff, fb.amount)  # exact; shown rounded half up
+            times = ratio(fa.amount, fb.amount)
+            facts.append(Fact(f"{fa.label} vs {fb.label} (difference %)", format_percent(pct, signed=True), amount=pct,
+                              unit="percent", source=source))  # fmt: skip
+            facts.append(Fact(f"{fa.label} ÷ {fb.label}", f"{format_number(times, 2)}×", amount=times, source=source))
         elif fa.unit in ("paise", "count"):
             refused.append(f"No percentage or ratio for {a} vs {b}: the second figure is zero.")
     if not facts and not refused:

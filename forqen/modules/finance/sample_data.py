@@ -13,6 +13,9 @@ import csv
 import io
 import random
 from datetime import date, timedelta
+from decimal import Decimal
+
+from forqen.models.money import round_half_up, rupees_text
 
 from .importer import TEMPLATE_HEADERS
 from .models import InvoiceDraft, PaymentStatus, TransactionDraft, TransactionType
@@ -40,7 +43,7 @@ def _months_back(end_month: date, count: int) -> list[date]:
 
 def _rupees(value: float) -> int:
     """Round to whole rupees and return paise."""
-    return int(round(value)) * 100
+    return int(round_half_up(Decimal(str(value)))) * 100
 
 
 def demo_transactions(end_month: date, months: int = 6, seed: int = 2026) -> list[TransactionDraft]:
@@ -121,7 +124,7 @@ def sample_csv(end_month: date, months: int = 4) -> str:
         writer.writerow(
             [
                 t.date.strftime("%d/%m/%Y"), t.description, t.category, t.txn_type.label,
-                f"{t.amount_paise / 100:.2f}", t.counterparty, t.payment_status.label, "",
+                rupees_text(t.amount_paise), t.counterparty, t.payment_status.label, "",
             ]
         )  # fmt: skip
     return buffer.getvalue()

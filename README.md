@@ -2,7 +2,7 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
-**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3.0: Sales data** and **Phase 4.0: accounts and sign-in** are complete. Sales AI assistant tools, Inventory AI and Admin AI are planned.
+**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in** and **Phase 4.1: Inventory data** are complete. Inventory assistant tools (Phase 4.2) and Admin AI are planned.
 
 > ⚠️ **Local prototype, not yet production-secure.** Forqen now has real accounts (email and password, server-side sessions, invite codes), but it is not hosted behind HTTPS and the database is not encrypted. Run it on your own computer only; it listens on `localhost` by default. **Demo mode** (`FORQEN_DEMO_MODE=true`) turns sign-in off entirely and must only be used with synthetic data. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
@@ -35,7 +35,8 @@
 | **Sales**: orders with items, customers and products; import from CSV/XLSX (items or totals only) with review and duplicate protection; Sales booked by period, channel, product and customer ([guide](docs/SALES.md)) | ✅ Working and tested |
 | **Shared customers and products**, linked to Finance invoices | ✅ Working and tested |
 | **Automatic backup before database upgrades** (`data/backups/`, newest 10 kept) | ✅ Working and tested |
-| **Inventory, Admin AI pages** | 🟡 **Placeholder.** Planned modules |
+| **Inventory**: purchases (CSV/XLSX with review), stock counts, adjustments with reasons; expected stock, stock value at weighted average cost, low, slow-moving and dead stock, usage of ingredients between counts ([guide](docs/INVENTORY.md)) | ✅ Working and tested. Assistant tools come in Phase 4.2 |
+| **Admin AI page** | 🟡 **Placeholder.** Planned module |
 
 ## Technology
 
@@ -144,6 +145,7 @@ Settings come from environment variables or a `.env` file (copy `.env.example`).
 | `FORQEN_DATABASE_PATH` | `data/forqen.db` | SQLite file (relative to the project folder) |
 | `FORQEN_SEED_DEMO_DATA` | `true` (dev) | Add the fictional demo businesses and users (any that are missing) |
 | `FORQEN_SEED_DEMO_FINANCE` | `true` (dev only) | Fill Demo Traders and Demo Spice Kitchen with 12 months of synthetic finance data, ending today, when they have no records |
+| `FORQEN_INVENTORY_SLOW_MOVING_DAYS` | `60` | Sold and tracked products with stock but no sales for this many days are "slow moving" |
 | `FORQEN_LOG_LEVEL` | `INFO` | Logging verbosity |
 | `GEMINI_API_KEY` | — | Google Gemini API key. Setting it selects Gemini automatically |
 | `FORQEN_AI_PROVIDER` | `none` (or `gemini` when a key is set) | `none`, `gemini`, `ollama` or `openai_compatible` |
@@ -168,15 +170,15 @@ Demo users exist only for demo mode; they have no password and cannot sign in in
 
 ### Demo data
 
-Each demo business has its own generated, fictional data (`forqen/demo/profiles.py`): Finance records and Sales orders, customers and products generated together, so their figures differ and any data leaking between businesses would be visible:
+Each demo business has its own generated, fictional data (`forqen/demo/profiles.py` and `forqen/demo/stock.py`): Finance records, Sales orders, customers, products and Inventory generated together, so their figures differ and any data leaking between businesses would be visible:
 
-- **Demo Traders Pvt. Ltd.**: wholesale electrical and hardware. B2B invoices on 30–60 day credit, late and seriously overdue customers, a Diwali-season peak, stock purchases.
-- **Demo Spice Kitchen**: restaurant and cloud kitchen. Daily cash and UPI takings, weekend peaks, a monsoon dip, delivery-platform commissions, occasional catering invoices.
+- **Demo Traders Pvt. Ltd.**: wholesale electrical and hardware. B2B invoices on 30–60 day credit, late and seriously overdue customers, a Diwali-season peak. Stock purchases (the large majority of its costs, gross margin about 15–22%) come from an inventory simulation, with a September stock build-up before Diwali, quarterly counts, dead stock and reorder levels.
+- **Demo Spice Kitchen**: restaurant and cloud kitchen. Daily cash and UPI takings, weekend peaks, a monsoon dip, delivery-platform commissions, occasional catering invoices. Ingredients are stock items bought several times a week and counted every Sunday; menu items do not track stock (Forqen does not know recipes).
 - **Demo New Shop**: no records, to show empty states.
 
 Both stocked businesses include a few deliberate anomalies (a supplier paid twice, one unusually large repair) for Financial Insights to find. All of it is labelled DEMO DATA.
 
-To replace the demo businesses' records in an existing database (for example, one that has the same file imported into both), run the reset tool. It does a dry run unless you add `--apply`, refuses anything it cannot positively identify as a demo business, backs up to `data/backups/` first, and records the reset in the activity log. Stop the app before applying. Applying works only in demo mode (`FORQEN_DEMO_MODE=true`).
+To replace the demo businesses' records in an existing database (for example, one that has the same file imported into both, or one created before Phase 4.1 that has no demo inventory), run the reset tool. It covers Finance, Sales and Inventory. It does a dry run unless you add `--apply`, refuses anything it cannot positively identify as a demo business, backs up to `data/backups/` first, and records the reset in the activity log. Stop the app before applying. Applying works only in demo mode (`FORQEN_DEMO_MODE=true`).
 
 ```powershell
 .\.venv\Scripts\python.exe tools\reset_demo_data.py

@@ -13,6 +13,7 @@ from forqen.demo_reset import ResetRefused, apply_reset, plan_reset
 from forqen.demo.profiles import DemoProfile, generate
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft
+from forqen.modules.inventory.importer import InventoryParseOptions, validate_purchase_rows
 from tools.reset_demo_data import main
 
 AS_OF = date(2026, 10, 9)
@@ -41,6 +42,11 @@ def setup(tmp_path):
     real = services.access.open_business(asha, "biz_real")
     report = validate_rows(rows, ParseOptions(today=AS_OF), services.finance.existing_records(real))
     services.finance.import_transactions(real, build_plan(report, [2, 3], source_name="real.csv"))
+    for ctx in (traders, real):  # an earlier purchase import in a demo business, and the real shop's own stock records
+        purchase = [{"row": 2, "reference": "B-1", "date": "04/09/2026", "supplier": "Local Supplier", "product": "Real item",
+                     "quantity": "4", "unit_cost": "250", "line_total": None, "unit": "piece"}]  # fmt: skip
+        checked = validate_purchase_rows(purchase, InventoryParseOptions(today=AS_OF), known_products=services.inventory.known_products(ctx))
+        services.inventory.import_purchases(ctx, checked, source_name="purchases.csv", confirmed=True)
     return settings, services
 
 
@@ -96,10 +102,12 @@ def test_dry_run_reports_and_changes_nothing(setup, capsys):
     traders, kitchen = generate(DemoProfile.TRADERS, AS_OF), generate(DemoProfile.KITCHEN, AS_OF)
     assert "DRY RUN" in out and "--apply" in out
     assert "Demo Traders Pvt. Ltd. [biz_demo_traders]" in out
-    assert "delete: 2 transactions, 1 import_batches, 1 invoices, 1 customers  (5 rows)" in out  # the invoice's customer too
+    assert ("delete: 1 inventory purchase_lines, 1 inventory purchases, 1 inventory import_batches, 2 transactions, "
+            "1 import_batches, 1 invoices, 1 customers, 1 products, 1 suppliers  (10 rows)") in out  # the invoice's customer too
     for data in (traders, kitchen):
         assert (f"insert: {len(data.transactions)} transactions, {len(data.invoices)} invoices, {len(data.orders)} sales orders, "
-                f"{len(data.customers)} customers, {len(data.products)} products") in out
+                f"{len(data.customers)} customers, {len(data.products)} products, {len(data.purchases)} purchases, "
+                f"{len(data.counts)} stock counts, {len(data.adjustments)} stock adjustments") in out
     assert "Demo New Shop" in out and "left empty on purpose" in out
     assert "Real Shop" not in out and "biz_real" not in out
 
@@ -128,7 +136,16 @@ def test_apply_backs_up_then_replaces_only_the_demo_businesses(setup):
     assert count(backup, "customers", "biz_demo_traders") == 1  # the old customer is in the backup
     for table in ("finance_transactions", "sales_orders", "customers", "products"):
         assert count(db, table, "biz_demo_newshop") == 0
+    for biz, data in (("biz_demo_traders", traders), ("biz_demo_kitchen", kitchen)):
+        assert count(db, "inventory_purchases", biz) == len(data.purchases)
+        assert count(db, "inventory_purchase_lines", biz) == sum(len(x.draft.lines) for x in data.purchases)
+        assert count(db, "inventory_counts", biz) == len(data.counts)
+        assert count(db, "inventory_adjustments", biz) == len(data.adjustments)
+    assert count(backup, "inventory_purchases", "biz_demo_traders") == 1  # the earlier import is in the backup
+    for table in ("inventory_purchases", "inventory_counts", "inventory_adjustments", "suppliers"):
+        assert count(db, table, "biz_demo_newshop") == 0
     assert count(db, "finance_transactions", "biz_real") == real_before  # untouched
+    assert count(db, "inventory_purchases", "biz_real") == 1 and count(db, "suppliers", "biz_real") == 1
     with sqlite3.connect(db) as conn:
         audits = conn.execute("SELECT business_id, details FROM audit_log WHERE action = 'demo.reset' ORDER BY business_id").fetchall()
         assert [a[0] for a in audits] == ["biz_demo_kitchen", "biz_demo_newshop", "biz_demo_traders"]

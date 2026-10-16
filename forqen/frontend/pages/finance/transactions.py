@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from forqen.models.money import rupees_text
 from forqen.app_factory import AppServices
 from forqen.modules.finance.calculations import compute_totals, filter_transactions
 from forqen.errors import ForqenError
@@ -43,7 +44,7 @@ def _csv(txns: list[Transaction]) -> str:
         [
             {
                 "Date": t.date.strftime("%d/%m/%Y"), "Description": t.description, "Category": t.category,
-                "Transaction type": t.txn_type.label, "Amount": f"{t.amount_paise / 100:.2f}",
+                "Transaction type": t.txn_type.label, "Amount": rupees_text(t.amount_paise),
                 "Customer or supplier": t.counterparty, "Payment status": t.payment_status.label,
                 "Invoice number": t.invoice_number, "Demo data": "yes" if t.is_demo else "no",
             }

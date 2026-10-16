@@ -1,7 +1,9 @@
-"""Load or remove a business's synthetic DEMO DATA across modules (customers, products, Sales orders, Finance records).
+"""Load or remove a business's synthetic DEMO DATA across modules (customers, products, Sales orders, Finance records,
+Inventory purchases, counts and adjustments).
 
-Order of loading: customers and products, then orders (so their ids exist), then Finance transactions and invoices,
-each invoice linked to the order it bills. Everything is stored with the DEMO DATA flag and audited.
+Order of loading: customers and products (with their stock settings), then orders (so their ids exist), then Finance
+transactions and invoices, each invoice linked to the order it bills, then Inventory (its counts are compared with
+expected stock, which needs the orders). Everything is stored with the DEMO DATA flag and audited.
 """
 
 from __future__ import annotations
@@ -9,10 +11,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from forqen.data.parties import CustomerRepository, ProductRepository
+from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import CustomerDraft
+from forqen.modules.inventory.models import AdjustmentDraft
+from forqen.modules.inventory.repository import InventoryRepository, PlannedPurchase
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
 
@@ -30,6 +34,7 @@ class DemoLoadResult:
     orders: int
     customers: int
     products: int
+    inventory_records: int = 0
 
 
 def demo_dataset(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False, months: int = 12) -> DemoDataset:
@@ -42,8 +47,10 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     `months` (default 12) is lower only in tests that need a small dataset."""
     ctx.require(Permission.FINANCE_EDIT)
     ctx.require(Permission.SALES_EDIT)
-    if not services.finance.data_state(ctx).is_empty or not services.sales.data_state(ctx).is_empty:
-        raise ValidationError("Demo data can only be loaded into a business with no finance or sales records.")
+    ctx.require(Permission.INVENTORY_EDIT)
+    if (not services.finance.data_state(ctx).is_empty or not services.sales.data_state(ctx).is_empty
+            or not services.inventory.data_state(ctx).is_empty):  # fmt: skip
+        raise ValidationError("Demo data can only be loaded into a business with no finance, sales or inventory records.")
     data = demo_dataset(services, ctx, include_sentinels=include_sentinels, months=months)
 
     customers = ctx.repository(CustomerRepository)
@@ -70,22 +77,33 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     order_ids = {p.invoice_number: result.order_ids[p.fingerprint] for p in planned if p.invoice_number and result}
 
     transactions = services.finance.load_demo_data(ctx, dataset=data, order_ids=order_ids)
+    inventory = services.inventory.insert_demo(
+        ctx,
+        [PlannedPurchase(x.draft, x.draft.fingerprint()) for x in data.purchases],
+        [(c.product_name, c.count_date, c.counted) for c in data.counts],
+        [(a.product_name, AdjustmentDraft(0, a.adjustment_date, a.change, a.reason, a.note)) for a in data.adjustments],
+    ) if (data.purchases or data.counts or data.adjustments) else 0  # fmt: skip
     ctx.audit_log().record("demo.loaded", user_id=ctx.principal.user.id,
                            details=f"Loaded DEMO DATA ({data.profile.value}): {transactions} transactions, {len(data.invoices)} invoices, "
-                                   f"{len(planned)} orders, {new_customers} customers, {new_products} products.")  # fmt: skip
-    return DemoLoadResult(transactions, len(data.invoices), len(planned), new_customers, new_products)
+                                   f"{len(planned)} orders, {new_customers} customers, {new_products} products, "
+                                   f"{inventory} inventory records.")  # fmt: skip
+    return DemoLoadResult(transactions, len(data.invoices), len(planned), new_customers, new_products, inventory)
 
 
 def remove_demo(services: AppServices, ctx: BusinessContext) -> int:
-    """Remove every DEMO DATA record of this business (finance, sales, demo customers and products)."""
+    """Remove every DEMO DATA record of this business (finance, sales, inventory, demo customers, products and suppliers)."""
     ctx.require(Permission.FINANCE_EDIT)
     ctx.require(Permission.SALES_EDIT)
+    ctx.require(Permission.INVENTORY_EDIT)
     removed = services.finance.remove_demo_data(ctx)
     with services.db.transaction() as conn:
+        removed += ctx.repository(InventoryRepository).delete_demo_data(conn)  # before products: lines and counts point at them
         removed += ctx.repository(SalesRepository).delete_demo_data(conn)
         ctx.repository(CustomerRepository).delete_all(conn, demo_only=True)
         ctx.repository(ProductRepository).delete_all(conn, demo_only=True)
-    ctx.audit_log().record("demo.removed", user_id=ctx.principal.user.id, details="Removed all DEMO DATA (finance and sales).")
+        ctx.repository(SupplierRepository).delete_all(conn, demo_only=True)
+    ctx.audit_log().record("demo.removed", user_id=ctx.principal.user.id,
+                           details="Removed all DEMO DATA (finance, sales and inventory).")  # fmt: skip
     return removed
 
 

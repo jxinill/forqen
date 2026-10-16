@@ -24,8 +24,17 @@ These rules are enforced by `tests/test_architecture.py`. Because only `forqen/f
 
 Modules never import each other (an architecture test enforces this). What they share lives in the core:
 
-- `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers and products, used by Finance invoices and Sales orders.
-- `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads and the Sales import.
+- `forqen/models/parties.py`, `forqen/data/parties.py`, `forqen/services/parties.py`: customers, products (with their stock settings) and suppliers, used by Finance invoices, Sales orders and Inventory purchases.
+- `forqen/services/importing/`: reading uploaded files (CSV, Excel, PDF text), dates and amounts, used by the Finance transaction import, Finance document uploads, the Sales import and the Inventory imports.
+- **Ports.** When a module needs another module's data, or needs something changed in it, the core defines the interface, the owning module implements it, and `forqen/app_factory.py` connects them:
+  - `forqen/services/sold_quantities.py` (read only): Sales implements quantities sold per product per day; Inventory uses them. `tests/test_architecture.py` checks that Inventory never reaches Sales' tables or code any other way.
+  - `forqen/services/order_links.py`: Finance implements clearing invoice links to sales orders; Sales calls it when a sales import is deleted.
+
+## Table ownership
+
+Each module writes only its own tables (`finance_*`, `sales_*`, `inventory_*`). Shared tables (customers, products, suppliers, businesses, users, memberships, the activity log, ...) are written only by the shared data layer (`forqen/data`). Nothing else writes a module's tables; the only exception is the migrations in `forqen/data/database.py`. Reading is not restricted. Another module's tables change only through a port; a reset across modules calls each module's own repository (see `forqen/demo_reset.py`). `table_ownership_violations` in `tests/test_architecture.py` enforces this from the SQL in the source, including `f"DELETE FROM {table}"` loops over table names.
+
+Every architecture guard in `tests/test_architecture.py` has a companion test that plants a violation in a temporary package and confirms the guard reports it: a guard that cannot fail is a bug.
 
 ## Showing money
 

@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.models.money import money_view
+from forqen.models.money import format_percent, money_view
 from forqen.modules.finance.calculations import Totals
 from forqen.modules.finance.models import ProfitEffect, TransactionType
 from forqen.services.auth import BusinessContext
@@ -40,7 +40,7 @@ def pnl_cards(totals: Totals) -> list[tuple[str, str, str]]:
             ("Expenses", money(totals.expenses_paise),
              f"Expenses {money(totals.expense_paise)} − refunds from suppliers {money(totals.refunds_from_suppliers_paise)}"),
             ("Net loss" if totals.net_profit_paise < 0 else "Net profit", money(totals.net_profit_paise), "Revenue − Expenses"),
-            ("Profit margin", "—" if margin is None else f"{margin:.1f}%",
+            ("Profit margin", "—" if margin is None else format_percent(margin),
              "Net profit ÷ Revenue × 100" if margin is not None else "Needs revenue above zero in the selected period."),
         ]  # fmt: skip
 

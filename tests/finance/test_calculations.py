@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
@@ -41,7 +42,7 @@ def test_revenue_expenses_and_profit_follow_type_rules():
     assert totals.revenue_paise == 95_000_00
     assert totals.expenses_paise == 58_000_00
     assert totals.net_profit_paise == 37_000_00
-    assert totals.profit_margin_pct == pytest.approx(37_000 / 95_000 * 100)
+    assert totals.profit_margin_pct == Decimal(37_000) * 100 / Decimal(95_000)  # exact Decimal, not a float
     assert totals.excluded_paise[T.LOAN_RECEIVED] == 500_000_00
     assert sum(totals.excluded_paise.values()) == 878_000_00
     assert totals.transaction_count == 11

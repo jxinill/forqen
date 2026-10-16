@@ -392,6 +392,109 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX idx_security_events_user ON security_events (user_id, id)",
         ),
     ),
+    (
+        10,  # Inventory: stock settings on shared products, shared suppliers, purchases, counts and adjustments.
+        (
+            # kind: 'stock' (bought and used, e.g. ingredients), 'sold' (sold only, e.g. menu items) or 'both'.
+            # Existing products stay sold items that do not track stock, so nothing changes for them.
+            "ALTER TABLE products ADD COLUMN kind TEXT NOT NULL DEFAULT 'sold'",
+            "ALTER TABLE products ADD COLUMN tracks_stock INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE products ADD COLUMN reorder_level TEXT",  # Decimal as text; NULL = no reorder level
+            """
+            CREATE TABLE suppliers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                name_key TEXT NOT NULL,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, name)
+            )
+            """,
+            "CREATE INDEX suppliers_by_key ON suppliers (business_id, name_key)",
+            """
+            CREATE TABLE inventory_import_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,  -- 'purchases' or 'counts'
+                source_name TEXT NOT NULL,
+                file_sha256 TEXT NOT NULL DEFAULT '',
+                rows_in_file INTEGER NOT NULL,
+                records_imported INTEGER NOT NULL,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE inventory_purchases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                purchase_date TEXT NOT NULL,
+                supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+                reference TEXT NOT NULL DEFAULT '',
+                total_paise INTEGER NOT NULL CHECK (total_paise >= 0),
+                fingerprint TEXT NOT NULL,
+                batch_id INTEGER REFERENCES inventory_import_batches(id) ON DELETE CASCADE,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, fingerprint)
+            )
+            """,
+            "CREATE INDEX inventory_purchases_by_date ON inventory_purchases (business_id, purchase_date)",
+            """
+            CREATE TABLE inventory_purchase_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                purchase_id INTEGER NOT NULL REFERENCES inventory_purchases(id) ON DELETE CASCADE,
+                line_no INTEGER NOT NULL,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+                quantity TEXT NOT NULL,
+                unit_cost_paise INTEGER NOT NULL CHECK (unit_cost_paise >= 0),
+                line_total_paise INTEGER NOT NULL CHECK (line_total_paise >= 0),
+                UNIQUE (purchase_id, line_no)
+            )
+            """,
+            "CREATE INDEX inventory_purchase_lines_by_product ON inventory_purchase_lines (business_id, product_id)",
+            """
+            CREATE TABLE inventory_counts (  -- rows are only ever added: a recount is a new row, the latest one counts
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+                count_date TEXT NOT NULL,
+                counted_quantity TEXT NOT NULL,
+                expected_quantity TEXT,  -- expected stock just before this count; NULL = nothing to compare with
+                variance TEXT,  -- counted - expected; NULL for a first count
+                counted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                counted_by_name TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL,  -- 'entry', 'import' or 'demo'
+                fingerprint TEXT NOT NULL DEFAULT '',
+                batch_id INTEGER REFERENCES inventory_import_batches(id) ON DELETE CASCADE,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX inventory_counts_by_product ON inventory_counts (business_id, product_id, count_date)",
+            """
+            CREATE TABLE inventory_adjustments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+                adjustment_date TEXT NOT NULL,
+                quantity_change TEXT NOT NULL,  -- Decimal as text, never zero
+                reason TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX inventory_adjustments_by_product ON inventory_adjustments (business_id, product_id, adjustment_date)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

@@ -13,6 +13,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 
+from forqen.models.money import rupees_text
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
 
@@ -110,8 +111,8 @@ class OrderLineDraft:
                 raise ValidationError("Prices must be zero or more, in whole paise.")
         expected = line_total(quantity, self.unit_price_paise)
         if self.line_total_paise != expected:
-            raise ValidationError(f"{name}: line total {self.line_total_paise / 100:.2f} does not equal quantity × unit price "
-                                  f"({expected / 100:.2f}).")  # fmt: skip
+            raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit price "
+                                  f"({rupees_text(expected)}).")  # fmt: skip
         return replace(self, product_name=name, quantity=quantity)
 
 
@@ -138,8 +139,8 @@ class OrderDraft:
         lines = tuple(line.validated() for line in self.lines)
         if lines and sum(line.line_total_paise for line in lines) != self.total_paise:
             raise ValidationError(
-                f"Order {reference or self.order_date.isoformat()}: the total ({self.total_paise / 100:.2f}) does not equal "
-                f"the sum of its lines ({sum(line.line_total_paise for line in lines) / 100:.2f})."
+                f"Order {reference or self.order_date.isoformat()}: the total ({rupees_text(self.total_paise)}) does not equal "
+                f"the sum of its lines ({rupees_text(sum(line.line_total_paise for line in lines))})."
             )
         return replace(self, reference=reference, customer_name=clean_name(self.customer_name), lines=lines,
                        channel=Channel(self.channel), status=OrderStatus(self.status))  # fmt: skip

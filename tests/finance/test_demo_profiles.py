@@ -73,7 +73,9 @@ def test_traders_has_late_and_seriously_overdue_b2b_invoices_and_a_diwali_peak()
     assert len(data.invoices) > 50 and len(overdue) >= 3 and max(overdue) > 90
     assert {(i.draft.due_date - i.draft.issue_date).days for i in data.invoices} <= {30, 45, 60}
     revenue = {m.month.month: m.revenue_paise for m in monthly_trend(as_transactions(data.transactions))}
-    assert revenue[11] > revenue[7] * 1.3  # Diwali season vs monsoon
+    # Diwali season vs monsoon. On 30-60 day credit, festive sales are paid in November and December; November is the
+    # window's first month, so most of its payments are for invoices from before the window.
+    assert max(revenue[11], revenue[12]) > revenue[7] * 1.3
 
 
 def test_kitchen_is_mostly_daily_takings_with_weekend_peaks_and_a_monsoon_dip():
@@ -112,7 +114,8 @@ def test_every_order_is_valid_and_invoices_equal_their_orders(dataset):
     assert linked and all(orders_by_invoice[i.draft.invoice_number].total_paise == i.draft.amount_paise for i in linked)
     assert all(orders_by_invoice[i.draft.invoice_number].customer_name == i.draft.customer_name for i in linked)
     used = {line.product_name for o in dataset.orders for line in o.draft.lines}
-    assert used == {p.name for p in dataset.products}
+    stocked = {line.product_name for x in dataset.purchases for line in x.draft.lines} | {c.product_name for c in dataset.counts}
+    assert used | stocked == {p.name for p in dataset.products}  # every product is sold, stocked, or both
     named = {o.draft.customer_name for o in dataset.orders if o.draft.customer_name}
     assert named <= {c.name for c in dataset.customers}
 
@@ -183,3 +186,15 @@ def test_a_smaller_dataset_covers_fewer_months_and_is_cached():
     assert generate(DemoProfile.KITCHEN, AS_OF, months=3) is small  # generated once per process
     with pytest.raises(ValueError):
         generate(DemoProfile.KITCHEN, AS_OF, months=13)
+
+
+def test_traders_has_a_few_realistic_stock_adjustments():
+    from forqen.modules.inventory.models import AdjustmentDraft, AdjustmentReason
+
+    data = generate(DemoProfile.TRADERS, AS_OF)
+    assert 3 <= len(data.adjustments) <= 5
+    reasons = {a.reason for a in data.adjustments}
+    assert {AdjustmentReason.DAMAGED, AdjustmentReason.RETURNED_TO_SUPPLIER, AdjustmentReason.CORRECTION} <= reasons
+    for a in data.adjustments:  # each one is a valid adjustment with a note, inside the window
+        assert AdjustmentDraft(1, a.adjustment_date, a.change, a.reason, a.note).validated() and a.note
+        assert min(t.date for t in data.transactions) <= a.adjustment_date <= AS_OF

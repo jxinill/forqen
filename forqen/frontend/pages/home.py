@@ -14,6 +14,7 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from decimal import Decimal
 
 from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
@@ -21,7 +22,7 @@ from forqen.assistant.core import AnswerMode, AssistantAnswer
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
-from forqen.models.money import money_view
+from forqen.models.money import format_percent, money_view
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.metrics.sources import previous_period
 from forqen.services.auth import BusinessContext
@@ -243,8 +244,8 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
 def _change(current: int, previous: int | None) -> str:
     if previous is None or previous == 0:
         return ""
-    pct = (current - previous) / abs(previous) * 100
-    return f'<span class="fq-delta {"up" if pct >= 0 else "down"}">{pct:+.1f}%</span>'
+    pct = Decimal(current - previous) * 100 / abs(Decimal(previous))
+    return f'<span class="fq-delta {"up" if pct >= 0 else "down"}">{format_percent(pct, signed=True)}</span>'
 
 
 def _kpi(title: str, icon: str, value: int | None, delta_html: str, sub: str) -> str:
@@ -290,7 +291,7 @@ def _kpi_cards(data: dict[str, Any], period: Period) -> None:
         label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
         k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
                      _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
-                     (f"margin {totals.profit_margin_pct:.1f}% · " if totals.profit_margin_pct is not None else "") + compare
+                     (f"margin {format_percent(totals.profit_margin_pct)} · " if totals.profit_margin_pct is not None else "") + compare
                      if has else "No transactions in this period"))  # fmt: skip
 
 

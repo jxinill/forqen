@@ -13,8 +13,9 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from typing import Protocol
+from decimal import Decimal
 
-from forqen.models.money import one_view
+from forqen.models.money import change_percent, format_percent, one_view
 
 from .calculations import CategoryRow, MonthlyRow, ReceivablesSummary, Totals
 from .models import DEFAULT_CATEGORY
@@ -52,8 +53,8 @@ class InsightEngine(Protocol):
     def generate(self, data: InsightInput) -> list[Insight]: ...
 
 
-def _pct_change(previous: int, current: int) -> float:
-    return (current - previous) / previous * 100
+def _pct_change(previous: int, current: int) -> Decimal:
+    return change_percent(current, previous)  # exact; callers only use it when previous > 0
 
 
 def _money(paise: int) -> str:
@@ -113,23 +114,23 @@ class RuleBasedInsightEngine:
             change = _pct_change(previous.expenses_paise, latest.expenses_paise)
             basis = (
                 f"{latest.label}: {_money(latest.expenses_paise)} vs {previous.label}: "
-                f"{_money(previous.expenses_paise)} ({change:+.1f}%)."
+                f"{_money(previous.expenses_paise)} ({format_percent(change, signed=True)})."
             )
             if change >= CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.WARNING, f"Expenses rose {change:.0f}% in {latest.label}", basis, "expenses_mom"))
+                found.append(Insight(InsightKind.WARNING, f"Expenses rose {format_percent(change, 0)} in {latest.label}", basis, "expenses_mom"))
             elif change <= -CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.POSITIVE, f"Expenses fell {abs(change):.0f}% in {latest.label}", basis, "expenses_mom"))
+                found.append(Insight(InsightKind.POSITIVE, f"Expenses fell {format_percent(abs(change), 0)} in {latest.label}", basis, "expenses_mom"))
 
         if previous.revenue_paise > 0:
             change = _pct_change(previous.revenue_paise, latest.revenue_paise)
             basis = (
                 f"{latest.label}: {_money(latest.revenue_paise)} vs {previous.label}: "
-                f"{_money(previous.revenue_paise)} ({change:+.1f}%)."
+                f"{_money(previous.revenue_paise)} ({format_percent(change, signed=True)})."
             )
             if change <= -CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.WARNING, f"Revenue declined {abs(change):.0f}% in {latest.label}", basis, "revenue_mom"))
+                found.append(Insight(InsightKind.WARNING, f"Revenue declined {format_percent(abs(change), 0)} in {latest.label}", basis, "revenue_mom"))
             elif change >= CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.POSITIVE, f"Revenue grew {change:.0f}% in {latest.label}", basis, "revenue_mom"))
+                found.append(Insight(InsightKind.POSITIVE, f"Revenue grew {format_percent(change, 0)} in {latest.label}", basis, "revenue_mom"))
 
         if len(months) >= 3:
             last_three = months[-3:]
@@ -171,7 +172,7 @@ class RuleBasedInsightEngine:
             found.append(
                 Insight(
                     InsightKind.INFO,
-                    f"{uncategorised.share_pct:.0f}% of expenses have no category",
+                    f"{format_percent(uncategorised.share_pct, 0)} of expenses have no category",
                     f"{_money(uncategorised.amount_paise)} of {_money(total)} is uncategorised. "
                     "Adding categories in your file makes the spending breakdown more useful.",
                     "uncategorised",
@@ -184,9 +185,9 @@ class RuleBasedInsightEngine:
             found.append(
                 Insight(
                     InsightKind.INFO,
-                    f"{top.category} is {top.share_pct:.0f}% of your expenses",
+                    f"{top.category} is {format_percent(top.share_pct, 0)} of your expenses",
                     f"{_money(top.amount_paise)} of {_money(total)} total expenses in the selected period. "
-                    f"Categories above {CONCENTRATION_THRESHOLD_PCT:.0f}% are worth reviewing.",
+                    f"Categories above {format_percent(CONCENTRATION_THRESHOLD_PCT, 0)} are worth reviewing.",
                     "category_concentration",
                 )
             )

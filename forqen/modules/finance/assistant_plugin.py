@@ -36,7 +36,7 @@ from forqen.modules.finance.metrics.catalog import METRICS_BY_KEY
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.metrics.sources import suggest_ad_categories
 from forqen.modules.finance.models import ProfitEffect, TransactionType
-from forqen.models.money import format_money
+from forqen.models.money import change_percent, format_money, format_percent, percent
 from forqen.modules.finance.service import FinanceService
 from forqen.services.auth import BusinessContext
 from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
@@ -55,19 +55,8 @@ def _money(paise: int) -> str:
     return format_money(paise)  # at the output's shared precision (the registry builds each output as one view)
 
 
-def _pct(value: float | Decimal | None) -> str:
-    return "not available" if value is None else f"{value:.1f}%"
-
-
-def _decimal(value: float | Decimal | None) -> Decimal | None:
-    """Typed copy of a percentage for Fact.amount. Converts through str, never Decimal(float).
-
-    TODO: the finance calculations return some percentages (e.g. profit margin) as floats; return
-    Decimal natively in a later phase and drop this conversion.
-    """
-    if value is None or isinstance(value, Decimal):
-        return value
-    return Decimal(str(value))
+def _pct(value: Decimal | None) -> str:
+    return "not available" if value is None else format_percent(value)
 
 
 def _name(tool: str) -> str:
@@ -142,7 +131,7 @@ class FinanceTools:
             Fact("Expenses", _money(t.expenses_paise), amount=t.expenses_paise, unit="paise"),
             Fact("Net profit" if t.net_profit_paise >= 0 else "Net loss", _money(t.net_profit_paise), amount=t.net_profit_paise,
                  unit="paise"),
-            Fact("Profit margin", _pct(t.profit_margin_pct), amount=_decimal(t.profit_margin_pct),
+            Fact("Profit margin", _pct(t.profit_margin_pct), amount=t.profit_margin_pct,
                  unit="percent" if t.profit_margin_pct is not None else ""),
             Fact("Transactions", str(t.transaction_count), amount=t.transaction_count, unit="count"),
         ]  # fmt: skip
@@ -174,7 +163,7 @@ class FinanceTools:
 
         def change(new: int, old: int) -> str:
             diff = new - old
-            pct = f" ({diff / old * 100:+.1f}%)" if old > 0 else ""
+            pct = f" ({format_percent(change_percent(new, old), signed=True)})" if old > 0 else ""
             return f"{_money(diff) if diff < 0 else '+' + _money(diff)}{pct}"
 
         facts = [
@@ -211,7 +200,7 @@ class FinanceTools:
         txns = self._txns(ctx, period)
         if not txns:
             return self._no_data(_name("get_expense_breakdown"), "Expenses by category", period)
-        rows = tuple({"category": c.category, "amount": _money(c.amount_paise), "share": f"{c.share_pct:.1f}%"}
+        rows = tuple({"category": c.category, "amount": _money(c.amount_paise), "share": format_percent(c.share_pct)}
                      for c in expense_breakdown(txns)[:MAX_ROWS])  # fmt: skip
         total = compute_totals(txns).expenses_paise
         return ToolResult(_name("get_expense_breakdown"), "Expenses by category", period.describe(), RECORDS_SOURCE,
@@ -307,9 +296,9 @@ class FinanceTools:
                               **_dates(period))  # fmt: skip
         ad = compute_totals([t for t in txns if t.category in categories]).expenses_paise
         revenue = compute_totals(txns).revenue_paise
-        share = ad / revenue * 100 if revenue > 0 else None
+        share = percent(ad, revenue) if revenue > 0 else None
         facts = [Fact("Ad spend", _money(ad), amount=ad), Fact("Total revenue", _money(revenue), amount=revenue),
-                 Fact("Ad spend as % of revenue", _pct(share), amount=_decimal(share))]  # fmt: skip
+                 Fact("Ad spend as % of revenue", _pct(share), amount=share)]  # fmt: skip
         spend = Decimal(ad) / 100
         provided = {k: args[k] for k in ("attributed_revenue", "clicks", "impressions", "conversions") if args.get(k) is not None}
         computed = []

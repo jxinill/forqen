@@ -78,7 +78,7 @@ def test_the_bridge_explanation_adds_up_as_displayed(app, business, period_args)
 def test_traders_twelve_months_is_shown_with_paise(app):
     result = app.assistant.registry.run(ctx(app, "biz_demo_traders"), BRIDGE, TWELVE_MONTHS, share_names=False)
     gap = result.fact("Gap (Sales booked minus revenue received)")
-    assert gap.value == format_inr(gap.amount, decimals=2) and "." in gap.value
+    assert gap.value.removeprefix("+") == format_inr(gap.amount, decimals=2) and "." in gap.value
     assert all("." in f.value for f in result.facts)  # the whole set, not just the figures that have paise
 
 
@@ -125,13 +125,15 @@ def test_some_demo_comparisons_need_paise(app):
 
 def test_grounding_accepts_figures_as_displayed_with_paise_and_their_usual_roundings(app):
     result = app.assistant.registry.run(ctx(app, "biz_demo_traders"), BRIDGE, TWELVE_MONTHS, share_names=False)
-    verified = [result.as_text()]
-    gap = result.fact("Gap (Sales booked minus revenue received)").value
-    assert gap == "−₹3,64,445.50"
-    for answer in (f"The gap is {gap}.", "The gap is −₹3,64,445.50.", "The gap is ₹3,64,445.50.",
-                   "The gap is about ₹3,64,446.", "About ₹3.64 lakh more was received than booked.",
-                   "Sales booked was ₹1,02,48,899.50 and revenue received ₹1,06,13,345.00."):  # fmt: skip
+    verified = [result]
+    unpaid = result.fact("Booked but still unpaid on invoices issued in the period").value
+    assert unpaid == "+₹13,41,440.50"
+    for answer in (f"Unpaid: {unpaid}.", "Unpaid: ₹13,41,440.50.", "Unpaid: −₹13,41,440.50.",
+                   "About ₹13,41,441 is still unpaid.", "About ₹13.41 lakh is still unpaid.", "About ₹13.4 lakh is unpaid.",
+                   "Sales booked was ₹1,02,48,899.50 and revenue received ₹1,01,56,982.50."):  # fmt: skip
         assert unverified_figures(answer, verified) == [], answer
+    assert unverified_figures("About ₹13,41,440 is still unpaid.", verified) == ["₹13,41,440"]  # rounds half up to …441
+    assert unverified_figures("About ₹13.5 lakh is still unpaid.", verified) == ["₹13.5 lakh"]
     assert unverified_figures("The gap is ₹4,10,000.", verified) == ["₹4,10,000"]
 
 
@@ -179,17 +181,69 @@ def _run_all(app, business, period_args) -> list:
     return outputs
 
 
+def precision_problems(result) -> list[str]:
+    """One precision per tool output (all figures with paise, or all whole rupees), and every money fact shown exactly."""
+    problems = []
+    tokens = MONEY_TOKEN.findall(result.as_text())
+    with_paise = {"." in t for t in tokens}
+    if len(with_paise) > 1:
+        problems.append(f"{result.tool}: mixes figures with and without paise: {tokens}")
+    if tokens and (result.money_decimals == 2) != (with_paise == {True}):
+        problems.append(f"{result.tool}: money_decimals {result.money_decimals} does not match what is shown")
+    for f in result.facts:
+        if f.unit == "paise" and isinstance(f.amount, int) and first_money(f.value) * 100 != f.amount:
+            problems.append(f"{result.tool}: {f.label} shows {f.value} but is {f.amount} paise")
+    return problems
+
+
+def addition_problems(r) -> list[str] | None:
+    """Totals in one tool output add up exactly as displayed. None when the tool has no totals to check."""
+    v = {f.label: f.value for f in r.facts}
+    rows = list(r.rows)
+    problems: list[str] = []
+
+    def check(ok: bool, what: str) -> None:
+        if not ok:
+            problems.append(f"{r.tool}: {what}")
+
+    if r.tool == "finance.get_financial_summary":
+        profit = v.get("Net profit") or v["Net loss"]
+        check(shown(v["Revenue"]) - shown(v["Expenses"]) == shown(profit), "Revenue − Expenses ≠ Net profit")
+    elif r.tool == "finance.get_monthly_trend":
+        for row in rows:
+            check(shown(row["revenue"]) - shown(row["expenses"]) == shown(row["net_profit"]), f"{row}")
+    elif r.tool == "finance.compare_periods" and r.facts:  # no facts when the earlier period has no records
+        for name in ("Revenue", "Expenses", "Net profit"):
+            a, b = [x for x in r.facts if x.label.startswith(f"{name} ") and not x.label.endswith("change")]
+            check(first_money(v[f"{name} change"]) == shown(a.value) - shown(b.value), f"{name} change")
+        for row in rows:
+            latest, before = (row[k] for k in row if k not in ("category", "change"))
+            check(first_money(row["change"]) == shown(latest) - shown(before), f"{row}")
+    elif r.tool == "finance.get_expense_breakdown" and len(rows) < 12:
+        check(sum(shown(row["amount"]) for row in rows) == shown(v["Total expenses"]), "categories ≠ total expenses")
+    elif r.tool == "finance.get_revenue_breakdown":
+        check(sum(shown(row["revenue"]) for row in rows if "category" in row) == shown(v["Total revenue"]), "categories ≠ total revenue")
+    elif r.tool == "finance.get_billing_status":
+        check(shown(v["Paid within the period"]) + shown(v["Still unpaid at the end of the period"]) == shown(v["Invoiced"]),
+              "paid + unpaid ≠ invoiced")  # fmt: skip
+    elif r.tool == "sales.get_sales_summary" and "Change in Sales booked" in v:
+        check(first_money(v["Change in Sales booked"]) == shown(v["Sales booked"]) - shown(v["Sales booked in the previous period"]),
+              "change in Sales booked")  # fmt: skip
+    elif r.tool == "sales.get_top_customers":
+        check(shown(v["Sales booked from named customers"]) + shown(v["Sales booked with no named customer"]) == shown(v["Sales booked"]),
+              "named + unnamed ≠ Sales booked")  # fmt: skip
+    elif r.tool in ("sales.get_sales_trend", "sales.get_sales_by_channel", "sales.get_sales_by_weekday") and len(rows) < 12:
+        check(sum(shown(row["sales_booked"]) for row in rows) == shown(v["Sales booked"]), "rows ≠ Sales booked")
+    else:
+        return None
+    return problems
+
+
 @pytest.mark.parametrize("business", BUSINESSES)
 @pytest.mark.parametrize("period_args", TOOL_PERIODS, ids=["last-month", "last-3-months", "last-12-months", "all"])
 def test_each_tool_output_uses_one_precision_and_never_rounds_a_figure(app, business, period_args):
     for result in module_outputs(app, business, period_args):
-        tokens = MONEY_TOKEN.findall(result.as_text())
-        with_paise = {"." in t for t in tokens}
-        assert len(with_paise) <= 1, (result.tool, tokens)  # all with paise, or all whole rupees
-        assert (result.money_decimals == 2) == (with_paise == {True}) or not tokens, result.tool
-        for f in result.facts:
-            if f.unit == "paise" and isinstance(f.amount, int):
-                assert first_money(f.value) * 100 == f.amount, (result.tool, f.label, f.value)  # exact as displayed
+        assert precision_problems(result) == []
 
 
 @pytest.mark.parametrize("business", BUSINESSES)
@@ -197,38 +251,45 @@ def test_each_tool_output_uses_one_precision_and_never_rounds_a_figure(app, busi
 def test_totals_in_each_tool_output_add_up_as_displayed(app, business, period_args):
     checked = set()
     for r in module_outputs(app, business, period_args):
-        v = {f.label: f.value for f in r.facts}
-        rows = list(r.rows)
-        if r.tool == "finance.get_financial_summary":
-            profit = v.get("Net profit") or v["Net loss"]
-            assert shown(v["Revenue"]) - shown(v["Expenses"]) == shown(profit)
-        elif r.tool == "finance.get_monthly_trend":
-            for row in rows:
-                assert shown(row["revenue"]) - shown(row["expenses"]) == shown(row["net_profit"]), row
-        elif r.tool == "finance.compare_periods" and r.facts:  # no facts when the earlier period has no records
-            for name in ("Revenue", "Expenses", "Net profit"):
-                a, b = [x for x in r.facts if x.label.startswith(f"{name} ") and not x.label.endswith("change")]
-                assert first_money(v[f"{name} change"]) == shown(a.value) - shown(b.value)
-            for row in rows:
-                latest, before = (row[k] for k in row if k not in ("category", "change"))
-                assert first_money(row["change"]) == shown(latest) - shown(before), row
-        elif r.tool == "finance.get_expense_breakdown" and len(rows) < 12:
-            assert sum(shown(row["amount"]) for row in rows) == shown(v["Total expenses"])
-        elif r.tool == "finance.get_revenue_breakdown":
-            assert sum(shown(row["revenue"]) for row in rows if "category" in row) == shown(v["Total revenue"])
-        elif r.tool == "finance.get_billing_status":
-            assert shown(v["Paid within the period"]) + shown(v["Still unpaid at the end of the period"]) == shown(v["Invoiced"])
-        elif r.tool == "sales.get_sales_summary" and "Change in Sales booked" in v:
-            assert first_money(v["Change in Sales booked"]) == shown(v["Sales booked"]) - shown(v["Sales booked in the previous period"])
-        elif r.tool == "sales.get_top_customers":
-            assert shown(v["Sales booked from named customers"]) + shown(v["Sales booked with no named customer"]) == shown(v["Sales booked"])
-        elif r.tool in ("sales.get_sales_trend", "sales.get_sales_by_channel", "sales.get_sales_by_weekday") and len(rows) < 12:
-            assert sum(shown(row["sales_booked"]) for row in rows) == shown(v["Sales booked"]), r.tool
-        else:
+        problems = addition_problems(r)
+        if problems is None:
             continue
+        assert problems == []
         checked.add(r.tool)
     assert {"finance.get_financial_summary", "finance.get_monthly_trend", "finance.get_billing_status",
             "sales.get_top_customers", "sales.get_sales_by_channel"} <= checked  # fmt: skip
+
+
+def _doctored(result, label: str, value: str):
+    """The same tool output with one fact's displayed value changed (a planted inconsistency)."""
+    from dataclasses import replace
+
+    return replace(result, facts=tuple(replace(f, value=value) if f.label == label else f for f in result.facts))
+
+
+def test_the_addition_check_fails_on_a_planted_inconsistency(app):
+    """Companion: a summary whose net profit is off by one rupee, and a billing status that no longer adds up."""
+    outputs = {r.tool: r for r in module_outputs(app, "biz_demo_traders", {"period": "last_month"})}
+    summary = outputs["finance.get_financial_summary"]
+    assert addition_problems(summary) == []
+    profit_label = "Net profit" if any(f.label == "Net profit" for f in summary.facts) else "Net loss"
+    profit = next(f.value for f in summary.facts if f.label == profit_label)
+    wrong = format_inr(int((shown(profit) + 1) * 100), decimals=summary.money_decimals)
+    assert addition_problems(_doctored(summary, profit_label, wrong))
+    billing = outputs["finance.get_billing_status"]
+    invoiced = next(f.value for f in billing.facts if f.label == "Invoiced")
+    assert addition_problems(_doctored(billing, "Invoiced", format_inr(int((shown(invoiced) + 10) * 100), decimals=billing.money_decimals)))
+
+
+def test_the_precision_check_fails_on_a_planted_mix_and_a_rounded_figure(app):
+    outputs = {r.tool: r for r in module_outputs(app, "biz_demo_traders", {"period": "last_month"})}
+    summary = outputs["finance.get_financial_summary"]
+    assert precision_problems(summary) == []
+    money = next(f for f in summary.facts if f.unit == "paise" and isinstance(f.amount, int))
+    mixed = format_inr(money.amount, decimals=0 if summary.money_decimals == 2 else 2)  # the other precision
+    assert precision_problems(_doctored(summary, money.label, mixed))
+    rounded = format_inr(money.amount + 100, decimals=summary.money_decimals)  # shown one rupee away from its amount
+    assert precision_problems(_doctored(summary, money.label, rounded))
 
 
 def test_one_answer_is_one_view_every_output_follows_the_one_with_paise(app):

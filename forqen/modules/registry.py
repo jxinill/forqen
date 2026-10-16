@@ -77,16 +77,16 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(
         key="inventory",
         name="Inventory AI",
-        summary="Stock levels, reorder alerts and demand forecasting.",
-        status=ModuleStatus.PLANNED,
-        phase=3,
+        summary="Purchases, stock counts and adjustments: expected stock, stock value, low and slow-moving stock.",
+        status=ModuleStatus.AVAILABLE,
+        phase=4,
         nav_icon="inventory_2",
         card_icon="▦",
+        required_permission=Permission.INVENTORY_VIEW,
         planned_capabilities=(
-            "Item master and stock levels across locations",
-            "Purchase orders linked to Finance AI payables",
-            "Low-stock and reorder alerts",
-            "AI demand forecasting",
+            "Purchases imported from CSV or Excel, stock counts and adjustments with reasons",
+            "Expected stock, stock value at weighted average cost, low-stock and slow-moving items",
+            "Later: Inventory tools for the AI assistant, purchase orders linked to Finance payables, demand forecasting",
         ),
     ),
     ModuleSpec(
@@ -94,7 +94,7 @@ MODULES: tuple[ModuleSpec, ...] = (
         name="Admin AI",
         summary="Team, documents, vendors and compliance reminders in one place.",
         status=ModuleStatus.PLANNED,
-        phase=4,
+        phase=5,
         nav_icon="admin_panel_settings",
         card_icon="✓",
         planned_capabilities=(

@@ -1,0 +1,281 @@
+"""Inventory records: purchases (with lines), stock counts and stock adjustments.
+
+Quantities are Decimal (2.5 kg, 0.75 litre), never float. Money is integer paise. A purchase's total must equal the
+sum of its lines, and each line total must equal quantity × unit cost (rounded half up to the paisa); both are
+checked here, in code, before anything is saved. Counts are only ever added: a recount is a new record.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, replace
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from enum import StrEnum
+
+from forqen.models.money import rupees_text
+from forqen.errors import ValidationError
+from forqen.models.parties import Unit, clean_name, name_key
+
+MAX_QUANTITY = Decimal("1000000")
+MAX_REFERENCE = 60
+MAX_NOTE = 200
+
+
+def parse_quantity(value: object, *, allow_zero: bool = False, allow_negative: bool = False, label: str = "Quantity") -> Decimal:
+    """A Decimal quantity with at most 3 decimal places. Floats are refused so binary rounding never sneaks in."""
+    if isinstance(value, float):
+        raise ValidationError(f"{label} must be given as text or Decimal, not a float.")
+    if isinstance(value, bool):
+        raise ValidationError(f"{label} must be a number.")
+    try:
+        quantity = value if isinstance(value, Decimal) else Decimal(str(value).strip().replace(",", ""))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValidationError(f"{label} “{value}” is not a number.") from exc
+    if not quantity.is_finite():
+        raise ValidationError(f"{label} must be a number.")
+    if quantity < 0 and not allow_negative:
+        raise ValidationError(f"{label} cannot be negative.")
+    if quantity == 0 and not allow_zero:
+        raise ValidationError(f"{label} must not be zero." if allow_negative else f"{label} must be more than zero.")
+    if abs(quantity) > MAX_QUANTITY:
+        raise ValidationError(f"{label} is unrealistically large.")
+    if quantity.as_tuple().exponent < -3:
+        raise ValidationError(f"{label} can have at most 3 decimal places.")
+    # Whole numbers without an exponent: Decimal("60").normalize() would give 6E+1.
+    return quantity.quantize(Decimal(1)) if quantity == quantity.to_integral_value() else quantity.normalize()
+
+
+def line_total(quantity: Decimal, unit_cost_paise: int) -> int:
+    """quantity × unit cost, rounded half up to the nearest paisa."""
+    return int((quantity * unit_cost_paise).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _money_ok(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+# ---------------------------------------------------------------------------------------------------- purchases
+
+
+@dataclass(frozen=True)
+class PurchaseLineDraft:
+    product_name: str
+    quantity: Decimal
+    unit_cost_paise: int
+    line_total_paise: int
+    unit: Unit = Unit.PIECE
+
+    def validated(self) -> PurchaseLineDraft:
+        name = clean_name(self.product_name)
+        if not name:
+            raise ValidationError("Each purchase line needs a product.")
+        quantity = parse_quantity(self.quantity)
+        if not (_money_ok(self.unit_cost_paise) and _money_ok(self.line_total_paise)):
+            raise ValidationError("Costs must be zero or more, in whole paise.")
+        expected = line_total(quantity, self.unit_cost_paise)
+        if self.line_total_paise != expected:
+            raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit cost "
+                                  f"({rupees_text(expected)}).")  # fmt: skip
+        return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit))
+
+
+@dataclass(frozen=True)
+class PurchaseDraft:
+    purchase_date: date
+    total_paise: int
+    lines: tuple[PurchaseLineDraft, ...]
+    supplier_name: str = ""  # optional
+    reference: str = ""
+
+    def validated(self) -> PurchaseDraft:
+        if not isinstance(self.purchase_date, date):
+            raise ValidationError("A purchase needs a date.")
+        if not _money_ok(self.total_paise):
+            raise ValidationError("Purchase total must be zero or more, in whole paise.")
+        reference = clean_name(self.reference)
+        if len(reference) > MAX_REFERENCE:
+            raise ValidationError(f"Purchase reference must be at most {MAX_REFERENCE} characters.")
+        supplier = clean_name(self.supplier_name)
+        if len(supplier) > 120:
+            raise ValidationError("Supplier name must be at most 120 characters.")
+        if not self.lines:
+            raise ValidationError("A purchase needs at least one line (product, quantity and cost).")
+        lines = tuple(line.validated() for line in self.lines)
+        lines_sum = sum(line.line_total_paise for line in lines)
+        if lines_sum != self.total_paise:
+            raise ValidationError(f"Purchase total {rupees_text(self.total_paise)} does not equal the sum of its lines "
+                                  f"({rupees_text(lines_sum)}).")  # fmt: skip
+        return replace(self, reference=reference, supplier_name=supplier, lines=lines)
+
+    def fingerprint(self) -> str:
+        """Same date, supplier, reference and lines = the same purchase (re-importing a file adds nothing)."""
+        parts = [self.purchase_date.isoformat(), name_key(self.supplier_name), clean_name(self.reference).casefold(),
+                 str(self.total_paise)]  # fmt: skip
+        parts += [f"{name_key(line.product_name)}|{line.quantity}|{line.unit_cost_paise}" for line in self.lines]
+        return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class PurchaseLine:
+    line_no: int
+    product_id: int
+    product_name: str
+    unit: Unit
+    quantity: Decimal
+    unit_cost_paise: int
+    line_total_paise: int
+
+
+@dataclass(frozen=True)
+class Purchase:
+    id: int
+    purchase_date: date
+    supplier_id: int | None
+    supplier_name: str
+    reference: str
+    total_paise: int
+    is_demo: bool
+    batch_id: int | None
+    lines: tuple[PurchaseLine, ...]
+
+
+# ---------------------------------------------------------------------------------------------------- counts
+
+
+class CountSource(StrEnum):
+    ENTRY = "entry"
+    IMPORT = "import"
+    DEMO = "demo"
+
+
+@dataclass(frozen=True)
+class CountDraft:
+    product_name: str
+    counted_quantity: Decimal
+    count_date: date
+    unit: Unit = Unit.PIECE  # used only if the product is new and the user confirms creating it
+
+    def validated(self) -> CountDraft:
+        name = clean_name(self.product_name)
+        if not name:
+            raise ValidationError("Each count needs a product.")
+        if not isinstance(self.count_date, date):
+            raise ValidationError("Each count needs a date.")
+        quantity = parse_quantity(self.counted_quantity, allow_zero=True, label="Counted quantity")
+        return replace(self, product_name=name, counted_quantity=quantity, unit=Unit(self.unit))
+
+    def fingerprint(self) -> str:
+        return hashlib.sha256(f"{self.count_date.isoformat()}\x1f{name_key(self.product_name)}\x1f{self.counted_quantity}"
+                              .encode("utf-8")).hexdigest()  # fmt: skip
+
+
+@dataclass(frozen=True)
+class StockCount:
+    id: int
+    product_id: int
+    count_date: date
+    counted_quantity: Decimal
+    expected_quantity: Decimal | None  # expected stock just before this count (None: nothing to compare with)
+    variance: Decimal | None  # counted - expected (None for a first count)
+    counted_by_name: str
+    source: CountSource
+    is_demo: bool
+    created_at: str
+
+
+# ---------------------------------------------------------------------------------------------------- adjustments
+
+
+class AdjustmentReason(StrEnum):
+    DAMAGED = "damaged"
+    EXPIRED = "expired"
+    LOST_OR_STOLEN = "lost_or_stolen"
+    RETURNED_TO_SUPPLIER = "returned_to_supplier"
+    CORRECTION = "correction"
+    OTHER = "other"
+
+    @property
+    def label(self) -> str:
+        return {"damaged": "Damaged", "expired": "Expired", "lost_or_stolen": "Lost or stolen",
+                "returned_to_supplier": "Returned to supplier", "correction": "Correction", "other": "Other"}[self.value]  # fmt: skip
+
+    @property
+    def only_reduces(self) -> bool:
+        """These reasons can only take stock away; a correction or "other" may go either way."""
+        return self not in (AdjustmentReason.CORRECTION, AdjustmentReason.OTHER)
+
+
+@dataclass(frozen=True)
+class AdjustmentDraft:
+    product_id: int
+    adjustment_date: date
+    quantity_change: Decimal  # negative takes stock away, positive adds it
+    reason: AdjustmentReason | None
+    note: str = ""
+
+    def validated(self) -> AdjustmentDraft:
+        if self.reason is None or not str(self.reason):
+            raise ValidationError("Choose a reason for the adjustment.")
+        try:
+            reason = AdjustmentReason(self.reason)
+        except ValueError as exc:
+            raise ValidationError("Choose a reason for the adjustment from the list.") from exc
+        if not isinstance(self.adjustment_date, date):
+            raise ValidationError("An adjustment needs a date.")
+        change = parse_quantity(self.quantity_change, allow_negative=True, label="Quantity change")
+        note = " ".join((self.note or "").split())
+        if reason is AdjustmentReason.OTHER and not note:
+            raise ValidationError("Add a note explaining the adjustment when the reason is “Other”.")
+        if len(note) > MAX_NOTE:
+            raise ValidationError(f"The note must be at most {MAX_NOTE} characters.")
+        if reason.only_reduces and change > 0:
+            raise ValidationError(f"“{reason.label}” can only reduce stock: enter a negative quantity change.")
+        return replace(self, reason=reason, quantity_change=change, note=note)
+
+
+@dataclass(frozen=True)
+class Adjustment:
+    id: int
+    product_id: int
+    adjustment_date: date
+    quantity_change: Decimal
+    reason: AdjustmentReason
+    note: str
+    created_by_name: str
+    is_demo: bool
+
+
+# ---------------------------------------------------------------------------------------------------- state
+
+
+@dataclass(frozen=True)
+class InventoryDataState:
+    real_records: int
+    demo_records: int
+
+    @property
+    def is_empty(self) -> bool:
+        return self.real_records == 0 and self.demo_records == 0
+
+    @property
+    def has_demo(self) -> bool:
+        return self.demo_records > 0
+
+
+@dataclass(frozen=True)
+class InventoryImportBatch:
+    id: int
+    kind: str
+    source_name: str
+    rows_in_file: int
+    records_imported: int
+    is_demo: bool
+    created_at: str
+
+
+__all__ = [
+    "Adjustment", "AdjustmentDraft", "AdjustmentReason", "CountDraft", "CountSource", "InventoryDataState",
+    "InventoryImportBatch", "Purchase", "PurchaseDraft", "PurchaseLine", "PurchaseLineDraft", "StockCount", "line_total",
+    "parse_quantity",
+]  # fmt: skip
