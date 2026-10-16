@@ -46,6 +46,14 @@ SALES_PROMPTS = (
     "Which days are busiest?",
     "Why are my sales higher than revenue received?",
 )
+# Shown only when the business has inventory records and the user may view Inventory; the loss question also needs
+# Finance (it uses the Finance and Inventory bridge).
+INVENTORY_PROMPTS = (
+    "What is running low?",
+    "Do I have dead stock?",
+    "What is my stock worth?",
+)
+STOCK_LOSS_PROMPT = "Why did I make a loss last month?"
 PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
     PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
@@ -210,6 +218,12 @@ def _sales_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ..
     return SALES_PROMPTS
 
 
+def _inventory_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
+    if not ctx.can(Permission.INVENTORY_VIEW) or services.inventory.data_state(ctx).is_empty:
+        return ()
+    return INVENTORY_PROMPTS + ((STOCK_LOSS_PROMPT,) if ctx.can(Permission.FINANCE_VIEW) else ())
+
+
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
@@ -224,7 +238,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             "from your verified records.</p>"
         )
         prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
-        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx):
+        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx) + _inventory_prompts(services, ctx):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
