@@ -123,7 +123,7 @@ def reminders(inp: TemplateInput) -> str:
         return empty
     rows = inp.result(REMINDERS).local_rows
     if not rows:
-        return f"{inp.when.split(' to ')[0]} onwards, no reminders are due in the next 14 days and none are overdue."
+        return f"{inp.when}, no reminders are overdue or due in the next 14 days."
     lines = [f"{inp.when}, {count_noun(len(rows), 'reminder')} {agree(len(rows), 'is', 'are')} overdue or due in the next 14 days:"]
     lines += [_reminder_line(r) for r in rows[:LIST]]
     lines += ["", "Reminders are shown only in Forqen; nothing is sent by message or email."]
