@@ -2,7 +2,7 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
-**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in** and **Phase 4.1: Inventory data** are complete. Inventory assistant tools (Phase 4.2) and Admin AI are planned.
+**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in**, **Phase 4.1: Inventory data**, **Phase 4.2: Inventory AI**, **Phase 4.3: Admin** and **Phase 4.4: onboarding and data control** are complete.
 
 > ⚠️ **Local prototype, not yet production-secure.** Forqen now has real accounts (email and password, server-side sessions, invite codes), but it is not hosted behind HTTPS and the database is not encrypted. Run it on your own computer only; it listens on `localhost` by default. **Demo mode** (`FORQEN_DEMO_MODE=true`) turns sign-in off entirely and must only be used with synthetic data. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
@@ -36,7 +36,11 @@
 | **Shared customers and products**, linked to Finance invoices | ✅ Working and tested |
 | **Automatic backup before database upgrades** (`data/backups/`, newest 10 kept) | ✅ Working and tested |
 | **Inventory**: purchases (CSV/XLSX with review), stock counts, adjustments with reasons; expected stock, stock value at weighted average cost, low, slow-moving and dead stock, usage of ingredients between counts ([guide](docs/INVENTORY.md)) | ✅ Working and tested. Assistant tools come in Phase 4.2 |
-| **Admin AI page** | 🟡 **Placeholder.** Planned module |
+| **Admin**: staff, tasks, reminders, Due today on Home, Admin assistant answers ([guide](docs/ADMIN.md)) | ✅ Working and tested |
+| **First-run setup**: business name and type, city, financial year start, and the AI choice (off by default) ([guide](docs/ONBOARDING_AND_DATA.md)) | ✅ Working and tested |
+| **Getting started checklist** on Home, ticked from real records; example files for every import | ✅ Working and tested |
+| **Sample businesses** ("Sample: Traders", "Sample: Restaurant"): synthetic data in a separate business, deleted in one step | ✅ Working and tested |
+| **Your data**: export everything (ZIP of CSV files), delete a business, leave a business, delete your account; **Privacy** page | ✅ Working and tested |
 
 ## Technology
 
