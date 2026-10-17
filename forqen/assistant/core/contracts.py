@@ -83,6 +83,9 @@ class ToolResult:
     # Stamped by the registry: the exact value behind every percentage and number this output shows rounded
     # (("percent" | "number", Decimal, shown text)), so the grounding check never compares with the rounded text.
     exact: tuple[tuple[str, Decimal, str], ...] = ()
+    # Rows only for template answers, which run locally: free text the user wrote (task and reminder titles) that is
+    # never sent to an AI provider. Not part of payload() or as_text().
+    local_rows: tuple[dict[str, Any], ...] = ()
 
     def fact(self, label: str) -> Fact | None:
         return next((f for f in self.facts if f.label == label), None)
@@ -228,7 +231,9 @@ class Intent:
     # Extra period phrases this intent accepts (forqen/assistant/core/periods.py): "week" ("this week", "last week",
     # Monday to Sunday) and "month" ("in September": the most recent September that has started). Passed to the tools
     # as fixed custom dates.
-    extra_periods: tuple[str, ...] = ()
+    extra_periods: tuple[str, ...] = ()  # also "today"
+    # Only with one of its extra periods: "what is due" alone is not "what is due today" (the phrasings leave the period out).
+    extra_period_required: bool = False
 
 @dataclass(frozen=True)
 class ModuleManifest:
@@ -253,6 +258,9 @@ class ModuleManifest:
     topics: tuple[tuple[str, int], ...] = ()
     # Raw customer / supplier names in the business's records, for the core's fail-closed leak check.
     party_names: Callable[[BusinessContext], Iterable[str]] | None = None
+    # Free text the user wrote in this module's records (task and reminder titles and notes) that must never reach an
+    # AI provider: removed from conversation history, and any request that would still contain it is withheld.
+    private_texts: Callable[[BusinessContext], Iterable[str]] | None = None
     # Product or platform names in the module's own fixed wording (e.g. "Meta Ads") that the leak check
     # ignores, so a supplier called "Meta" does not block every answer that mentions the platform.
     fixed_phrases: tuple[str, ...] = ()

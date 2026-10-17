@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .contracts import Intent, ModuleManifest, PeriodUse
-from .periods import MONTHS, Period, PeriodName, named_month_period, resolve_period, span_text, week_period
+from .periods import MONTHS, Period, PeriodName, named_month_period, resolve_period, span_text, today_period, week_period
 
 _CONTRACTIONS = (
     (r"\bwhat's\b", "what is"), (r"\bhow's\b", "how is"), (r"\bwho's\b", "who is"), (r"\bwhere's\b", "where is"),
@@ -58,6 +58,7 @@ _COMPARISON = re.compile(r"\b(compare|compared|comparing|comparison|versus|vs|th
 _CAUSE = re.compile(r"\b(why|reason|reasons|because|cause|caused|causes|explain why)\b")
 _CONDITION = re.compile(r"\b(only|except|excluding|exclude|without|apart from|other than|besides|but not|unless|if|when|where the)\b")
 _WEEK = re.compile(r"\b(?:in |for |during |over )?(?P<which>this|last) week\b")
+_TODAY = re.compile(r"\b(?:for |from )?today\b")
 # "in september", "in sep", "in sept"
 _MONTH = re.compile(r"\b(?:in|for|during) (?P<month>" + "|".join(f"{m[:3]}(?:{m[3:]})?" for m in MONTHS) + r"|sept)\b")
 _FOLLOW_UP = re.compile(r"\b(it|that|those|these|them|this one|the same|again|also|instead|more detail|in detail)\b")
@@ -97,11 +98,14 @@ def _take_period(text: str) -> tuple[str, PeriodName | None, bool]:
 def _take_extra_period(text: str, today: date) -> tuple[str, str, Period] | None:
     """(text without it, "week" | "month", the dates) when the question names exactly one week or month phrase."""
     found = [("week", m) for m in _WEEK.finditer(text)] + [("month", m) for m in _MONTH.finditer(text)]
+    found += [("today", m) for m in _TODAY.finditer(text)]
     if len(found) != 1:
         return None
     kind, match = found[0]
     if kind == "week":
         dates = week_period(match.group("which"), today)
+    elif kind == "today":
+        dates = today_period(today)
     else:
         name = match.group("month")
         dates = named_month_period(next(i for i, m in enumerate(MONTHS, 1) if m.startswith(name[:3])), today)
@@ -123,6 +127,8 @@ def match_intent(question: str, modules, default_period: str | None = None, toda
     found: list[IntentMatch] = []
     for module in modules:
         for intent in module.intents:
+            if intent.extra_period_required:
+                continue  # matched only with its week, month or "today" (below)
             if _COMPARISON.search(rest) and not intent.comparison:
                 continue
             if _CAUSE.search(rest) and not intent.explains_causes:
@@ -150,7 +156,7 @@ def _match_extra(extra: tuple[str, str, Period], modules) -> IntentMatch | None:
         return None  # "in september last year", "in september 2026", "last week of august": no match
     found = [IntentMatch(intent, module, PeriodName.CUSTOM.value, True, dates)
              for module in modules for intent in module.intents
-             if kind in intent.extra_periods and intent.period is not PeriodUse.NONE
+             if kind in intent.extra_periods
              and not (_COMPARISON.search(rest) and not intent.comparison) and not (_CAUSE.search(rest) and not intent.explains_causes)
              and any(re.fullmatch(p, rest) for p in intent.phrasings)]  # fmt: skip
     return found[0] if len(found) == 1 else None
@@ -161,6 +167,8 @@ def match_opening(found: IntentMatch, today: date, coverage: tuple[date, date] |
     if found.dates is None:
         return opening(found.period_name, today, coverage)
     d = found.dates
+    if d.label.startswith("Today"):
+        return d.label
     if d.label.startswith(("This week", "Last week")):
         return d.label[:-1] + (", still in progress)" if d.note else ")")
     if d.note:  # the current month, to date

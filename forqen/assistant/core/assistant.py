@@ -233,7 +233,7 @@ class Assistant:
             return None
         intent = found.intent
         dates = {} if found.dates is None else {"start_date": found.dates.start.isoformat(), "end_date": found.dates.end.isoformat()}
-        calls = [ToolCall(tool, self._template_args(tool, found.period_name, {**dates, **intent.tool_args.get(tool, {})}))
+        calls = [ToolCall(tool, self._template_args(tool, found.period_name, intent.tool_args.get(tool, {}), dates))
                  for tool in intent.tools]  # fmt: skip
         results = self._run(ctx, calls, share_names=True)
         by_tool = {r.tool: r for r in results}
@@ -244,12 +244,15 @@ class Assistant:
         if text is None:
             logger.info("Template %s declined: its results do not fit the question; the normal path answers it.", intent.id)
             return None
-        if unverified := unverified_figures(text, results):
+        # Figures in the user's own task and reminder titles (local rows) count as written, like the question itself.
+        local = [str(v) for r in results for row in r.local_rows for v in row.values()]
+        if unverified := unverified_figures(text, results, user_texts=local):
             logger.warning("Template %s not used: %d figure(s) did not match its tool results.", intent.id, len(unverified))
             return None
         return AssistantAnswer(question, text, AnswerMode.TEMPLATE, results, planned_by="template", intent=intent.id)
 
-    def _template_args(self, tool: str, period_name: str | None, fixed: dict) -> dict:
+    def _template_args(self, tool: str, period_name: str | None, fixed: dict, dates: dict | None = None) -> dict:
+        """The period (and a week's or month's dates) only for tools that take one; as-of-today tools get neither."""
         spec = self.registry.resolve(tool)
         declared = (spec.parameters or {}).get("properties", {}) if spec else {}
         args: dict = {}
@@ -257,6 +260,8 @@ class Assistant:
             args["period"] = period_name
         elif period_name is not None and "period_a" in declared:
             args["period_a"] = period_name
+        if args and dates:
+            args |= dates
         return {**args, **fixed}
 
     def _answer_with_ai(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], share_names: bool,
@@ -273,6 +278,17 @@ class Assistant:
                 results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
                 return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
                                        provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by="rules")  # fmt: skip
+        # Task and reminder titles and notes are never sent, even when names are shared: earlier answers (template
+        # answers show them) have them replaced, and anything that would still contain one is withheld.
+        try:
+            earlier = [m if m.role == "user" else ChatMessage(m.role, self.registry.scrub_private(ctx, m.content)) for m in earlier]
+        except Exception:  # noqa: BLE001 - fail closed: the check below withholds the history
+            logger.warning("Could not read task and reminder texts to remove them from the conversation history.")
+        if self.registry.private_leaks(ctx, [m.content for m in earlier if m.role != "user"]):
+            logger.warning("Withheld data from the AI: the conversation history contained a task or reminder text.")
+            results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
+            return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
+                                   provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by="rules")  # fmt: skip
         messages = [*earlier, ChatMessage("user", question)]
         tools = self.provider_tools(ctx, question)
         stats["tools"] = len(tools)
@@ -290,6 +306,10 @@ class Assistant:
                                            tools_offered=len(tools), planning_tokens=tokens)  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
             results = self._run(ctx, calls, share_names, question, names)
+            if private := self.registry.private_leaking_tools(ctx, results):
+                logger.warning("Withheld data from the AI: result of %s contained a task or reminder text.", ", ".join(sorted(set(private))))
+                return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
+                                       provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by=planned_by)  # fmt: skip
             if not share_names and (leaks := self.registry.leaking_tools(ctx, results)):
                 logger.warning("Withheld data from the AI: result of %s contained a customer or supplier name while "
                                "name sharing is off.", ", ".join(sorted(set(leaks))))  # fmt: skip

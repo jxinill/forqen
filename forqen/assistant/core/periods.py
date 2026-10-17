@@ -153,6 +153,11 @@ def week_period(which: str, today: date) -> Period:
     return Period(monday, sunday, label, "week still in progress" if which == "this" else "")
 
 
+def today_period(today: date) -> Period:
+    """Today only (for intents about what is due today)."""
+    return Period(today, today, f"Today ({today.day} {today:%B %Y})", "day still in progress")
+
+
 def named_month_period(month: int, today: date) -> Period:
     """The most recent occurrence of calendar month `month` (1–12) that has started. The current month runs to today
     (month to date, still in progress); a later month name means that month last year."""
