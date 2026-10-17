@@ -32,6 +32,8 @@ class Permission(StrEnum):
     SALES_EDIT = "sales:edit"
     INVENTORY_VIEW = "inventory:view"
     INVENTORY_EDIT = "inventory:edit"
+    ADMIN_VIEW = "admin:view"  # staff directory, tasks and reminders
+    ADMIN_EDIT = "admin:edit"
 
     @property
     def label(self) -> str:
@@ -49,6 +51,8 @@ _PERMISSION_LABELS = {
     Permission.SALES_EDIT: "edit sales data",
     Permission.INVENTORY_VIEW: "view inventory data",
     Permission.INVENTORY_EDIT: "edit inventory data",
+    Permission.ADMIN_VIEW: "view staff, tasks and reminders",
+    Permission.ADMIN_EDIT: "edit staff, tasks and reminders",
 }
 
 # Only Owners manage team members (invites, roles, removal, password resets) since Phase 4.0.
@@ -62,6 +66,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.FINANCE_VIEW,
             Permission.SALES_VIEW,
             Permission.INVENTORY_VIEW,
+            Permission.ADMIN_VIEW,
+            Permission.ADMIN_EDIT,  # Admins run the office: staff, tasks and reminders
         }
     ),
     Role.ACCOUNTANT: frozenset(
@@ -74,9 +80,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.SALES_EDIT,
             Permission.INVENTORY_VIEW,
             Permission.INVENTORY_EDIT,
+            Permission.ADMIN_VIEW,
         }
     ),
-    Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW, Permission.SALES_VIEW, Permission.INVENTORY_VIEW}),
+    Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW, Permission.SALES_VIEW, Permission.INVENTORY_VIEW,
+                            Permission.ADMIN_VIEW}),  # fmt: skip
 }
 
 

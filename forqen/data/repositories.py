@@ -203,6 +203,17 @@ class TenantScopedRepository:
         self.business_id = business_id
 
 
+class MemberDirectory(TenantScopedRepository):
+    """The business's app members as (user id, display name), for choosing who a task is assigned to. Read-only;
+    managing members (roles, invites) stays with the accounts service and needs MEMBERS_MANAGE."""
+
+    def members(self) -> list[tuple[str, str]]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT u.id, u.display_name FROM memberships m JOIN users u ON u.id = m.user_id "
+                                "WHERE m.business_id = ? ORDER BY u.display_name", (self.business_id,)).fetchall()  # fmt: skip
+        return [(r["id"], r["display_name"]) for r in rows]
+
+
 class AuditLogRepository(TenantScopedRepository):
     def record(self, action: str, *, user_id: str | None = None, details: str = "") -> None:
         with self._db.transaction() as conn:

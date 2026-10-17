@@ -175,6 +175,11 @@ class SupplierRepository(TenantScopedRepository):
                                 (self.business_id,)).fetchall()  # fmt: skip
         return [_supplier(r) for r in rows]
 
+    def get(self, supplier_id: int) -> Supplier | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT * FROM suppliers WHERE business_id = ? AND id = ?", (self.business_id, supplier_id)).fetchone()
+        return _supplier(row) if row else None
+
     def find(self, name: str, conn: sqlite3.Connection | None = None) -> Supplier | None:
         """The supplier with this name, ignoring case and extra spaces (an exact-name match wins). No fuzzy matching."""
 

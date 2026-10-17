@@ -495,6 +495,73 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX inventory_adjustments_by_product ON inventory_adjustments (business_id, product_id, adjustment_date)",
         ),
     ),
+    (
+        11,
+        (  # Admin: staff directory, tasks and reminders (forqen/modules/admin). No salary or payment data.
+            """
+            CREATE TABLE admin_staff (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                job_title TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL DEFAULT '',
+                joined_on TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                member_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,  -- optional link to an app member
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_staff_by_business ON admin_staff (business_id, active)",
+            """
+            CREATE TABLE admin_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                assignee_staff_id INTEGER REFERENCES admin_staff(id) ON DELETE SET NULL,
+                assignee_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                due_date TEXT,
+                priority TEXT NOT NULL DEFAULT 'normal',  -- normal | high
+                status TEXT NOT NULL DEFAULT 'open',  -- open | done
+                completed_on TEXT,
+                completed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                completed_by_name TEXT NOT NULL DEFAULT '',
+                link_kind TEXT,  -- customer | supplier | product (a shared record), or NULL
+                link_id INTEGER,
+                created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (assignee_staff_id IS NULL OR assignee_user_id IS NULL)
+            )
+            """,
+            "CREATE INDEX admin_tasks_by_due ON admin_tasks (business_id, status, due_date)",
+            """
+            CREATE TABLE admin_reminders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                due_date TEXT NOT NULL,
+                repeat TEXT NOT NULL DEFAULT 'none',  -- none | weekly | monthly | yearly
+                repeat_day INTEGER,  -- monthly: the day of the month (1-31, the month's last day when shorter)
+                anchor_date TEXT,  -- yearly: the first due date (29 Feb comes back in leap years)
+                status TEXT NOT NULL DEFAULT 'open',  -- open | done
+                completed_on TEXT,
+                completed_by_name TEXT NOT NULL DEFAULT '',
+                series_id INTEGER,  -- every occurrence of a repeating reminder shares the first one's id
+                created_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_reminders_by_due ON admin_reminders (business_id, status, due_date)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
