@@ -40,6 +40,7 @@ from forqen.assistant.core.periods import PeriodName
 from forqen.assistant.core.registry import DependencyUnavailable
 from forqen.models.identity import Permission
 from forqen.models.money import format_money
+from forqen.models.wording import agree, count_noun
 from forqen.services.auth import BusinessContext
 
 BRIDGE_ID = "profitstock"
@@ -139,7 +140,8 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
     )
     notes = [MANAGEMENT_VIEW, TIMING]
     if unknown:
-        notes.append(f"{unknown} product(s) with no purchase cost are left out of both stock values.")
+        notes.append(f"{count_noun(unknown, 'product')} with no purchase cost {agree(unknown, 'is', 'are')} left out of both stock "
+                     "values.")  # fmt: skip
     return ToolResult(
         TOOL, TITLE, period_text,
         "Finance: net profit from your transactions. Inventory: purchase records, and stock valued at weighted average "
@@ -156,28 +158,36 @@ def explain(ctx: BusinessContext, args: dict[str, Any], names: Redactor, invoke:
 
 def loss_with_stock(inp: TemplateInput) -> str | None:
     """Answers "why did I make a loss" only when there was a loss and stock value rose; otherwise declines (None), and
-    the question takes the normal path."""
+    the question takes the normal path. The conclusion comes first in plain words, then the exact figures (each as
+    displayed, without its sign inside a sentence), then one short note."""
     r = inp.result(TOOL)
     change = r.fact("Change in stock value at cost (spending still held as stock)")
     if change is None or change.amount <= 0:
         return None
-
-    def value(label: str) -> str:
-        return next(f.value for f in r.facts if f.label == label or f.label.startswith(label))
-
+    loss = r.fact("Loss to explain")
     remainder = r.fact("Not explained by the change in stock value")
-    held = change.value.removeprefix("+")  # the displayed figure, without the sign, in a sentence
-    lines = [
-        f"{inp.when}, your records show a net loss of {value('Loss to explain')}. In the same period you bought "
-        f"{value(PURCHASES_LABEL)} of stock (Inventory purchase records), and the value of your stock at cost went from "
-        f"{value('Stock value at cost at the start')} to {value('Stock value at cost at the end')}, a rise of {held}.",
-        f"So {held} of the period's spending is still held as stock. "
-        + (f"{remainder.value.removeprefix('+')} of the loss is not explained by the stock build-up (for example stock sold or used, wastage "
-           "or other costs)." if remainder.amount >= 0 else
-           f"The stock build-up is larger than the loss; the difference is {remainder.value}."),
-    ]  # fmt: skip
-    lines += [note if note.endswith(".") else note + "." for note in r.missing]
-    return "\n".join(lines)
+    unknown = r.fact(UNKNOWN_LABEL)
+
+    def unsigned(fact: Fact) -> str:
+        return fact.value.lstrip("+−-")
+
+    held, bought = unsigned(change), r.fact(PURCHASES_LABEL).value
+    if change.amount >= loss.amount:
+        conclusion = (f"{inp.when} your records show a loss of {unsigned(loss)}, but all of it is stock you are still holding: "
+                      f"your stock value rose by {held} because you bought {bought} of stock.")  # fmt: skip
+        rest = (f"The stock build-up is larger than the loss by {unsigned(remainder)}." if remainder.amount < 0 else
+                "The stock build-up equals the loss.")  # fmt: skip
+    else:
+        share = "most of it" if change.amount * 2 > loss.amount else "part of it"
+        conclusion = (f"{inp.when} your records show a loss of {unsigned(loss)}, but {share} is stock you are still holding: "
+                      f"your stock value rose by {held} because you bought {bought} of stock.")  # fmt: skip
+        rest = f"The remaining {unsigned(remainder)} is not explained by the stock build-up."
+    left_out = unknown.amount if unknown is not None else 0
+    note = ("This is a management view, not an accounting adjustment: your recorded loss stays the same. Purchases "
+            "recorded in Inventory can differ from payments in Finance because of credit and timing"
+            + (f", and {count_noun(left_out, 'product')} with no purchase cost {agree(left_out, 'is', 'are')} left out of "
+               "the stock values." if left_out else "."))  # fmt: skip
+    return f"{conclusion} {rest}\n{note}"
 
 
 INTENT = Intent(

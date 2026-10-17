@@ -22,6 +22,7 @@ from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.money import format_money, format_number, record_exact, round_half_up
 from forqen.models.parties import Product, ProductKind, name_key
+from forqen.models.wording import agree, count_noun
 from forqen.services.auth import BusinessContext
 
 from .assistant_templates import INTENTS, TOPICS
@@ -123,11 +124,14 @@ class InventoryTools:
         if stocks and all(x.product.reorder_level is None for x in stocks):
             notes.append("No reorder levels are set, so no product is marked low on stock.")
         if s.not_counted_products:
-            notes.append(f"{s.not_counted_products} tracked product(s) have never been counted; their expected stock comes from "
-                         "purchases, adjustments and sales only.")  # fmt: skip
+            n = s.not_counted_products
+            notes.append(f"{count_noun(n, 'tracked product')} {agree(n, 'has', 'have')} never been counted; {agree(n, 'its', 'their')} "
+                         "expected stock comes from purchases, adjustments and sales only.")  # fmt: skip
         if values and s.cost_unknown_products:
             names = ", ".join(x.product.name for x in stocks if x.cost_unknown)
-            notes.append(f"{s.cost_unknown_products} product(s) with stock have no purchase cost and are left out of every value: {names}.")
+            n = s.cost_unknown_products
+            notes.append(f"{count_noun(n, 'product')} with stock {agree(n, 'has', 'have')} no purchase cost and {agree(n, 'is', 'are')} "
+                         f"left out of every value: {names}.")  # fmt: skip
         below = [x.product.name for x in stocks if x.expected is not None and x.expected < 0]
         if below:
             notes.append(f"Expected stock is below zero for {', '.join(below)}: check with a count.")
@@ -289,7 +293,8 @@ class InventoryTools:
             notes.append(f"No stock counts of products that are sold and tracked were recorded {_in(period)}.")
         unknown = sum(1 for _, d in differ if d.value_paise is None)
         if unknown:
-            notes.append(f"{unknown} difference(s) have no purchase cost and are left out of the values.")
+            notes.append(f"{count_noun(unknown, 'difference')} {agree(unknown, 'has', 'have')} no purchase cost and "
+                         f"{agree(unknown, 'is', 'are')} left out of the values.")  # fmt: skip
         if sold_and_tracked:
             notes.append("Stock items that are not sold (for example ingredients) are not included: their count differences are usage.")
         notes += self._demo(ctx)

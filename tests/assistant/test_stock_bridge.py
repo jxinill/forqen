@@ -170,16 +170,45 @@ def test_the_stock_value_at_the_start_is_the_end_of_the_day_before(app):
 # ------------------------------------------------------------------ the template answer and routing
 
 
-def test_the_september_loss_template_explains_the_stock_build_up(app):
+def test_the_september_loss_template_leads_with_the_conclusion_then_the_figures_then_one_note(app):
     answer = app.assistant.answer(ctx(app, TRADERS), "Why did I make a loss in September?")
     assert answer.mode is AnswerMode.TEMPLATE and answer.intent == "profitstock.loss_with_stock" and answer.unverified == ()
-    result = answer.results[0]
-    text = answer.text
-    assert text.startswith(f"In September 2026, your records show a net loss of {result.fact('Loss to explain').value}.")
-    held = result.fact(CHANGE).value.removeprefix("+")
-    assert f"a rise of {held}." in text and f"So {held} of the period's spending is still held as stock." in text
-    assert f"{result.fact(REMAINDER).value.removeprefix('+')} of the loss is not explained by the stock build-up" in text
-    assert MANAGEMENT_VIEW in text and TIMING in text and "adjusted" not in text.lower()
+    r = answer.results[0]
+    loss, held = r.fact("Loss to explain").value, r.fact(CHANGE).value.removeprefix("+")
+    bought, rest = r.fact("Stock purchases (Inventory purchase records)").value, r.fact(REMAINDER).value.removeprefix("+")
+    assert answer.text == (
+        f"In September 2026 your records show a loss of {loss}, but most of it is stock you are still holding: your stock "
+        f"value rose by {held} because you bought {bought} of stock. The remaining {rest} is not explained by the stock "
+        "build-up.\n"
+        "This is a management view, not an accounting adjustment: your recorded loss stays the same. Purchases recorded in "
+        "Inventory can differ from payments in Finance because of credit and timing, and 1 product with no purchase cost "
+        "is left out of the stock values.")  # fmt: skip
+    note = answer.text.split("\n")[1]
+    assert note.count(". ") + 1 <= 2  # the note is at most two sentences
+    assert "adjusted profit" not in answer.text.lower()
+
+
+@pytest.mark.parametrize(("change", "loss", "remainder", "expected"), [
+    (60_00, 100_00, 40_00, "but most of it is stock you are still holding: your stock value rose by ₹60.00"),
+    (30_00, 100_00, 70_00, "but part of it is stock you are still holding"),
+    (130_00, 100_00, -30_00, "but all of it is stock you are still holding"),
+])  # fmt: skip
+def test_the_conclusion_says_most_part_or_all_from_the_figures(change, loss, remainder, expected):
+    from forqen.assistant.bridges.finance_inventory import PURCHASES_LABEL, UNKNOWN_LABEL, loss_with_stock
+    from forqen.assistant.core.contracts import Fact, TemplateInput, ToolResult
+    from forqen.models.money import format_money, money_view
+
+    with money_view((change, loss, remainder), minimum=2):
+        facts = (Fact("Loss to explain", format_money(loss), amount=loss, unit="paise"),
+                 Fact(PURCHASES_LABEL, format_money(500_00), amount=500_00, unit="paise"),
+                 Fact(CHANGE, format_money(change, signed=True), amount=change, unit="paise"),
+                 Fact(REMAINDER, format_money(remainder, signed=True), amount=remainder, unit="paise"),
+                 Fact(UNKNOWN_LABEL, "0", amount=0, unit="count"))  # fmt: skip
+    text = loss_with_stock(TemplateInput({TOOL: ToolResult(TOOL, "t", facts=facts)}, "In August 2026"))
+    assert expected in text and "−" not in text and "+₹" not in text  # figures inside sentences carry no sign
+    if remainder < 0:
+        assert "The stock build-up is larger than the loss by ₹30.00." in text
+    assert text.endswith("because of credit and timing.")  # no products left out: no clause about them
 
 
 def test_the_template_declines_when_there_was_no_loss_or_stock_did_not_rise(app):

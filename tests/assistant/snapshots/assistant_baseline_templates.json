@@ -2934,7 +2934,7 @@
      ]
     ],
     "missing": [
-     "Only 2.3% of Sales booked comes from 5 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given."
+     "Only 2.3% of Sales booked comes from 5 named customers; most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given."
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
@@ -2943,7 +2943,7 @@
     "tool": "sales.get_top_customers"
    }
   ],
-  "text": "In September 2026, there is no customer ranking to give. Only 2.3% of Sales booked comes from 5 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given. Named customers accounted for ₹12,840 (2.3%) of your ₹5,48,695 of Sales booked; ₹5,35,855 came from orders with no customer name.",
+  "text": "In September 2026, there is no customer ranking to give. Only 2.3% of Sales booked comes from 5 named customers; most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given. Named customers accounted for ₹12,840 (2.3%) of your ₹5,48,695 of Sales booked; ₹5,35,855 came from orders with no customer name.",
   "unverified": []
  },
  "t-top-expenses-3m": {

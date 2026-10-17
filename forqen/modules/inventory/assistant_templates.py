@@ -8,6 +8,7 @@ answer suggests how much to reorder.
 from __future__ import annotations
 
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
+from forqen.models.wording import count_noun
 
 STOCK = "inventory.get_stock_summary"
 LOW = "inventory.get_low_stock"
@@ -36,8 +37,7 @@ def _empty(inp: TemplateInput, tool: str) -> str | None:
     return f"{inp.when}, there is nothing to show: {_sentence(reason)}"
 
 
-def _plural(n: int, one: str, many: str | None = None) -> str:
-    return f"{n} {one if n == 1 else (many or one + 's')}"
+_plural = count_noun  # "1 product is" / "3 products are"
 
 
 # ------------------------------------------------------------------ the answers
@@ -74,8 +74,10 @@ def stock_value(inp: TemplateInput) -> str:
     lines = [f"{inp.when}, your stock is worth {inp.value(STOCK, 'Stock value at cost')} at cost (weighted average purchase "
              f"cost), across {_plural(tracked, 'tracked product')}."]  # fmt: skip
     low, never = inp.amount(STOCK, "Products low on stock"), inp.amount(STOCK, "Products never counted")
-    lines.append(f"{_plural(low, 'product is', 'products are')} low on stock and {_plural(never, 'product has', 'products have')} "
-                 "never been counted.")  # fmt: skip
+    low_text = f"{_plural(low, 'product is', 'products are')} low on stock" if low else "No product is low on stock"
+    never_text = (f"{_plural(never, 'product has', 'products have')} never been counted" if never else
+                  "every tracked product has been counted at least once")  # fmt: skip
+    lines.append(f"{low_text} and {never_text}.")
     if inp.amount(STOCK, "Dead stock products"):
         lines.append(f"Dead stock (sold and tracked, no recent sales) is worth "
                      f"{inp.value(STOCK, next(f.label for f in inp.result(STOCK).facts if f.label.startswith('Dead stock value')))}.")

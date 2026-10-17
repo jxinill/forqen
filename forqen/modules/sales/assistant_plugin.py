@@ -20,6 +20,7 @@ from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.money import change_percent, divide_paise, format_money, format_percent, percent, record_exact
 from forqen.models.parties import name_key
+from forqen.models.wording import agree, count_noun
 from forqen.services.auth import BusinessContext
 
 from . import calculations as calc
@@ -112,8 +113,10 @@ class SalesTools:
         skipped = [o for o in calc.booked(orders) if not o.has_lines]
         if not skipped:
             return ()
-        return (f"{len(skipped):,} order(s) worth {_money(sum(o.total_paise for o in skipped))} were imported as totals only (no "
-                "items), so they count in Sales booked but are not included in product figures.",)  # fmt: skip
+        n = len(skipped)
+        return (f"{count_noun(n, 'order')} worth {_money(sum(o.total_paise for o in skipped))} {agree(n, 'was', 'were')} imported "
+                f"as totals only (no items), so {agree(n, 'it counts', 'they count')} in Sales booked but {agree(n, 'is', 'are')} "
+                "not included in product figures.",)  # fmt: skip
 
     def party_names(self, ctx: BusinessContext) -> list[str]:
         """Raw customer names from the shared customers table, for the core's leak check."""
@@ -241,7 +244,7 @@ class SalesTools:
                 f"for at least {NAMED_MIN_SHARE_PCT}% of Sales booked.")  # fmt: skip
         if len(named) < NAMED_MIN_CUSTOMERS or (share or 0) < NAMED_MIN_SHARE_PCT:
             return ToolResult(_name("get_top_customers"), "Top customers", period.describe(), SOURCE, f"{rule} {EXCLUDED}", facts,
-                              missing=(f"Only {_pct_text(share)} of Sales booked comes from {len(named)} named customer(s); most "
+                              missing=(f"Only {_pct_text(share)} of Sales booked comes from {count_noun(len(named), 'named customer')}; most "
                                        "orders have no customer name (walk-in, counter or delivery-platform orders). A customer "
                                        "ranking would be misleading, so none is given.",), **self._dates(period))  # fmt: skip
         rows = tuple({"rank": i, "customer": names(c.name, "Customer"), "sales_booked": _money(c.booked_paise), "orders": c.orders,
