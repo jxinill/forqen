@@ -6,7 +6,7 @@ tools' local rows) and real names. Each names its date first and inserts figures
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
 from forqen.models.wording import agree, count_noun
@@ -101,7 +101,10 @@ def this_week(inp: TemplateInput) -> str | None:
     if empty := _empty(inp, SUMMARY):
         return empty
     s, r = inp.result(SUMMARY), inp.result(REMINDERS)
-    tasks, reminders = list(s.local_rows), list(r.local_rows)
+    today = s.period_end
+    sunday = (today + timedelta(days=6 - today.weekday())).isoformat()
+    tasks = list(s.local_rows)
+    reminders = [x for x in r.local_rows if x["due_date"] <= sunday]  # this week only (ISO dates compare as text)
     if not tasks and not reminders:
         return f"{inp.when}, nothing is due: no open tasks or reminders are due this week or overdue."
     mine = sum(1 for t in tasks if t["mine"])
