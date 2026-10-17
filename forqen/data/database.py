@@ -12,7 +12,10 @@ non-null `business_id` column, and is only read or written through a
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
+import sys
+import tempfile
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
@@ -596,9 +599,33 @@ class Database(ABC):
         """Human-readable engine + location, for display (no credentials)."""
 
 
+class TestOpenedRealDatabase(RuntimeError):
+    """A test tried to open a database outside the temporary directory (for example the real data/forqen.db)."""
+
+
+def _under_pytest() -> bool:
+    return "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
+
+
+def guard_database_path(path: Path | str) -> None:
+    """Under pytest, refuse at once any database outside the system temporary directory, where pytest's per-test
+    folders and the test session's throwaway database live. A test must never open, create or migrate a real database
+    (on 17 Oct 2026 one migrated data/forqen.db). Outside pytest this does nothing."""
+    if not _under_pytest() or str(path) == ":memory:":
+        return
+    resolved = Path(path).resolve()
+    temp = Path(tempfile.gettempdir()).resolve()
+    if not resolved.is_relative_to(temp):
+        raise TestOpenedRealDatabase(
+            f"Tests may open only databases inside the temporary directory ({temp}), not {resolved}. Give the test its own "
+            "database path (tmp_path), or rely on the session default set in tests/conftest.py."
+        )
+
+
 class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
+        guard_database_path(self.path)  # before anything touches the file
         self._folder_ready = False
 
     @property
@@ -606,6 +633,7 @@ class SQLiteDatabase(Database):
         return f"SQLite · {self.path}"
 
     def _connect(self) -> sqlite3.Connection:
+        guard_database_path(self.path)  # also here: the path attribute could be changed after construction
         if not self._folder_ready:  # once, not on every query (it was a third of the cost of opening a connection)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._folder_ready = True
@@ -659,6 +687,7 @@ class SQLiteDatabase(Database):
         backup_dir.mkdir(parents=True, exist_ok=True)
         stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
         target = backup_dir / f"{MIGRATION_BACKUP_PREFIX}v{current}-to-v{latest}-{stamp}.db"
+        guard_database_path(target)
         source, copy = sqlite3.connect(self.path), sqlite3.connect(target)
         try:
             source.backup(copy)

@@ -18,6 +18,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from forqen.config import Settings
+from forqen.data.database import guard_database_path
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.data.repositories import AuditLogRepository
 from forqen.data.seed import DEMO_BUSINESSES, DEMO_FINANCE_BUSINESSES, DEMO_OWNER, EMPTY_DEMO_BUSINESS
@@ -100,6 +101,7 @@ def _table_label(table: str) -> str:
 def plan_reset(database: Path, as_of: date) -> ResetPlan:
     """Read-only: what a reset would delete and insert. Raises ResetRefused if a target is not positively demo."""
     database = Path(database)
+    guard_database_path(database)  # under pytest: temporary databases only
     if not database.is_file():
         raise ResetRefused(f"No database at {database}.")
     conn = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)
@@ -144,6 +146,8 @@ def backup_database(database: Path, backup_dir: Path, now: datetime | None = Non
     target = backup_dir / f"forqen-{(now or datetime.now()):%Y%m%d-%H%M%S}.db"
     if target.exists():
         raise ResetRefused(f"Backup {target} already exists; try again in a second.")
+    guard_database_path(database)
+    guard_database_path(target)
     src, dst = sqlite3.connect(database), sqlite3.connect(target)
     try:
         src.backup(dst)
