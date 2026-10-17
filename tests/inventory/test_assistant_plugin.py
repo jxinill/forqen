@@ -232,8 +232,8 @@ def test_the_edge_cases_are_stated_in_the_results(app):
     summary = app.assistant.registry.run(c, "inventory.get_stock_summary", {})
     notes = " ".join(summary.missing)
     assert "No reorder levels are set, so no product is marked low on stock." in notes
-    assert "2 tracked product(s) have never been counted" in notes  # Switch and Masala
-    assert "1 product(s) with stock have no purchase cost and are left out of every value: Mustard oil." in notes
+    assert "2 tracked products have never been counted; their expected stock" in notes  # Switch and Masala
+    assert "1 product with stock has no purchase cost and is left out of every value: Mustard oil." in notes
     assert "Expected stock is below zero for Switch: check with a count." in notes
     assert "Forqen has no recipes linking what you sell to what you use." in notes
     assert summary.fact("Stock value at cost").amount == 5 * 400_00  # Masala only: Switch is below zero, oil has no cost
