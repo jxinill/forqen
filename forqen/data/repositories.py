@@ -167,6 +167,9 @@ class MembershipRepository:
             ).fetchone()
         return Role(row["role"]) if row else None
 
+    def delete_for_business(self, business_id: str, conn: sqlite3.Connection) -> int:
+        return conn.execute("DELETE FROM memberships WHERE business_id = ?", (business_id,)).rowcount
+
     def most_recently_active_business(self, user_id: str) -> str | None:
         """The business where this user last did something (per the audit log), among their memberships."""
         with self._db.transaction() as conn:
@@ -198,6 +201,10 @@ class MembershipRepository:
 class UserPreferenceRepository:
     def __init__(self, db: Database) -> None:
         self._db = db
+
+    def forget_value(self, value: str, conn: sqlite3.Connection) -> int:
+        """Remove every preference pointing at `value` (a deleted business id, e.g. the last business used)."""
+        return conn.execute("DELETE FROM user_preferences WHERE pref_value = ?", (value,)).rowcount
 
     def get(self, user_id: str, key: str) -> str | None:
         with self._db.transaction() as conn:
@@ -243,7 +250,50 @@ class MemberDirectory(TenantScopedRepository):
         return [(r["id"], r["display_name"]) for r in rows]
 
 
+class BusinessExportReader(TenantScopedRepository):
+    """Read-only: every row of this business, table by table, for the Owner's data export."""
+
+    def tables(self) -> list[str]:
+        """Every table with a business_id column, in name order."""
+        with self._db.transaction() as conn:
+            names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+                                                "ORDER BY name")]  # fmt: skip
+            return [t for t in names if any(c[1] == "business_id" for c in conn.execute(f"PRAGMA table_info({t})"))]
+
+    def rows(self, table: str) -> tuple[list[str], list[tuple]]:
+        if table not in self.tables():
+            raise ValueError(f"Not a business table: {table}")
+        with self._db.transaction() as conn:
+            cursor = conn.execute(f"SELECT * FROM {table} WHERE business_id = ? ORDER BY rowid", (self.business_id,))  # noqa: S608
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def business(self) -> tuple[list[str], list[tuple]]:
+        with self._db.transaction() as conn:
+            cursor = conn.execute("SELECT * FROM businesses WHERE id = ?", (self.business_id,))
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def members(self) -> tuple[list[str], list[tuple]]:
+        with self._db.transaction() as conn:
+            cursor = conn.execute("SELECT u.display_name AS name, u.email, m.role, m.created_at AS member_since FROM memberships m "
+                                  "JOIN users u ON u.id = m.user_id WHERE m.business_id = ? ORDER BY u.display_name",
+                                  (self.business_id,))  # fmt: skip
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def remaining_rows(self) -> dict[str, int]:
+        """Rows of this business left in each table (used to confirm a deletion was complete)."""
+        counts = {}
+        with self._db.transaction() as conn:
+            for t in self.tables():
+                counts[t] = conn.execute(f"SELECT COUNT(*) FROM {t} WHERE business_id = ?", (self.business_id,)).fetchone()[0]  # noqa: S608
+            counts["businesses"] = conn.execute("SELECT COUNT(*) FROM businesses WHERE id = ?", (self.business_id,)).fetchone()[0]
+        return counts
+
+
 class AuditLogRepository(TenantScopedRepository):
+    def delete_all(self, conn: sqlite3.Connection) -> int:
+        """This business's activity log, when the business itself is deleted."""
+        return conn.execute("DELETE FROM audit_log WHERE business_id = ?", (self.business_id,)).rowcount
+
     def record(self, action: str, *, user_id: str | None = None, details: str = "") -> None:
         with self._db.transaction() as conn:
             conn.execute(

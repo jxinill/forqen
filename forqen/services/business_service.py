@@ -7,7 +7,7 @@ from dataclasses import fields
 from forqen.data.database import Database
 from forqen.data.repositories import BusinessRepository
 from forqen.models.audit import AuditEntry
-from forqen.models.business import BusinessProfile, BusinessProfileInput
+from forqen.models.business import MONTH_NAMES, BusinessProfile, BusinessProfileInput
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 
@@ -47,6 +47,35 @@ class BusinessService:
                 details="Changed " + ", ".join(changed) + ".",
             )
         return after
+
+    def complete_setup(self, ctx: BusinessContext, data: BusinessProfileInput, *, ai_enabled: bool, fy_start_month: int) -> None:
+        """The first-run "Set up your business" step: profile, financial year start and the AI choice. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        self._businesses.update(ctx.business.id, data.validated())
+        self._businesses.set_choices(ctx.business.id, ai_enabled=ai_enabled, share_names=False, fy_start_month=fy_start_month)
+        self._businesses.mark_setup_done(ctx.business.id)
+        ctx.audit_log().record("business.setup", user_id=ctx.principal.user.id,
+                               details=f"Set up the business; AI explanations {'on' if ai_enabled else 'off'}, financial year "
+                                       f"starting in {MONTH_NAMES[fy_start_month - 1]}.")  # fmt: skip
+
+    def set_choices(self, ctx: BusinessContext, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
+        """AI explanations on or off, names shared with the AI or not, and the financial year start. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        before = self._businesses.get(ctx.business.id)
+        self._businesses.set_choices(ctx.business.id, ai_enabled=ai_enabled, share_names=share_names, fy_start_month=fy_start_month)
+        changes = []
+        if before.ai_enabled != ai_enabled:
+            changes.append(f"AI explanations {'on' if ai_enabled else 'off'}")
+        if before.share_names != share_names:
+            changes.append("customer and supplier names " + ("shared with the AI" if share_names else "hidden from the AI"))
+        if before.fy_start_month != fy_start_month:
+            changes.append(f"financial year starts in {MONTH_NAMES[fy_start_month - 1]}")
+        if changes:
+            ctx.audit_log().record("business.choices_changed", user_id=ctx.principal.user.id, details="; ".join(changes).capitalize() + ".")
+
+    def dismiss_checklist(self, ctx: BusinessContext) -> None:
+        ctx.require(Permission.DATA_CONTROL)
+        self._businesses.dismiss_checklist(ctx.business.id)
 
     def recent_activity(self, ctx: BusinessContext, limit: int = 8) -> list[AuditEntry]:
         ctx.require(Permission.AUDIT_VIEW)

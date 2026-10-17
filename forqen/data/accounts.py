@@ -207,6 +207,27 @@ class AccountRepository:
 
     # ------------------------------------------------------------------ security events (no business)
 
+    def delete_invites_of_business(self, business_id: str, conn: sqlite3.Connection) -> int:
+        return conn.execute("DELETE FROM invites WHERE business_id = ?", (business_id,)).rowcount
+
+    def delete_user(self, user_id: str) -> bool:
+        """The user row; their sessions, memberships and preferences go with it (ON DELETE CASCADE), and records they
+        created keep no link to them (ON DELETE SET NULL)."""
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM users WHERE id = ?", (user_id,)).rowcount == 1
+
+    def businesses_of(self, user_id: str) -> list[tuple[str, str, Role, int, int]]:
+        """(business id, name, role, owners, members) for every business the user belongs to."""
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT b.id, b.name, m.role, "
+                "(SELECT COUNT(*) FROM memberships o WHERE o.business_id = b.id AND o.role = 'owner') AS owners, "
+                "(SELECT COUNT(*) FROM memberships a WHERE a.business_id = b.id) AS members "
+                "FROM memberships m JOIN businesses b ON b.id = m.business_id WHERE m.user_id = ? ORDER BY b.name",
+                (user_id,),
+            ).fetchall()  # fmt: skip
+        return [(r["id"], r["name"], Role(r["role"]), r["owners"], r["members"]) for r in rows]
+
     def add_event(self, event: str, *, user_id: str | None = None, email: str = "", details: str = "") -> None:
         with self._db.transaction() as conn:
             conn.execute("INSERT INTO security_events (user_id, email, event, details, created_at) VALUES (?, ?, ?, ?, ?)",
