@@ -19,7 +19,7 @@ from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
 
 from ..state import register_pages
-from . import account, business_profile, help, home, members, module_overview, settings
+from . import account, business_profile, data, help, home, members, module_overview, privacy, settings
 from .admin import ADMIN_PAGES
 from .finance import FINANCE_PAGES, SubPage
 from .inventory import INVENTORY_PAGES
@@ -81,6 +81,8 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
         sections["Workspace"].append(page(members.render, "Members", "group", "members"))
     if principal is not None and principal.authenticated:
         sections["Workspace"].append(page(lambda s, c: account.render_account(s, c, principal), "My account", "person", "account"))
+    sections["Workspace"].append(page(lambda s, c: data.render(s, c, principal), "Your data", "folder_zip", "data"))
+    sections["Workspace"].append(page(privacy.render, "Privacy", "shield", "privacy"))
     if building:
         sections["Building now"] = building
     if planned:

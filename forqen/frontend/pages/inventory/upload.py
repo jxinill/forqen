@@ -15,8 +15,9 @@ from ...design.components import section_title
 
 def upload_and_map(kind: ImportKind, *, key: str) -> tuple[Any, SourceTable, list[dict[str, Any]], DateFormat] | None:
     """Returns (uploaded file, table, staged rows, date format) once every required column is matched."""
-    st.download_button(f"Template: {kind.label.lower()}", template_csv(kind), f"forqen-{kind.value}-template.csv", "text/csv",
-                       icon=":material/download:", key=f"{key}_tpl")  # fmt: skip
+    st.download_button(f"Example file: {kind.label.lower()}", template_csv(kind), f"forqen-example-{kind.value}.csv", "text/csv",
+                       icon=":material/download:", key=f"{key}_tpl",
+                       help="The columns Forqen expects, with rows marked EXAMPLE to replace with your own.")  # fmt: skip
     uploaded = st.file_uploader(f"{kind.label} file", type=["csv", "xlsx"], key=f"{key}_file", help="CSV or Excel, up to 10 MB.")
     if uploaded is None:
         return None

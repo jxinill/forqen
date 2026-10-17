@@ -34,10 +34,12 @@ KEY = "sales_import"
 
 def _templates() -> None:
     c1, c2 = st.columns(2)
-    c1.download_button("Template: one row per item", template_csv(Shape.LINES), "forqen-sales-items-template.csv", "text/csv",
-                       icon=":material/download:", key=f"{KEY}_tpl_lines")  # fmt: skip
-    c2.download_button("Template: one row per order total", template_csv(Shape.TOTALS), "forqen-sales-totals-template.csv",
-                       "text/csv", icon=":material/download:", key=f"{KEY}_tpl_totals")  # fmt: skip
+    c1.download_button("Example file: one row per item", template_csv(Shape.LINES), "forqen-example-sales-items.csv", "text/csv",
+                       icon=":material/download:", key=f"{KEY}_tpl_lines",
+                       help="The columns Forqen expects, with rows marked EXAMPLE to replace with your own.")  # fmt: skip
+    c2.download_button("Example file: one row per order total", template_csv(Shape.TOTALS), "forqen-example-sales-totals.csv",
+                       "text/csv", icon=":material/download:", key=f"{KEY}_tpl_totals",
+                       help="The columns Forqen expects, with rows marked EXAMPLE to replace with your own.")  # fmt: skip
 
 
 def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:

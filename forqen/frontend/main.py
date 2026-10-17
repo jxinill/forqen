@@ -11,7 +11,11 @@ from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
 from .design.theme import apply_theme
-from .pages import account, build_navigation
+from forqen.assistant.core.periods import financial_year
+from forqen.models.identity import Permission
+
+from .pages import account, build_navigation, setup
+from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = "Demo mode, not secure, synthetic data only"
@@ -121,7 +125,16 @@ def run() -> None:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
 
-    st.navigation(build_navigation(services, ctx, principal), expanded=True).run()
+    if ctx is not None and ctx.business.is_sample:
+        st.html(f'<div class="fq-demo-banner fq-sample-banner" role="note">{SAMPLE_BANNER}</div>')  # on every page
+    if (not services.settings.demo_mode and ctx is not None and not ctx.business.setup_done
+            and ctx.can(Permission.DATA_CONTROL)):  # fmt: skip
+        # A new business: its Owner sets it up first (name, type, financial year, the AI choice).
+        st.navigation([st.Page(lambda: setup.render(services, ctx), title="Set up your business", icon=":material/storefront:",
+                               url_path="setup", default=True)], position="hidden").run()  # fmt: skip
+        return
+    with financial_year(ctx.business.fy_start_month if ctx else 4):
+        st.navigation(build_navigation(services, ctx, principal), expanded=True).run()
 
 
 def _signed_out_navigation(services: AppServices) -> None:

@@ -21,7 +21,9 @@ from forqen.app_factory import AppServices
 from forqen.assistant.core import AnswerMode, AssistantAnswer
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
+from forqen.models.business import BusinessType
 from forqen.models.identity import Permission
+from forqen.onboarding import show_checklist, steps
 from forqen.models.money import format_percent, money_view
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.metrics.sources import previous_period
@@ -61,6 +63,12 @@ ADMIN_PROMPTS = (
     "Which reminders are coming up?",
 )
 DUE_TODAY_ROWS = 4  # per group in the Home panel; the Tasks and Reminders pages list everything
+# Which module's suggestions come first after Finance's, by business type (every group still appears).
+PROMPT_ORDER = {
+    BusinessType.FOOD_AND_HOSPITALITY: ("inventory", "admin", "sales"),
+    BusinessType.MANUFACTURING: ("inventory", "sales", "admin"),
+    BusinessType.SERVICES: ("admin", "sales", "inventory"),
+}
 PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
     PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
@@ -267,10 +275,40 @@ def _due_today_card(services: AppServices, ctx: BusinessContext) -> None:
             page_link("admin-reminders", "Reminders", ":material/arrow_forward:")
 
 
+def _getting_started(services: AppServices, ctx: BusinessContext) -> None:
+    """Each item ticks itself from real records; the Owner can dismiss the list."""
+    if not show_checklist(services, ctx):
+        return
+    items = steps(services, ctx)
+    done = sum(s.done for s in items)
+    with st.container(border=True, key="fq-card-start"):
+        st.html(_card_head("Getting started", "checklist", f"{done} of {len(items)} done"))
+        for step in items:
+            mark, colour = ("check_circle", "var(--fq-success, #22c55e)") if step.done else ("radio_button_unchecked", "var(--fq-muted)")
+            left, right = st.columns([5, 2], vertical_alignment="center")
+            left.html(f'<div class="fq-start-step"><span class="msr" style="color:{colour}">{mark}</span> '
+                      f'<b>{escape(step.title)}</b><br><small>{escape(step.hint)}</small></div>')  # fmt: skip
+            if not step.done:
+                with right:
+                    page_link(step.page, "Open", ":material/arrow_forward:")
+        bottom_left, bottom_right = st.columns([3, 1], vertical_alignment="center")
+        with bottom_left:
+            if services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
+                from .sample_ui import explore_sample_button
+
+                st.caption("Not ready to import yet? Look around a separate sample business with synthetic records.")
+                explore_sample_button(services, ctx, key="fq_home_sample")
+        if bottom_right.button("Dismiss", key="fq_dismiss_start", help="Hide this list for everyone in this business."):
+            services.businesses.dismiss_checklist(ctx)
+            st.rerun()
+
+
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
-        if services.ai.available:
+        if services.ai.available and not ctx.business.ai_enabled:
+            status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI off for this business</span>'
+        elif services.ai.available:
             status = f'<span class="fq-live"><span class="msr" style="font-size:13px">bolt</span>{escape(services.ai.name.label.split()[-1])} · Ready</span>'
         else:
             status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI not configured</span>'
@@ -281,13 +319,18 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             "from your verified records.</p>"
         )
         prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
-        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx) + _inventory_prompts(services, ctx) + _admin_prompts(services, ctx):
+        groups = {"sales": _sales_prompts(services, ctx), "inventory": _inventory_prompts(services, ctx),
+                  "admin": _admin_prompts(services, ctx)}  # fmt: skip
+        order = PROMPT_ORDER.get(ctx.business.business_type, ("sales", "inventory", "admin"))
+        for prompt in SUGGESTED_PROMPTS + tuple(p for g in order for p in groups[g]):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
                               key="fq_home_chat")  # fmt: skip
-        if services.ai.available:
-            note = "Summarised figures only are sent to the AI · names hidden" if not services.settings.ai.share_names else (
+        if services.ai.available and not ctx.business.ai_enabled:
+            note = "AI is off · answers come from your verified records only, and nothing is sent to an AI service"
+        elif services.ai.available:
+            note = "Summarised figures only are sent to the AI · names hidden" if not ctx.business.share_names else (
                 "Summarised figures are sent to the AI")  # fmt: skip
         else:
             note = getattr(services.ai, "reason", "") and "Add GEMINI_API_KEY in .env for AI answers · verified figures still work"
@@ -430,9 +473,11 @@ def _conversation(services: AppServices, ctx: BusinessContext, chat: list[dict[s
         head, settings_col, new_col = st.columns([6, 2, 2], vertical_alignment="center")
         head.html(_card_head("Conversation with Forqen AI", "forum", "AI answers are labelled; verified data is listed under each"))
         with settings_col.popover("AI settings", icon=":material/tune:"):
-            st.toggle("Share customer and supplier names with the AI provider", value=share_names, key="fq_share_names",
-                      help="Off by default: names are replaced with labels like “Customer A” before anything is sent.")  # fmt: skip
+            st.markdown(("AI explanations are **on**. " if ctx.business.ai_enabled else "AI explanations are **off**: nothing is "
+                         "sent to an AI service. ") + ("Names are shared with the AI." if share_names else
+                         "Names are replaced with labels like “Customer A”.") + " Task and reminder text is never sent.")  # fmt: skip
             st.caption("The assistant can read your records and suggest actions. It cannot change records or make payments.")
+            page_link("settings", "Change in Settings", ":material/settings:")
         if new_col.button("New conversation", icon=":material/add_comment:", width="stretch"):
             chat.clear()
             st.rerun()
@@ -452,13 +497,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
 
     chat: list[dict[str, Any]] = st.session_state.setdefault(_chat_key(ctx), [])
-    share_names = bool(st.session_state.get("fq_share_names", services.settings.ai.share_names))
+    share_names = ctx.business.share_names  # the Owner's choice in Settings; off by default
     pending = st.session_state.pop(PENDING, None)
     can_view = ctx.can(Permission.FINANCE_VIEW)
     bounds = services.finance.filter_options(ctx)[0] if can_view else None
 
     _top_bar(ctx)
     period = _greeting_row(services, ctx, bounds)
+    _getting_started(services, ctx)
     data = _dashboard(services, ctx, period, bounds) if can_view else None
 
     left, right = st.columns([1.05, 1.35], gap="medium")

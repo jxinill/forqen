@@ -68,6 +68,13 @@ def remove_demo_button(services: AppServices, ctx: BusinessContext, *, key: str)
 
 
 def load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    """Demo mode: load DEMO DATA here. Normal mode: offer a separate sample business instead."""
+    from ..sample_ui import demo_or_sample
+
+    demo_or_sample(services, ctx, key=key, demo_button=lambda: _load_demo_button(services, ctx, key=key))
+
+
+def _load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
     if st.button(
         "Load DEMO DATA",
         key=key,
