@@ -565,6 +565,18 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX admin_reminders_by_due ON admin_reminders (business_id, status, due_date)",
         ),
     ),
+    (
+        12,
+        (  # Onboarding and data control: per-business choices and sample businesses.
+            "ALTER TABLE businesses ADD COLUMN is_sample INTEGER NOT NULL DEFAULT 0",  # a sample business (synthetic data only)
+            "ALTER TABLE businesses ADD COLUMN ai_enabled INTEGER NOT NULL DEFAULT 0",  # AI explanations: off unless chosen
+            "UPDATE businesses SET ai_enabled = is_demo",  # the seeded demo businesses keep AI on; real ones start off
+            "ALTER TABLE businesses ADD COLUMN share_names INTEGER NOT NULL DEFAULT 0",  # names hidden from the AI by default
+            "ALTER TABLE businesses ADD COLUMN fy_start_month INTEGER NOT NULL DEFAULT 4",  # financial year start (April)
+            "ALTER TABLE businesses ADD COLUMN setup_done INTEGER NOT NULL DEFAULT 1",  # existing businesses are set up
+            "ALTER TABLE businesses ADD COLUMN checklist_dismissed INTEGER NOT NULL DEFAULT 0",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

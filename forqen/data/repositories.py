@@ -13,7 +13,7 @@ from __future__ import annotations
 import sqlite3
 
 from forqen.data.database import Database, utc_now
-from forqen.errors import NotFoundError
+from forqen.errors import NotFoundError, ValidationError
 from forqen.models.audit import AuditEntry
 from forqen.models.business import BusinessProfile, BusinessProfileInput, BusinessType
 from forqen.models.identity import Role, User
@@ -31,6 +31,12 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         is_demo=bool(row["is_demo"]),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        is_sample=bool(row["is_sample"]),
+        ai_enabled=bool(row["ai_enabled"]),
+        share_names=bool(row["share_names"]),
+        fy_start_month=int(row["fy_start_month"]),
+        setup_done=bool(row["setup_done"]),
+        checklist_dismissed=bool(row["checklist_dismissed"]),
     )
 
 
@@ -67,22 +73,45 @@ class BusinessRepository:
     def __init__(self, db: Database) -> None:
         self._db = db
 
-    def create(self, business_id: str, data: BusinessProfileInput, *, is_demo: bool = False) -> BusinessProfile:
+    def create(self, business_id: str, data: BusinessProfileInput, *, is_demo: bool = False, is_sample: bool = False,
+               setup_done: bool = True) -> BusinessProfile:  # fmt: skip
+        """AI starts on only for the seeded demo businesses (development); every real or sample business starts with
+        AI off until its Owner chooses otherwise."""
         clean = data.validated()
         now = utc_now()
         with self._db.transaction() as conn:
             conn.execute(
                 """
                 INSERT INTO businesses (id, name, country_code, currency_code, business_type,
-                                        state, city, is_demo, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        state, city, is_demo, created_at, updated_at, is_sample, ai_enabled, setup_done)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     business_id, clean.name, clean.country_code, clean.currency_code,
                     str(clean.business_type), clean.state, clean.city, int(is_demo), now, now,
+                    int(is_sample), int(is_demo), int(setup_done),
                 ),
             )  # fmt: skip
         return self.get(business_id)
+
+    def set_choices(self, business_id: str, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
+        if not 1 <= fy_start_month <= 12:
+            raise ValidationError("Choose the month the financial year starts.")
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET ai_enabled = ?, share_names = ?, fy_start_month = ?, updated_at = ? WHERE id = ?",
+                         (int(ai_enabled), int(share_names), fy_start_month, utc_now(), business_id))  # fmt: skip
+
+    def mark_setup_done(self, business_id: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET setup_done = 1, updated_at = ? WHERE id = ?", (utc_now(), business_id))
+
+    def dismiss_checklist(self, business_id: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET checklist_dismissed = 1, updated_at = ? WHERE id = ?", (utc_now(), business_id))
+
+    def delete(self, business_id: str, conn: sqlite3.Connection) -> int:
+        """The business row itself (its records are deleted first, by their owners)."""
+        return conn.execute("DELETE FROM businesses WHERE id = ?", (business_id,)).rowcount
 
     def get(self, business_id: str) -> BusinessProfile:
         with self._db.transaction() as conn:

@@ -50,13 +50,18 @@ class BusinessType(StrEnum):
 
 
 _BUSINESS_TYPE_LABELS = {
-    BusinessType.RETAIL: "Retail",
-    BusinessType.WHOLESALE_TRADING: "Wholesale & trading",
-    BusinessType.MANUFACTURING: "Manufacturing",
+    BusinessType.WHOLESALE_TRADING: "Trader or wholesaler",
+    BusinessType.RETAIL: "Shop or retail",
+    BusinessType.FOOD_AND_HOSPITALITY: "Restaurant or food",
+    BusinessType.MANUFACTURING: "Manufacturer",
     BusinessType.SERVICES: "Services",
-    BusinessType.FOOD_AND_HOSPITALITY: "Food & hospitality",
     BusinessType.OTHER: "Other",
 }
+# The order setup offers them in.
+BUSINESS_TYPE_CHOICES = (BusinessType.WHOLESALE_TRADING, BusinessType.RETAIL, BusinessType.FOOD_AND_HOSPITALITY,
+                         BusinessType.MANUFACTURING, BusinessType.SERVICES, BusinessType.OTHER)  # fmt: skip
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")  # fmt: skip
 
 NAME_MIN_LENGTH = 2
 NAME_MAX_LENGTH = 120
@@ -125,6 +130,12 @@ class BusinessProfile:
     is_demo: bool
     created_at: str
     updated_at: str
+    is_sample: bool = False  # a sample business: synthetic data only, never mixed with a real business
+    ai_enabled: bool = False  # AI explanations; off means no request is ever made to an AI provider
+    share_names: bool = False  # customer and supplier names sent to the AI (hidden by default)
+    fy_start_month: int = 4  # the month the financial year starts (April in India)
+    setup_done: bool = True
+    checklist_dismissed: bool = False
 
     @property
     def country(self) -> Country:

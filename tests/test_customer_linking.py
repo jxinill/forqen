@@ -9,7 +9,7 @@ from forqen.app_factory import build_services
 from forqen.data import database as dbmod
 from forqen.data.database import SQLiteDatabase
 from forqen.data.parties import CustomerRepository
-from forqen.data.seed import seed_demo_data
+from forqen.data.seed import DEMO_BUSINESSES, DEMO_MEMBERSHIPS, DEMO_USERS
 from forqen.models.parties import CustomerType
 from forqen.modules.finance.calculations import compute_totals
 from forqen.modules.finance.models import InvoiceDraft
@@ -35,9 +35,18 @@ def build_schema_4(path):
     try:
         db = SQLiteDatabase(path)
         db.migrate()
-        seed_demo_data(db)
     finally:
         dbmod.MIGRATIONS = real
+    with db.transaction() as conn:  # the demo users and businesses with the columns schema 4 had (plain SQL, like then)
+        for u in DEMO_USERS:
+            conn.execute("INSERT INTO users (id, email, display_name, created_at) VALUES (?, ?, ?, '')", (u.id, u.email, u.display_name))
+        for business_id, b in DEMO_BUSINESSES:
+            conn.execute("INSERT INTO businesses (id, name, country_code, currency_code, business_type, state, city, is_demo, "
+                         "created_at, updated_at) VALUES (?, ?, 'IN', 'INR', ?, ?, ?, 1, '', '')",
+                         (business_id, b.name, str(b.business_type), b.state, b.city))  # fmt: skip
+        for user_id, business_id, role in DEMO_MEMBERSHIPS:
+            conn.execute("INSERT INTO memberships (user_id, business_id, role, created_at) VALUES (?, ?, ?, '')",
+                         (user_id, business_id, str(role)))  # fmt: skip
     with db.transaction() as conn:
         for biz, number, customer, amount in OLD_INVOICES:
             conn.execute("INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date, due_date, "

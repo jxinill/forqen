@@ -34,6 +34,7 @@ class Permission(StrEnum):
     INVENTORY_EDIT = "inventory:edit"
     ADMIN_VIEW = "admin:view"  # staff directory, tasks and reminders
     ADMIN_EDIT = "admin:edit"
+    DATA_CONTROL = "data:control"  # Owner only: export or delete the business, choose its AI and name-sharing settings
 
     @property
     def label(self) -> str:
@@ -53,6 +54,7 @@ _PERMISSION_LABELS = {
     Permission.INVENTORY_EDIT: "edit inventory data",
     Permission.ADMIN_VIEW: "view staff, tasks and reminders",
     Permission.ADMIN_EDIT: "edit staff, tasks and reminders",
+    Permission.DATA_CONTROL: "export or delete the business and choose its AI settings",
 }
 
 # Only Owners manage team members (invites, roles, removal, password resets) since Phase 4.0.
