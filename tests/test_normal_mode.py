@@ -74,6 +74,9 @@ def field(at: AppTest, label: str):
 def sign_up_owner(email: str = "ravi@example.com", name: str = "Ravi Kumar") -> str:
     signed = services().accounts.sign_up(email, name, PASSWORD,
                                          business=BusinessProfileInput(f"{name} Traders", "IN", "INR", BusinessType.RETAIL))  # fmt: skip
+    # The first-run "Set up your business" step, done (its own tests open the setup page instead).
+    services().businesses.complete_setup(owner_ctx(signed.token), BusinessProfileInput(f"{name} Traders", "IN", "INR",
+                                         BusinessType.RETAIL), ai_enabled=False, fy_start_month=4)  # fmt: skip
     return signed.token
 
 

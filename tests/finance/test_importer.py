@@ -256,7 +256,7 @@ def test_template_and_sample_files_import_cleanly():
     template = read_table(template_csv().encode(), "template.csv")
     mapping = guess_mapping(template.columns)
     assert all(mapping.values())
-    assert validate_rows(build_staging(template, mapping), OPTS).count(RowStatus.READY) == 2
+    assert validate_rows(build_staging(template, mapping), OPTS).count(RowStatus.READY) == 3
 
     sample = read_table(sample_csv(date(2026, 9, 1), months=4).encode(), "sample.csv")
     report = validate_rows(build_staging(sample, guess_mapping(sample.columns)), OPTS)
