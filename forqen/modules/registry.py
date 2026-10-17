@@ -92,16 +92,16 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(
         key="admin",
         name="Admin AI",
-        summary="Team, documents, vendors and compliance reminders in one place.",
-        status=ModuleStatus.PLANNED,
-        phase=5,
+        summary="Staff directory, tasks and reminders, with what is due today on Home.",
+        status=ModuleStatus.AVAILABLE,
+        phase=4,
         nav_icon="admin_panel_settings",
         card_icon="✓",
+        required_permission=Permission.ADMIN_VIEW,
         planned_capabilities=(
-            "Team members, roles and invitations",
-            "Document storage and search",
-            "Compliance calendar (GST, TDS and other due dates)",
-            "Vendor records and AI-drafted paperwork",
+            "Staff directory (people who work in the business; most never sign in)",
+            "Tasks with assignees, due dates and priorities; reminders that repeat weekly, monthly or yearly",
+            "Later: documents, compliance calendar (GST, TDS) and vendor paperwork",
         ),
     ),
 )

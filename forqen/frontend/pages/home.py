@@ -54,6 +54,13 @@ INVENTORY_PROMPTS = (
     "What is my stock worth?",
 )
 STOCK_LOSS_PROMPT = "Why did I make a loss last month?"
+# Shown only when the business has staff, tasks or reminders and the user may view Admin.
+ADMIN_PROMPTS = (
+    "What is due today?",
+    "What tasks are overdue?",
+    "Which reminders are coming up?",
+)
+DUE_TODAY_ROWS = 4  # per group in the Home panel; the Tasks and Reminders pages list everything
 PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
     PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
@@ -224,6 +231,42 @@ def _inventory_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str
     return INVENTORY_PROMPTS + ((STOCK_LOSS_PROMPT,) if ctx.can(Permission.FINANCE_VIEW) else ())
 
 
+def _admin_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
+    if not ctx.can(Permission.ADMIN_VIEW) or services.admin.data_state(ctx).is_empty:
+        return ()
+    return ADMIN_PROMPTS
+
+
+def _due_today_card(services: AppServices, ctx: BusinessContext) -> None:
+    """Overdue and today's tasks and reminders, with their titles (shown here only, never sent anywhere)."""
+    due = services.admin.due_today(ctx)
+    today = services.admin.today()
+    with st.container(border=True, key="fq-card-due"):
+        st.html(_card_head("Due today", "task_alt", f"{today:%d %b}"))
+        if due.is_empty:
+            _no_data("Nothing is due today or overdue.")
+        else:
+            groups = (("Overdue tasks", "warning", [(t.title, f"due {t.due_date:%d %b}") for t in due.overdue_tasks]),
+                      ("Tasks due today", "task_alt", [(t.title, "high priority" if t.priority.value == "high" else "") for t in due.tasks_today]),
+                      ("Overdue reminders", "event_busy", [(r.title, f"due {r.due_date:%d %b}") for r in due.overdue_reminders]),
+                      ("Reminders today", "event", [(r.title, r.repeat.label.lower() if r.repeat.value != "none" else "") for r in due.reminders_today]))  # fmt: skip
+            html = ""
+            for title, icon, items in groups:
+                if not items:
+                    continue
+                more = f" · {len(items) - DUE_TODAY_ROWS} more" if len(items) > DUE_TODAY_ROWS else ""
+                html += (f'<div class="line"><span class="k"><span class="ic">{_icon(icon)}</span><span>{escape(title)}'
+                         f'<small>{len(items)} in all{escape(more)}</small></span></span></div>')  # fmt: skip
+                html += "".join(f'<div class="line"><span class="k"><span>{escape(name)}<small>{escape(sub)}</small></span></span></div>'
+                                for name, sub in items[:DUE_TODAY_ROWS])  # fmt: skip
+            st.html(f'<div class="fq-acc">{html}</div>')
+        left, right = st.columns(2)
+        with left:
+            page_link("admin-tasks", "Tasks", ":material/arrow_forward:")
+        with right:
+            page_link("admin-reminders", "Reminders", ":material/arrow_forward:")
+
+
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
@@ -238,7 +281,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             "from your verified records.</p>"
         )
         prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-ai-prompts")
-        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx) + _inventory_prompts(services, ctx):
+        for prompt in SUGGESTED_PROMPTS + _sales_prompts(services, ctx) + _inventory_prompts(services, ctx) + _admin_prompts(services, ctx):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
@@ -424,6 +467,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     with right:
         if data:
             _kpi_cards(data, period)
+        if ctx.can(Permission.ADMIN_VIEW):
+            _due_today_card(services, ctx)
+        if data:
             _trend_card(data)
         else:
             empty_state("Finance access needed", "Your role cannot view finance figures.")

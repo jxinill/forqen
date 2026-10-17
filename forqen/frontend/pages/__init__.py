@@ -20,6 +20,7 @@ from forqen.services.auth import BusinessContext, Principal
 
 from ..state import register_pages
 from . import account, business_profile, help, home, members, module_overview, settings
+from .admin import ADMIN_PAGES
 from .finance import FINANCE_PAGES, SubPage
 from .inventory import INVENTORY_PAGES
 from .sales import SALES_PAGES
@@ -29,7 +30,8 @@ logger = logging.getLogger("forqen.frontend")
 PageRenderer = Callable[[AppServices, BusinessContext | None], None]
 
 # Built modules register their pages here.
-MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales": SALES_PAGES, "inventory": INVENTORY_PAGES}
+MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales": SALES_PAGES, "inventory": INVENTORY_PAGES,
+                                                "admin": ADMIN_PAGES}  # fmt: skip
 
 
 def guarded(services: AppServices, render: Callable[[], None]) -> None:
