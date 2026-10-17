@@ -7,6 +7,12 @@
   provider says how long to wait (Retry-After, or Gemini's RetryInfo), that wait is used instead.
 * Time budget. A user question gets 20 s in all (FORQEN_AI_TIME_BUDGET_SECONDS): requests are cut to what is left,
   and no retry starts that could not finish in time. When the budget runs out the assistant shows verified figures.
+* Hard limit. The budget is a wall-clock limit that does not rely on the provider's own timeout (the SDK's timeout is
+  httpx's, which applies to each phase of a request, connect, write and each read, not to the request as a whole, so
+  a stalled or trickling connection can run far past it). Each call runs in a worker thread and is abandoned when the
+  budget runs out: its late result is discarded, it never touches the question's record or the circuit breaker, and
+  at most MAX_ABANDONED_CALLS abandoned calls may still be running; beyond that, no new call is started (verified
+  figures are shown straight away) until one finishes.
 * Fallback model. When the main model still fails after its retries (a temporary error, or the model is not found),
   FORQEN_AI_FALLBACK_MODEL is tried once, within the same budget.
 * Circuit breaker. After 3 failed questions in a row, AI calls are skipped for 2 minutes and questions go straight
@@ -18,6 +24,7 @@ privacy, leak check), stays with the assistant and applies to every model alike.
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import random
 import threading
@@ -34,6 +41,7 @@ from forqen.errors import AIProviderError
 logger = logging.getLogger(__name__)
 
 _SCOPE: ContextVar[QuestionScope | None] = ContextVar("forqen_ai_question", default=None)
+MAX_ABANDONED_CALLS = 4  # abandoned calls still running (threads cannot be stopped, only left to finish)
 
 
 @dataclass(frozen=True)
@@ -100,6 +108,13 @@ class ResilientProvider(AIProvider):
         self.policy, self.budget_seconds = policy, budget_seconds
         self.breaker = breaker or CircuitBreaker(clock=clock)
         self._sleep, self._clock, self._rnd = sleep, clock, rnd
+        self._abandoned = 0  # calls abandoned at the budget's end that are still running
+        self._abandoned_lock = threading.Lock()
+
+    @property
+    def abandoned_calls(self) -> int:
+        with self._abandoned_lock:
+            return self._abandoned
 
     # Same identity as the main provider: name, model, label, availability, where data goes.
     @property
@@ -174,10 +189,17 @@ class ResilientProvider(AIProvider):
 
     def _with_retries(self, scope, provider: AIProvider, messages, system, tools, json_mode, attempts: int) -> AIReply:
         for attempt in range(1, attempts + 1):
+            if self.abandoned_calls >= MAX_ABANDONED_CALLS:  # checked before anything is sent: no model is recorded
+                scope.errors.append("busy")
+                raise AIProviderError(
+                    "Earlier AI requests are still running after their time ran out, so verified figures are shown "
+                    "straight away.", kind="busy",
+                    detail=f"Not sent: {MAX_ABANDONED_CALLS} abandoned AI requests are still running.",
+                )  # fmt: skip
             if provider.model not in scope.models:
                 scope.models.append(provider.model)
             try:
-                reply = provider.chat(messages, system=system, tools=tools, json_mode=json_mode)
+                reply = self._call_within_budget(provider, messages, system, tools, json_mode)
                 return replace(reply, model=reply.model or provider.model)
             except AIProviderError as exc:
                 scope.errors.append(exc.kind)
@@ -202,6 +224,49 @@ class ResilientProvider(AIProvider):
                 self._sleep(wait)
         raise AssertionError("unreachable")  # pragma: no cover
 
+    def _call_within_budget(self, provider: AIProvider, messages, system, tools, json_mode) -> AIReply:
+        """provider.chat, abandoned when the question's budget runs out (a wall-clock limit, whatever the provider's own
+        timeout does). The worker runs in a copy of this context (it sees the budget, so its own request timeout is
+        still cut to it) and only ever writes to its own `box`, which nobody reads once the call is abandoned."""
+        left = remaining()
+        if left is None:  # outside a question there is no budget to enforce
+            return provider.chat(messages, system=system, tools=tools, json_mode=json_mode)
+        box: dict = {}
+        done = threading.Event()
+        context = contextvars.copy_context()
+
+        def work() -> None:
+            try:
+                box["reply"] = context.run(provider.chat, messages, system=system, tools=tools, json_mode=json_mode)
+            except BaseException as exc:  # handed to the waiting caller, or dropped if it gave up
+                box["error"] = exc
+            finally:
+                with self._abandoned_lock:
+                    done.set()
+                    if box.get("abandoned"):
+                        self._abandoned -= 1
+                        logger.info("An abandoned AI request to %s finished after the budget; its result was discarded.",
+                                    provider.model)  # fmt: skip
+
+        threading.Thread(target=work, name=f"forqen-ai-{provider.model}", daemon=True).start()
+        done.wait(left)
+        with self._abandoned_lock:
+            if not done.is_set():
+                box["abandoned"] = True
+                self._abandoned += 1
+                error = AIProviderError(
+                    f"The AI did not answer within the {self.budget_seconds:g}-second limit for a question, so verified "
+                    "figures are shown.", timeout=True, kind="abandoned",
+                    detail=f"Abandoned after {left:.1f} s: the request was still running when the question's "
+                           f"{self.budget_seconds:g} s budget ran out.",
+                )  # fmt: skip
+                error.transient = False  # no time is left for a retry or the fallback model
+                logger.warning("AI request to %s abandoned at the end of the %g s budget.", provider.model, self.budget_seconds)
+                raise error
+        if "error" in box:
+            raise box["error"]
+        return box["reply"]
+
 
 
 
@@ -222,4 +287,4 @@ def create_resilient_provider(settings) -> AIProvider:
                              breaker=CircuitBreaker(settings.breaker_failures, settings.breaker_cooldown_seconds))  # fmt: skip
 
 
-__all__ = ["CircuitBreaker", "ResilientProvider", "RetryPolicy", "create_resilient_provider"]
+__all__ = ["MAX_ABANDONED_CALLS", "CircuitBreaker", "ResilientProvider", "RetryPolicy", "create_resilient_provider"]

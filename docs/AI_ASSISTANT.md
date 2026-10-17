@@ -157,7 +157,12 @@ rose; otherwise it declines and the question takes the normal path.
   RetryInfo), that wait is used. Other errors (a rejected key, a bad request) are not retried.
 - **Time budget.** Each question gets 20 s in all (`FORQEN_AI_TIME_BUDGET_SECONDS`). Requests are cut to what is left,
   and no retry starts that could not finish in time. When the budget runs out the Home page shows verified figures
-  with the usual "AI unavailable" label.
+  with the usual "AI unavailable" label. The budget is a hard wall-clock limit: each call runs in a worker thread that
+  is abandoned when the budget ends, because the SDK's own timeout is httpx's, which applies to each phase of a request
+  (connect, write, each read) and not to the whole request, so a stalled or trickling connection could run far past
+  it (one eval question once took 266 s against a 60 s budget). An abandoned call's late result is discarded, it never
+  touches the question's record or the circuit breaker, and while 4 abandoned calls are still running no new call is
+  started (verified figures straight away).
 - **Fallback model.** If `FORQEN_AI_FALLBACK_MODEL` is set and the main model still fails after its retries (a
   temporary error, or the model is not found), the fallback model is tried once, within the same budget. Its answer
   goes through exactly the same privacy redaction, leak check and grounding check. The answer keeps the usual labels
