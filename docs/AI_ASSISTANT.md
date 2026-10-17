@@ -84,7 +84,7 @@ Finance AI tools (all prefixed `finance.`):
 
 Periods: this month (in progress), last month, last 3 or 6 complete months, this or last financial year (1 April – 31 March), all dates, or custom dates.
 
-**A tool uses exactly the period it is asked for, or refuses.** A missing or unknown period, dates given with a named period, or a period argument the tool does not take (for example a period for the as-of-today receivables) is refused with a clear message; the tool is not run, and no figures for all dates or another period are shown in its place. Compare tools take `period_a` and `period_b`; `period_b=previous_period` (the default) is the same number of calendar months just before `period_a` (Jul–Sep → Apr–Jun), or the same number of days for a part month. All dates cannot be compared. `tests/assistant/test_tool_periods.py` runs every tool with every period value the planner can produce.
+**A tool uses exactly the period it is asked for, or refuses.** A missing or unknown period, dates given with a named period that are not exactly that period's own dates (a planner restating `last_3_months` as 1 July – 30 September is accepted; any other date is refused), or a period argument the tool does not take (for example a period for the as-of-today receivables) is refused with a clear message; the tool is not run, and no figures for all dates or another period are shown in its place. Compare tools take `period_a` and `period_b`; `period_b=previous_period` (the default) is the same number of calendar months just before `period_a` (Jul–Sep → Apr–Jun), or the same number of days for a part month. All dates cannot be compared. `tests/assistant/test_tool_periods.py` runs every tool with every period value the planner can produce.
 
 ## Sales tools
 

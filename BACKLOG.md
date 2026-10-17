@@ -8,7 +8,6 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## AI assistant
 
-- **The model sometimes sends dates with a named period.** In the Phase 4.2 app check (16 Oct 2026), Gemini answered "Which ingredients did we use the most of over the last 3 months?" by calling `inventory.get_usage` with `period=last_3_months` plus start and end dates; the strict period rule refused it and the answer said the figures were unavailable (the same question passed in the eval minutes earlier). Options: a planner rule saying dates go only with `custom`, or retrying the plan once with the refusal message. Never accept the dates silently.
 - **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
 - **The planner prompt still lists Finance and Sales when their tools are not offered.** Since Phase 4.2 a module is described in the prompts only when its tools are offered (`in_every_prompt=False`, the default, used by Inventory and its bridge); Finance, Sales and their bridge keep `in_every_prompt=True` so their recorded prompts stay byte identical. Switch them to the default once the eval shows no effect on routing, and re-record the baselines then.
 

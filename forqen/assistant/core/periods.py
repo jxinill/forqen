@@ -71,9 +71,32 @@ def resolve_period(name: str | None, today: date, start: str | None = None, end:
         period = PeriodName(str(name).strip())
     except ValueError:
         raise ValidationError(f"Unknown period “{name}”. Use one of: {PERIOD_VALUES}.") from None
+    resolved = _resolve(period, today, start, end)
     if period is not PeriodName.CUSTOM and (start or end):
-        raise ValidationError(f"start_date and end_date are only used with period=custom, not with period={period.value}.")
+        _check_dates_match(period, resolved, start, end)
+    return resolved
 
+
+def _check_dates_match(period: PeriodName, resolved: Period, start: str | None, end: str | None) -> None:
+    """A named period sent with explicit dates is accepted only when every date given is exactly the date that period
+    resolves to (a planner restating the period's own dates). Any difference, an unreadable date, or dates with all
+    recorded dates (which has none) is refused, never guessed."""
+    refusal = f"start_date and end_date are only used with period=custom, not with period={period.value}"
+    given = {"start_date": (start, resolved.start), "end_date": (end, resolved.end)}
+    for label, (text, expected) in given.items():
+        if not text:
+            continue
+        try:
+            value = date.fromisoformat(str(text))
+        except ValueError:
+            raise ValidationError(f"{refusal} ({label} {text!r} is not a date as YYYY-MM-DD).") from None
+        if expected is None or value != expected:
+            what = "has no dates" if expected is None else f"runs {resolved.start:%Y-%m-%d} to {resolved.end:%Y-%m-%d}"
+            raise ValidationError(f"{refusal}: {label} {value:%Y-%m-%d} is not that period's date ({period.value} {what}). "
+                                  "Use period=custom for other dates.")  # fmt: skip
+
+
+def _resolve(period: PeriodName, today: date, start: str | None, end: str | None) -> Period:
     match period:
         case PeriodName.THIS_MONTH:
             return Period(month_start(today), today, today.strftime("This month, %B %Y"), "month still in progress")

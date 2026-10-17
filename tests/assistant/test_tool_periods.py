@@ -176,3 +176,60 @@ def test_a_named_period_keeps_its_relative_wording_and_dates_label_the_rest():
     a, b = resolve_comparison({"period_a": "custom", **CUSTOM_DATES, "period_b": "custom",
                                "compare_start_date": "2026-01-01", "compare_end_date": "2026-01-31"}, TODAY)  # fmt: skip
     assert (a.label, b.label) == ("15 Jun 2026 – 14 Aug 2026", "January 2026")
+
+
+# ------------------------------------------------------------------ a named period with explicit dates (Phase 4.2)
+
+LAST_3 = {"start_date": "2026-07-01", "end_date": "2026-09-30"}  # exactly what last_3_months resolves to on 9 Oct 2026
+
+
+@pytest.mark.parametrize(("name", "dates"), [
+    ("last_3_months", LAST_3),
+    ("last_month", {"start_date": "2026-09-01", "end_date": "2026-09-30"}),
+    ("this_month", {"start_date": "2026-10-01", "end_date": "2026-10-09"}),  # to date
+    ("this_financial_year", {"start_date": "2026-04-01", "end_date": "2026-10-09"}),
+    ("last_financial_year", {"start_date": "2025-04-01", "end_date": "2026-03-31"}),
+    ("last_3_months", {"start_date": "2026-07-01"}),  # one date given, and it is the period's own
+    ("last_3_months", {"end_date": "2026-09-30"}),
+])  # fmt: skip
+def test_a_named_period_with_exactly_its_own_dates_is_accepted(name, dates):
+    assert resolve_period(name, TODAY, dates.get("start_date"), dates.get("end_date")) == resolve_period(name, TODAY)
+
+
+@pytest.mark.parametrize(("name", "dates", "why"), [
+    ("last_3_months", {"start_date": "2026-06-01", "end_date": "2026-08-31"}, "start_date 2026-06-01"),  # conflicting
+    ("last_3_months", {"start_date": "2026-07-01", "end_date": "2026-09-29"}, "end_date 2026-09-29"),  # start matches only
+    ("last_3_months", {"start_date": "2026-07-02", "end_date": "2026-09-30"}, "start_date 2026-07-02"),  # end matches only
+    ("last_month", {"end_date": "2026-10-09"}, "end_date 2026-10-09"),  # one date, not the period's
+    ("this_month", {"start_date": "2026-10-01", "end_date": "2026-10-31"}, "end_date 2026-10-31"),  # the month's end, not today
+    ("all", {"start_date": "2025-01-01", "end_date": "2026-10-09"}, "all has no dates"),
+    ("last_month", {"start_date": "1 Sep 2026", "end_date": "2026-09-30"}, "is not a date as YYYY-MM-DD"),
+])  # fmt: skip
+def test_a_named_period_with_any_other_dates_is_refused(name, dates, why):
+    with pytest.raises(Exception) as raised:
+        resolve_period(name, TODAY, dates.get("start_date"), dates.get("end_date"))
+    message = str(raised.value)
+    assert f"only used with period=custom, not with period={name}" in message and why in message, message
+
+
+def test_comparisons_accept_a_named_period_with_its_own_dates_and_refuse_others():
+    a, b = resolve_comparison({"period_a": "last_month", "start_date": "2026-09-01", "end_date": "2026-09-30"}, TODAY)
+    assert (a.start, a.end, b.start, b.end) == (date(2026, 9, 1), date(2026, 9, 30), date(2026, 8, 1), date(2026, 8, 31))
+    a, b = resolve_comparison({"period_a": "last_month", "period_b": "last_3_months", "compare_start_date": "2026-07-01",
+                               "compare_end_date": "2026-09-30"}, TODAY)  # fmt: skip
+    assert (b.start, b.end) == (date(2026, 7, 1), date(2026, 9, 30))
+    with pytest.raises(Exception, match="end_date 2026-09-29"):
+        resolve_comparison({"period_a": "last_month", "start_date": "2026-09-01", "end_date": "2026-09-29"}, TODAY)
+
+
+def test_every_tool_gives_the_same_result_with_or_without_the_period_s_own_dates(app, tools):
+    checked = 0
+    for tool in [t for t in tools if "period" in declared(t) and "start_date" in declared(t)
+                 and set(t.parameters.get("required", [])) <= {"period"}]:  # tools needing nothing else  # fmt: skip
+        plain = run(app, tool, {"period": "last_3_months"})
+        same = run(app, tool, {"period": "last_3_months", **LAST_3})
+        other = run(app, tool, {"period": "last_3_months", "start_date": "2026-06-01", "end_date": "2026-09-30"})
+        assert same.as_text() == plain.as_text(), tool.name
+        assert other.error and not other.facts and "start_date 2026-06-01" in other.error, tool.name
+        checked += 1
+    assert checked >= 15
