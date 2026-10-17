@@ -15,11 +15,13 @@ from forqen.data.parties import CustomerRepository, ProductRepository, SupplierR
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import CustomerDraft
+from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.inventory.models import AdjustmentDraft
 from forqen.modules.inventory.repository import InventoryRepository, PlannedPurchase
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
 
+from .admin import admin_demo
 from .profiles import DemoDataset, generate, profile_for
 
 if TYPE_CHECKING:
@@ -35,6 +37,7 @@ class DemoLoadResult:
     customers: int
     products: int
     inventory_records: int = 0
+    admin_records: int = 0
 
 
 def demo_dataset(services: AppServices, ctx: BusinessContext, *, include_sentinels: bool = False, months: int = 12) -> DemoDataset:
@@ -83,11 +86,16 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
         [(c.product_name, c.count_date, c.counted) for c in data.counts],
         [(a.product_name, AdjustmentDraft(0, a.adjustment_date, a.change, a.reason, a.note)) for a in data.adjustments],
     ) if (data.purchases or data.counts or data.adjustments) else 0  # fmt: skip
+    # Admin: staff, tasks and reminders, for members who may edit them and only into an empty Admin section.
+    admin = 0
+    if ctx.can(Permission.ADMIN_EDIT) and services.admin.data_state(ctx).is_empty:
+        extra = admin_demo(data.profile, services.finance.today(), include_sentinels=include_sentinels)
+        admin = services.admin.insert_demo(ctx, extra.staff, extra.tasks, extra.reminders)
     ctx.audit_log().record("demo.loaded", user_id=ctx.principal.user.id,
                            details=f"Loaded DEMO DATA ({data.profile.value}): {transactions} transactions, {len(data.invoices)} invoices, "
                                    f"{len(planned)} orders, {new_customers} customers, {new_products} products, "
-                                   f"{inventory} inventory records.")  # fmt: skip
-    return DemoLoadResult(transactions, len(data.invoices), len(planned), new_customers, new_products, inventory)
+                                   f"{inventory} inventory records, {admin} staff, task and reminder records.")  # fmt: skip
+    return DemoLoadResult(transactions, len(data.invoices), len(planned), new_customers, new_products, inventory, admin)
 
 
 def remove_demo(services: AppServices, ctx: BusinessContext) -> int:
@@ -98,12 +106,13 @@ def remove_demo(services: AppServices, ctx: BusinessContext) -> int:
     removed = services.finance.remove_demo_data(ctx)
     with services.db.transaction() as conn:
         removed += ctx.repository(InventoryRepository).delete_demo_data(conn)  # before products: lines and counts point at them
+        removed += ctx.repository(AdminRepository).delete_demo_data(conn)  # tasks link to customers, suppliers and products
         removed += ctx.repository(SalesRepository).delete_demo_data(conn)
         ctx.repository(CustomerRepository).delete_all(conn, demo_only=True)
         ctx.repository(ProductRepository).delete_all(conn, demo_only=True)
         ctx.repository(SupplierRepository).delete_all(conn, demo_only=True)
     ctx.audit_log().record("demo.removed", user_id=ctx.principal.user.id,
-                           details="Removed all DEMO DATA (finance, sales and inventory).")  # fmt: skip
+                           details="Removed all DEMO DATA (finance, sales, inventory and admin).")  # fmt: skip
     return removed
 
 

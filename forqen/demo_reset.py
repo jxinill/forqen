@@ -1,5 +1,5 @@
-"""Replace the demo businesses' finance, sales and inventory records (and their customers, products and suppliers)
-with fresh demo data.
+"""Replace the demo businesses' finance, sales, inventory and admin records (and their customers, products and
+suppliers) with fresh demo data.
 
 Used by `tools/reset_demo_data.py`. Guardrails:
 - Only businesses that are positively identified as seeded demo businesses are touched: the id is
@@ -21,7 +21,9 @@ from forqen.config import Settings
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.data.repositories import AuditLogRepository
 from forqen.data.seed import DEMO_BUSINESSES, DEMO_FINANCE_BUSINESSES, DEMO_OWNER, EMPTY_DEMO_BUSINESS
+from forqen.demo.admin import admin_demo
 from forqen.demo.profiles import generate, profile_for
+from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.finance.repository import FinanceRepository
 from forqen.modules.inventory.repository import InventoryRepository
 from forqen.modules.sales.repository import SalesRepository
@@ -31,6 +33,7 @@ logger = logging.getLogger(__name__)
 # The per-business Finance, Sales and Inventory tables and the shared customers, products and suppliers whose rows the
 # dry run counts. Applying deletes them through each module's repository and the shared data layer, never directly.
 RESET_TABLES = (
+    "admin_tasks", "admin_reminders", "admin_staff",
     "inventory_purchase_lines", "inventory_counts", "inventory_adjustments", "inventory_purchases", "inventory_import_batches",
     "sales_order_lines", "finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
     "sales_orders", "sales_import_batches", "finance_documents", "finance_saved_metrics", "customers", "products", "suppliers",
@@ -57,6 +60,9 @@ class BusinessReset:
     insert_purchases: int = 0
     insert_counts: int = 0
     insert_adjustments: int = 0
+    insert_staff: int = 0
+    insert_tasks: int = 0
+    insert_reminders: int = 0
 
     @property
     def rows_to_delete(self) -> int:
@@ -78,7 +84,8 @@ class ResetPlan:
             lines.append(f"  delete: {deletions}  ({b.rows_to_delete} rows)")
             lines.append(f"  insert: {b.insert_transactions} transactions, {b.insert_invoices} invoices, {b.insert_orders} sales orders, "
                          f"{b.insert_customers} customers, {b.insert_products} products, {b.insert_purchases} purchases, "
-                         f"{b.insert_counts} stock counts, {b.insert_adjustments} stock adjustments"
+                         f"{b.insert_counts} stock counts, {b.insert_adjustments} stock adjustments, {b.insert_staff} staff, "
+                         f"{b.insert_tasks} tasks, {b.insert_reminders} reminders"
                          + ("  (left empty on purpose)" if b.business_id == EMPTY_DEMO_BUSINESS else ""))  # fmt: skip
         lines.append("")
         lines.append("Every other business is left exactly as it is.")
@@ -87,7 +94,7 @@ class ResetPlan:
 
 def _table_label(table: str) -> str:
     """'finance_invoices' -> 'invoices', 'inventory_purchases' -> 'inventory purchases'."""
-    return table.removeprefix("finance_").replace("inventory_", "inventory ")
+    return table.removeprefix("finance_").replace("inventory_", "inventory ").replace("admin_", "admin ")
 
 
 def plan_reset(database: Path, as_of: date) -> ResetPlan:
@@ -110,8 +117,11 @@ def plan_reset(database: Path, as_of: date) -> ResetPlan:
                     f"Refusing to reset: business {business_id!r} ({row['name']!r}) cannot be positively identified as a "
                     f"seeded demo business (demo flag: {bool(row['is_demo'])}, expected name {seeded.name!r}). Nothing was changed."
                 )
+            # A table that does not exist yet (a database before the migration that adds it) has nothing to delete: the
+            # dry run only reads, so it never migrates; applying migrates first (with its own backup).
+            existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             counts = {t: conn.execute(f"SELECT COUNT(*) FROM {t} WHERE business_id = ?", (business_id,)).fetchone()[0]  # noqa: S608
-                      for t in RESET_TABLES}  # fmt: skip
+                      if t in existing else 0 for t in RESET_TABLES}  # fmt: skip
             plans.append(_planned(business_id, row["name"], row["business_type"], as_of, exists=True, counts=counts))
     finally:
         conn.close()
@@ -122,9 +132,10 @@ def _planned(business_id: str, name: str, business_type: str, as_of: date, *, ex
     if business_id == EMPTY_DEMO_BUSINESS:
         return BusinessReset(business_id, name, exists, counts)
     dataset = generate(profile_for(business_type), as_of)
+    admin = admin_demo(dataset.profile, as_of)
     return BusinessReset(business_id, name, exists, counts, len(dataset.transactions), len(dataset.invoices), len(dataset.orders),
                          len(dataset.customers), len(dataset.products), len(dataset.purchases), len(dataset.counts),
-                         len(dataset.adjustments))  # fmt: skip
+                         len(dataset.adjustments), len(admin.staff), len(admin.tasks), len(admin.reminders))  # fmt: skip
 
 
 def backup_database(database: Path, backup_dir: Path, now: datetime | None = None) -> Path:
@@ -143,7 +154,7 @@ def backup_database(database: Path, backup_dir: Path, now: datetime | None = Non
 
 
 def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: datetime | None = None) -> Path:
-    """Back up, then replace the demo businesses' finance, sales and inventory records. Returns the backup path."""
+    """Back up, then replace the demo businesses' finance, sales, inventory and admin records. Returns the backup path."""
     from forqen.app_factory import build_services
     from forqen.demo.loader import load_demo
 
@@ -158,6 +169,7 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     with services.db.transaction() as conn:  # each module deletes its own records; shared records through the data layer
         for b in plan.businesses:
             if b.exists:
+                AdminRepository(services.db, b.business_id).delete_business_records(conn)  # tasks link to shared records
                 InventoryRepository(services.db, b.business_id).delete_business_records(conn)
                 SalesRepository(services.db, b.business_id).delete_business_records(conn)
                 FinanceRepository(services.db, b.business_id).delete_business_records(conn)
@@ -174,7 +186,8 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
             details=f"Demo data reset by tools/reset_demo_data.py: removed {b.rows_to_delete} rows, loaded "
                     f"{b.insert_transactions} transactions, {b.insert_invoices} invoices, {b.insert_orders} sales orders, "
                     f"{b.insert_customers} customers, {b.insert_products} products, {b.insert_purchases} purchases, "
-                    f"{b.insert_counts} stock counts and {b.insert_adjustments} stock adjustments (up to {plan.as_of:%d %b %Y}). "
+                    f"{b.insert_counts} stock counts, {b.insert_adjustments} stock adjustments, {b.insert_staff} staff, "
+                    f"{b.insert_tasks} tasks and {b.insert_reminders} reminders (up to {plan.as_of:%d %b %Y}). "
                     f"Backup: {backup.name}.",
         )  # fmt: skip
     logger.info("Demo data reset applied; backup at %s", backup)
