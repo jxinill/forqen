@@ -1,6 +1,6 @@
 """On-demand quality check of the Home assistant against the REAL configured AI provider.
 
-Runs 33 fixed questions (Finance, Sales, Inventory and cross-module, across the three demo businesses) on a temporary copy of
+Runs 38 fixed questions (Finance, Sales, Inventory, Admin and cross-module, across the three demo businesses) on a temporary copy of
 freshly generated demo data, never on your real database. For each question it records the tools the model chose,
 whether they match the expected tools, the grounding check, the answer label and the latency. Prints a summary
 table and saves everything to logs/eval-YYYYMMDD-HHMMSS.json.
@@ -75,6 +75,12 @@ QUESTIONS: list[tuple[str, str, list[set[str]], str]] = [
     ("traders", "Which suppliers did we buy the most stock from last month?", [{"inventory.get_purchases_summary"}], "inventory"),
     ("traders", "Why did I make a loss in September?", [{"profitstock.explain_loss_with_stock"}], "cross"),
     ("traders", "How much of last month's loss went into stock?", [{"profitstock.explain_loss_with_stock"}], "cross"),
+    # Admin (Phase 4.3): titles never reach the model, only counts, dates and labels
+    ("traders", "What is due today?", [{"admin.get_tasks_summary"}], "admin"),
+    ("kitchen", "What tasks are overdue?", [{"admin.get_overdue_tasks"}], "admin"),
+    ("traders", "Which of my staff has the most late work?", [{"admin.get_overdue_tasks"}, {"admin.get_tasks_summary"}], "admin"),
+    ("kitchen", "Which bills and renewals are coming up this month?", [{"admin.get_upcoming_reminders"}], "admin"),
+    ("traders", "How many people work here and in which roles?", [{"admin.get_staff_summary"}], "admin"),
 ]  # fmt: skip
 BUSINESSES = {"traders": "biz_demo_traders", "kitchen": "biz_demo_kitchen", "newshop": "biz_demo_newshop"}
 # Questions a template answer should handle (forqen/assistant/core/templates.py). Any of these answered another way is
@@ -88,7 +94,7 @@ TEMPLATE_EXPECTED = {
     "Which channel brings most of our orders?", "How were sales last month?",
     "Why are my sales higher than revenue received?", "Why is sales booked different from money received last month?",
     "What is running low?", "What did we use most last week?", "Is any stock missing in the last 3 months?",
-    "Why did I make a loss in September?",
+    "Why did I make a loss in September?", "What is due today?", "What tasks are overdue?",
 }  # fmt: skip
 
 
@@ -201,7 +207,7 @@ def _summary(records: list[dict]) -> dict:
         return f"{sum(r[key] == good for r in considered)}/{len(considered)}" if considered else "0/0"
 
     out = {"questions run": len(records)}
-    for area in ("finance", "sales", "inventory", "cross"):
+    for area in ("finance", "sales", "inventory", "admin", "cross"):
         rows = [r for r in records if r["area"] == area]
         out[f"{area}: tools match (AI-planned)"] = rate(rows, "match", "yes")
         out[f"{area}: grounding pass"] = rate(rows, "grounding", "pass")

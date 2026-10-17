@@ -130,7 +130,8 @@ def test_the_eval_harness_never_runs_inside_pytest():
     from tools.eval_assistant import QUESTIONS, main
 
     assert main([]) == 3  # refuses: it calls the real provider
-    assert len(QUESTIONS) == 33 and sum(area == "finance" for *_, area in QUESTIONS) >= 8
+    assert len(QUESTIONS) == 38 and sum(area == "finance" for *_, area in QUESTIONS) >= 8
+    assert sum(area == "admin" for *_, area in QUESTIONS) == 5
     assert sum(area == "inventory" for *_, area in QUESTIONS) >= 6 and any("profitstock." in str(q) for q in QUESTIONS)
 
 

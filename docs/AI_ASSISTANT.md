@@ -148,6 +148,22 @@ was no loss, for all dates, when stock records begin after the period starts, or
 The template "Why did I make a loss (in September / last month)?" uses it only when there was a loss and stock value
 rose; otherwise it declines and the question takes the normal path.
 
+## Admin tools (Phase 4.3)
+
+`forqen/modules/admin/assistant_plugin.py`; read-only, `ADMIN_VIEW`: `admin.get_tasks_summary` (open, overdue, due today,
+due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, open tasks by
+assignee), `admin.get_overdue_tasks` (oldest first), `admin.get_upcoming_reminders` (`days`, 0 to 90, default 14) and
+`admin.get_staff_summary`.
+
+**Free text is never sent to an AI provider.** Task titles, task notes and reminder titles and notes are what the user
+wrote. Tools put them only in `ToolResult.local_rows`, which is not part of what a model receives; template answers
+(run locally) read them and may show full titles and real names. The module declares them as `private_texts`: the core
+replaces them in conversation history ("[private text not shared]") and withholds any request whose history or tool
+payload would still contain one, failing closed when they cannot be read. Staff and member names go through the
+redactor and the leak check. Templates: "What is due today?", "What tasks are overdue?", "What do I need to do this
+week?", "Which reminders are coming up?", "Who has the most open tasks?". "Today" is an opt-in period like weeks and
+months, and `Intent.extra_period_required` keeps "What is due?" from matching "What is due today?".
+
 ## When the AI provider has trouble
 
 `forqen/ai/resilience.py` wraps the configured provider (the app builds it in `forqen/app_factory.py`):
@@ -183,7 +199,7 @@ rose; otherwise it declines and the question takes the normal path.
 
 ## Checking the assistant against the real AI (on demand)
 
-`tools/eval_assistant.py` asks 33 fixed questions (10 Finance, 10 Sales, 6 Inventory, 7 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
+`tools/eval_assistant.py` asks 38 fixed questions (10 Finance, 10 Sales, 6 Inventory, 5 Admin, 7 across modules) on freshly generated demo data in a temporary database, and records the tools chosen and whether they match, the grounding result, the answer label, the latency and which model answered. It uses the app's provider, so the same retries, time budget and fallback model apply; `--model NAME` runs it against one model with no fallback, `--time-budget SECONDS` sets the budget per question (default 60 s for evals, so slow but working models are measured; the app keeps 20 s), and the summary counts provider errors by type. The planning request is about 5,600 tokens, about 95% of it the tool definitions. It waits between questions, records a failed question and goes on, stops cleanly after 3 failed questions in a row, never runs inside the test suite, and saves results to `logs/eval-*.json`.
 
 ## Configuring Gemini
 

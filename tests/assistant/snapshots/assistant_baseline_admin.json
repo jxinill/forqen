@@ -1,0 +1,3622 @@
+{
+ "ai-a-history-titles-hidden": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Who should chase the oldest one?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "What tasks are overdue?",
+      "role": "user"
+     },
+     {
+      "content": "As of 9 October 2026, 3 tasks are overdue, the oldest by 6 days:\n- [private text not shared] (Party A): due Sat 03 Oct, 6 days overdue · high priority · Customer: Party B",
+      "role": "assistant"
+     },
+     {
+      "content": "Who should chase the oldest one?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+      "name": "finance__get_financial_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "name": "finance__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expenses by category for a period, largest first, with shares.",
+      "name": "finance__get_expense_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Revenue by category and largest customers for a period.",
+      "name": "finance__get_revenue_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Month-by-month revenue, expenses and net profit for a period.",
+      "name": "finance__get_monthly_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Outstanding and overdue customer invoices as of today, with ageing.",
+      "name": "finance__get_receivables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+      "name": "finance__find_unusual_transactions",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Advertising spend from the user's records (marketing/ads categories) and its share of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+      "name": "finance__get_advertising_performance",
+      "parameters": {
+       "properties": {
+        "attributed_revenue": {
+         "description": "Ad-platform attributed revenue stated by the user",
+         "type": "number"
+        },
+        "clicks": {
+         "type": "number"
+        },
+        "conversions": {
+         "type": "number"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "impressions": {
+         "type": "number"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Calculate a Metrics Center metric from values the user stated in the conversation. metric_key is one of: acos, ad_spend_share, aov, average_selling_price, break_even_revenue, break_even_units, cac, cac_payback, cash_runway, churn_rate, conversion_rate, cost_per_lead, cpa, cpc, cpm, ctr, current_ratio, dpo, dso, expense_growth, expense_ratio, gmroi, gross_margin, gross_profit, inventory_days, inventory_turnover, lead_to_customer, ltv, ltv_cac_ratio, monthly_burn, net_cash_flow, net_margin, net_profit, operating_cash_flow, operating_profit, quick_ratio, repeat_purchase_rate, retention_rate, revenue_growth, revenue_per_customer, roa, roas, roe, roi, sales_growth, sell_through_rate, slow_moving_share, stockout_rate, working_capital.",
+      "name": "finance__calculate_metric",
+      "parameters": {
+       "properties": {
+        "inputs": {
+         "items": {
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "name",
+           "value"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "metric_key": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "metric_key",
+        "inputs"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+      "name": "finance__get_financial_insights",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "name": "finance__get_data_coverage",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
+      "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
+      "name": "finance__get_reported_statements",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, payments for earlier invoices, and the part not explained by these.",
+      "name": "insights__explain_booked_vs_received",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compute the difference, percentage difference and ratio between figures returned by other tools in this answer (for example sales booked vs revenue received). Call it together with the tools that produce those figures.",
+      "name": "core__compare_figures",
+      "parameters": {
+       "properties": {
+        "pairs": {
+         "description": "Figures to compare, each as {\"a\": \"tool_name:Figure label\", \"b\": \"tool_name:Figure label\"}. Use the tools' own names and the figure labels they return. Only figures with the same unit and period are compared.",
+         "items": {
+          "properties": {
+           "a": {
+            "type": "string"
+           },
+           "b": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "a",
+           "b"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "pairs"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "What tasks are overdue?",
+      "role": "user"
+     },
+     {
+      "content": "As of 9 October 2026, 3 tasks are overdue, the oldest by 6 days:\n- [private text not shared] (Party A): due Sat 03 Oct, 6 days overdue · high priority · Customer: Party B",
+      "role": "assistant"
+     },
+     {
+      "content": "Who should chase the oldest one?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_overdue_tasks\",\n  \"title\": \"Overdue tasks\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Overdue = open with a due date before today; oldest first.\",\n  \"facts\": [\n   {\n    \"label\": \"Overdue tasks\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"High-priority overdue tasks\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Days overdue (oldest)\",\n    \"value\": \"6\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"assignee\": \"Party A\",\n    \"due_date\": \"2026-10-03\",\n    \"days_overdue\": 6,\n    \"priority\": \"high\",\n    \"linked_to\": \"Customer: Party B\"\n   },\n   {\n    \"assignee\": \"Staff C\",\n    \"due_date\": \"2026-10-07\",\n    \"days_overdue\": 2,\n    \"priority\": \"normal\",\n    \"linked_to\": \"Customer: Customer D\"\n   },\n   {\n    \"assignee\": \"Party A\",\n    \"due_date\": \"2026-10-08\",\n    \"days_overdue\": 1,\n    \"priority\": \"normal\",\n    \"linked_to\": \"\"\n   }\n  ],\n  \"missing\": [\n   \"Task and reminder titles and notes are not included (they stay in Forqen).\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today; oldest first.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "High-priority overdue tasks",
+      "1",
+      "verified"
+     ],
+     [
+      "Days overdue (oldest)",
+      "6",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Party A",
+      "days_overdue": 6,
+      "due_date": "2026-10-03",
+      "linked_to": "Customer: Party B",
+      "priority": "high"
+     },
+     {
+      "assignee": "Staff C",
+      "days_overdue": 2,
+      "due_date": "2026-10-07",
+      "linked_to": "Customer: Customer D",
+      "priority": "normal"
+     },
+     {
+      "assignee": "Party A",
+      "days_overdue": 1,
+      "due_date": "2026-10-08",
+      "linked_to": "",
+      "priority": "normal"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Overdue tasks",
+    "tool": "admin.get_overdue_tasks"
+   }
+  ],
+  "text": "**What your records show**\n3; 1; 6",
+  "unverified": []
+ },
+ "ai-a-invented-traders": {
+  "error": "the AI's answer contained a figure that could not be matched to your records (₹9,87,654), so it is not shown",
+  "mode": "ai_rejected",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "How many tasks are open?",
+  "rejected_text": "**What your records show**\n11; 3; 2\nAlso, your profit could reach ₹9,87,654 next month.",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "How many tasks are open?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "How many tasks are open?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_tasks_summary\",\n  \"title\": \"Tasks summary\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.\",\n  \"facts\": [\n   {\n    \"label\": \"Open tasks\",\n    \"value\": \"11\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue tasks\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Tasks due today\",\n    \"value\": \"2\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Tasks due from today to Sunday\",\n    \"value\": \"4\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"High-priority open tasks\",\n    \"value\": \"2\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open tasks with no due date\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Tasks done in the last 7 days\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open tasks assigned to you\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"assignee\": \"Staff A\",\n    \"open\": 2,\n    \"overdue\": 2,\n    \"due_this_week\": 0\n   },\n   {\n    \"assignee\": \"Staff B\",\n    \"open\": 2,\n    \"overdue\": 1,\n    \"due_this_week\": 1\n   },\n   {\n    \"assignee\": \"Staff C\",\n    \"open\": 2,\n    \"overdue\": 0,\n    \"due_this_week\": 1\n   },\n   {\n    \"assignee\": \"Staff D\",\n    \"open\": 2,\n    \"overdue\": 0,\n    \"due_this_week\": 1\n   },\n   {\n    \"assignee\": \"Member G\",\n    \"open\": 1,\n    \"overdue\": 0,\n    \"due_this_week\": 0\n   },\n   {\n    \"assignee\": \"Staff E\",\n    \"open\": 1,\n    \"overdue\": 0,\n    \"due_this_week\": 1\n   },\n   {\n    \"assignee\": \"Staff F\",\n    \"open\": 1,\n    \"overdue\": 0,\n    \"due_this_week\": 0\n   }\n  ],\n  \"missing\": [\n   \"Task and reminder titles and notes are not included (they stay in Forqen).\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.",
+    "error": "",
+    "facts": [
+     [
+      "Open tasks",
+      "11",
+      "verified"
+     ],
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "Tasks due today",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due from today to Sunday",
+      "4",
+      "verified"
+     ],
+     [
+      "High-priority open tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Open tasks with no due date",
+      "1",
+      "verified"
+     ],
+     [
+      "Tasks done in the last 7 days",
+      "3",
+      "verified"
+     ],
+     [
+      "Open tasks assigned to you",
+      "1",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Staff A",
+      "due_this_week": 0,
+      "open": 2,
+      "overdue": 2
+     },
+     {
+      "assignee": "Staff B",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 1
+     },
+     {
+      "assignee": "Staff C",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Staff D",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Member G",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Staff E",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Staff F",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Tasks summary",
+    "tool": "admin.get_tasks_summary"
+   }
+  ],
+  "text": "**The AI's answer could not be verified**: the AI's answer contained a figure that could not be matched to your records (₹9,87,654), so it is not shown\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Tasks summary** · As of 09 Oct 2026\n- Open tasks: 11\n- Overdue tasks: 3\n- Tasks due today: 2\n- Tasks due from today to Sunday: 4\n- High-priority open tasks: 2\n- Open tasks with no due date: 1\n- Tasks done in the last 7 days: 3\n- Open tasks assigned to you: 1\n- assignee: Staff A · open: 2 · overdue: 2 · due this week: 0\n- assignee: Staff B · open: 2 · overdue: 1 · due this week: 1\n- assignee: Staff C · open: 2 · overdue: 0 · due this week: 1\n- assignee: Staff D · open: 2 · overdue: 0 · due this week: 1\n- assignee: Member G · open: 1 · overdue: 0 · due this week: 0\n- assignee: Staff E · open: 1 · overdue: 0 · due this week: 1\n- assignee: Staff F · open: 1 · overdue: 0 · due this week: 0\n- Missing: Task and reminder titles and notes are not included (they stay in Forqen).\n- Missing: Records include DEMO DATA, not real figures.",
+  "unverified": [
+   "₹9,87,654"
+  ]
+ },
+ "ai-a-overdue-shared-traders": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Which tasks are late and who owns them?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Which tasks are late and who owns them?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Which tasks are late and who owns them?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_overdue_tasks\",\n  \"title\": \"Overdue tasks\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Overdue = open with a due date before today; oldest first.\",\n  \"facts\": [\n   {\n    \"label\": \"Overdue tasks\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"High-priority overdue tasks\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Days overdue (oldest)\",\n    \"value\": \"6\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"assignee\": \"Ramesh Kulkarni\",\n    \"due_date\": \"2026-10-03\",\n    \"days_overdue\": 6,\n    \"priority\": \"high\",\n    \"linked_to\": \"Customer: Patil Construction Co.\"\n   },\n   {\n    \"assignee\": \"Sunita Deshpande\",\n    \"due_date\": \"2026-10-07\",\n    \"days_overdue\": 2,\n    \"priority\": \"normal\",\n    \"linked_to\": \"Customer: Sai Builders & Developers\"\n   },\n   {\n    \"assignee\": \"Ramesh Kulkarni\",\n    \"due_date\": \"2026-10-08\",\n    \"days_overdue\": 1,\n    \"priority\": \"normal\",\n    \"linked_to\": \"\"\n   }\n  ],\n  \"missing\": [\n   \"Task and reminder titles and notes are not included (they stay in Forqen).\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today; oldest first.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "High-priority overdue tasks",
+      "1",
+      "verified"
+     ],
+     [
+      "Days overdue (oldest)",
+      "6",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Ramesh Kulkarni",
+      "days_overdue": 6,
+      "due_date": "2026-10-03",
+      "linked_to": "Customer: Patil Construction Co.",
+      "priority": "high"
+     },
+     {
+      "assignee": "Sunita Deshpande",
+      "days_overdue": 2,
+      "due_date": "2026-10-07",
+      "linked_to": "Customer: Sai Builders & Developers",
+      "priority": "normal"
+     },
+     {
+      "assignee": "Ramesh Kulkarni",
+      "days_overdue": 1,
+      "due_date": "2026-10-08",
+      "linked_to": "",
+      "priority": "normal"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Overdue tasks",
+    "tool": "admin.get_overdue_tasks"
+   }
+  ],
+  "text": "**What your records show**\n3; 1; 6",
+  "unverified": []
+ },
+ "ai-a-overdue-traders": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "Which tasks are late and who owns them?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "Which tasks are late and who owns them?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "Which tasks are late and who owns them?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_overdue_tasks\",\n  \"title\": \"Overdue tasks\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Overdue = open with a due date before today; oldest first.\",\n  \"facts\": [\n   {\n    \"label\": \"Overdue tasks\",\n    \"value\": \"3\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"High-priority overdue tasks\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Days overdue (oldest)\",\n    \"value\": \"6\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"assignee\": \"Staff A\",\n    \"due_date\": \"2026-10-03\",\n    \"days_overdue\": 6,\n    \"priority\": \"high\",\n    \"linked_to\": \"Customer: Customer B\"\n   },\n   {\n    \"assignee\": \"Staff C\",\n    \"due_date\": \"2026-10-07\",\n    \"days_overdue\": 2,\n    \"priority\": \"normal\",\n    \"linked_to\": \"Customer: Customer D\"\n   },\n   {\n    \"assignee\": \"Staff A\",\n    \"due_date\": \"2026-10-08\",\n    \"days_overdue\": 1,\n    \"priority\": \"normal\",\n    \"linked_to\": \"\"\n   }\n  ],\n  \"missing\": [\n   \"Task and reminder titles and notes are not included (they stay in Forqen).\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today; oldest first.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "High-priority overdue tasks",
+      "1",
+      "verified"
+     ],
+     [
+      "Days overdue (oldest)",
+      "6",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Staff A",
+      "days_overdue": 6,
+      "due_date": "2026-10-03",
+      "linked_to": "Customer: Customer B",
+      "priority": "high"
+     },
+     {
+      "assignee": "Staff C",
+      "days_overdue": 2,
+      "due_date": "2026-10-07",
+      "linked_to": "Customer: Customer D",
+      "priority": "normal"
+     },
+     {
+      "assignee": "Staff A",
+      "days_overdue": 1,
+      "due_date": "2026-10-08",
+      "linked_to": "",
+      "priority": "normal"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Overdue tasks",
+    "tool": "admin.get_overdue_tasks"
+   }
+  ],
+  "text": "**What your records show**\n3; 1; 6",
+  "unverified": []
+ },
+ "ai-a-reminders-kitchen": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "What reminders are due this month?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "What reminders are due this month?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "What reminders are due this month?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_upcoming_reminders\",\n  \"title\": \"Reminders\",\n  \"period\": \"From 09 Oct 2026 to 08 Nov 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Open reminders that are overdue or due by 08 Nov 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.\",\n  \"facts\": [\n   {\n    \"label\": \"Overdue reminders\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Reminders due today\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Reminders due in the next 30 days\",\n    \"value\": \"5\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"due_date\": \"2026-10-12\",\n    \"status\": \"upcoming\",\n    \"repeats\": \"Every week\"\n   },\n   {\n    \"due_date\": \"2026-10-12\",\n    \"status\": \"upcoming\",\n    \"repeats\": \"Every month\"\n   },\n   {\n    \"due_date\": \"2026-10-20\",\n    \"status\": \"upcoming\",\n    \"repeats\": \"Every year\"\n   },\n   {\n    \"due_date\": \"2026-10-31\",\n    \"status\": \"upcoming\",\n    \"repeats\": \"Every month\"\n   },\n   {\n    \"due_date\": \"2026-11-03\",\n    \"status\": \"upcoming\",\n    \"repeats\": \"Every month\"\n   }\n  ],\n  \"missing\": [\n   \"Task and reminder titles and notes are not included (they stay in Forqen).\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Open reminders that are overdue or due by 08 Nov 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 30 days",
+      "5",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "From 09 Oct 2026 to 08 Nov 2026",
+    "rows": [
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every week",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every month",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-20",
+      "repeats": "Every year",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-31",
+      "repeats": "Every month",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-11-03",
+      "repeats": "Every month",
+      "status": "upcoming"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "**What your records show**\n0; 0; 5",
+  "unverified": []
+ },
+ "ai-a-staff-kitchen": {
+  "error": "",
+  "mode": "ai",
+  "planned_by": "ai",
+  "provider_label": "Google Gemini · baseline-model",
+  "question": "How big is my team?",
+  "requests": [
+   {
+    "messages": [
+     {
+      "content": "How big is my team?",
+      "role": "user"
+     }
+    ],
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "tools": [
+     {
+      "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
+      "name": "finance__get_financial_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare revenue, expenses, net profit and the expense categories that changed most between period_a and period_b. Without arguments: the last complete month against the month before. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before). Use for 'compare this month with last month' or 'why did profit fall'.",
+      "name": "finance__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expenses by category for a period, largest first, with shares.",
+      "name": "finance__get_expense_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Revenue by category and largest customers for a period.",
+      "name": "finance__get_revenue_breakdown",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Month-by-month revenue, expenses and net profit for a period.",
+      "name": "finance__get_monthly_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Outstanding and overdue customer invoices as of today, with ageing.",
+      "name": "finance__get_receivables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Transactions that look unusual (unusually large, large share of spending, possible duplicates).",
+      "name": "finance__find_unusual_transactions",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Advertising spend from the user's records (marketing/ads categories) and its share of revenue. ROAS, CPC, CTR etc. need figures from the ad platform; pass them only if the user stated them.",
+      "name": "finance__get_advertising_performance",
+      "parameters": {
+       "properties": {
+        "attributed_revenue": {
+         "description": "Ad-platform attributed revenue stated by the user",
+         "type": "number"
+        },
+        "clicks": {
+         "type": "number"
+        },
+        "conversions": {
+         "type": "number"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "impressions": {
+         "type": "number"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Calculate a Metrics Center metric from values the user stated in the conversation. metric_key is one of: acos, ad_spend_share, aov, average_selling_price, break_even_revenue, break_even_units, cac, cac_payback, cash_runway, churn_rate, conversion_rate, cost_per_lead, cpa, cpc, cpm, ctr, current_ratio, dpo, dso, expense_growth, expense_ratio, gmroi, gross_margin, gross_profit, inventory_days, inventory_turnover, lead_to_customer, ltv, ltv_cac_ratio, monthly_burn, net_cash_flow, net_margin, net_profit, operating_cash_flow, operating_profit, quick_ratio, repeat_purchase_rate, retention_rate, revenue_growth, revenue_per_customer, roa, roas, roe, roi, sales_growth, sell_through_rate, slow_moving_share, stockout_rate, working_capital.",
+      "name": "finance__calculate_metric",
+      "parameters": {
+       "properties": {
+        "inputs": {
+         "items": {
+          "properties": {
+           "name": {
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "name",
+           "value"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "metric_key": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "metric_key",
+        "inputs"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
+      "name": "finance__get_financial_insights",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "name": "finance__get_data_coverage",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
+      "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
+      "name": "finance__get_reported_statements",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
+      "name": "sales__get_sales_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day, week or month for a period.",
+      "name": "sales__get_sales_trend",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "granularity": {
+         "enum": [
+          "day",
+          "week",
+          "month"
+         ],
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Best-selling products in a period, ranked by Sales booked (value) or by quantity.",
+      "name": "sales__get_top_products",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "rank_by": {
+         "enum": [
+          "value",
+          "quantity"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Named customers with the most Sales booked in a period, plus sales with no named customer. Says so when too few orders have a customer name for a ranking to mean anything.",
+      "name": "sales__get_top_customers",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "limit": {
+         "description": "How many to list (1–12, default 5)",
+         "type": "integer"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by channel (counter, phone, WhatsApp, delivery platform, B2B) for a period.",
+      "name": "sales__get_sales_by_channel",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sales booked by day of the week, average per day, busiest day and weekend share. Use for 'which days are busiest' or 'what sells on weekends'.",
+      "name": "sales__get_sales_by_weekday",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Customers who used to buy regularly and have stopped, under a fixed rule returned with the result (at least 3 orders in the earlier window and none in the last 60 days).",
+      "name": "sales__get_lapsed_customers",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compare Sales booked between period_a and period_b, overall and by product and by customer. For 'the last 3 months against the 3 months before' use period_a=last_3_months (period_b defaults to the period just before).",
+      "name": "sales__compare_periods",
+      "parameters": {
+       "properties": {
+        "compare_end_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "compare_start_date": {
+         "description": "YYYY-MM-DD, only with period_b=custom",
+         "type": "string"
+        },
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        },
+        "period_a": {
+         "description": "The period to look at (default last_month). Use custom with start_date and end_date.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "period_b": {
+         "description": "What to compare it with (default previous_period: the same number of calendar months, or days, just before period_a). Use custom with compare_start_date and compare_end_date.",
+         "enum": [
+          "previous_period",
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period_a=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period_a"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's Sales booked, quantity, monthly trend and channel mix.",
+      "name": "sales__get_product_performance",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "product": {
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Explain why Sales booked (orders placed) differs from revenue received for a period: unpaid invoices, refunds, payments for earlier invoices, and the part not explained by these.",
+      "name": "insights__explain_booked_vs_received",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, this_financial_year, all (the dates the sales records cover) or custom with start_date and end_date. Default all.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Tasks as of today: open, overdue, due today, due from today to Sunday, high priority, done in the last 7 days, assigned to the person asking, and open tasks by assignee.",
+      "name": "admin__get_tasks_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open tasks past their due date, oldest first: assignee, due date, days overdue, priority.",
+      "name": "admin__get_overdue_tasks",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Open reminders that are overdue or due within the next `days` days (default 14).",
+      "name": "admin__get_upcoming_reminders",
+      "parameters": {
+       "properties": {
+        "days": {
+         "description": "0 to 90; 0 = today only",
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
+      "name": "admin__get_staff_summary",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Compute the difference, percentage difference and ratio between figures returned by other tools in this answer (for example sales booked vs revenue received). Call it together with the tools that produce those figures.",
+      "name": "core__compare_figures",
+      "parameters": {
+       "properties": {
+        "pairs": {
+         "description": "Figures to compare, each as {\"a\": \"tool_name:Figure label\", \"b\": \"tool_name:Figure label\"}. Use the tools' own names and the figure labels they return. Only figures with the same unit and period are compared.",
+         "items": {
+          "properties": {
+           "a": {
+            "type": "string"
+           },
+           "b": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "a",
+           "b"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "pairs"
+       ],
+       "type": "object"
+      }
+     }
+    ]
+   },
+   {
+    "messages": [
+     {
+      "content": "How big is my team?",
+      "role": "user"
+     }
+    ],
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Task and reminder titles are not in the data; never guess what a task or reminder is about.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"admin.get_staff_summary\",\n  \"title\": \"Staff summary\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen tasks, reminders and staff directory\",\n  \"calculation\": \"Staff are the people who work in the business; most do not use Forqen. No salary or payment data.\",\n  \"facts\": [\n   {\n    \"label\": \"Active staff\",\n    \"value\": \"8\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Inactive staff\",\n    \"value\": \"1\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Active staff who are app members\",\n    \"value\": \"0\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Job titles\",\n    \"value\": \"Delivery (2), Kitchen helper (2), Cashier (1), Cook (1), Head cook (1), Tandoor cook (1)\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"staff\": \"Staff A\",\n    \"job_title\": \"Tandoor cook\",\n    \"joined\": \"2022-10-03\",\n    \"active\": true,\n    \"open_tasks\": 0\n   },\n   {\n    \"staff\": \"Staff B\",\n    \"job_title\": \"Cashier\",\n    \"joined\": \"2021-11-01\",\n    \"active\": true,\n    \"open_tasks\": 2\n   },\n   {\n    \"staff\": \"Staff C\",\n    \"job_title\": \"Delivery\",\n    \"joined\": \"2025-02-03\",\n    \"active\": true,\n    \"open_tasks\": 0\n   },\n   {\n    \"staff\": \"Staff D\",\n    \"job_title\": \"Cook\",\n    \"joined\": \"2020-03-16\",\n    \"active\": true,\n    \"open_tasks\": 1\n   },\n   {\n    \"staff\": \"Staff E\",\n    \"job_title\": \"Head cook\",\n    \"joined\": \"2017-07-01\",\n    \"active\": true,\n    \"open_tasks\": 2\n   },\n   {\n    \"staff\": \"Staff F\",\n    \"job_title\": \"Delivery\",\n    \"joined\": \"2023-05-22\",\n    \"active\": true,\n    \"open_tasks\": 1\n   },\n   {\n    \"staff\": \"Staff G\",\n    \"job_title\": \"Kitchen helper\",\n    \"joined\": \"2024-06-10\",\n    \"active\": true,\n    \"open_tasks\": 1\n   },\n   {\n    \"staff\": \"Staff H\",\n    \"job_title\": \"Kitchen helper\",\n    \"joined\": \"2019-01-07\",\n    \"active\": true,\n    \"open_tasks\": 1\n   },\n   {\n    \"staff\": \"Staff I\",\n    \"job_title\": \"Kitchen helper\",\n    \"joined\": \"2023-01-09\",\n    \"active\": false,\n    \"open_tasks\": 0\n   }\n  ],\n  \"missing\": [\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "tools": []
+   }
+  ],
+  "results": [
+   {
+    "calculation": "Staff are the people who work in the business; most do not use Forqen. No salary or payment data.",
+    "error": "",
+    "facts": [
+     [
+      "Active staff",
+      "8",
+      "verified"
+     ],
+     [
+      "Inactive staff",
+      "1",
+      "verified"
+     ],
+     [
+      "Active staff who are app members",
+      "0",
+      "verified"
+     ],
+     [
+      "Job titles",
+      "Delivery (2), Kitchen helper (2), Cashier (1), Cook (1), Head cook (1), Tandoor cook (1)",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "active": true,
+      "job_title": "Tandoor cook",
+      "joined": "2022-10-03",
+      "open_tasks": 0,
+      "staff": "Staff A"
+     },
+     {
+      "active": true,
+      "job_title": "Cashier",
+      "joined": "2021-11-01",
+      "open_tasks": 2,
+      "staff": "Staff B"
+     },
+     {
+      "active": true,
+      "job_title": "Delivery",
+      "joined": "2025-02-03",
+      "open_tasks": 0,
+      "staff": "Staff C"
+     },
+     {
+      "active": true,
+      "job_title": "Cook",
+      "joined": "2020-03-16",
+      "open_tasks": 1,
+      "staff": "Staff D"
+     },
+     {
+      "active": true,
+      "job_title": "Head cook",
+      "joined": "2017-07-01",
+      "open_tasks": 2,
+      "staff": "Staff E"
+     },
+     {
+      "active": true,
+      "job_title": "Delivery",
+      "joined": "2023-05-22",
+      "open_tasks": 1,
+      "staff": "Staff F"
+     },
+     {
+      "active": true,
+      "job_title": "Kitchen helper",
+      "joined": "2024-06-10",
+      "open_tasks": 1,
+      "staff": "Staff G"
+     },
+     {
+      "active": true,
+      "job_title": "Kitchen helper",
+      "joined": "2019-01-07",
+      "open_tasks": 1,
+      "staff": "Staff H"
+     },
+     {
+      "active": false,
+      "job_title": "Kitchen helper",
+      "joined": "2023-01-09",
+      "open_tasks": 0,
+      "staff": "Staff I"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Staff summary",
+    "tool": "admin.get_staff_summary"
+   }
+  ],
+  "text": "**What your records show**\n8; 1; 0",
+  "unverified": []
+ },
+ "off-a-renewals-kitchen": {
+  "error": "",
+  "mode": "offline",
+  "planned_by": "rules",
+  "provider_label": "",
+  "question": "When is the licence renewal?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Open reminders that are overdue or due by 23 Oct 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 14 days",
+      "3",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "From 09 Oct 2026 to 23 Oct 2026",
+    "rows": [
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every week",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every month",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-20",
+      "repeats": "Every year",
+      "status": "upcoming"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Reminders** · From 09 Oct 2026 to 23 Oct 2026\n- Overdue reminders: 0\n- Reminders due today: 0\n- Reminders due in the next 14 days: 3\n- due date: 2026-10-12 · status: upcoming · repeats: Every week\n- due date: 2026-10-12 · status: upcoming · repeats: Every month\n- due date: 2026-10-20 · status: upcoming · repeats: Every year\n- Missing: Task and reminder titles and notes are not included (they stay in Forqen).\n- Missing: Records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "off-a-staff-traders": {
+  "error": "",
+  "mode": "offline",
+  "planned_by": "rules",
+  "provider_label": "",
+  "question": "Tell me about my staff",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Staff are the people who work in the business; most do not use Forqen. No salary or payment data.",
+    "error": "",
+    "facts": [
+     [
+      "Active staff",
+      "6",
+      "verified"
+     ],
+     [
+      "Inactive staff",
+      "1",
+      "verified"
+     ],
+     [
+      "Active staff who are app members",
+      "0",
+      "verified"
+     ],
+     [
+      "Job titles",
+      "Sales executive (2), Accounts (1), Delivery driver (1), Warehouse helper (1), Warehouse in-charge (1)",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "active": true,
+      "job_title": "Warehouse helper",
+      "joined": "2024-04-22",
+      "open_tasks": 2,
+      "staff": "Staff A"
+     },
+     {
+      "active": true,
+      "job_title": "Sales executive",
+      "joined": "2023-08-01",
+      "open_tasks": 1,
+      "staff": "Staff B"
+     },
+     {
+      "active": true,
+      "job_title": "Warehouse in-charge",
+      "joined": "2018-11-12",
+      "open_tasks": 1,
+      "staff": "Staff C"
+     },
+     {
+      "active": true,
+      "job_title": "Accounts",
+      "joined": "2019-06-03",
+      "open_tasks": 2,
+      "staff": "Staff D"
+     },
+     {
+      "active": true,
+      "job_title": "Delivery driver",
+      "joined": "2020-09-07",
+      "open_tasks": 2,
+      "staff": "Staff E"
+     },
+     {
+      "active": true,
+      "job_title": "Sales executive",
+      "joined": "2021-02-15",
+      "open_tasks": 2,
+      "staff": "Staff F"
+     },
+     {
+      "active": false,
+      "job_title": "Delivery driver",
+      "joined": "2022-01-10",
+      "open_tasks": 0,
+      "staff": "Staff G"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Staff summary",
+    "tool": "admin.get_staff_summary"
+   }
+  ],
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Staff summary** · As of 09 Oct 2026\n- Active staff: 6\n- Inactive staff: 1\n- Active staff who are app members: 0\n- Job titles: Sales executive (2), Accounts (1), Delivery driver (1), Warehouse helper (1), Warehouse in-charge (1)\n- staff: Staff A · job title: Warehouse helper · joined: 2024-04-22 · active: True · open tasks: 2\n- staff: Staff B · job title: Sales executive · joined: 2023-08-01 · active: True · open tasks: 1\n- staff: Staff C · job title: Warehouse in-charge · joined: 2018-11-12 · active: True · open tasks: 1\n- staff: Staff D · job title: Accounts · joined: 2019-06-03 · active: True · open tasks: 2\n- staff: Staff E · job title: Delivery driver · joined: 2020-09-07 · active: True · open tasks: 2\n- staff: Staff F · job title: Sales executive · joined: 2021-02-15 · active: True · open tasks: 2\n- staff: Staff G · job title: Delivery driver · joined: 2022-01-10 · active: False · open tasks: 0\n- Missing: Records include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-due-today-traders": {
+  "error": "",
+  "intent": "admin.due_today",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What is due today?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.",
+    "error": "",
+    "facts": [
+     [
+      "Open tasks",
+      "11",
+      "verified"
+     ],
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "Tasks due today",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due from today to Sunday",
+      "4",
+      "verified"
+     ],
+     [
+      "High-priority open tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Open tasks with no due date",
+      "1",
+      "verified"
+     ],
+     [
+      "Tasks done in the last 7 days",
+      "3",
+      "verified"
+     ],
+     [
+      "Open tasks assigned to you",
+      "1",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Ganesh Pawar",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Ramesh Kulkarni",
+      "due_this_week": 0,
+      "open": 2,
+      "overdue": 2
+     },
+     {
+      "assignee": "Santosh More",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Sunita Deshpande",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 1
+     },
+     {
+      "assignee": "Asha Rao",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Imran Shaikh",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Prakash Jadhav",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Tasks summary",
+    "tool": "admin.get_tasks_summary"
+   },
+   {
+    "calculation": "Open reminders that are overdue or due by 09 Oct 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 0 days",
+      "0",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Today, 09 Oct 2026",
+    "rows": [],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "Today (9 October 2026), 2 tasks are due and 3 are overdue; no reminders are due or overdue.\nTasks due today:\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\nOverdue tasks:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-most-open-traders": {
+  "error": "",
+  "intent": "admin.most_open_tasks",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Who has the most open tasks?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.",
+    "error": "",
+    "facts": [
+     [
+      "Open tasks",
+      "11",
+      "verified"
+     ],
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "Tasks due today",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due from today to Sunday",
+      "4",
+      "verified"
+     ],
+     [
+      "High-priority open tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Open tasks with no due date",
+      "1",
+      "verified"
+     ],
+     [
+      "Tasks done in the last 7 days",
+      "3",
+      "verified"
+     ],
+     [
+      "Open tasks assigned to you",
+      "1",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Ganesh Pawar",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Ramesh Kulkarni",
+      "due_this_week": 0,
+      "open": 2,
+      "overdue": 2
+     },
+     {
+      "assignee": "Santosh More",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Sunita Deshpande",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 1
+     },
+     {
+      "assignee": "Asha Rao",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Imran Shaikh",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Prakash Jadhav",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Tasks summary",
+    "tool": "admin.get_tasks_summary"
+   }
+  ],
+  "text": "As of 9 October 2026, Ganesh Pawar has the most open tasks: 2 (0 overdue). Open tasks by person:\n- Ganesh Pawar: 2 open tasks, 0 overdue, 1 due this week\n- Ramesh Kulkarni: 2 open tasks, 2 overdue, 0 due this week\n- Santosh More: 2 open tasks, 0 overdue, 1 due this week\n- Sunita Deshpande: 2 open tasks, 1 overdue, 1 due this week\n- Asha Rao: 1 open task, 0 overdue, 0 due this week\n- Imran Shaikh: 1 open task, 0 overdue, 0 due this week\n- Prakash Jadhav: 1 open task, 0 overdue, 1 due this week\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-newshop-overdue": {
+  "error": "",
+  "intent": "admin.overdue_tasks",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What tasks are overdue?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "",
+    "error": "",
+    "facts": [],
+    "missing": [
+     "No staff, tasks or reminders have been added yet."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Overdue tasks",
+    "tool": "admin.get_overdue_tasks"
+   }
+  ],
+  "text": "As of 9 October 2026, there is nothing to show: No staff, tasks or reminders have been added yet.",
+  "unverified": []
+ },
+ "t-a-overdue-kitchen": {
+  "error": "",
+  "intent": "admin.overdue_tasks",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What tasks are overdue?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today; oldest first.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "High-priority overdue tasks",
+      "1",
+      "verified"
+     ],
+     [
+      "Days overdue (oldest)",
+      "3",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Ravi Hegde",
+      "days_overdue": 3,
+      "due_date": "2026-10-06",
+      "linked_to": "",
+      "priority": "high"
+     },
+     {
+      "assignee": "Shanthamma",
+      "days_overdue": 1,
+      "due_date": "2026-10-08",
+      "linked_to": "",
+      "priority": "normal"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Overdue tasks",
+    "tool": "admin.get_overdue_tasks"
+   }
+  ],
+  "text": "As of 9 October 2026, 2 tasks are overdue, the oldest by 3 days:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct, 3 days overdue · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct, 1 day overdue\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-reminders-kitchen": {
+  "error": "",
+  "intent": "admin.reminders",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "Which reminders are coming up?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Open reminders that are overdue or due by 23 Oct 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 14 days",
+      "3",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "From 09 Oct 2026 to 23 Oct 2026",
+    "rows": [
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every week",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-12",
+      "repeats": "Every month",
+      "status": "upcoming"
+     },
+     {
+      "due_date": "2026-10-20",
+      "repeats": "Every year",
+      "status": "upcoming"
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "As of 9 October 2026, 3 reminders are overdue or due in the next 14 days:\n- Weekly vegetable order: Mon 12 Oct (every week)\n- Electricity bill (BESCOM): Mon 12 Oct (every month)\n- Gas pipeline safety check: Tue 20 Oct (every year)\nReminders are shown only in Forqen; nothing is sent by message or email.\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-this-week-traders": {
+  "error": "",
+  "intent": "admin.this_week",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What do I need to do this week?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.",
+    "error": "",
+    "facts": [
+     [
+      "Open tasks",
+      "11",
+      "verified"
+     ],
+     [
+      "Overdue tasks",
+      "3",
+      "verified"
+     ],
+     [
+      "Tasks due today",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due from today to Sunday",
+      "4",
+      "verified"
+     ],
+     [
+      "High-priority open tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Open tasks with no due date",
+      "1",
+      "verified"
+     ],
+     [
+      "Tasks done in the last 7 days",
+      "3",
+      "verified"
+     ],
+     [
+      "Open tasks assigned to you",
+      "1",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Ganesh Pawar",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Ramesh Kulkarni",
+      "due_this_week": 0,
+      "open": 2,
+      "overdue": 2
+     },
+     {
+      "assignee": "Santosh More",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Sunita Deshpande",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 1
+     },
+     {
+      "assignee": "Asha Rao",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Imran Shaikh",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Prakash Jadhav",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Tasks summary",
+    "tool": "admin.get_tasks_summary"
+   },
+   {
+    "calculation": "Open reminders that are overdue or due by 16 Oct 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 7 days",
+      "0",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "From 09 Oct 2026 to 16 Oct 2026",
+    "rows": [],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "This week (5 to 11 October 2026, still in progress), 7 tasks need doing (due this week or overdue), none of them assigned to you, and no reminders are due:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\n- Update the price list with festive offers (Sunita Deshpande): due Sat 10 Oct\n- Confirm Diwali stock delivery date with Rajhans Lighting (Prakash Jadhav): due Sun 11 Oct · high priority\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ },
+ "t-a-viewer-due-today-kitchen": {
+  "error": "",
+  "intent": "admin.due_today",
+  "mode": "template",
+  "planned_by": "template",
+  "provider_label": "",
+  "question": "What is due today?",
+  "requests": [],
+  "results": [
+   {
+    "calculation": "Overdue = open with a due date before today. This week = today to Sunday 11 Oct 2026. Rows: open tasks by who they are assigned to.",
+    "error": "",
+    "facts": [
+     [
+      "Open tasks",
+      "10",
+      "verified"
+     ],
+     [
+      "Overdue tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due today",
+      "2",
+      "verified"
+     ],
+     [
+      "Tasks due from today to Sunday",
+      "4",
+      "verified"
+     ],
+     [
+      "High-priority open tasks",
+      "2",
+      "verified"
+     ],
+     [
+      "Open tasks with no due date",
+      "1",
+      "verified"
+     ],
+     [
+      "Tasks done in the last 7 days",
+      "1",
+      "verified"
+     ],
+     [
+      "Open tasks assigned to you",
+      "0",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "As of 09 Oct 2026",
+    "rows": [
+     {
+      "assignee": "Divya Rao",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Mahesh Gowda",
+      "due_this_week": 1,
+      "open": 2,
+      "overdue": 0
+     },
+     {
+      "assignee": "Asha Rao",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Lakshmi Naik",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Manjunath",
+      "due_this_week": 1,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Not assigned",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 0
+     },
+     {
+      "assignee": "Ravi Hegde",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 1
+     },
+     {
+      "assignee": "Shanthamma",
+      "due_this_week": 0,
+      "open": 1,
+      "overdue": 1
+     }
+    ],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Tasks summary",
+    "tool": "admin.get_tasks_summary"
+   },
+   {
+    "calculation": "Open reminders that are overdue or due by 09 Oct 2026. A repeating reminder shows its next occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+    "error": "",
+    "facts": [
+     [
+      "Overdue reminders",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due today",
+      "0",
+      "verified"
+     ],
+     [
+      "Reminders due in the next 0 days",
+      "0",
+      "verified"
+     ]
+    ],
+    "missing": [
+     "Task and reminder titles and notes are not included (they stay in Forqen).",
+     "Records include DEMO DATA, not real figures."
+    ],
+    "period": "Today, 09 Oct 2026",
+    "rows": [],
+    "source": "Your Forqen tasks, reminders and staff directory",
+    "title": "Reminders",
+    "tool": "admin.get_upcoming_reminders"
+   }
+  ],
+  "text": "Today (9 October 2026), 2 tasks are due and 2 are overdue; no reminders are due or overdue.\nTasks due today:\n- Check paneer quality with the dairy (Lakshmi Naik): due Fri 09 Oct\n- Service the delivery scooter (Manjunath): due Fri 09 Oct\nOverdue tasks:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct\nRecords include DEMO DATA, not real figures.",
+  "unverified": []
+ }
+}
