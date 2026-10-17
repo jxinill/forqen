@@ -43,7 +43,8 @@ def _reminder_line(row: dict) -> str:
 
 
 def _demo(inp: TemplateInput, tool: str) -> list[str]:
-    return [m for m in inp.result(tool).missing if "DEMO DATA" in m]
+    notes = [m for m in inp.result(tool).missing if "DEMO DATA" in m]
+    return ["", *notes] if notes else []  # a blank line first, so the note does not run into a list above it
 
 
 def _due_and_late(due: int, late: int, noun: str) -> str:
@@ -72,11 +73,11 @@ def due_today(inp: TemplateInput) -> str:
     lines = [f"{inp.when}, {_due_and_late(len(today_tasks), len(late_tasks), 'task')}; "
              f"{_due_and_late(inp.amount(REMINDERS, 'Reminders due today'), inp.amount(REMINDERS, 'Overdue reminders'), 'reminder')}."]  # fmt: skip
     if today_tasks:
-        lines += ["Tasks due today:"] + [_task_line(t) for t in today_tasks[:LIST]]
+        lines += ["", "Tasks due today:"] + [_task_line(t) for t in today_tasks[:LIST]]
     if late_tasks:
-        lines += ["Overdue tasks:"] + [_task_line(t) for t in late_tasks[:LIST]]
+        lines += ["", "Overdue tasks:"] + [_task_line(t) for t in late_tasks[:LIST]]
     if reminders:
-        lines += ["Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
+        lines += ["", "Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
@@ -90,7 +91,7 @@ def overdue(inp: TemplateInput) -> str:
              f"{count_noun(inp.amount(OVERDUE, 'Days overdue (oldest)'), 'day')}:"]  # fmt: skip
     lines += [_task_line(r) + (f" · {r['linked_to']}" if r["linked_to"] else "") for r in rows[:LIST]]
     if len(rows) > LIST:
-        lines.append(f"…and {count_noun(len(rows) - LIST, 'more task')}.")
+        lines += ["", f"…and {count_noun(len(rows) - LIST, 'more task')}."]
     return "\n".join(lines + _demo(inp, OVERDUE))
 
 
@@ -110,7 +111,7 @@ def this_week(inp: TemplateInput) -> str | None:
              f"overdue), {yours}, and {due_reminders}:"]  # fmt: skip
     lines += [_task_line(t) + (" · yours" if t["mine"] else "") for t in tasks[:LIST]]
     if reminders:
-        lines += ["Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
+        lines += ["", "Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
@@ -122,7 +123,7 @@ def reminders(inp: TemplateInput) -> str:
         return f"{inp.when.split(' to ')[0]} onwards, no reminders are due in the next 14 days and none are overdue."
     lines = [f"{inp.when}, {count_noun(len(rows), 'reminder')} {agree(len(rows), 'is', 'are')} overdue or due in the next 14 days:"]
     lines += [_reminder_line(r) for r in rows[:LIST]]
-    lines.append("Reminders are shown only in Forqen; nothing is sent by message or email.")
+    lines += ["", "Reminders are shown only in Forqen; nothing is sent by message or email."]
     return "\n".join(lines + _demo(inp, REMINDERS))
 
 
@@ -138,7 +139,7 @@ def most_open(inp: TemplateInput) -> str:
     lines += [f"- {r['assignee']}: {count_noun(r['open'], 'open task')}, {r['overdue']} overdue, {r['due_this_week']} due this week"
               for r in rows[:LIST]]  # fmt: skip
     if unassigned:
-        lines.append(f"{count_noun(unassigned, 'open task')} {agree(unassigned, 'is', 'are')} not assigned to anyone.")
+        lines += ["", f"{count_noun(unassigned, 'open task')} {agree(unassigned, 'is', 'are')} not assigned to anyone."]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 

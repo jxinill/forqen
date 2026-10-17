@@ -3074,7 +3074,7 @@
     "tool": "admin.get_upcoming_reminders"
    }
   ],
-  "text": "Today (9 October 2026), 2 tasks are due and 3 are overdue; no reminders are due or overdue.\nTasks due today:\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\nOverdue tasks:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\nRecords include DEMO DATA, not real figures.",
+  "text": "Today (9 October 2026), 2 tasks are due and 3 are overdue; no reminders are due or overdue.\n\nTasks due today:\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\n\nOverdue tasks:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-a-most-open-traders": {
@@ -3185,7 +3185,7 @@
     "tool": "admin.get_tasks_summary"
    }
   ],
-  "text": "As of 9 October 2026, Ganesh Pawar has the most open tasks: 2 (0 overdue). Open tasks by person:\n- Ganesh Pawar: 2 open tasks, 0 overdue, 1 due this week\n- Ramesh Kulkarni: 2 open tasks, 2 overdue, 0 due this week\n- Santosh More: 2 open tasks, 0 overdue, 1 due this week\n- Sunita Deshpande: 2 open tasks, 1 overdue, 1 due this week\n- Asha Rao: 1 open task, 0 overdue, 0 due this week\n- Imran Shaikh: 1 open task, 0 overdue, 0 due this week\n- Prakash Jadhav: 1 open task, 0 overdue, 1 due this week\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, Ganesh Pawar has the most open tasks: 2 (0 overdue). Open tasks by person:\n- Ganesh Pawar: 2 open tasks, 0 overdue, 1 due this week\n- Ramesh Kulkarni: 2 open tasks, 2 overdue, 0 due this week\n- Santosh More: 2 open tasks, 0 overdue, 1 due this week\n- Sunita Deshpande: 2 open tasks, 1 overdue, 1 due this week\n- Asha Rao: 1 open task, 0 overdue, 0 due this week\n- Imran Shaikh: 1 open task, 0 overdue, 0 due this week\n- Prakash Jadhav: 1 open task, 0 overdue, 1 due this week\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-a-newshop-overdue": {
@@ -3269,7 +3269,7 @@
     "tool": "admin.get_overdue_tasks"
    }
   ],
-  "text": "As of 9 October 2026, 2 tasks are overdue, the oldest by 3 days:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct, 3 days overdue · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct, 1 day overdue\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, 2 tasks are overdue, the oldest by 3 days:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct, 3 days overdue · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct, 1 day overdue\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-a-reminders-kitchen": {
@@ -3328,7 +3328,7 @@
     "tool": "admin.get_upcoming_reminders"
    }
   ],
-  "text": "As of 9 October 2026, 3 reminders are overdue or due in the next 14 days:\n- Weekly vegetable order: Mon 12 Oct (every week)\n- Electricity bill (BESCOM): Mon 12 Oct (every month)\n- Gas pipeline safety check: Tue 20 Oct (every year)\nReminders are shown only in Forqen; nothing is sent by message or email.\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, 3 reminders are overdue or due in the next 14 days:\n- Weekly vegetable order: Mon 12 Oct (every week)\n- Electricity bill (BESCOM): Mon 12 Oct (every month)\n- Gas pipeline safety check: Tue 20 Oct (every year)\n\nReminders are shown only in Forqen; nothing is sent by message or email.\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-a-this-week-traders": {
@@ -3469,7 +3469,7 @@
     "tool": "admin.get_upcoming_reminders"
    }
   ],
-  "text": "This week (5 to 11 October 2026, still in progress), 7 tasks need doing (due this week or overdue), none of them assigned to you, and no reminders are due:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\n- Update the price list with festive offers (Sunita Deshpande): due Sat 10 Oct\n- Confirm Diwali stock delivery date with Rajhans Lighting (Prakash Jadhav): due Sun 11 Oct · high priority\nRecords include DEMO DATA, not real figures.",
+  "text": "This week (5 to 11 October 2026, still in progress), 7 tasks need doing (due this week or overdue), none of them assigned to you, and no reminders are due:\n- Follow up overdue invoices with Patil Construction (Ramesh Kulkarni): due Sat 03 Oct · high priority\n- Call Sai Builders about the September payment (Sunita Deshpande): due Wed 07 Oct\n- Send September GST invoices to the CA (Ramesh Kulkarni): due Thu 08 Oct\n- Count LED panels before the Diwali rush (Ganesh Pawar): due Fri 09 Oct\n- Collect cheque from Deccan Switchgear Traders (Santosh More): due Fri 09 Oct\n- Update the price list with festive offers (Sunita Deshpande): due Sat 10 Oct\n- Confirm Diwali stock delivery date with Rajhans Lighting (Prakash Jadhav): due Sun 11 Oct · high priority\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-a-viewer-due-today-kitchen": {
@@ -3616,7 +3616,7 @@
     "tool": "admin.get_upcoming_reminders"
    }
   ],
-  "text": "Today (9 October 2026), 2 tasks are due and 2 are overdue; no reminders are due or overdue.\nTasks due today:\n- Check paneer quality with the dairy (Lakshmi Naik): due Fri 09 Oct\n- Service the delivery scooter (Manjunath): due Fri 09 Oct\nOverdue tasks:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct\nRecords include DEMO DATA, not real figures.",
+  "text": "Today (9 October 2026), 2 tasks are due and 2 are overdue; no reminders are due or overdue.\n\nTasks due today:\n- Check paneer quality with the dairy (Lakshmi Naik): due Fri 09 Oct\n- Service the delivery scooter (Manjunath): due Fri 09 Oct\n\nOverdue tasks:\n- Deep clean the exhaust hood and chimney (Ravi Hegde): due Tue 06 Oct · high priority\n- Fix the leaking tap in the wash area (Shanthamma): due Thu 08 Oct\n\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  }
 }
