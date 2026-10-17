@@ -90,6 +90,8 @@ Finance tables (migration 2) all carry `business_id`. `UNIQUE (business_id, fing
 
 Migrations live in `MIGRATIONS` in `forqen/data/database.py` as `(version, statements)`. They are applied in order at startup inside a transaction. Never edit an applied migration; append a new version.
 
+**Tests never open a real database.** Under pytest, `guard_database_path` (called wherever a SQLite database is opened) refuses any path outside the system temporary directory, and `tests/conftest.py` points default settings at a throwaway database. Added on 17 Oct 2026, after a test that set no database path migrated `data/forqen.db`.
+
 ## AI providers
 
 `forqen/ai/providers.py` defines one interface, `AIProvider.complete(messages) -> str`, with three implementations: `DisabledProvider` (default), `OllamaProvider` (free, local) and `OpenAICompatibleProvider`. Modules depend only on the interface. Provider errors never include response bodies or headers, so keys cannot leak into the UI or logs.

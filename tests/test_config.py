@@ -139,3 +139,13 @@ def test_env_example_documents_an_empty_fallback_model():
 
     lines = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     assert "FORQEN_AI_FALLBACK_MODEL=" in lines
+
+
+def test_the_test_session_never_resolves_to_the_real_database():
+    """tests/conftest.py points default settings at a throwaway database: a test that forgets to set its own path can
+    never open (or migrate) data/forqen.db."""
+    from forqen.config import PROJECT_ROOT, load_settings
+
+    resolved = load_settings().database_path.resolve()
+    assert resolved != (PROJECT_ROOT / "data" / "forqen.db").resolve()
+    assert "forqen-tests-" in str(resolved) or "pytest" in str(resolved)

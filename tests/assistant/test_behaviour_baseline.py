@@ -576,3 +576,64 @@ def test_the_recorded_inventory_answers_behave_as_intended(services):
     assert "Rajhans Lighting" in json.dumps(recorded["ai-i-suppliers-shared-traders"]["requests"], ensure_ascii=False)
     refused = recorded["x-i-loss-refused-kitchen"]["results"][0]
     assert refused["facts"] == [] and "no loss" in refused["error"]
+
+
+# ----------------------------------------------------------------- Admin cases (Phase 4.3)
+
+ADMIN_SNAPSHOT = SNAPSHOT.parent / "assistant_baseline_admin.json"
+OVERDUE_TEXT = ("As of 9 October 2026, 3 tasks are overdue, the oldest by 6 days:\n- Follow up overdue invoices with Patil "
+                "Construction (Ramesh Kulkarni): due Sat 03 Oct, 6 days overdue · high priority · Customer: Patil Construction Co.")  # fmt: skip
+ADMIN_CASES = [
+    # --- template answers (no AI): full titles and real names, shown locally
+    ("t-a-due-today-traders", "traders", "asha", "What is due today?", "offline", None, T),
+    ("t-a-overdue-kitchen", "kitchen", "asha", "What tasks are overdue?", "offline", None, T),
+    ("t-a-this-week-traders", "traders", "asha", "What do I need to do this week?", "offline", None, T),
+    ("t-a-reminders-kitchen", "kitchen", "asha", "Which reminders are coming up?", "offline", None, T),
+    ("t-a-most-open-traders", "traders", "asha", "Who has the most open tasks?", "offline", None, T),
+    ("t-a-viewer-due-today-kitchen", "kitchen", "meera", "What is due today?", "offline", None, T),
+    ("t-a-newshop-overdue", "newshop", "asha", "What tasks are overdue?", "offline", None, T),
+    # --- without AI: the deterministic router
+    ("off-a-staff-traders", "traders", "asha", "Tell me about my staff", "offline", None, {}),
+    ("off-a-renewals-kitchen", "kitchen", "asha", "When is the licence renewal?", "offline", None, {}),
+    # --- with the (fake) AI: counts, dates and labels only, never a title or a note
+    ("ai-a-overdue-traders", "traders", "asha", "Which tasks are late and who owns them?", "ai", [("get_overdue_tasks", {})], {}),
+    ("ai-a-overdue-shared-traders", "traders", "asha", "Which tasks are late and who owns them?", "ai", [("get_overdue_tasks", {})],
+     {"share": True}),
+    ("ai-a-reminders-kitchen", "kitchen", "asha", "What reminders are due this month?", "ai", [("get_upcoming_reminders", {"days": 30})], {}),
+    ("ai-a-staff-kitchen", "kitchen", "asha", "How big is my team?", "ai", [("get_staff_summary", {})], {}),
+    ("ai-a-invented-traders", "traders", "asha", "How many tasks are open?", "ai", [("get_tasks_summary", {})], {"invent": True}),
+    # An AI follow-up after a template answer that showed task titles: they are replaced in the history.
+    ("ai-a-history-titles-hidden", "traders", "asha", "Who should chase the oldest one?", "ai", [("get_overdue_tasks", {})],
+     {"history": [("user", "What tasks are overdue?"), ("assistant", OVERDUE_TEXT)]}),
+]
+
+
+def test_admin_cases_cover_what_was_asked():
+    assert len(ADMIN_CASES) >= 12 and {c[1] for c in ADMIN_CASES} == {"traders", "kitchen", "newshop"}
+
+
+@pytest.mark.slow
+def test_admin_behaviour_matches_its_baseline(services):
+    current = _record(services, ADMIN_CASES)
+    if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
+        ADMIN_SNAPSHOT.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        pytest.skip("Admin baseline re-recorded")
+    expected = json.loads(ADMIN_SNAPSHOT.read_text(encoding="utf-8"))
+    assert sorted(current) == sorted(expected), "The set of Admin baseline questions changed"
+    for case_id in expected:
+        assert json.loads(json.dumps(current[case_id], ensure_ascii=False)) == expected[case_id], f"Case {case_id!r} changed"
+
+
+def test_the_recorded_admin_ai_requests_never_contain_a_title_or_a_note(services):
+    recorded = json.loads(ADMIN_SNAPSHOT.read_text(encoding="utf-8"))
+    sent = json.dumps([case["requests"] for case in recorded.values()], ensure_ascii=False)
+    owner = services.auth.sign_in("usr_demo_asha")
+    for business in ("biz_demo_traders", "biz_demo_kitchen"):
+        ctx = services.access.open_business(owner, business)
+        texts = [x for t in services.admin.tasks(ctx) for x in (t.title, t.notes) if x]
+        texts += [x for r in services.admin.reminders(ctx) for x in (r.title, r.notes) if x]
+        assert texts and not [t for t in texts if t in sent]
+    assert "[private text not shared]" in json.dumps(recorded["ai-a-history-titles-hidden"]["requests"], ensure_ascii=False)
+    assert "Ramesh Kulkarni" not in json.dumps(recorded["ai-a-overdue-traders"]["requests"], ensure_ascii=False)  # redacted
+    assert recorded["ai-a-invented-traders"]["mode"] == "ai_rejected"
+    assert all(recorded[k]["mode"] == "template" for k in recorded if k.startswith("t-a-"))

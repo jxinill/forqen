@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from forqen.data.parties import CustomerRepository, SupplierRepository
+from forqen.modules.admin.assistant_plugin import admin_manifest
+from forqen.modules.admin.service import AdminService
 from forqen.modules.finance.assistant_plugin import finance_manifest
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.metrics.service import MetricsService
@@ -27,7 +29,8 @@ def shared_party_names(ctx: BusinessContext) -> Iterable[str]:
 
 
 def build_registry(finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None,
-                   sales: SalesService | None = None, inventory: InventoryService | None = None) -> ToolRegistry:  # fmt: skip
+                   sales: SalesService | None = None, inventory: InventoryService | None = None,
+                   admin: AdminService | None = None) -> ToolRegistry:  # fmt: skip
     registry = ToolRegistry(shared_party_names)
     registry.register(finance_manifest(finance, metrics, documents))
     if sales is not None:
@@ -36,5 +39,6 @@ def build_registry(finance: FinanceService, metrics: MetricsService, documents: 
     if inventory is not None:
         registry.register(inventory_manifest(inventory))
         registry.register(finance_inventory_bridge())  # how much of a loss is spending still held as stock
-    # Admin AI is coming soon; it registers here once it has real tools.
+    if admin is not None:
+        registry.register(admin_manifest(admin))
     return registry

@@ -12,7 +12,10 @@ non-null `business_id` column, and is only read or written through a
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
+import sys
+import tempfile
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
@@ -495,6 +498,73 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX inventory_adjustments_by_product ON inventory_adjustments (business_id, product_id, adjustment_date)",
         ),
     ),
+    (
+        11,
+        (  # Admin: staff directory, tasks and reminders (forqen/modules/admin). No salary or payment data.
+            """
+            CREATE TABLE admin_staff (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                job_title TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL DEFAULT '',
+                joined_on TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                member_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,  -- optional link to an app member
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_staff_by_business ON admin_staff (business_id, active)",
+            """
+            CREATE TABLE admin_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                assignee_staff_id INTEGER REFERENCES admin_staff(id) ON DELETE SET NULL,
+                assignee_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                due_date TEXT,
+                priority TEXT NOT NULL DEFAULT 'normal',  -- normal | high
+                status TEXT NOT NULL DEFAULT 'open',  -- open | done
+                completed_on TEXT,
+                completed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                completed_by_name TEXT NOT NULL DEFAULT '',
+                link_kind TEXT,  -- customer | supplier | product (a shared record), or NULL
+                link_id INTEGER,
+                created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (assignee_staff_id IS NULL OR assignee_user_id IS NULL)
+            )
+            """,
+            "CREATE INDEX admin_tasks_by_due ON admin_tasks (business_id, status, due_date)",
+            """
+            CREATE TABLE admin_reminders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '',
+                due_date TEXT NOT NULL,
+                repeat TEXT NOT NULL DEFAULT 'none',  -- none | weekly | monthly | yearly
+                repeat_day INTEGER,  -- monthly: the day of the month (1-31, the month's last day when shorter)
+                anchor_date TEXT,  -- yearly: the first due date (29 Feb comes back in leap years)
+                status TEXT NOT NULL DEFAULT 'open',  -- open | done
+                completed_on TEXT,
+                completed_by_name TEXT NOT NULL DEFAULT '',
+                series_id INTEGER,  -- every occurrence of a repeating reminder shares the first one's id
+                created_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_reminders_by_due ON admin_reminders (business_id, status, due_date)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -529,9 +599,33 @@ class Database(ABC):
         """Human-readable engine + location, for display (no credentials)."""
 
 
+class TestOpenedRealDatabase(RuntimeError):
+    """A test tried to open a database outside the temporary directory (for example the real data/forqen.db)."""
+
+
+def _under_pytest() -> bool:
+    return "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
+
+
+def guard_database_path(path: Path | str) -> None:
+    """Under pytest, refuse at once any database outside the system temporary directory, where pytest's per-test
+    folders and the test session's throwaway database live. A test must never open, create or migrate a real database
+    (on 17 Oct 2026 one migrated data/forqen.db). Outside pytest this does nothing."""
+    if not _under_pytest() or str(path) == ":memory:":
+        return
+    resolved = Path(path).resolve()
+    temp = Path(tempfile.gettempdir()).resolve()
+    if not resolved.is_relative_to(temp):
+        raise TestOpenedRealDatabase(
+            f"Tests may open only databases inside the temporary directory ({temp}), not {resolved}. Give the test its own "
+            "database path (tmp_path), or rely on the session default set in tests/conftest.py."
+        )
+
+
 class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
+        guard_database_path(self.path)  # before anything touches the file
         self._folder_ready = False
 
     @property
@@ -539,6 +633,7 @@ class SQLiteDatabase(Database):
         return f"SQLite · {self.path}"
 
     def _connect(self) -> sqlite3.Connection:
+        guard_database_path(self.path)  # also here: the path attribute could be changed after construction
         if not self._folder_ready:  # once, not on every query (it was a third of the cost of opening a connection)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._folder_ready = True
@@ -592,6 +687,7 @@ class SQLiteDatabase(Database):
         backup_dir.mkdir(parents=True, exist_ok=True)
         stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
         target = backup_dir / f"{MIGRATION_BACKUP_PREFIX}v{current}-to-v{latest}-{stamp}.db"
+        guard_database_path(target)
         source, copy = sqlite3.connect(self.path), sqlite3.connect(target)
         try:
             source.backup(copy)

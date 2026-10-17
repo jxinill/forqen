@@ -268,6 +268,50 @@ class ToolRegistry:
         fixed = self._fixed_phrases()
         return any(pattern.search(fixed.sub(" ", t) if fixed else t) for t in texts)
 
+    # ------------------------------------------------------------------ private free text (never sent to an AI provider)
+
+    PRIVATE_PLACEHOLDER = "[private text not shared]"
+
+    def private_texts(self, ctx: BusinessContext) -> list[str]:
+        """Free text from the modules' records that must never be sent (longest first). Raises if it cannot be read;
+        callers must then withhold."""
+        texts: set[str] = set()
+        for module in self.modules():
+            if module.private_texts is None or not any(ctx.can(t.required_permission) for t in module.tools):
+                continue
+            for text in module.private_texts(ctx):
+                for piece in [text, *str(text or "").splitlines()]:
+                    piece = " ".join(str(piece or "").split())
+                    if len(piece) >= 3:
+                        texts.add(piece)
+        return sorted(texts, key=len, reverse=True)
+
+    def _private_pattern(self, ctx: BusinessContext) -> re.Pattern[str] | None:
+        texts = self.private_texts(ctx)
+        if not texts:
+            return None
+        return re.compile("|".join(rf"(?<!\w){re.escape(t)}(?!\w)" for t in texts), re.IGNORECASE)
+
+    def scrub_private(self, ctx: BusinessContext, text: str) -> str:
+        """`text` with every private free text replaced by a placeholder. Raises if the texts cannot be read."""
+        pattern = self._private_pattern(ctx)
+        return pattern.sub(self.PRIVATE_PLACEHOLDER, text) if pattern and text else text
+
+    def private_leaks(self, ctx: BusinessContext, texts: Sequence[str]) -> bool:
+        """Whether any of `texts` contains private free text. Fails closed: True if the texts cannot be read."""
+        try:
+            pattern = self._private_pattern(ctx)
+        except Exception:  # noqa: BLE001 - fail closed on any error
+            logger.warning("Could not read task and reminder texts for the privacy check; withholding data from the AI.")
+            return bool(texts)
+        return pattern is not None and any(pattern.search(" ".join(t.split())) for t in texts)
+
+    def private_leaking_tools(self, ctx: BusinessContext, results: Sequence[ToolResult]) -> list[str]:
+        """Results of modules that declare private texts whose payload (what the model would receive) contains one."""
+        owners = {m.id for m in self.modules() if m.private_texts is not None}
+        own = [r for r in results if r.tool.split(".", 1)[0] in owners]
+        return [r.tool for r in own if self.private_leaks(ctx, [r.as_text()])]
+
     def _party_names(self, ctx: BusinessContext) -> set[str]:
         names: set[str] = set(_scannable(self._shared_party_names(ctx))) if self._shared_party_names else set()
         for module in self.modules():
