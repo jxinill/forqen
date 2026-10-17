@@ -278,3 +278,32 @@ def test_the_assistant_answers_inventory_questions_on_a_signed_up_business():
     answer = text(at)
     assert "your stock is worth ₹30,800 at cost" in answer and "Verified answer" in answer  # 20 rolls × ₹1,540
     assert "DEMO DATA" not in answer
+
+
+# ---------------------------------------------------------------- admin in normal mode
+
+
+def test_admin_pages_empty_states_and_the_due_today_panel_on_a_signed_up_business():
+    from forqen.frontend.pages.home import ADMIN_PROMPTS
+    from forqen.modules.admin.models import Priority, StaffDraft, TaskDraft
+
+    token = sign_up_owner()
+    at = run(token=token)
+    assert "Nothing is due today or overdue." in text(at) and not any(b.label in ADMIN_PROMPTS for b in at.button)
+    for url_path, empty in {"admin-tasks": "No tasks yet", "admin-reminders": "No reminders yet", "admin-staff": "No staff yet"}.items():
+        open_page(at, url_path)
+        assert empty in text(at) and not at.error, url_path
+
+    ctx = owner_ctx(token)
+    admin = services().admin
+    cook = admin.add_staff(ctx, StaffDraft("Mahesh Gowda", "Head cook"))
+    admin.add_task(ctx, TaskDraft("Book gas cylinders", assignee_staff_id=cook, due_date=admin.today(), priority=Priority.HIGH))
+    home = run(token=token)
+    assert "Book gas cylinders" in text(home)  # the Home panel, with its title (shown here only)
+    assert all(p in [b.label for b in home.button] for p in ADMIN_PROMPTS)
+    tasks = open_page(home, "admin-tasks")
+    assert "Book gas cylinders" in text(tasks) and "DEMO DATA" not in text(tasks)
+    again = run(token=token)
+    again.chat_input[0].set_value("What is due today?")
+    answer = text(run(again))
+    assert "Book gas cylinders (Mahesh Gowda)" in answer and "Verified answer" in answer
