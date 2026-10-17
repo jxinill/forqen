@@ -13,6 +13,9 @@ Matching works on the question as typed:
    mean no match, unless the intent says it handles comparisons or explains changes;
 4. what remains must match one of the intent's phrasings in full. Exactly one intent may match.
 
+An intent may also accept "this week" / "last week" or "in <month>" (`Intent.extra_periods`); anything more ("in
+September 2026", "last year", a range) still means no match. These resolve to fixed dates (periods.py).
+
 No match is never an error: the question simply goes to the AI (or, without AI, to the verified-figures router).
 """
 
@@ -23,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .contracts import Intent, ModuleManifest, PeriodUse
-from .periods import Period, PeriodName, resolve_period
+from .periods import MONTHS, Period, PeriodName, named_month_period, resolve_period, span_text, week_period
 
 _CONTRACTIONS = (
     (r"\bwhat's\b", "what is"), (r"\bhow's\b", "how is"), (r"\bwho's\b", "who is"), (r"\bwhere's\b", "where is"),
@@ -54,6 +57,9 @@ _OTHER_TIME = re.compile(
 _COMPARISON = re.compile(r"\b(compare|compared|comparing|comparison|versus|vs|than|against|relative to)\b")
 _CAUSE = re.compile(r"\b(why|reason|reasons|because|cause|caused|causes|explain why)\b")
 _CONDITION = re.compile(r"\b(only|except|excluding|exclude|without|apart from|other than|besides|but not|unless|if|when|where the)\b")
+_WEEK = re.compile(r"\b(?:in |for |during |over )?(?P<which>this|last) week\b")
+# "in september", "in sep", "in sept"
+_MONTH = re.compile(r"\b(?:in|for|during) (?P<month>" + "|".join(f"{m[:3]}(?:{m[3:]})?" for m in MONTHS) + r"|sept)\b")
 _FOLLOW_UP = re.compile(r"\b(it|that|those|these|them|this one|the same|again|also|instead|more detail|in detail)\b")
 
 
@@ -63,6 +69,7 @@ class IntentMatch:
     module: ModuleManifest
     period_name: str | None  # a PeriodName value, or None for an as-of-today intent
     stated_period: bool
+    dates: Period | None = None  # a week or named month (period_name is then "custom")
 
 
 def normalise(question: str) -> str:
@@ -87,11 +94,29 @@ def _take_period(text: str) -> tuple[str, PeriodName | None, bool]:
     return rest, _PERIODS[index][1], True
 
 
-def match_intent(question: str, modules, default_period: str | None = None) -> IntentMatch | None:
-    """The one intent this question asks for, or None. `modules` are the registered manifests the user may use."""
+def _take_extra_period(text: str, today: date) -> tuple[str, str, Period] | None:
+    """(text without it, "week" | "month", the dates) when the question names exactly one week or month phrase."""
+    found = [("week", m) for m in _WEEK.finditer(text)] + [("month", m) for m in _MONTH.finditer(text)]
+    if len(found) != 1:
+        return None
+    kind, match = found[0]
+    if kind == "week":
+        dates = week_period(match.group("which"), today)
+    else:
+        name = match.group("month")
+        dates = named_month_period(next(i for i, m in enumerate(MONTHS, 1) if m.startswith(name[:3])), today)
+    return " ".join((text[: match.start()] + " " + text[match.end() :]).split()), kind, dates
+
+
+def match_intent(question: str, modules, default_period: str | None = None, today: date | None = None) -> IntentMatch | None:
+    """The one intent this question asks for, or None. `modules` are the registered manifests the user may use.
+    `today` resolves weeks and named months (only intents that accept them); without it they never match."""
     if not question or any(q in question for q in ('"', "“", "”")):
         return None
     text = normalise(question)
+    extra = _take_extra_period(text, today) if today is not None else None
+    if extra is not None:
+        return _match_extra(extra, modules)
     rest, period, single = _take_period(text)
     if not single or not rest or _OTHER_TIME.search(rest) or _CONDITION.search(rest) or _FOLLOW_UP.search(rest):
         return None
@@ -118,6 +143,31 @@ def match_intent(question: str, modules, default_period: str | None = None) -> I
     return found[0] if len(found) == 1 else None
 
 
+def _match_extra(extra: tuple[str, str, Period], modules) -> IntentMatch | None:
+    rest, kind, dates = extra
+    _, other, single = _take_period(rest)
+    if not rest or other is not None or not single or _OTHER_TIME.search(rest) or _CONDITION.search(rest) or _FOLLOW_UP.search(rest):
+        return None  # "in september last year", "in september 2026", "last week of august": no match
+    found = [IntentMatch(intent, module, PeriodName.CUSTOM.value, True, dates)
+             for module in modules for intent in module.intents
+             if kind in intent.extra_periods and intent.period is not PeriodUse.NONE
+             and not (_COMPARISON.search(rest) and not intent.comparison) and not (_CAUSE.search(rest) and not intent.explains_causes)
+             and any(re.fullmatch(p, rest) for p in intent.phrasings)]  # fmt: skip
+    return found[0] if len(found) == 1 else None
+
+
+def match_opening(found: IntentMatch, today: date, coverage: tuple[date, date] | None = None) -> str:
+    """The first words of the answer for a matched intent (a week or named month states its exact dates)."""
+    if found.dates is None:
+        return opening(found.period_name, today, coverage)
+    d = found.dates
+    if d.label.startswith(("This week", "Last week")):
+        return d.label[:-1] + (", still in progress)" if d.note else ")")
+    if d.note:  # the current month, to date
+        return f"So far in {d.start:%B %Y} ({span_text(d.start, d.end)}; the month is still in progress)"
+    return f"In {d.start:%B %Y}"
+
+
 def opening(period_name: str | None, today: date, coverage: tuple[date, date] | None = None) -> str:
     """The first words of a template answer, naming the period it covers."""
     if period_name is None:
@@ -142,4 +192,4 @@ def opening(period_name: str | None, today: date, coverage: tuple[date, date] | 
             return "Across all your records"
 
 
-__all__ = ["IntentMatch", "match_intent", "normalise", "opening"]
+__all__ = ["IntentMatch", "match_intent", "match_opening", "normalise", "opening"]

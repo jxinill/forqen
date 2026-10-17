@@ -194,6 +194,7 @@ def sales_finance_bridge() -> ModuleManifest:
         status=ModuleStatus.AVAILABLE,
         tools=(tool,),
         kind=ModuleKind.BRIDGE,
+        in_every_prompt=True,
         depends_on=tuple(REQUIRED_FACTS),
         planner_rules=(f"To explain why Sales booked differs from revenue received, use {TOOL}.",),
         data_keywords=("revenue received",),

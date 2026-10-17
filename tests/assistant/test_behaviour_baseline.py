@@ -499,3 +499,80 @@ def test_the_recorded_template_answers_are_labelled_as_forqens_and_the_follow_up
     assert recorded["t-near-miss-to-ai"]["mode"] == "ai"
     sent = json.dumps(recorded["t-history-redacted-follow-up"]["requests"], ensure_ascii=False)
     assert "Sai Builders" not in sent and "INV-DT-403 from Party A" in sent
+
+
+# ----------------------------------------------------------------- Inventory and Finance + Inventory cases (Phase 4.2)
+
+INVENTORY_SNAPSHOT = SNAPSHOT.parent / "assistant_baseline_inventory.json"
+INVENTORY_CASES = [
+    # --- template answers (no AI)
+    ("t-i-low-traders", "traders", "asha", "What is running low?", "offline", None, T),
+    ("t-i-reorder-kitchen", "kitchen", "asha", "What should I reorder?", "offline", None, T),
+    ("t-i-dead-stock-traders", "traders", "asha", "Do I have dead stock?", "offline", None, T),
+    ("t-i-not-selling-kitchen", "kitchen", "asha", "What isn't selling?", "offline", None, T),
+    ("t-i-stock-value-traders", "traders", "asha", "What is my stock worth?", "offline", None, T),
+    ("t-i-stock-value-newshop", "newshop", "asha", "How much stock do I have?", "offline", None, T),
+    ("t-i-bought-kitchen", "kitchen", "asha", "How much did I buy last month?", "offline", None, T),
+    ("t-i-usage-last-week-kitchen", "kitchen", "asha", "What did we use most last week?", "offline", None, T),
+    ("t-i-missing-3m-traders", "traders", "asha", "Is any stock missing in the last 3 months?", "offline", None, T),
+    # --- without AI: the deterministic router
+    ("off-i-stock-traders", "traders", "asha", "Tell me about my inventory", "offline", None, {}),
+    ("off-i-viewer-low-kitchen", "kitchen", "meera", "Anything running low on stock?", "offline", None, {}),
+    # --- with the (fake) AI choosing the tools
+    ("ai-i-product-traders", "traders", "asha", "How many LED panels are left?", "ai",
+     [("get_product_stock", {"product": "LED panel 12W"})], {}),
+    ("ai-i-usage-kitchen", "kitchen", "asha", "Which ingredients did we use most in the last 3 months?", "ai",
+     [("get_usage", {"period": "last_3_months"})], {}),
+    ("ai-i-suppliers-traders", "traders", "asha", "Who did we buy stock from last month?", "ai", [("get_purchases_summary", M)], {}),
+    ("ai-i-suppliers-shared-traders", "traders", "asha", "Who did we buy stock from last month?", "ai",
+     [("get_purchases_summary", M)], {"share": True}),
+    ("ai-i-variances-traders", "traders", "asha", "Any stock count differences this financial year?", "ai",
+     [("get_count_variances", {"period": "this_financial_year"})], {}),
+    ("ai-i-stock-at-a-past-date-traders", "traders", "asha", "What was my stock worth at the end of August?", "ai",
+     [("get_stock_summary", {"as_of": "2026-08-31"})], {}),
+    ("ai-i-invented-traders", "traders", "asha", "What is my stock worth?", "ai", [("get_stock_summary", {})], {"invent": True}),
+    ("ai-i-empty-newshop", "newshop", "asha", "What is running low on stock?", "ai", [("get_low_stock", {})], {}),
+    # --- Finance and Inventory together
+    ("x-i-loss-template-traders", "traders", "asha", "Why did I make a loss in September?", "offline", None, T),
+    ("x-i-loss-template-declined-kitchen", "kitchen", "asha", "Why did I make a loss in August?", "offline", None, T),
+    ("x-i-loss-ai-traders", "traders", "asha", "How much of last month's loss is stock?", "ai",
+     [("profitstock.explain_loss_with_stock", M)], {}),
+    ("x-i-loss-refused-kitchen", "kitchen", "asha", "Why did I make a loss last month?", "ai",
+     [("profitstock.explain_loss_with_stock", M)], {}),
+    ("x-i-spend-on-stock-traders", "traders", "asha", "How much did I spend on stock purchases last month?", "ai",
+     [("finance.get_expense_breakdown", M), ("inventory.get_purchases_summary", M)], {}),
+    ("x-i-loss-offline-traders", "traders", "asha", "Did the stock build-up cause my loss last month?", "offline", None, {}),
+]
+
+
+def test_inventory_and_cross_module_cases_cover_what_was_asked():
+    inventory = [c for c in INVENTORY_CASES if not c[0].startswith("x-")]
+    cross = [c for c in INVENTORY_CASES if c[0].startswith("x-")]
+    assert len(inventory) >= 15 and len(cross) >= 5
+    assert {c[1] for c in INVENTORY_CASES} == {"traders", "kitchen", "newshop"}
+
+
+@pytest.mark.slow
+def test_inventory_and_cross_module_behaviour_matches_its_baseline(services):
+    current = _record(services, INVENTORY_CASES)
+    if os.environ.get("FORQEN_UPDATE_BASELINE") == "1":
+        INVENTORY_SNAPSHOT.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        pytest.skip("Inventory baseline re-recorded")
+    expected = json.loads(INVENTORY_SNAPSHOT.read_text(encoding="utf-8"))
+    assert sorted(current) == sorted(expected), "The set of Inventory baseline questions changed"
+    for case_id in expected:
+        assert json.loads(json.dumps(current[case_id], ensure_ascii=False)) == expected[case_id], f"Case {case_id!r} changed"
+
+
+def test_the_recorded_inventory_answers_behave_as_intended(services):
+    recorded = json.loads(INVENTORY_SNAPSHOT.read_text(encoding="utf-8"))
+    templates = [k for k in recorded if k.startswith(("t-i-", "x-i-loss-template-traders"))]
+    assert all(recorded[k]["mode"] == "template" and recorded[k]["requests"] == [] for k in templates)
+    assert recorded["x-i-loss-template-declined-kitchen"]["mode"] == "offline"  # declined: the normal path answered
+    assert recorded["ai-i-invented-traders"]["mode"] == "ai_rejected"
+    assert "Supplier A" in json.dumps(recorded["ai-i-suppliers-traders"]["requests"], ensure_ascii=False)
+    sent = json.dumps(recorded["ai-i-suppliers-traders"]["requests"], ensure_ascii=False)
+    assert "Rajhans Lighting" not in sent  # supplier names are redacted unless the user shares them
+    assert "Rajhans Lighting" in json.dumps(recorded["ai-i-suppliers-shared-traders"]["requests"], ensure_ascii=False)
+    refused = recorded["x-i-loss-refused-kitchen"]["results"][0]
+    assert refused["facts"] == [] and "no loss" in refused["error"]

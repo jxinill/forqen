@@ -91,8 +91,9 @@ def build_services(settings: Settings | None = None) -> AppServices:
         # Same clock as Finance. Invoice links to deleted orders are cleared through the port, implemented by Finance.
         sales=(sales := SalesService(clock=finance.today, order_links=FinanceOrderLinks())),
         # Inventory reads quantities sold only through the shared port, implemented here by Sales.
-        inventory=InventoryService(SalesSoldQuantities(), clock=finance.today, slow_moving_days=settings.inventory_slow_moving_days),
-        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales), clock=finance.today),
+        inventory=(inventory := InventoryService(SalesSoldQuantities(), clock=finance.today,
+                                                 slow_moving_days=settings.inventory_slow_moving_days)),
+        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory), clock=finance.today),
         parties=PartiesService(),
     )
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher

@@ -13,7 +13,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -761,6 +761,182 @@
           "this_financial_year",
           "last_financial_year",
           "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
           "custom"
          ],
          "type": "string"
@@ -1052,7 +1228,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -1800,6 +1976,182 @@
           "this_financial_year",
           "last_financial_year",
           "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
           "custom"
          ],
          "type": "string"
@@ -4521,7 +4873,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -5269,6 +5621,182 @@
           "this_financial_year",
           "last_financial_year",
           "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
           "custom"
          ],
          "type": "string"
@@ -6247,7 +6775,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -6995,6 +7523,182 @@
           "this_financial_year",
           "last_financial_year",
           "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
           "custom"
          ],
          "type": "string"
@@ -7143,7 +7847,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -7891,6 +8595,182 @@
           "this_financial_year",
           "last_financial_year",
           "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
+      "name": "inventory__get_stock_summary",
+      "parameters": {
+       "properties": {
+        "as_of": {
+         "description": "YYYY-MM-DD, default today",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Products at or below their reorder level, with expected stock, reorder level and an estimate of days of stock left. No reorder quantities.",
+      "name": "inventory__get_low_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Sold and tracked products with stock and no sales in the configured window (dead stock), with their value at cost.",
+      "name": "inventory__get_slow_moving",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "One product's expected stock, last count, average cost, value, days of stock left (estimate) and recent movements.",
+      "name": "inventory__get_product_stock",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "product"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock count differences (counted minus expected) for products that are sold and tracked, for counts in a period, with their value at cost.",
+      "name": "inventory__get_count_variances",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock used between counts for stock items that are not sold (for example a kitchen's ingredients), with value at cost, for counts in a period.",
+      "name": "inventory__get_usage",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
+      "name": "inventory__get_purchases_summary",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
+      "name": "profitstock__explain_loss_with_stock",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period, e.g. last_month, last_3_months, or custom with start_date and end_date. Default last_month.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
           "custom"
          ],
          "type": "string"
@@ -10447,7 +11327,7 @@
      ]
     ],
     "missing": [
-     "Only 7.2% of Sales booked comes from 9 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given."
+     "Only 7.2% of Sales booked comes from 9 named customers; most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given."
     ],
     "period": "All recorded dates",
     "rows": [],
@@ -10456,7 +11336,7 @@
     "tool": "sales.get_top_customers"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · All recorded dates\n- Revenue: ₹65,12,580\n- Expenses: ₹55,51,830\n- Net profit: ₹9,60,750\n- Profit margin: 14.8%\n- Transactions: 1058\n- Not counted in profit: Tax payment: ₹2,16,720\n- Not counted in profit: Owner investment: ₹1,50,000\n- Not counted in profit: Asset purchase: ₹1,38,000\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹65,12,580\n- category: Dine-in sales · revenue: ₹44,37,480\n- category: Delivery platform sales · revenue: ₹18,74,200\n- category: Catering · revenue: ₹2,00,900\n- customer: Customer A · revenue: ₹44,37,480\n- customer: Customer B · revenue: ₹11,56,540\n- customer: Customer C · revenue: ₹7,17,660\n- customer: Customer D · revenue: ₹1,12,000\n- customer: Customer E · revenue: ₹54,600\n\n**Top customers** · All recorded dates\n- Sales booked: ₹68,38,975\n- Sales booked from named customers: ₹4,95,065\n- Sales booked with no named customer: ₹63,43,910\n- Share from named customers: 7.2%\n- Named customers who ordered: 9\n- Missing: Only 7.2% of Sales booked comes from 9 named customer(s); most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given.",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Financial summary** · All recorded dates\n- Revenue: ₹65,12,580\n- Expenses: ₹55,51,830\n- Net profit: ₹9,60,750\n- Profit margin: 14.8%\n- Transactions: 1058\n- Not counted in profit: Tax payment: ₹2,16,720\n- Not counted in profit: Owner investment: ₹1,50,000\n- Not counted in profit: Asset purchase: ₹1,38,000\n- Missing: Records include DEMO DATA, not real figures.\n\n**Revenue breakdown** · All recorded dates\n- Total revenue: ₹65,12,580\n- category: Dine-in sales · revenue: ₹44,37,480\n- category: Delivery platform sales · revenue: ₹18,74,200\n- category: Catering · revenue: ₹2,00,900\n- customer: Customer A · revenue: ₹44,37,480\n- customer: Customer B · revenue: ₹11,56,540\n- customer: Customer C · revenue: ₹7,17,660\n- customer: Customer D · revenue: ₹1,12,000\n- customer: Customer E · revenue: ₹54,600\n\n**Top customers** · All recorded dates\n- Sales booked: ₹68,38,975\n- Sales booked from named customers: ₹4,95,065\n- Sales booked with no named customer: ₹63,43,910\n- Share from named customers: 7.2%\n- Named customers who ordered: 9\n- Missing: Only 7.2% of Sales booked comes from 9 named customers; most orders have no customer name (walk-in, counter or delivery-platform orders). A customer ranking would be misleading, so none is given.",
   "unverified": []
  },
  "off-s-top-products-traders": {

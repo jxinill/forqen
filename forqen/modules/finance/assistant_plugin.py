@@ -484,6 +484,7 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
         data_keywords=("revenue", "expense", "profit", "invoice", "sales", "spend", "spent", "cash", "transactions", "customers"),
         intents=INTENTS,
         topics=TOPICS,
+        in_every_prompt=True,
         routes=(
             route(r"report|summar|overall|overview|performance|how (am i|are we|is my business) doing|health",
                   "get_financial_summary", "compare_periods", "get_expense_breakdown", "get_receivables", "get_financial_insights"),

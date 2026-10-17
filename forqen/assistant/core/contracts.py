@@ -205,7 +205,7 @@ class TemplateInput:
         return fact.amount if fact is not None else None
 
 
-Render = Callable[[TemplateInput], str]
+Render = Callable[[TemplateInput], "str | None"]  # None: the template declines and the question takes the normal path
 
 
 @dataclass(frozen=True)
@@ -225,6 +225,10 @@ class Intent:
     tool_args: dict[str, dict[str, Any]] = field(default_factory=dict)  # fixed extra arguments per tool
     explains_causes: bool = False  # its phrasings may ask "why" (it says what changed, never claims a reason)
     comparison: bool = False  # its phrasings may use comparison words ("higher than")
+    # Extra period phrases this intent accepts (forqen/assistant/core/periods.py): "week" ("this week", "last week",
+    # Monday to Sunday) and "month" ("in September": the most recent September that has started). Passed to the tools
+    # as fixed custom dates.
+    extra_periods: tuple[str, ...] = ()
 
 @dataclass(frozen=True)
 class ModuleManifest:
@@ -253,6 +257,11 @@ class ModuleManifest:
     # ignores, so a supplier called "Meta" does not block every answer that mentions the platform.
     fixed_phrases: tuple[str, ...] = ()
     kind: ModuleKind = ModuleKind.MODULE
+    # Whether the module's description and rules are in every planner and answer prompt. False (the default): only
+    # when its tools are offered to the planner, and its answer rules only when its tools' results are in the answer,
+    # so adding a module leaves the prompts of questions about other modules unchanged. Modules registered before this
+    # rule existed keep True, so their prompts stay exactly as they were.
+    in_every_prompt: bool = False
     # Bridge only: the module tools its tools may invoke (through the core). Never other bridge tools.
     depends_on: tuple[str, ...] = ()
 

@@ -360,3 +360,108 @@ def test_the_fallback_after_a_skipped_wait_goes_through_the_same_checks(registry
     spare = FakeModel("spare", [AIReply("Revenue was ₹1,23,45,678.")])  # an invented figure
     answer = Assistant(resilient(primary, spare), registry, clock=finance.today, templates=False).answer(seeded, "Revenue?")
     assert answer.model == "spare" and answer.mode is AnswerMode.AI_REJECTED and answer.unverified == ("₹1,23,45,678",)
+
+
+# ------------------------------------------------------------------ the hard wall-clock limit (a provider that never returns)
+
+import threading  # noqa: E402
+import time  # noqa: E402
+
+from forqen.ai.resilience import MAX_ABANDONED_CALLS  # noqa: E402
+
+
+class HangingModel(AIProvider):
+    """Never answers until the test releases it (like a stalled connection the SDK's own timeout does not end)."""
+
+    name = AIProviderName.GEMINI
+
+    def __init__(self, model: str = "stuck-model", reply: AIReply | None = None) -> None:
+        self.model, self.reply = model, reply or AIReply("too late")
+        self.release = threading.Event()
+        self.started = 0
+        self.timeouts: list[float] = []
+
+    def chat(self, messages, *, system="", tools=(), json_mode=False):
+        self.started += 1
+        self.timeouts.append(budget.request_timeout(30.0, minimum=0.05))  # the worker still sees the question's budget
+        self.release.wait(30)
+        return self.reply
+
+
+def wait_until(condition, seconds=5.0):
+    end = time.monotonic() + seconds
+    while not condition() and time.monotonic() < end:
+        time.sleep(0.01)
+    return condition()
+
+
+@pytest.fixture
+def hanging():
+    model = HangingModel()
+    yield model
+    model.release.set()  # never leave a test's worker thread blocked
+
+
+def test_a_call_that_never_returns_is_abandoned_at_the_end_of_the_budget(hanging):
+    provider = ResilientProvider(hanging, budget_seconds=0.5)
+    started = time.monotonic()
+    with pytest.raises(AIProviderError) as raised:
+        provider.chat(HELLO)
+    elapsed = time.monotonic() - started
+    assert 0.45 <= elapsed < 1.5, elapsed  # the budget, not the provider's 30 s timeout
+    assert raised.value.kind == "abandoned" and not raised.value.transient and "0.5-second limit" in raised.value.user_message
+    assert hanging.started == 1 and hanging.timeouts[0] <= 0.5  # the worker's own timeout was cut to the budget too
+    assert provider.abandoned_calls == 1
+    hanging.release.set()
+    assert wait_until(lambda: provider.abandoned_calls == 0)  # the thread finished and was counted off
+
+
+def test_an_abandoned_call_never_writes_its_late_result_or_moves_the_circuit_breaker(hanging):
+    breaker = CircuitBreaker(failures=3, cooldown=120.0)
+    provider = ResilientProvider(hanging, budget_seconds=0.3, breaker=breaker)
+    with provider.question() as scope:
+        with pytest.raises(AIProviderError):
+            provider.chat(HELLO)
+    assert scope.failed and scope.errors == ["abandoned"] and scope.models == ["stuck-model"]
+    assert breaker._consecutive == 1  # one failed question
+    hanging.release.set()  # the late reply arrives now
+    assert wait_until(lambda: provider.abandoned_calls == 0)
+    assert scope.errors == ["abandoned"] and scope.failed and breaker._consecutive == 1  # nothing changed afterwards
+
+
+def test_abandoned_calls_cannot_pile_up(hanging):
+    provider = ResilientProvider(hanging, budget_seconds=0.2, breaker=CircuitBreaker(failures=99))
+    for _ in range(MAX_ABANDONED_CALLS):
+        with pytest.raises(AIProviderError, match="0.2-second limit"):
+            provider.chat(HELLO)
+    assert provider.abandoned_calls == MAX_ABANDONED_CALLS and hanging.started == MAX_ABANDONED_CALLS
+    started = time.monotonic()
+    with provider.question() as scope:
+        with pytest.raises(AIProviderError) as raised:
+            provider.chat(HELLO)
+    assert raised.value.kind == "busy" and time.monotonic() - started < 0.1  # refused at once, nothing sent
+    assert hanging.started == MAX_ABANDONED_CALLS and scope.models == []  # no model reached: not counted as a failure
+    hanging.release.set()
+    assert wait_until(lambda: provider.abandoned_calls == 0)
+    assert provider.chat(HELLO).text == "too late"  # once they finished, calls go through again
+
+
+def test_the_app_budget_ends_a_hanging_question_in_verified_figures(seeded, registry, finance, hanging):
+    provider = ResilientProvider(hanging, budget_seconds=0.5)
+    assistant = Assistant(provider, registry, clock=finance.today, templates=False)
+    started = time.monotonic()
+    answer = assistant.answer(seeded, "How did my business perform last month?")
+    assert time.monotonic() - started < 1.5
+    assert answer.mode is AnswerMode.AI_ERROR and answer.results  # the verified figures, from the no-AI router
+    assert answer.provider_errors == ("abandoned",) and "0.5-second limit" in answer.text
+
+
+def test_the_eval_budget_ends_a_hanging_question_and_the_run_goes_on(demo_services, hanging):
+    from tools.eval_assistant import QUESTIONS, run_questions
+
+    provider = ResilientProvider(hanging, budget_seconds=1.0, breaker=CircuitBreaker(99, 120.0))  # the eval's budget, scaled down
+    services = SimpleNamespace(auth=demo_services.auth, access=demo_services.access,
+                               assistant=Assistant(provider, demo_services.assistant.registry, clock=demo_services.finance.today, templates=False))  # fmt: skip
+    records, stopped = run_questions(services, QUESTIONS[:2], delay=0.0, sleep=lambda seconds: None)
+    assert [r["label"] for r in records] == ["ai_error", "ai_error"]
+    assert all(r["latency_s"] < 2.0 and r["provider_errors"] == ["abandoned"] for r in records), records

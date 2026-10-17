@@ -216,6 +216,52 @@ def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop,
     assert all((p in labels) is shown for p in SALES_PROMPTS)
 
 
+def _home_inventory(business_id: str, user_id: str, drop: str) -> None:
+    from datetime import date
+
+    from forqen.demo.loader import load_demo
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages import home
+    from forqen.frontend.state import get_services
+    from forqen.models.identity import ROLE_PERMISSIONS, Permission, Role
+
+    apply_theme()
+    services = get_services()
+    services.finance._clock = lambda: date(2026, 10, 9)
+    owner = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_kitchen")
+    if services.inventory.data_state(owner).is_empty:
+        load_demo(services, owner, months=1)
+    removed = {Permission(drop)} if drop else set()
+    ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] - removed
+    try:
+        home.render(services, services.access.open_business(services.auth.sign_in(user_id), business_id))
+    finally:
+        ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | removed
+
+
+@pytest.mark.parametrize(
+    ("business", "user", "drop", "inventory", "loss"),
+    [
+        ("biz_demo_kitchen", "usr_demo_asha", "", True, True),  # inventory records, may view Inventory and Finance
+        ("biz_demo_kitchen", "usr_demo_meera", "", True, True),  # a Viewer has INVENTORY_VIEW and FINANCE_VIEW
+        ("biz_demo_kitchen", "usr_demo_meera", "inventory:view", False, False),  # without INVENTORY_VIEW: none
+        ("biz_demo_kitchen", "usr_demo_meera", "finance:view", True, False),  # the loss question also needs Finance
+        ("biz_demo_newshop", "usr_demo_asha", "", False, False),  # no inventory records: no Inventory prompts
+    ],
+    ids=["owner", "viewer", "viewer-without-inventory-view", "viewer-without-finance-view", "no-inventory-data"],
+)
+@pytest.mark.slow
+def test_inventory_prompts_only_with_inventory_data_and_permission(business, user, drop, inventory, loss):
+    from forqen.frontend.pages.home import INVENTORY_PROMPTS, STOCK_LOSS_PROMPT
+
+    at = AppTest.from_function(_home_inventory, args=(business, user, drop), default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert all((p in labels) is inventory for p in INVENTORY_PROMPTS)
+    assert (STOCK_LOSS_PROMPT in labels) is loss
+
+
 def _fallback_answer() -> None:
     from types import SimpleNamespace
 

@@ -9,10 +9,13 @@ from forqen.modules.finance.assistant_plugin import finance_manifest
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.service import FinanceService
+from forqen.modules.inventory.assistant_plugin import inventory_manifest
+from forqen.modules.inventory.service import InventoryService
 from forqen.modules.sales.assistant_plugin import sales_manifest
 from forqen.modules.sales.service import SalesService
 from forqen.services.auth import BusinessContext
 
+from .bridges.finance_inventory import finance_inventory_bridge
 from .bridges.sales_finance import sales_finance_bridge
 from .core import ToolRegistry
 
@@ -24,11 +27,14 @@ def shared_party_names(ctx: BusinessContext) -> Iterable[str]:
 
 
 def build_registry(finance: FinanceService, metrics: MetricsService, documents: DocumentService | None = None,
-                   sales: SalesService | None = None) -> ToolRegistry:  # fmt: skip
+                   sales: SalesService | None = None, inventory: InventoryService | None = None) -> ToolRegistry:  # fmt: skip
     registry = ToolRegistry(shared_party_names)
     registry.register(finance_manifest(finance, metrics, documents))
     if sales is not None:
         registry.register(sales_manifest(sales))
         registry.register(sales_finance_bridge())  # explains Sales booked vs revenue received through the core
-    # Inventory AI and Admin AI are coming soon; they register here once they have real tools.
+    if inventory is not None:
+        registry.register(inventory_manifest(inventory))
+        registry.register(finance_inventory_bridge())  # how much of a loss is spending still held as stock
+    # Admin AI is coming soon; it registers here once it has real tools.
     return registry

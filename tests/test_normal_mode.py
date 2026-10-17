@@ -257,3 +257,24 @@ def test_inventory_flow_in_normal_mode_purchase_count_and_variance():
     assert {m.label: m.value for m in at.metric}["Stock value (weighted average cost)"] == "₹27,720"  # 18 rolls × ₹1,540
     # A product created by a purchase import is a stock item (not sold yet), so the count difference is usage.
     assert "Used between counts" in page and "does not know your recipes" in page
+
+
+def test_the_assistant_answers_inventory_questions_on_a_signed_up_business():
+    from forqen.modules.inventory.importer import InventoryParseOptions, validate_purchase_rows
+
+    token = sign_up_owner()
+    ctx = owner_ctx(token)
+    inventory = services().inventory
+    rows = [{"row": 2, "reference": "PB-1", "date": (inventory.today() - timedelta(days=3)).strftime("%d/%m/%Y"),
+             "supplier": "Vidyut Cables", "product": "Copper wire 1.5 sq mm", "quantity": "20", "unit_cost": "1540",
+             "line_total": None, "unit": "roll"}]  # fmt: skip
+    report = validate_purchase_rows(rows, InventoryParseOptions(today=inventory.today()), known_products=inventory.known_products(ctx))
+    inventory.import_purchases(ctx, report, source_name="bills.csv", confirmed=True)
+
+    at = run(token=token)
+    assert "What is my stock worth?" in [b.label for b in at.button]  # Inventory prompts: inventory records, INVENTORY_VIEW
+    at.chat_input[0].set_value("What is my stock worth?")
+    run(at)
+    answer = text(at)
+    assert "your stock is worth ₹30,800 at cost" in answer and "Verified answer" in answer  # 20 rolls × ₹1,540
+    assert "DEMO DATA" not in answer

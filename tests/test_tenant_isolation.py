@@ -376,3 +376,20 @@ def test_another_business_product_cannot_be_looked_up(env, business):
     assert result.facts == () and result.rows == () and "No product called" in result.missing[0]
     suggestions = result.missing[0].split("similar name:")[-1]
     assert SENTINEL[OTHER[business]] not in suggestions  # suggestions come only from this business's products
+
+
+@pytest.mark.parametrize("business", PAIRS)
+def test_inventory_tools_see_their_own_sentinel_and_never_the_other(env, business):
+    c = ctx_for(env, business)
+    registry = env.assistant.registry
+    purchases = registry.run(c, "inventory.get_purchases_summary", {"period": "all"}, share_names=True).as_text()
+    assert f"{SENTINEL[business]} Supplies" in purchases  # the probe works (the sentinel product is too small to be listed)
+    assert SENTINEL[OTHER[business]] not in purchases
+    own = registry.run(c, "inventory.get_product_stock", {"product": f"{SENTINEL[business]} Product"}, share_names=True)
+    assert own.title == f"Product stock: {SENTINEL[business]} Product"
+    other = registry.run(c, "inventory.get_product_stock", {"product": f"{SENTINEL[OTHER[business]]} Product"}, share_names=True)
+    assert other.facts == () and other.missing[0] == f"No tracked product called “{SENTINEL[OTHER[business]]} Product”."  # echoes the
+    # name asked for, and suggests nothing from the other business
+    for tool, args in (("inventory.get_stock_summary", {}), ("inventory.get_low_stock", {}), ("inventory.get_slow_moving", {}),
+                       ("inventory.get_count_variances", {"period": "all"}), ("inventory.get_usage", {"period": "all"})):
+        assert SENTINEL[OTHER[business]] not in registry.run(c, tool, args, share_names=True).as_text(), tool
