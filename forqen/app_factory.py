@@ -16,6 +16,7 @@ from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
 from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
+from forqen.modules.admin.service import AdminService
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
 from forqen.modules.finance.metrics.service import MetricsService
@@ -45,6 +46,7 @@ class AppServices:
     parties: PartiesService
     sales: SalesService
     inventory: InventoryService
+    admin: AdminService
     assistant: Assistant
 
 
@@ -93,7 +95,8 @@ def build_services(settings: Settings | None = None) -> AppServices:
         # Inventory reads quantities sold only through the shared port, implemented here by Sales.
         inventory=(inventory := InventoryService(SalesSoldQuantities(), clock=finance.today,
                                                  slow_moving_days=settings.inventory_slow_moving_days)),
-        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory), clock=finance.today),
+        admin=(admin := AdminService(clock=finance.today)),
+        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin), clock=finance.today),
         parties=PartiesService(),
     )
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
