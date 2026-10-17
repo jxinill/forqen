@@ -1,5 +1,12 @@
 import os
+import tempfile
 from pathlib import Path
+
+# No test may ever open the real database (data/forqen.db). Services built from default settings in a test that forgot
+# to set its own path (as one did on 17 Oct 2026, migrating the real database) get this throwaway one instead.
+# Environment variables take precedence over .env, so this holds whatever .env says.
+_THROWAWAY_DB = Path(tempfile.mkdtemp(prefix="forqen-tests-")) / "default.db"
+os.environ.setdefault("FORQEN_DATABASE_PATH", str(_THROWAWAY_DB))
 
 # The existing tests run in demo mode (the demo user switcher, synthetic users) so development and eval workflows keep
 # working; tests of real accounts and of demo-mode gating set or clear FORQEN_DEMO_MODE themselves.
