@@ -393,3 +393,19 @@ def test_inventory_tools_see_their_own_sentinel_and_never_the_other(env, busines
     for tool, args in (("inventory.get_stock_summary", {}), ("inventory.get_low_stock", {}), ("inventory.get_slow_moving", {}),
                        ("inventory.get_count_variances", {"period": "all"}), ("inventory.get_usage", {"period": "all"})):
         assert SENTINEL[OTHER[business]] not in registry.run(c, tool, args, share_names=True).as_text(), tool
+
+
+@pytest.mark.parametrize("business", PAIRS)
+def test_admin_records_and_tools_stay_inside_their_business(env, business):
+    c = ctx_for(env, business)
+    own, other = SENTINEL[business], SENTINEL[OTHER[business]]
+    records = repr((env.admin.staff(c), env.admin.tasks(c), env.admin.reminders(c), env.admin.due_today(c)))
+    assert f"{own} Staff" in records and f"{own} task" in records and f"{own} reminder" in records  # the probe works
+    assert other not in records
+    registry = env.assistant.registry
+    for tool, args in (("admin.get_tasks_summary", {}), ("admin.get_overdue_tasks", {}), ("admin.get_upcoming_reminders", {"days": 90}),
+                       ("admin.get_staff_summary", {})):  # fmt: skip
+        result = registry.run(c, tool, args, share_names=True)
+        assert other not in result.as_text() and other not in repr(result.local_rows), tool
+    local = registry.run(c, "admin.get_tasks_summary", {}, share_names=True).local_rows
+    assert any(row["title"] == f"{own} task" for row in local)  # its own sentinel task, due tomorrow
