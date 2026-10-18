@@ -23,6 +23,7 @@ from forqen.config import PROJECT_ROOT, AIProviderName
 from forqen.data.repositories import BusinessExportReader
 from forqen.data_control import (
     FORMULA_STARTS,
+    NUMBER,
     account_blockers,
     delete_account,
     delete_business,
@@ -409,13 +410,23 @@ def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untou
 # ---------------------------------------------------------------------------------------------------- Part C: export
 
 
-@pytest.mark.parametrize("value", ["=SUM(A1)", "+1", "-1", "@cmd", "\tx", "\rx", HYPERLINK])
+@pytest.mark.parametrize("value", ["=SUM(A1)", "+1", "-1+1", "-cmd", "@cmd", "\tx", "\rx", HYPERLINK])
 def test_formula_like_cells_are_neutralised(value):
     assert safe_cell(value) == "'" + value and not safe_cell(value).startswith(FORMULA_STARTS)
 
 
 def test_plain_cells_are_left_alone():
     assert [safe_cell(v) for v in ("Ravi", "12.50", "", None, 3)] == ["Ravi", "12.50", "", "", "3"]
+
+
+def test_negative_numbers_are_exported_as_plain_numbers():
+    from decimal import Decimal
+
+    from forqen.data_control import _csv
+
+    assert [safe_cell(v) for v in (Decimal("-12.50"), -3, -2.5, "-12.50", "-2")] == ["-12.50", "-3", "-2.5", "-12.50", "-2"]
+    header, row = list(csv.reader(io.StringIO(_csv(["note", "amount_paise", "quantity"], [("-loss", -1250, "-2.5")]))))
+    assert header == ["Note", "Amount (₹)", "Quantity"] and row == ["'-loss", "-12.50", "-2.5"]  # sums work; text stays text
 
 
 def test_export_is_a_zip_of_readable_csv_files_with_formulas_neutralised():
@@ -440,10 +451,10 @@ def test_export_is_a_zip_of_readable_csv_files_with_formulas_neutralised():
     assert staff["Name"] == "'" + HYPERLINK  # read as text, never run
     for name in names - {"README.txt"}:
         for row in csv.reader(io.StringIO(archive.read(name).decode("utf-8-sig"))):
-            assert not any(cell.startswith(FORMULA_STARTS) for cell in row), (name, row)
+            assert not any(cell.startswith(FORMULA_STARTS) and not NUMBER.fullmatch(cell) for cell in row), (name, row)
     assert [r["Email"] for r in table("members.csv")] == ["ravi@example.com"]
     readme = archive.read("README.txt").decode()
-    assert "finance_transactions.csv (3 rows)" in readme and "apostrophe" in readme and "backup" in readme.lower()
+    assert "finance_transactions.csv (3 rows)" in readme and "apostrophe" in readme and "-12.50" in readme and "backup" in readme.lower()
     assert any(e.action == "data.exported" for e in ctx.audit_log().recent(10))
 
 

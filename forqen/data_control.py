@@ -2,7 +2,7 @@
 
 * Export: every row of the business, one CSV per table (human-readable columns, money in rupees with paise, ISO
   dates), the uploaded documents, and a README. Cells that a spreadsheet would run as a formula (starting with =, +,
-  -, @, a tab or a carriage return) get a leading apostrophe, so they are read as text.
+  -, @, a tab or a carriage return) get a leading apostrophe, so they are read as text; numbers stay plain numbers.
 * Delete a business: Owner only, after typing the business's exact name. Each module deletes its own records through
   its own repository (table ownership), then the shared records, activity log, invites, memberships, preferences that
   point at it and the business row; its uploaded files go too. A security event records the deletion, without its data.
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import shutil
 import zipfile
 from datetime import UTC, datetime
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
     from forqen.services.auth import BusinessContext, Principal
 
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+NUMBER = re.compile(r"-?\d+(\.\d+)?")  # a plain number (no exponent, no sign other than minus)
 BACKUPS_NOTE = (f"Backup copies of the database (in the data/backups folder on the computer running Forqen) can still "
                 f"contain deleted data until they are removed. Copies taken before an update are rotated: the newest "
                 f"{KEEP_MIGRATION_BACKUPS} are kept and older ones deleted. Copies taken by the demo reset tool are kept "
@@ -80,8 +82,16 @@ TABLE_NOTES = {
 
 
 def safe_cell(value: object) -> str:
-    """A cell value as text that a spreadsheet will not run as a formula."""
-    text = "" if value is None else str(value)
+    """A cell value that a spreadsheet will not run as a formula. Numbers (amounts, quantities, percentages) stay plain
+    numbers, including negative ones, so sums work; only text starting with =, +, -, @, a tab or a carriage return gets
+    a leading apostrophe."""
+    if value is None:
+        return ""
+    if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
+        return format(value, "f") if isinstance(value, Decimal) else str(value)
+    text = str(value)
+    if NUMBER.fullmatch(text):  # a number stored as text, e.g. a quantity of "-2.5": a number, never a formula
+        return text
     return "'" + text if text.startswith(FORMULA_STARTS) else text
 
 
@@ -129,8 +139,9 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
     readme = [f"Forqen export of {ctx.business.name}", f"Made {now:%Y-%m-%d %H:%M} UTC by {ctx.principal.user.display_name}.", "",
               "Each CSV file is one kind of record. Money is in rupees with paise (for example 1818.75). Dates are "
               "YYYY-MM-DD; times are in UTC. \"yes\"/\"no\" columns are flags (Demo data marks synthetic records).",
-              "A cell that starts with =, +, -, @ or a tab has a leading apostrophe so that spreadsheet programs show it as text "
-              "and never run it as a formula (a negative number appears as '-12.50).", "",
+              "Numbers, including negative ones such as -12.50, are plain numbers that spreadsheet sums can use. A text cell that "
+              "starts with =, +, -, @ or a tab has a leading apostrophe so that spreadsheet programs show it as text and never "
+              "run it as a formula.", "",
               "Files:", "business.csv: the business profile and its settings.", "members.csv: who has access (name, email, role)."]  # fmt: skip
     readme += [f"{table}.csv ({n} rows): {TABLE_NOTES.get(table, 'Records of this business.')}" for table, n in counts.items()]
     readme += ["documents/: the uploaded files." if files_on_disk else "No uploaded files.", "", BACKUPS_NOTE]
@@ -220,6 +231,6 @@ def delete_account(services: AppServices, principal: Principal, password: str) -
 
 
 __all__ = [
-    "BACKUPS_NOTE", "FORMULA_STARTS", "account_blockers", "delete_account", "delete_business", "export_business",
+    "BACKUPS_NOTE", "FORMULA_STARTS", "NUMBER", "account_blockers", "delete_account", "delete_business", "export_business",
     "leave_business", "safe_cell",
 ]  # fmt: skip
