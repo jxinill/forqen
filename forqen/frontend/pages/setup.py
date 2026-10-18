@@ -14,7 +14,7 @@ from ..state import flash
 
 AI_EXPLAINED = (
     "**What AI explanations do.** When you ask a question, Forqen works out the answer from your records itself. With AI "
-    "on, it also asks an AI service (currently Google Gemini) to write the explanation in plain words.\n\n"
+    "on, it also asks an AI service ({provider}) to write the explanation in plain words.\n\n"
     "**What is sent, only when AI is on:** your question and the summarised, verified figures the answer needs (totals, "
     "counts, dates). Customer, supplier and staff names are replaced with labels like “Customer A” unless you choose to "
     "share them. Task and reminder text is never sent. Individual transactions and uploaded files are not sent.\n\n"
@@ -39,7 +39,9 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
                                format_func=lambda m: MONTH_NAMES[m - 1], help="April for most Indian businesses.")  # fmt: skip
         st.divider()
         st.markdown("**Use AI to write explanations?**")
-        st.markdown(AI_EXPLAINED)
+        provider = (f"currently {services.settings.ai.provider.label}" if services.ai.available
+                    else "none is set up in this copy of Forqen yet, so nothing can be sent")  # fmt: skip
+        st.markdown(AI_EXPLAINED.format(provider=provider))
         ai = st.toggle("Use AI to write explanations", value=False, key="fq_setup_ai")
         submitted = st.form_submit_button("Save and start", type="primary")
     if submitted:

@@ -66,7 +66,7 @@ def _reset(wizard: dict[str, Any]) -> None:
 
 def _downloads(today: date) -> None:
     with st.container(border=True):
-        st.markdown("**Templates and sample data**")
+        st.markdown("**Example file and sample data**")
         c1, c2 = st.columns(2)
         c1.download_button(
             "Example file: transactions (CSV)",

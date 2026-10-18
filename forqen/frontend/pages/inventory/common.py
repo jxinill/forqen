@@ -102,20 +102,21 @@ def empty_inventory(services: AppServices, ctx: BusinessContext, *, key: str, ti
     with c2:
         page_link("inventory-counts", "Count stock", ":material/fact_check:")
     with c3:
-        everything_empty = (services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty
-                            and services.inventory.data_state(ctx).is_empty)  # fmt: skip
-        if everything_empty and can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT):
-            def demo_button() -> None:
-                if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
-                             help="Adds 12 months of synthetic finance, sales and inventory records suited to this business, "
-                                  "labelled DEMO DATA."):  # fmt: skip
-                    with st.spinner("Loading demo data…"):
-                        result = load_demo(services, ctx)
-                    flash(f"Loaded DEMO DATA: {result.inventory_records} inventory records, {result.orders} sales orders and "
-                          f"{result.transactions} transactions.")  # fmt: skip
-                    st.rerun()
+        def demo_button() -> None:
+            everything_empty = (services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty
+                                and services.inventory.data_state(ctx).is_empty)  # fmt: skip
+            if not (everything_empty and can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT)):
+                return
+            if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
+                         help="Adds 12 months of synthetic finance, sales and inventory records suited to this business, "
+                              "labelled DEMO DATA."):  # fmt: skip
+                with st.spinner("Loading demo data…"):
+                    result = load_demo(services, ctx)
+                flash(f"Loaded DEMO DATA: {result.inventory_records} inventory records, {result.orders} sales orders and "
+                      f"{result.transactions} transactions.")  # fmt: skip
+                st.rerun()
 
-            demo_or_sample(services, ctx, key=key, demo_button=demo_button)
+        demo_or_sample(services, ctx, key=key, demo_button=demo_button)
 
 
 __all__ = [

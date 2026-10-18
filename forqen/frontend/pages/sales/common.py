@@ -64,16 +64,17 @@ def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title:
     with c1:
         page_link("sales-import", "Import sales", ":material/upload_file:")
     with c2:
-        if can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and services.finance.data_state(ctx).is_empty:
-            def demo_button() -> None:
-                if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
-                             help="Adds 12 months of synthetic sales and finance records suited to this business, labelled DEMO DATA."):  # fmt: skip
-                    with st.spinner("Loading demo data…"):
-                        result = load_demo(services, ctx)
-                    flash(f"Loaded DEMO DATA: {result.orders} sales orders, {result.transactions} transactions and {result.invoices} invoices.")
-                    st.rerun()
+        def demo_button() -> None:
+            if not (can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and services.finance.data_state(ctx).is_empty):
+                return
+            if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
+                         help="Adds 12 months of synthetic sales and finance records suited to this business, labelled DEMO DATA."):  # fmt: skip
+                with st.spinner("Loading demo data…"):
+                    result = load_demo(services, ctx)
+                flash(f"Loaded DEMO DATA: {result.orders} sales orders, {result.transactions} transactions and {result.invoices} invoices.")
+                st.rerun()
 
-            demo_or_sample(services, ctx, key=key, demo_button=demo_button)
+        demo_or_sample(services, ctx, key=key, demo_button=demo_button)
 
 
 def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = "Order dates") -> tuple[date | None, date | None]:

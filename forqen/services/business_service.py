@@ -21,6 +21,11 @@ _FIELD_LABELS = {
 }
 
 
+def _sentence(text: str) -> str:
+    """Capital first letter and a full stop, leaving the rest alone ("AI" stays "AI", unlike str.capitalize)."""
+    return text[:1].upper() + text[1:] + "."
+
+
 class BusinessService:
     def __init__(self, db: Database) -> None:
         self._businesses = BusinessRepository(db)
@@ -67,11 +72,11 @@ class BusinessService:
         if before.ai_enabled != ai_enabled:
             changes.append(f"AI explanations {'on' if ai_enabled else 'off'}")
         if before.share_names != share_names:
-            changes.append("customer and supplier names " + ("shared with the AI" if share_names else "hidden from the AI"))
+            changes.append("customer, supplier and staff names " + ("shared with the AI" if share_names else "hidden from the AI"))
         if before.fy_start_month != fy_start_month:
             changes.append(f"financial year starts in {MONTH_NAMES[fy_start_month - 1]}")
         if changes:
-            ctx.audit_log().record("business.choices_changed", user_id=ctx.principal.user.id, details="; ".join(changes).capitalize() + ".")
+            ctx.audit_log().record("business.choices_changed", user_id=ctx.principal.user.id, details=_sentence("; ".join(changes)))
 
     def dismiss_checklist(self, ctx: BusinessContext) -> None:
         ctx.require(Permission.DATA_CONTROL)
