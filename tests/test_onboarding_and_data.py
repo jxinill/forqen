@@ -576,7 +576,7 @@ def test_the_delete_screen_asks_for_the_name_and_explains_backups():
     business_id = ctx_for(owner.token).business.id
     at = open_page(run(token=owner.token), "data")
     page = text(at)
-    assert "Deleting is permanent" in page and "backup" in page.lower() and "newest 10" in page
+    assert "Deleting is permanent" in page and "backup" in page.lower() and "last 7 days and of each of the last 4 weeks" in page
     button = next(b for b in at.button if b.label == "Delete this business permanently")
     assert button.disabled
     next(t for t in at.text_input if t.label.startswith("Type the business name")).input("Ravi Traders")
@@ -667,7 +667,7 @@ def test_the_privacy_page_matches_the_configuration():
     page = "\n".join(t + "\n" + body for t, body in sections(facts, "Ravi Traders"))
     assert "No AI service is set up" in page and "Gemini" not in page.split("What else")[0].split("AI: when")[0]
     assert "Task and reminder text is never sent" in page and "only read your records" in page
-    assert "not accounting software" in page and "GST" in page and "newest 10" in page
+    assert "not accounting software" in page and "GST" in page and "last 7 days and of each of the last 4 weeks" in page
 
     assert AIProviderName.GEMINI.label == "Google Gemini"  # the name the page uses for the Gemini tier statement
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
