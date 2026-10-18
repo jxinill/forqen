@@ -14,6 +14,7 @@ from forqen.ai.providers import AIReply, ChatMessage, GeminiProvider, ToolCall
 from forqen.ai.resilience import CircuitBreaker, ResilientProvider
 from forqen.ai.secrets import SecretFilter, safe_detail
 from forqen.app_factory import configure_logging
+from forqen.frontend.design.formatting import md
 from forqen.assistant.core import AnswerMode, Assistant
 from forqen.config import AIProviderName, AISettings
 from forqen.errors import AIProviderError
@@ -126,4 +127,5 @@ def test_the_answer_details_show_the_providers_error(monkeypatch):
     at = AppTest.from_function(_error_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert "the AI provider reported HTTP 503 UNAVAILABLE: The model is overloaded." in " ".join(c.value for c in at.caption)
+    shown = " ".join(c.value for c in at.caption)  # the provider's text is shown as plain text (markdown-escaped)
+    assert "the AI provider reported " + md("HTTP 503 UNAVAILABLE: The model is overloaded.") in shown

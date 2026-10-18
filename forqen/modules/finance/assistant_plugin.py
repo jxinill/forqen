@@ -376,8 +376,9 @@ class FinanceTools:
         in_period = lambda d: (period.start is None or d >= period.start) and (period.end is None or d <= period.end)  # noqa: E731
         before = lambda d: period.start is not None and d < period.start  # noqa: E731
         billed = paid_within = earlier_received = issued = 0
+        all_payments = self._finance.payments_by_invoice(ctx)
         for view in self._finance.invoices(ctx):
-            payments = self._finance.payments(ctx, view.invoice.id)
+            payments = all_payments.get(view.invoice.id, [])
             if in_period(view.invoice.issue_date):
                 issued += 1
                 billed += view.invoice.amount_paise

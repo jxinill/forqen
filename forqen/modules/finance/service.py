@@ -115,6 +115,11 @@ class FinanceService:
         ctx.require(Permission.FINANCE_VIEW)
         return self._repo(ctx).list_payments(invoice_id)
 
+    def payments_by_invoice(self, ctx: BusinessContext) -> dict[int, list[Payment]]:
+        """Every payment, by invoice id (one query for all invoices)."""
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_all_payments()
+
     def import_batches(self, ctx: BusinessContext) -> list[ImportBatch]:
         ctx.require(Permission.FINANCE_VIEW)
         return self._repo(ctx).list_batches()

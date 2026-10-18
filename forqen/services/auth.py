@@ -56,8 +56,14 @@ class BusinessContext:
         return role_has_permission(self.role, permission)
 
     def require(self, permission: Permission) -> None:
-        """Checked at the moment of the action, against the database, not against the role the page was drawn with:
-        a member whose role was lowered, or who was removed from the business, after the page loaded is refused."""
+        """A change (any permission that is not a view permission) is checked at the moment of the action, against the
+        database, not against the role the page was drawn with: a member whose role was lowered, or who was removed from
+        the business, after the page loaded is refused. Reading is checked against the role this request started with
+        (every page run and every question opens a fresh context), which avoids a database lookup on every read."""
+        if permission.is_view:
+            if not role_has_permission(self.role, permission):
+                raise PermissionDeniedError(f"Your role ({self.role.label}) does not allow you to {permission.label}.")
+            return
         role = self.current_role()
         if role is None:
             raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
@@ -65,8 +71,9 @@ class BusinessContext:
             raise PermissionDeniedError(f"Your role ({role.label}) does not allow you to {permission.label}.")
 
     def require_any(self, *permissions: Permission, message: str = "") -> Role:
-        """Like require(), for actions allowed by any one of several permissions. Returns the current role."""
-        role = self.current_role()
+        """Like require(), for actions allowed by any one of several permissions. Returns the role checked: the role now
+        when any of them is a change, the request's role when all are view permissions."""
+        role = self.role if all(p.is_view for p in permissions) else self.current_role()
         if role is None:
             raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
         if not any(role_has_permission(role, p) for p in permissions):

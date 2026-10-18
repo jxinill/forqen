@@ -40,6 +40,11 @@ class Permission(StrEnum):
     def label(self) -> str:
         return _PERMISSION_LABELS[self]
 
+    @property
+    def is_view(self) -> bool:
+        """Reading, not changing: checked against the role the request started with (each page run starts fresh)."""
+        return self.value.endswith(":view")
+
 
 _PERMISSION_LABELS = {
     Permission.BUSINESS_VIEW: "view the business profile",

@@ -132,6 +132,18 @@ class FinanceRepository(TenantScopedRepository):
             raise NotFoundError("Invoice not found.")
         return _to_invoice(row)
 
+    def list_all_payments(self) -> dict[int, list[Payment]]:
+        """Every payment of the business, by invoice id, in one query (the per-invoice query, run for each invoice, was
+        the slowest part of the billing figures)."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM finance_invoice_payments WHERE business_id = ? ORDER BY payment_date, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        out: dict[int, list[Payment]] = {}
+        for r in rows:
+            out.setdefault(r["invoice_id"], []).append(
+                Payment(r["id"], r["invoice_id"], date.fromisoformat(r["payment_date"]), r["amount_paise"], r["note"], r["transaction_id"]))
+        return out
+
     def list_payments(self, invoice_id: int) -> list[Payment]:
         with self._db.transaction() as conn:
             rows = conn.execute(

@@ -638,6 +638,7 @@ class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         guard_database_path(self.path)  # before anything touches the file
+        self._guarded = self.path  # the path last checked: the check is repeated only if the path changes
         self._folder_ready = False
 
     @property
@@ -645,7 +646,9 @@ class SQLiteDatabase(Database):
         return f"SQLite · {self.path}"
 
     def _connect(self) -> sqlite3.Connection:
-        guard_database_path(self.path)  # also here: the path attribute could be changed after construction
+        if self.path != self._guarded:  # the path attribute was changed after construction: check it again
+            guard_database_path(self.path)  # (resolving the path on every connection cost ~1 ms each)
+            self._guarded = self.path
         if not self._folder_ready:  # once, not on every query (it was a third of the cost of opening a connection)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._folder_ready = True

@@ -54,7 +54,8 @@ def test_document_types_are_identified_with_reasons(headers, text, expected):
         assert confidence == "low"
 
 
-@pytest.mark.parametrize("name,data", [("stmt.csv", samples.bank_statement_csv()), ("stmt.xlsx", samples.bank_statement_xlsx())])
+@pytest.mark.parametrize("name,data", [("stmt.csv", samples.bank_statement_csv()), ("stmt.xlsx", samples.bank_statement_xlsx())],
+                         ids=["csv", "xlsx"])  # stable ids: the xlsx bytes contain a timestamp
 def test_bank_statement_tables(name, data):
     doc = extract_document(name, data)
     assert doc.doc_type is DocumentType.BANK_STATEMENT and doc.type_confidence == "high"
