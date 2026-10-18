@@ -45,7 +45,7 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
     except Exception as exc:  # Last-resort handler; st.rerun/st.stop use BaseException and pass through.
         logger.exception("Unhandled error while rendering a page")
         st.error("Something unexpected went wrong on this page. The details have been logged.", icon=":material/error:")
-        if not services.settings.is_production:
+        if services.settings.shows_error_details:  # development only: never a traceback or a file path for users
             with st.expander("Developer details"):
                 st.exception(exc)
 

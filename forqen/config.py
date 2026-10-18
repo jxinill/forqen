@@ -109,6 +109,11 @@ class Settings:
         return self.env is Environment.PRODUCTION
 
     @property
+    def shows_error_details(self) -> bool:
+        """Tracebacks and file paths are shown in the browser only in development; everywhere else only in the log."""
+        return self.env is Environment.DEVELOPMENT
+
+    @property
     def auth_mode(self) -> AuthMode:
         return AuthMode.DEMO if self.demo_mode else AuthMode.PASSWORD
 

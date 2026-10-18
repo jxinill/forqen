@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import streamlit as st
 
 from forqen.app_factory import AppServices
@@ -25,6 +27,7 @@ BRAND = PROJECT_ROOT / "assets" / "brand"
 LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
 MARK = BRAND / "forqen-mark-white.png"
 ICON = BRAND / "forqen-icon.png"
+logger = logging.getLogger("forqen.frontend")
 
 
 def _sidebar_identity(container, services: AppServices) -> Principal:
@@ -80,7 +83,20 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
     return ctx
 
 
+FRIENDLY_ERROR = "Something unexpected went wrong. The details have been logged. Reload the page to continue."
+
+
 def run() -> None:
+    """The app, with a last-resort handler: an error outside a page (the sidebar, sign-in) shows a friendly message, and
+    the details go only to the server log. Page errors are handled by `guarded` in pages/__init__.py."""
+    try:
+        _run()
+    except Exception:  # st.rerun and st.stop raise BaseException subclasses and pass through
+        logger.exception("Unhandled error in the app shell")
+        st.error(FRIENDLY_ERROR, icon=":material/error:")
+
+
+def _run() -> None:
     st.set_page_config(
         page_title="Forqen",
         page_icon=str(ICON),
@@ -95,6 +111,8 @@ def run() -> None:
         st.error(f"**Forqen could not start.** {exc.user_message}", icon=":material/error:")
         st.caption("Compare your .env file with .env.example, fix the value, then restart the app.")
         st.stop()
+    # Streamlit's own error display (anything that still escapes): full details in development, nothing elsewhere.
+    st.set_option("client.showErrorDetails", "full" if services.settings.shows_error_details else "none")
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
 

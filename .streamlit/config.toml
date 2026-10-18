@@ -20,6 +20,9 @@ maxUploadSize = 10
 
 [client]
 toolbarMode = "minimal"
+# Never show tracebacks or file paths in the browser. The app turns details back on in development only
+# (forqen/frontend/main.py); errors are always written to the server log.
+showErrorDetails = "none"
 
 [browser]
 gatherUsageStats = false
