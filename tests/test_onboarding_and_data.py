@@ -214,6 +214,15 @@ def test_only_an_owner_completes_setup_or_changes_the_ai_choice():
         services().businesses.set_choices(ctx_for(owner.token), ai_enabled=False, share_names=False, fy_start_month=13)
 
 
+def test_changing_the_choices_is_logged_in_plain_words():
+    owner = sign_up()
+    services().businesses.set_choices(ctx_for(owner.token), ai_enabled=True, share_names=False, fy_start_month=4)
+    services().businesses.set_choices(ctx_for(owner.token), ai_enabled=False, share_names=True, fy_start_month=1)
+    details = [e.details for e in ctx_for(owner.token).audit_log().recent(10) if e.action == "business.choices_changed"]
+    assert details == ["AI explanations off; customer, supplier and staff names shared with the AI; financial year starts in "
+                       "January.", "AI explanations on."]  # fmt: skip
+
+
 def test_seeded_demo_businesses_keep_ai_on_and_real_ones_start_off():
     s = services()
     with s.db.transaction() as conn:
@@ -349,6 +358,36 @@ def test_the_real_business_offers_a_sample_not_demo_data():
     at = open_page(run(token=sign_up().token), "finance")
     labels = [b.label for b in at.button]
     assert any(b.startswith("Explore a sample business") for b in labels) and not any("demo data" in b.lower() for b in labels)
+
+
+def test_clicking_explore_opens_the_new_sample_business():
+    signed = sign_up()
+    at = open_page(run(token=signed.token), "sales")
+    next(b for b in at.button if b.label.startswith("Explore a sample business")).click()
+    at = run(at)
+    at = run(at)  # the rerun the button asks for
+    sample = next(b for b, _ in services().access.accessible_businesses(ctx_for(signed.token).principal) if b.is_sample)
+    assert at.session_state[BUSINESS] == sample.id and "SAMPLE BUSINESS" in text(at)
+
+
+def test_joining_with_an_invite_selects_the_new_business():
+    owner = sign_up()
+    _, code = services().accounts.create_invite(ctx_for(owner.token), Role.VIEWER)
+    other = sign_up("priya@example.com", "Priya", "Priya Textiles")
+    at = open_page(run(token=other.token), "account")
+    next(t for t in at.text_input if t.label == "Invite code").input(code)
+    next(b for b in at.button if b.label == "Join").click()
+    at = run(at)
+    at = run(at)
+    assert at.session_state[BUSINESS] == ctx_for(owner.token).business.id
+
+
+def test_the_sample_offer_stays_after_real_records_are_imported():
+    """The sample is a separate business, so the offer does not depend on what the real business already holds."""
+    signed = sign_up()
+    import_examples(ctx_for(signed.token))  # finance and sales now hold real records; inventory is still empty
+    at = open_page(run(token=signed.token), "inventory")
+    assert any(b.label.startswith("Explore a sample business") for b in at.button)
 
 
 def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untouched():
