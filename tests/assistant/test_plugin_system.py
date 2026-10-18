@@ -91,7 +91,7 @@ def test_the_check_fails_closed_if_names_cannot_be_read(registry, finance, seede
     registry.register(leaky_manifest(party_names=broken))
     provider = ScriptedProvider([AIReply(tool_calls=(ToolCall("finance__get_financial_summary", {"period": "all"}),))])
     answer = Assistant(provider, registry, clock=finance.today).answer(seeded, "Summary?")
-    assert answer.error == PRIVACY_BLOCK and len(provider.requests) == 1
+    assert answer.error == PRIVACY_BLOCK and provider.requests == []  # the question itself cannot be checked: nothing is sent
 
 
 def test_the_normal_finance_flow_never_triggers_the_check(registry, finance, seeded):

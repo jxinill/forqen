@@ -175,7 +175,8 @@ class Assistant:
             if call not in compare and not any(c.name == call.name and c.arguments == call.arguments for c in unique):
                 unique.append(call)
         names = names or Redactor(share_names)  # one per answer: a customer keeps one label in every tool and module
-        calls = unique[:MAX_TOOL_CALLS]
+        calls = [ToolCall(c.name, {k: names.restore(v) if isinstance(v, str) else v for k, v in c.arguments.items()})
+                 for c in unique[:MAX_TOOL_CALLS]]  # the AI writes names as the labels it was given  # fmt: skip
         with read_cache():  # the tools of one answer read each set of records once
             results = tuple(self.registry.run(ctx, c.name, c.arguments, redactor=names) for c in calls)
             # One answer is one money view: if any output shows paise, every output in the answer shows paise.
@@ -277,13 +278,16 @@ class Assistant:
                         today, stats: dict) -> AssistantAnswer:  # fmt: skip
         names = Redactor(share_names)  # one per request: history and tool results use the same labels
         earlier = self._history(history)
+        sent = question  # the question as the AI provider receives it
         if not share_names:
-            try:  # earlier answers can hold real names (template answers show them): replace them before sending
+            try:  # earlier answers can hold real names (template answers show them), and the user may type a name:
+                # replace them before sending, with the labels the tool results of this request use
                 earlier = [ChatMessage(m.role, self.registry.redact_names(ctx, m.content, names)) for m in earlier]
-            except Exception:  # noqa: BLE001 - fail closed: the leak check below withholds the history
-                logger.warning("Could not read customer and supplier names to redact the conversation history.")
-            if self.registry.leaking_texts(ctx, [m.content for m in earlier]):
-                logger.warning("Withheld data from the AI: the conversation history contained a customer or supplier name.")
+                sent = self.registry.redact_names(ctx, question, names)
+            except Exception:  # noqa: BLE001 - fail closed: the leak check below withholds the history and question
+                logger.warning("Could not read customer, supplier and staff names to redact the question and history.")
+            if self.registry.leaking_texts(ctx, [m.content for m in earlier] + [sent]):
+                logger.warning("Withheld data from the AI: the question or conversation history contained a name.")
                 results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
                 return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
                                        provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by="rules")  # fmt: skip
@@ -298,7 +302,7 @@ class Assistant:
             results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
             return AssistantAnswer(question, offline_text(results, PRIVACY_BLOCK), AnswerMode.AI_ERROR, results,
                                    provider_label=self.provider.label, error=PRIVACY_BLOCK, planned_by="rules")  # fmt: skip
-        messages = [*earlier, ChatMessage("user", question)]
+        messages = [*earlier, ChatMessage("user", sent)]
         tools = self.provider_tools(ctx, question)
         stats["tools"] = len(tools)
         tokens: int | None = None
@@ -310,7 +314,8 @@ class Assistant:
             calls = list(plan.tool_calls)
             if not calls:
                 if plan.text and not self.needs_data(question):
-                    return AssistantAnswer(question, plan.text, AnswerMode.AI_GENERAL, provider_label=self.provider.label_for(plan.model),
+                    return AssistantAnswer(question, names.restore(plan.text), AnswerMode.AI_GENERAL,
+                                           provider_label=self.provider.label_for(plan.model),
                                            planned_by="ai", model=plan.model or self.provider.model,
                                            tools_offered=len(tools), planning_tokens=tokens)  # fmt: skip
                 calls, planned_by = route(question, self.registry, ctx), "rules"
@@ -346,8 +351,9 @@ class Assistant:
                 results, unverified, provider_label=label, error=reason, planned_by=planned_by, model=model,
                 rejected_text=reply.text,
             )  # fmt: skip
-        return AssistantAnswer(question, reply.text, AnswerMode.AI, results, provider_label=label, planned_by=planned_by,
-                               model=model)  # fmt: skip
+        # The figures were checked on the text as written; the user sees it with the real names put back.
+        return AssistantAnswer(question, names.restore(reply.text), AnswerMode.AI, results, provider_label=label,
+                               planned_by=planned_by, model=model)  # fmt: skip
 
 
 def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = "AI explanation is not available") -> str:
