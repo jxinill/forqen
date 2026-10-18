@@ -10,6 +10,7 @@ from forqen.errors import ForqenError
 from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
+from .design.formatting import md
 from .design.theme import apply_theme
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
@@ -44,7 +45,7 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
             format_func=lambda uid: by_id[uid].display_name,
             help="Switches between synthetic users to show roles and data separation. This is not authentication.",
         )
-        st.caption(by_id[st.session_state[SESSION_USER_ID]].email)
+        st.caption(md(by_id[st.session_state[SESSION_USER_ID]].email))
     return services.auth.sign_in(st.session_state[SESSION_USER_ID])
 
 
@@ -75,7 +76,7 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
         if st.session_state.get(remembered_key) != ctx.business.id:
             services.access.remember_business(principal, ctx.business.id)
             st.session_state[remembered_key] = ctx.business.id
-        st.caption(f"{ctx.business.location} · {ctx.role.label}")
+        st.caption(f"{md(ctx.business.location)} · {ctx.role.label}")
     return ctx
 
 
@@ -151,8 +152,8 @@ def _signed_out_navigation(services: AppServices) -> None:
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
     with container:
-        st.markdown(f"**{principal.user.display_name}**")
-        st.caption(principal.user.email + (f" · {ctx.role.label} in this business" if ctx else ""))
+        st.markdown(f"**{md(principal.user.display_name)}**")
+        st.caption(md(principal.user.email) + (f" · {ctx.role.label} in this business" if ctx else ""))
         if st.button("Log out", icon=":material/logout:", key="fq_log_out", width="stretch"):
             services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
             for key in list(st.session_state):

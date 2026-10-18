@@ -12,6 +12,7 @@ from forqen.modules.inventory.models import AdjustmentDraft, AdjustmentReason
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, demo_banner, inventory_eyebrow, qty
 
@@ -38,7 +39,7 @@ def _form(services: AppServices, ctx: BusinessContext) -> None:
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash(f"Adjustment saved for {by_id[product_id].name}. It is recorded in the activity log.")
+        flash(f"Adjustment saved for {md(by_id[product_id].name)}. It is recorded in the activity log.")
         st.rerun()
 
 

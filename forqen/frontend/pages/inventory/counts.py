@@ -13,6 +13,7 @@ from forqen.modules.inventory.service import CountEntry
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, demo_banner, difference_label, difference_text, inventory_eyebrow, qty
 from .upload import upload_and_map
@@ -34,7 +35,7 @@ def _entry(services: AppServices, ctx: BusinessContext) -> None:
         return
     with st.form(f"{KEY}_form", border=True, clear_on_submit=True):
         when = st.date_input("Count date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
-        values = {i: st.text_input(f"{by_id[i].name} · counted ({by_id[i].unit.label})", key=f"{KEY}_qty_{i}", placeholder="e.g. 42 or 12.5")
+        values = {i: st.text_input(f"{md(by_id[i].name)} · counted ({by_id[i].unit.label})", key=f"{KEY}_qty_{i}", placeholder="e.g. 42 or 12.5")
                   for i in chosen}  # fmt: skip
         st.caption("A count describes stock at the end of its day. It is compared with expected stock, and the difference "
                    "is recorded with the count.")  # fmt: skip
@@ -87,7 +88,7 @@ def _import(services: AppServices, ctx: BusinessContext) -> None:
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash(f"Imported {result.counts:,} counts from {uploaded.name}.")
+        flash(f"Imported {result.counts:,} counts from {md(uploaded.name)}.")
         st.session_state.pop(f"{KEY}_file", None)
         st.rerun()
 

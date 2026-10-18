@@ -15,6 +15,7 @@ from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 
 from ..design.components import badge, key_value_list, notice, page_header
+from ..design.formatting import md
 from ..state import flash, page_link, show_flash
 
 
@@ -27,7 +28,7 @@ def _plain(value: float) -> str:
 def _business_choices(services: AppServices, ctx: BusinessContext) -> None:
     business = ctx.business
     with st.container(border=True, key="fq-business-choices"):
-        st.markdown(f"**{business.name}**")
+        st.markdown(f"**{md(business.name)}**")
         owner = ctx.can(Permission.DATA_CONTROL)
         if owner:
             with st.form("fq_choices", border=False):

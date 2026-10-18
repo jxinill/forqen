@@ -12,6 +12,7 @@ from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions,
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
 from .upload import upload_and_map
@@ -44,10 +45,10 @@ def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:
     section_title("Previous purchase imports")
     for batch in batches:
         cols = st.columns([4, 1])
-        cols[0].markdown(f"**{batch.source_name}** · {batch.records_imported:,} purchases · {batch.created_at[:10]}")
+        cols[0].markdown(f"**{md(batch.source_name)}** · {batch.records_imported:,} purchases · {batch.created_at[:10]}")
         if can_edit(ctx) and cols[1].button("Delete", key=f"{KEY}_del_{batch.id}", icon=":material/delete:"):
             removed = services.inventory.delete_import(ctx, batch.id)
-            flash(f"Deleted {removed} purchases from {batch.source_name}.")
+            flash(f"Deleted {removed} purchases from {md(batch.source_name)}.")
             st.rerun()
 
 
@@ -109,7 +110,7 @@ def _import(services: AppServices, ctx: BusinessContext) -> None:
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash(f"Imported {result.purchases:,} purchases from {uploaded.name}.")
+        flash(f"Imported {result.purchases:,} purchases from {md(uploaded.name)}.")
         st.session_state.pop(f"{KEY}_file", None)
         st.rerun()
 

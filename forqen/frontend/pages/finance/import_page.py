@@ -35,6 +35,7 @@ from forqen.modules.finance.sample_data import last_complete_month, sample_csv
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, page_header
+from ...design.formatting import md
 from ...state import page_link, show_flash
 from .common import finance_eyebrow, can_edit, demo_block_notice, read_only_notice
 
@@ -201,7 +202,7 @@ def _step_mapping(wizard: dict[str, Any], table: SourceTable) -> tuple[dict, dic
             type_values[value] = next((t for t in TransactionType if t.label == choice), None)
         unmapped = [v for v, t in type_values.items() if t is None]
         if unmapped:
-            st.caption(f"Rows with {', '.join(f'“{v}”' for v in unmapped[:5])} will need a type in the review step.")
+            st.caption(f"Rows with {', '.join(f'“{md(v)}”' for v in unmapped[:5])} will need a type in the review step.")
 
         return mapping, type_values, ParseOptions(date_format=date_format, negative_as_positive=negative)
 
@@ -335,7 +336,7 @@ def render_body(services: AppServices, ctx: BusinessContext | None) -> None:
 
     wizard = _wizard(ctx)
     if wizard.get("result"):
-        st.success(wizard.pop("result"), icon=":material/check_circle:")
+        st.success(md(wizard.pop("result")), icon=":material/check_circle:")
         page_link("finance", "See your finance overview", ":material/monitoring:")
 
     _downloads(services.finance.today())

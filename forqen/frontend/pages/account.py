@@ -14,6 +14,7 @@ from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.services.auth import BusinessContext, Principal
 
 from ..design.components import notice, page_header
+from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
 RESET_HELP = ("Forgot your password? Ask the Owner of your business to reset it from the Members page. They will give "
@@ -117,7 +118,7 @@ def render_account(services: AppServices, ctx: BusinessContext | None, principal
     if principal is None or not principal.authenticated:
         notice("Demo mode has no accounts: switch demo users in the sidebar instead.", tone="neutral")
         return
-    st.markdown(f"**{principal.user.display_name}** · {principal.user.email}")
+    st.markdown(f"**{md(principal.user.display_name)}** · {md(principal.user.email)}")
     with st.container(border=True):
         st.markdown("**Change password**")
         st.caption("Changing your password signs you out on every other device and browser tab.")

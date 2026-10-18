@@ -15,6 +15,7 @@ from forqen.models.identity import Permission, Role
 from forqen.services.auth import BusinessContext
 
 from ..design.components import empty_state, notice, page_header, section_title
+from ..design.formatting import md
 from ..state import flash, show_flash
 
 NEW_INVITE = "fq_new_invite"  # (code, message) of the invite just created: shown once, then forgotten
@@ -39,7 +40,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     for user, role in team:
         with st.container(border=True):
             left, middle, right = st.columns([3, 2, 2], vertical_alignment="center")
-            left.markdown(f"**{user.display_name}**  \n{user.email}" + ("  \n*(you)*" if user.id == ctx.principal.user.id else ""))
+            left.markdown(f"**{md(user.display_name)}**  \n{md(user.email)}" + ("  \n*(you)*" if user.id == ctx.principal.user.id else ""))
             new_role = middle.selectbox("Role", list(Role), index=list(Role).index(role), format_func=lambda r: r.label,
                                         key=f"fq_role_{user.id}", label_visibility="collapsed")  # fmt: skip
             if new_role is not role:
@@ -48,7 +49,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    flash(f"{user.display_name} is now {new_role.label}.")
+                    flash(f"{md(user.display_name)} is now {new_role.label}.")
                     st.rerun()
             with right:
                 if role is not Role.OWNER and st.button("Reset password", key=f"fq_reset_{user.id}"):
@@ -67,7 +68,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                     except ForqenError as exc:
                         st.error(exc.user_message, icon=":material/error:")
                     else:
-                        flash(f"{user.display_name} was removed from {ctx.business.name}.")
+                        flash(f"{md(user.display_name)} was removed from {md(ctx.business.name)}.")
                         st.rerun()
 
     section_title("Pending invites")
@@ -76,7 +77,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.caption("No pending invites.")
     for invite in pending:
         left, right = st.columns([5, 1], vertical_alignment="center")
-        left.markdown(f"{invite.role.label} · created by {invite.created_by} on {invite.created_at:%d %b %Y} · "
+        left.markdown(f"{invite.role.label} · created by {md(invite.created_by)} on {invite.created_at:%d %b %Y} · "
                       f"expires {invite.expires_at:%d %b %Y}")  # fmt: skip
         if right.button("Revoke", key=f"fq_revoke_{invite.id}"):
             try:
@@ -118,7 +119,7 @@ def _show_once() -> None:
     if reset := st.session_state.pop(NEW_PASSWORD, None):
         name, temporary = reset
         with st.container(border=True):
-            st.success(f"Temporary password for {name}. Give it to them in person or by phone; it is shown only once. "
+            st.success(f"Temporary password for {md(name)}. Give it to them in person or by phone; it is shown only once. "
                        "They must choose a new password when they sign in.", icon=":material/key:")  # fmt: skip
             st.code(temporary, language=None)
 

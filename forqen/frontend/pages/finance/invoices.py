@@ -15,6 +15,7 @@ from forqen.modules.finance.money import rupees_to_paise
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import finance_eyebrow, can_edit, demo_banner, money
 
@@ -75,7 +76,7 @@ def _list_tab(services: AppServices, ctx: BusinessContext, views: list[InvoiceVi
     for p in payments:
         left, right = st.columns([5, 1], vertical_alignment="center")
         linked = " · added to revenue" if p.transaction_id else ""
-        left.markdown(f"**{money(p.amount_paise, 2)}** on {p.payment_date:%d %b %Y}{linked}" + (f"  \n{p.note}" if p.note else ""))
+        left.markdown(f"**{money(p.amount_paise, 2)}** on {p.payment_date:%d %b %Y}{linked}" + (f"  \n{md(p.note)}" if p.note else ""))
         if can_edit(ctx):
             with right.popover("Undo", icon=":material/undo:"):
                 st.write("Delete this payment? The invoice balance goes back up" + (", and the linked income is removed." if p.transaction_id else "."))
@@ -105,7 +106,7 @@ def _add_tab(services: AppServices, ctx: BusinessContext) -> None:
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:
-            flash(f"Invoice {number.strip()} added.")
+            flash(f"Invoice {md(number.strip())} added.")
             st.rerun()
 
 
@@ -167,17 +168,17 @@ def _edit_tab(services: AppServices, ctx: BusinessContext, views: list[InvoiceVi
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:
-            flash(f"Invoice {number.strip()} updated.")
+            flash(f"Invoice {md(number.strip())} updated.")
             st.rerun()
 
     with st.popover("Delete invoice", icon=":material/delete:"):
         st.write(
-            f"Delete invoice {inv.invoice_number} and its payment records? Income transactions already in your "
+            f"Delete invoice {md(inv.invoice_number)} and its payment records? Income transactions already in your "
             "records are kept, but are no longer linked to it."
         )
         if st.button("Yes, delete invoice", key=f"fin_del_inv_{inv.id}", type="primary"):
             services.finance.delete_invoice(ctx, inv.id)
-            flash(f"Invoice {inv.invoice_number} deleted.")
+            flash(f"Invoice {md(inv.invoice_number)} deleted.")
             st.rerun()
 
 
