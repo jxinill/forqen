@@ -123,13 +123,14 @@ class Assistant:
         return modules[0].assistant_role if len(modules) == 1 and modules[0].assistant_role else GENERAL_ROLE
 
     def planner_prompt(self, today: date, offered: set[str] | None = None) -> str:
-        """`offered`: the ids of the modules whose tools are offered (None: all). Modules that are not in every prompt
-        are described only when their tools are offered."""
+        """`offered`: the ids of the modules whose tools are offered (None: all). Every module is described only when its
+        tools are offered; modules marked `in_every_prompt` still contribute their rules to every prompt."""
         modules = [m for m in self.registry.modules() if m.in_every_prompt or offered is None or m.id in offered]
+        described = [m for m in self.registry.modules() if offered is None or m.id in offered]
         role = self._role()
         listing = ""
-        if len(modules) > 1:
-            listing = "Areas you can look into:\n" + "".join(f"- {m.name}: {m.description}\n" for m in modules)
+        if len(modules) > 1:  # the listing appears when it always has; only which modules it describes changed
+            listing = "Areas you can look into:\n" + "".join(f"- {m.name}: {m.description}\n" for m in described)
         example = next((m.general_example for m in modules if m.general_example), GENERAL_EXAMPLE)
         return PLANNER_PROMPT.format(
             role=f"{'an' if role[:1] in 'aeiou' else 'a'} {role}", modules=listing, max_calls=MAX_TOOL_CALLS,
