@@ -9,7 +9,7 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.demo.loader import load_demo, remove_demo
 
-from ..sample_ui import demo_or_sample
+from ..sample_ui import SAMPLE_KEEPS, demo_or_sample
 from forqen.models.identity import Permission
 from forqen.models.money import format_money
 from forqen.models.parties import Product, ProductKind
@@ -81,7 +81,9 @@ def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> Non
         return
     notice("The inventory records here are synthetic DEMO DATA for a fictional business, not real figures.",
            title="DEMO DATA", tone="warning")  # fmt: skip
-    if can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT):
+    if ctx.business.is_sample:  # a sample is emptied only by deleting it
+        st.caption(SAMPLE_KEEPS)
+    elif can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT):
         with st.popover("Remove demo data", icon=":material/delete:"):
             st.write("This deletes every DEMO DATA record for this business: purchases, stock counts and adjustments, sales "
                      "orders, transactions, invoices and the demo customers, products and suppliers. Your own records are "

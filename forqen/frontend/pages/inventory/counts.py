@@ -13,6 +13,7 @@ from forqen.modules.inventory.service import CountEntry
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, demo_banner, difference_label, difference_text, inventory_eyebrow, qty
@@ -119,6 +120,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not can_edit(ctx):
         st.info(f"You have view-only access to inventory as **{ctx.role.label}**. Owners and Accountants can record counts.",
                 icon=":material/lock:")  # fmt: skip
+    elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
+        sample_notice("record your own counts")
     elif services.inventory.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it before recording your own counts.", title="DEMO DATA loaded", tone="warning")
     else:

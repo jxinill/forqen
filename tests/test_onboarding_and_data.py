@@ -391,6 +391,32 @@ def test_the_sample_offer_stays_after_real_records_are_imported():
     assert any(b.label.startswith("Explore a sample business") for b in at.button)
 
 
+def test_a_sample_business_offers_no_remove_demo_data_anywhere():
+    """Deleting the sample is the way to empty it: no page offers to remove its records, and pages that would ask to
+    remove demo data first say what to do instead."""
+    owner = sign_up()
+    sample_id = create_sample(services(), ctx_for(owner.token).principal, "traders")
+    at = run(token=owner.token, business=sample_id)
+    pages = {info.get("url_pathname"): h for h, info in at._registered_pages.items()}
+    shown = []
+    for url_path, page_hash in pages.items():
+        at._page_hash = page_hash
+        at.run()
+        assert not at.exception, url_path
+        labels = [str(getattr(n, "proto", "")) for n in _walk(at._tree)]
+        assert not any("Remove demo data" in label or "Yes, remove demo data" in label for label in labels), url_path
+        shown.append(" ".join(labels))
+    page_text = "\n".join(shown)
+    assert "its synthetic records stay until you delete the whole sample" in page_text
+    assert "switch to your own business in the sidebar" in page_text  # on the import and entry pages
+
+
+def _walk(node):
+    yield node
+    for child in (getattr(node, "children", None) or {}).values():
+        yield from _walk(child)
+
+
 def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untouched():
     owner = sign_up()
     real = ctx_for(owner.token)

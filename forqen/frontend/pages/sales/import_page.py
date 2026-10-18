@@ -27,6 +27,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
 from ...design.formatting import md
+from ..sample_ui import sample_notice
 from ...state import flash, show_flash
 from .common import can_edit, money, sales_eyebrow
 
@@ -69,6 +70,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.info(f"You have view-only access to sales as **{ctx.role.label}**. Owners and Accountants can import sales.",
                 icon=":material/lock:")  # fmt: skip
         _previous_imports(services, ctx)
+        return
+    if services.sales.data_state(ctx).has_demo and ctx.business.is_sample:
+        sample_notice("import your own sales")
         return
     if services.sales.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it (Sales overview → Remove demo data) before importing your own sales.",

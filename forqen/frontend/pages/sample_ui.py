@@ -21,6 +21,17 @@ SAMPLE_BANNER = ("SAMPLE BUSINESS · synthetic data for exploring Forqen, kept a
                  "any time from Settings → Your data.")  # fmt: skip
 
 
+SAMPLE_KEEPS = ("This is a sample business: its synthetic records stay until you delete the whole sample (Settings → "
+                "Your data).")  # fmt: skip
+
+
+def sample_notice(action: str) -> None:
+    """In a sample business, instead of "remove the demo data first": the sample is emptied only by deleting it."""
+    from ..design.components import notice
+
+    notice(f"{SAMPLE_KEEPS} To {action}, switch to your own business in the sidebar.", title="Sample business", tone="info")
+
+
 def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: str, kind: str | None = None) -> None:
     kind = kind or sample_for(ctx.business.business_type)
     name, _, about = SAMPLES[kind]
@@ -46,4 +57,4 @@ def demo_or_sample(services: AppServices, ctx: BusinessContext, *, key: str, dem
         explore_sample_button(services, ctx, key=key)
 
 
-__all__ = ["SAMPLE_BANNER", "demo_or_sample", "explore_sample_button"]
+__all__ = ["SAMPLE_BANNER", "SAMPLE_KEEPS", "demo_or_sample", "explore_sample_button", "sample_notice"]

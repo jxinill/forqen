@@ -16,6 +16,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
 from ...design.formatting import md
+from ..sample_ui import sample_notice
 from ...state import flash, show_flash
 from .common import finance_eyebrow, can_edit, demo_banner, money
 
@@ -227,7 +228,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not editable:
         return
     with tabs[1]:
-        if state.has_demo:
+        if state.has_demo and ctx.business.is_sample:
+            sample_notice("add your own invoices")
+        elif state.has_demo:
             st.warning("Remove the DEMO DATA before adding your own invoices, so demo and real figures never mix.", icon=":material/warning:")
         else:
             _add_tab(services, ctx)
