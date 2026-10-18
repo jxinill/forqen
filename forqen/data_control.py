@@ -201,7 +201,10 @@ def delete_business(services: AppServices, ctx: BusinessContext, typed_name: str
 def leave_business(services: AppServices, ctx: BusinessContext) -> None:
     """Leave this business. The last Owner cannot leave (hand ownership over, or delete the business)."""
     repo = AccountRepository(services.db)
-    if ctx.role is Role.OWNER and repo.owners(ctx.business.id) <= 1:
+    role = ctx.current_role()
+    if role is None:
+        raise PermissionDeniedError("You are no longer a member of this business.")
+    if role is Role.OWNER and repo.owners(ctx.business.id) <= 1:
         raise ValidationError("You are the only Owner. Make another member an Owner first, or delete the business.")
     user = ctx.principal.user
     ctx.audit_log().record("member.left", user_id=user.id, details=f"{user.display_name} left the business.")

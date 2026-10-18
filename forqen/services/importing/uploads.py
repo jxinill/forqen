@@ -86,8 +86,8 @@ def read_pdf_text(data: bytes, ocr: OcrEngine | None = None, *, max_seconds: flo
     try:
         status, value = results.get(timeout=max_seconds)
     except queue.Empty:
-        logger.warning("Stopped reading a PDF after %.0f s", max_seconds)
-        raise ValidationError(f"This PDF took too long to read (over {max_seconds:.0f} seconds). Upload a statement with "
+        logger.warning("Stopped reading a PDF after %s s", max_seconds)
+        raise ValidationError(f"This PDF took too long to read (over {int(max_seconds)} seconds). Upload a statement with "
                               "fewer pages, or a CSV or Excel export from your bank.") from None  # fmt: skip
     if status == "error":
         raise value

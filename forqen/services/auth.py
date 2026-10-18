@@ -56,10 +56,27 @@ class BusinessContext:
         return role_has_permission(self.role, permission)
 
     def require(self, permission: Permission) -> None:
-        if not self.can(permission):
-            raise PermissionDeniedError(
-                f"Your role ({self.role.label}) does not allow you to {permission.label}."
-            )
+        """Checked at the moment of the action, against the database, not against the role the page was drawn with:
+        a member whose role was lowered, or who was removed from the business, after the page loaded is refused."""
+        role = self.current_role()
+        if role is None:
+            raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
+        if not role_has_permission(role, permission):
+            raise PermissionDeniedError(f"Your role ({role.label}) does not allow you to {permission.label}.")
+
+    def require_any(self, *permissions: Permission, message: str = "") -> Role:
+        """Like require(), for actions allowed by any one of several permissions. Returns the current role."""
+        role = self.current_role()
+        if role is None:
+            raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
+        if not any(role_has_permission(role, p) for p in permissions):
+            raise PermissionDeniedError(message.format(role=role.label) if message else
+                                        f"Your role ({role.label}) does not allow you to {permissions[0].label}.")  # fmt: skip
+        return role
+
+    def current_role(self) -> Role | None:
+        """The principal's role in this business right now (None: no longer a member)."""
+        return MembershipRepository(self._db).get_role(self.principal.user.id, self.business.id)
 
     def audit_log(self) -> AuditLogRepository:
         return AuditLogRepository(self._db, self.business.id)

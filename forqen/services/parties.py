@@ -9,15 +9,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from forqen.data.parties import CustomerRepository, ProductRepository
-from forqen.errors import NotFoundError, PermissionDeniedError, ValidationError
+from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft
 from forqen.services.auth import BusinessContext
 
 
 def _require_view(ctx: BusinessContext) -> None:
-    if not (ctx.can(Permission.SALES_VIEW) or ctx.can(Permission.FINANCE_VIEW) or ctx.can(Permission.INVENTORY_VIEW)):
-        raise PermissionDeniedError(f"Your role ({ctx.role.label}) does not allow you to view customers and products.")
+    ctx.require_any(Permission.SALES_VIEW, Permission.FINANCE_VIEW, Permission.INVENTORY_VIEW,
+                    message="Your role ({role}) does not allow you to view customers and products.")  # fmt: skip
 
 
 @dataclass(frozen=True)

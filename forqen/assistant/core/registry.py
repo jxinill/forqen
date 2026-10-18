@@ -18,7 +18,7 @@ from dataclasses import replace
 from typing import Any
 
 from forqen.ai.providers import ToolSpec as ProviderTool
-from forqen.errors import ForqenError
+from forqen.errors import ForqenError, PermissionDeniedError
 from forqen.models.money import Exact, exact_values, no_view, one_view
 from forqen.services.auth import BusinessContext
 from forqen.services.read_cache import read_cache
@@ -193,9 +193,11 @@ class ToolRegistry:
             owner, tool = entry
             if owner.kind is ModuleKind.BRIDGE:
                 raise DependencyUnavailable(f"{name} belongs to another bridge; bridges may not call bridges.")
-            missing = [p for p in tool.permissions if not ctx.can(p)]
-            if missing:
-                raise DependencyUnavailable(f"Your role ({ctx.role.label}) does not allow you to {missing[0].label}.")
+            try:
+                for permission in tool.permissions:  # the role now, not when the question was asked
+                    ctx.require(permission)
+            except PermissionDeniedError as exc:
+                raise DependencyUnavailable(exc.user_message) from None
             if refusal := undeclared_period_arguments(tool, arguments):
                 raise DependencyUnavailable(refusal)
             try:
