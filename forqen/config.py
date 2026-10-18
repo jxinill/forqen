@@ -102,6 +102,8 @@ class Settings:
     ai: AISettings = field(default_factory=AISettings)
     session_idle_minutes: float = 120.0  # a session ends after this long without activity...
     session_max_days: float = 7.0  # ...and in any case this long after sign-in
+    sign_in_attempts_per_minute: int = 30  # across all accounts, on top of each account's own lockout
+    sign_ups_per_hour: int = 20  # new accounts across the whole app
     inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
 
     @property
@@ -270,5 +272,7 @@ def load_settings(
         ai=_load_ai_settings(values),
         session_idle_minutes=_positive_float(values, "FORQEN_SESSION_IDLE_MINUTES", 120.0),
         session_max_days=_positive_float(values, "FORQEN_SESSION_MAX_DAYS", 7.0),
+        sign_in_attempts_per_minute=_positive_int(values, "FORQEN_SIGN_IN_ATTEMPTS_PER_MINUTE", 30),
+        sign_ups_per_hour=_positive_int(values, "FORQEN_SIGN_UPS_PER_HOUR", 20),
         inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
     )

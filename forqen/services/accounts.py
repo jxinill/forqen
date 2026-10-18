@@ -17,6 +17,8 @@ import hashlib
 import logging
 import re
 import secrets
+import threading
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -83,6 +85,28 @@ def normalise_code(code: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", (code or "").upper())
 
 
+TOO_MANY_SIGN_INS = "Too many sign-in attempts on this Forqen right now. Wait a minute and try again."
+TOO_MANY_SIGN_UPS = "Too many new accounts were created on this Forqen in the last hour. Try again later."
+
+
+class RateLimit:
+    """At most `limit` events in any `window` (a sliding window, in memory)."""
+
+    def __init__(self, limit: int, window: timedelta) -> None:
+        self.limit, self.window = limit, window
+        self._times: deque[datetime] = deque()
+        self._lock = threading.Lock()
+
+    def allow(self, now: datetime) -> bool:
+        with self._lock:
+            while self._times and now - self._times[0] >= self.window:
+                self._times.popleft()
+            if len(self._times) >= self.limit:
+                return False
+            self._times.append(now)
+            return True
+
+
 class AccountService:
     def __init__(self, db: Database, settings: Settings, *, params: ScryptParams = PRODUCTION,
                  clock: Callable[[], datetime] | None = None) -> None:  # fmt: skip
@@ -94,12 +118,21 @@ class AccountService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self.idle_timeout = timedelta(minutes=settings.session_idle_minutes)
         self.max_age = timedelta(days=settings.session_max_days)
+        # App-wide limits (one app process serves everyone, so these windows see every attempt; they restart with the app).
+        self._sign_ins = RateLimit(settings.sign_in_attempts_per_minute, timedelta(minutes=1))
+        self._sign_ups = RateLimit(settings.sign_ups_per_hour, timedelta(hours=1))
+
+    def _limit(self, window: RateLimit, kind: str, message: str) -> None:
+        if not window.allow(self._clock()):
+            self._repo.add_event("rate_limited", details=kind)
+            raise PermissionDeniedError(message)
 
     # ------------------------------------------------------------------ sign-up and sign-in
 
     def sign_up(self, email: str, display_name: str, password: str, *, business: BusinessProfileInput | None = None,
                 invite_code: str = "") -> SignedIn:  # fmt: skip
         """Create an account, then either a first business (the user is its Owner) or join one with an invite."""
+        self._limit(self._sign_ups, "sign-up", TOO_MANY_SIGN_UPS)
         email, display_name = normalise_email(email), " ".join((display_name or "").split())
         if not EMAIL.match(email):
             raise ValidationError("Enter a valid email address.")
@@ -127,6 +160,7 @@ class AccountService:
         return self._start_session(user, must_change=False)
 
     def sign_in(self, email: str, password: str) -> SignedIn:
+        self._limit(self._sign_ins, "sign-in", TOO_MANY_SIGN_INS)  # before any password work
         email = normalise_email(email)
         now = self._clock()
         found = self._repo.credentials_by_email(email)
