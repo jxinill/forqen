@@ -9,10 +9,13 @@ import streamlit as st
 from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
 from forqen.config import AuthMode
-from forqen.errors import AIProviderError
+from forqen.errors import AIProviderError, ForqenError
+from forqen.models.business import MONTH_NAMES
+from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 
 from ..design.components import badge, key_value_list, notice, page_header
+from ..state import flash, page_link, show_flash
 
 
 
@@ -21,13 +24,50 @@ def _plain(value: float) -> str:
     return format(Decimal(str(value)).normalize(), "f")
 
 
+def _business_choices(services: AppServices, ctx: BusinessContext) -> None:
+    business = ctx.business
+    with st.container(border=True, key="fq-business-choices"):
+        st.markdown(f"**{business.name}**")
+        owner = ctx.can(Permission.DATA_CONTROL)
+        if owner:
+            with st.form("fq_choices", border=False):
+                ai = st.toggle("Use AI to write explanations", value=business.ai_enabled,
+                               help="Off: no request is ever made to an AI service; verified answers and every figure still work.")  # fmt: skip
+                names = st.toggle("Share customer, supplier and staff names with the AI", value=business.share_names,
+                                  help="Off (recommended): names are replaced with labels like “Customer A”. Task and reminder "
+                                       "text is never sent either way.")  # fmt: skip
+                month = st.selectbox("Financial year starts in", list(range(1, 13)), index=business.fy_start_month - 1,
+                                     format_func=lambda m: MONTH_NAMES[m - 1])  # fmt: skip
+                if st.form_submit_button("Save", type="primary"):
+                    try:
+                        services.businesses.set_choices(ctx, ai_enabled=ai, share_names=names, fy_start_month=month)
+                    except ForqenError as exc:
+                        st.error(exc.user_message, icon=":material/error:")
+                    else:
+                        flash("Saved. It is recorded in the activity log.")
+                        st.rerun()
+        else:
+            key_value_list([("AI explanations", "On" if business.ai_enabled else "Off: nothing is sent to an AI service"),
+                            ("Names shared with the AI", "Yes" if business.share_names else "No (replaced with labels)"),
+                            ("Financial year starts in", MONTH_NAMES[business.fy_start_month - 1])])  # fmt: skip
+            st.caption("Only an Owner can change these.")
+        left, right = st.columns(2)
+        with left:
+            page_link("data", "Your data: export, leave, delete", ":material/folder_zip:")
+        with right:
+            page_link("privacy", "Privacy", ":material/shield:")
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     settings = services.settings
     page_header(
-        "Platform settings",
-        "Read-only view of how this Forqen instance is configured. Change settings in the .env file and restart.",
+        "Settings",
+        "This business's choices, and how this copy of Forqen is set up (change those in the .env file and restart).",
         eyebrow="Workspace",
     )
+    show_flash()
+    if ctx is not None:
+        _business_choices(services, ctx)
 
     if settings.auth_mode is AuthMode.DEMO:
         notice(
@@ -67,7 +107,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                 st.warning(reason, icon=":material/key:")
         summary = settings.ai.safe_summary()
         summary["Provider"] = settings.ai.provider.label
-        summary["Names shared with AI"] = "yes" if settings.ai.share_names else "no (replaced with labels)"
         key_value_list(summary.items())
 
         if services.ai.available:

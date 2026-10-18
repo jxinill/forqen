@@ -285,12 +285,12 @@ def build_plan(report: SalesValidationReport) -> list[PlannedOrder]:
 def template_csv(shape: Shape) -> str:
     if shape is Shape.LINES:
         return ("Order reference,Order date,Customer,Product,Quantity,Unit,Unit price,Line total,Channel,Status\n"
-                "SO-1001,05/09/2026,Shree Ganesh Electricals,LED panel 18W,10,piece,450.00,4500.00,B2B,Completed\n"
-                "SO-1001,05/09/2026,Shree Ganesh Electricals,Copper wire 1.5 sq mm,2.5,kg,820.00,2050.00,B2B,Completed\n"
-                "SO-1002,05/09/2026,,Veg thali,2,plate,180.00,360.00,Counter,Completed\n")  # fmt: skip
+                "EXAMPLE-1001,05/09/2026,Example Customer,Example product A,10,piece,450.00,4500.00,B2B,Completed\n"
+                "EXAMPLE-1001,05/09/2026,Example Customer,Example product B,2.5,kg,820.00,2050.00,B2B,Completed\n"
+                "EXAMPLE-1002,05/09/2026,,Example dish,2,plate,180.00,360.00,Counter,Completed\n")  # fmt: skip
     return ("Order reference,Order date,Customer,Order total,Channel,Status\n"
-            "DAY-0905,05/09/2026,,18450.00,Counter,Completed\n"
-            "DAY-0906,06/09/2026,,21300.00,Counter,Completed\n")  # fmt: skip
+            "EXAMPLE-DAY-0905,05/09/2026,,18450.00,Counter,Completed\n"
+            "EXAMPLE-DAY-0906,06/09/2026,,21300.00,Counter,Completed\n")  # fmt: skip
 
 
 __all__ = [

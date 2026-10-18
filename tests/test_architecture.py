@@ -64,7 +64,7 @@ def models_depending_on_lower_layers(root: Path) -> list[str]:
 def frontend_using_repositories(root: Path) -> list[str]:
     out = []
     for path in _files(root, "frontend"):
-        bad = {n for n in _imports(path) if n.startswith("forqen.data")}
+        bad = {n for n in _imports(path) if n == "forqen.data" or n.startswith("forqen.data.")}
         out += [f"{_rel(root, path)} bypasses services: {sorted(bad)}"] if bad else []
     return out
 

@@ -40,6 +40,8 @@ def real_mode(tmp_path, monkeypatch):
                             business=BusinessProfileInput("Ravi Hardware", "IN", "INR", BusinessType.RETAIL))  # fmt: skip
     priya = accounts.sign_up("priya@example.com", "Priya Shah", PASSWORD,
                              business=BusinessProfileInput("Priya Textiles", "IN", "INR", BusinessType.RETAIL))  # fmt: skip
+    with db.transaction() as conn:  # both finished the first-run setup step (tested on its own elsewhere)
+        conn.execute("UPDATE businesses SET setup_done = 1")
     yield accounts, AccessControl(db), ravi, priya
     st.cache_resource.clear()
 

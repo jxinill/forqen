@@ -14,7 +14,7 @@ from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.services.auth import BusinessContext, Principal
 
 from ..design.components import notice, page_header
-from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
+from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
 RESET_HELP = ("Forgot your password? Ask the Owner of your business to reset it from the Members page. They will give "
               "you a one-time password that you change when you sign in. An Owner who is locked out can have it reset "
@@ -134,7 +134,7 @@ def render_account(services: AppServices, ctx: BusinessContext | None, principal
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                st.session_state[SESSION_BUSINESS_ID] = business_id
+                switch_business(business_id)
                 flash("You joined the business. It is now selected in the sidebar.")
                 st.rerun()
 

@@ -117,7 +117,7 @@ class AccountService:
         self._repo.add_event("signup", user_id=user.id)
         if profile is not None:
             business_id = new_id("biz")
-            self._businesses.create(business_id, profile)
+            self._businesses.create(business_id, profile, setup_done=False)  # the Owner finishes setup on first sign-in
             self._memberships.add(user.id, business_id, Role.OWNER)
             AuditLogRepository(self._db, business_id).record("business.created", user_id=user.id,
                                                              details=f"{display_name} signed up and created {profile.name}.")  # fmt: skip
@@ -146,6 +146,18 @@ class AccountService:
             self._repo.set_password(found.user.id, hash_password(password, self._params), must_change=found.must_change_password)
         self._repo.add_event("login_success", user_id=found.user.id)
         return self._start_session(found.user, must_change=found.must_change_password)
+
+    def check_password(self, principal: Principal, password: str) -> bool:
+        """Re-confirm the signed-in user's password before a destructive step (deleting their account). A wrong password
+        counts as a failed sign-in, so it is rate limited like one."""
+        found = self._repo.credentials_by_id(principal.user.id)
+        if found is None or not found.password_hash:
+            burn_time(self._params)
+            return False
+        if verify_password(password, found.password_hash):
+            return True
+        self._failed(found, self._clock())
+        return False
 
     def _failed(self, found, now: datetime) -> None:
         first = datetime.fromisoformat(found.first_failed_at) if found.first_failed_at else None
@@ -299,6 +311,10 @@ class AccountService:
         self._repo.add_event("invite_used", user_id=user.id, details=f"joined {invite.business_id} as {invite.role.value}")
 
     # ------------------------------------------------------------------ members
+
+    def owner_count(self, ctx: BusinessContext) -> int:
+        """How many Owners the business has (any member may know, to see whether they can leave)."""
+        return self._repo.owners(ctx.business.id)
 
     def members(self, ctx: BusinessContext) -> list[tuple[User, Role]]:
         ctx.require(Permission.MEMBERS_MANAGE)

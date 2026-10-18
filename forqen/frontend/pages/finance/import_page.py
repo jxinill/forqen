@@ -66,15 +66,15 @@ def _reset(wizard: dict[str, Any]) -> None:
 
 def _downloads(today: date) -> None:
     with st.container(border=True):
-        st.markdown("**Templates and sample data**")
+        st.markdown("**Example file and sample data**")
         c1, c2 = st.columns(2)
         c1.download_button(
-            "Download blank template (CSV)",
+            "Example file: transactions (CSV)",
             template_csv(),
-            file_name="forqen_transactions_template.csv",
+            file_name="forqen-example-transactions.csv",
             mime="text/csv",
             icon=":material/download:",
-            help="Column headings Forqen recognises automatically, with two EXAMPLE rows to replace.",
+            help="The column headings Forqen recognises, with three rows marked EXAMPLE to replace with your own.",
         )
         c2.download_button(
             "Download sample data (CSV, 4 months)",

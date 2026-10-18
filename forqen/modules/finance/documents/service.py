@@ -184,9 +184,16 @@ class DocumentService:
 
     # ------------------------------------------------------------------ optional AI helpers
 
+    @staticmethod
+    def _require_ai(ctx: BusinessContext) -> None:
+        if not ctx.business.ai_enabled:
+            raise ValidationError("AI is switched off for this business, so no document is sent to an AI provider. The Owner "
+                                  "can switch AI on in Settings.")  # fmt: skip
+
     def ai_extract(self, ctx: BusinessContext, doc: ExtractedDocument) -> ExtractedDocument:
         """Ask the AI to read an ambiguous PDF layout. Every value is checked against the document text."""
         ctx.require(Permission.FINANCE_EDIT)
+        self._require_ai(ctx)
         if not doc.text_excerpt.strip():
             raise ValidationError("There is no document text to interpret.")
         text = doc.text_excerpt[:AI_TEXT_LIMIT]
@@ -224,6 +231,7 @@ class DocumentService:
     def ai_categorise(self, ctx: BusinessContext, doc: ExtractedDocument, rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
         """Suggest types/categories for unclassified rows. Sends descriptions and direction only (no amounts)."""
         ctx.require(Permission.FINANCE_EDIT)
+        self._require_ai(ctx)
         allowed_in = [t.label for t in TransactionType if t.cash_direction == "in"] + [TransactionType.TRANSFER.label]
         allowed_out = [t.label for t in TransactionType if t.cash_direction == "out"] + [TransactionType.TRANSFER.label]
         targets = [r for r in rows if r.get("type") in (TransactionType.UNCATEGORISED_IN.label, TransactionType.UNCATEGORISED_OUT.label)

@@ -154,6 +154,10 @@ def _ai_tools(services: AppServices, ctx: BusinessContext, state: dict[str, Any]
         if not services.documents.ai_available:
             st.caption("AI is not configured, so only Forqen's built-in parser is used. Set GEMINI_API_KEY to enable AI help.")
             return
+        if not ctx.business.ai_enabled:
+            st.caption("AI is switched off for this business, so documents are never sent to an AI service; Forqen's built-in "
+                       "parser is used. The Owner can switch AI on in Settings.")  # fmt: skip
+            return
         where = "an external AI service" if services.documents.ai_is_external else "the AI model on this computer"
         consent = st.checkbox(f"I agree to send this document's content to {services.documents.ai_label} ({where}).",
                               key=f"fq_doc_ai_consent_{state['nonce']}")  # fmt: skip

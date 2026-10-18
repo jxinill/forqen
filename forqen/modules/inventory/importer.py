@@ -337,12 +337,12 @@ def build_purchase_plan(report: PurchaseValidationReport) -> list[PlannedPurchas
 def template_csv(kind: ImportKind) -> str:
     if kind is ImportKind.PURCHASES:
         return ("Purchase reference,Purchase date,Supplier,Product,Quantity,Unit,Unit cost,Line total\n"
-                "PB-2201,03/09/2026,Vidyut Cables Pvt. Ltd.,Copper wire 1.5 sq mm (90 m roll),40,roll,1540.00,61600.00\n"
-                "PB-2201,03/09/2026,Vidyut Cables Pvt. Ltd.,Binding wire (GI),25.5,kg,82.00,2091.00\n"
-                "PB-2202,05/09/2026,Malleshwaram Provisions,Basmati rice,50,kg,96.00,4800.00\n")  # fmt: skip
+                "EXAMPLE-PB-1,03/09/2026,Example Supplier,Example product A,40,roll,1540.00,61600.00\n"
+                "EXAMPLE-PB-1,03/09/2026,Example Supplier,Example product B,25.5,kg,82.00,2091.00\n"
+                "EXAMPLE-PB-2,05/09/2026,Example Supplier,Example product C,50,kg,96.00,4800.00\n")  # fmt: skip
     return ("Product,Counted quantity,Count date,Unit\n"
-            "LED panel 12W,42,30/09/2026,piece\n"
-            "Basmati rice,18.5,30/09/2026,kg\n")  # fmt: skip
+            "Example product A,42,30/09/2026,roll\n"
+            "Example product C,18.5,30/09/2026,kg\n")  # fmt: skip
 
 
 __all__ = [

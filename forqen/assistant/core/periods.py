@@ -1,7 +1,12 @@
-"""Named reporting periods, resolved against today's date. Indian financial year: 1 April – 31 March."""
+"""Named reporting periods, resolved against today's date. The financial year starts on the 1st of the business's
+chosen month (1 April, the Indian financial year, unless the Owner chose another month): `financial_year(month)` sets it
+for everything inside (the app shell wraps every page run in it, the assistant every answer)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
@@ -55,8 +60,27 @@ def _months_back(d: date, n: int) -> date:
     return start
 
 
+_FY_START: ContextVar[int] = ContextVar("forqen_fy_start_month", default=4)
+
+
+@contextmanager
+def financial_year(start_month: int) -> Iterator[None]:
+    """Inside, "this/last financial year" start on the 1st of `start_month` (1-12)."""
+    token = _FY_START.set(start_month if 1 <= start_month <= 12 else 4)
+    try:
+        yield
+    finally:
+        _FY_START.reset(token)
+
+
 def financial_year_start(d: date) -> date:
-    return date(d.year if d.month >= 4 else d.year - 1, 4, 1)
+    month = _FY_START.get()
+    return date(d.year if d.month >= month else d.year - 1, month, 1)
+
+
+def _fy_label(start: date) -> str:
+    """'2026–27' for a year starting in April, '2026' for a calendar year (starting in January)."""
+    return f"{start.year}" if start.month == 1 else f"{start.year}–{str(start.year + 1)[-2:]}"
 
 
 PERIOD_VALUES = ", ".join(p.value for p in PeriodName)
@@ -109,10 +133,11 @@ def _resolve(period: PeriodName, today: date, start: str | None, end: str | None
             return Period(first, month_end(previous_month(today)), f"Last {n} complete months")
         case PeriodName.THIS_FINANCIAL_YEAR:
             fy = financial_year_start(today)
-            return Period(fy, today, f"Financial year {fy.year}–{str(fy.year + 1)[-2:]} to date", "year still in progress")
+            return Period(fy, today, f"Financial year {_fy_label(fy)} to date", "year still in progress")
         case PeriodName.LAST_FINANCIAL_YEAR:
-            fy = date(financial_year_start(today).year - 1, 4, 1)
-            return Period(fy, date(fy.year + 1, 3, 31), f"Financial year {fy.year}–{str(fy.year + 1)[-2:]}")
+            this = financial_year_start(today)
+            fy = date(this.year - 1, this.month, 1)
+            return Period(fy, this - timedelta(days=1), f"Financial year {_fy_label(fy)}")
         case PeriodName.CUSTOM:
             try:
                 s, e = date.fromisoformat(start or ""), date.fromisoformat(end or "")

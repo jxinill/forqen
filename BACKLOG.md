@@ -4,9 +4,14 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 
 ## Hosting
 
+- **Priority: high. Switch Gemini to the paid tier before hosting.** On the free tier Google may use what is sent to improve its products; the Privacy page says so and says Forqen will switch before hosting. Update the Privacy page when it does.
+- **Backups and deletion.** Deleting a business or an account does not touch backup copies in `data/backups`: migration backups rotate (newest 10), demo-reset backups are never removed. Hosting needs a stated retention period and automatic expiry for every backup, so deleted data is really gone within it.
+
 - **Priority: high. Replace tab-scoped sessions with a secure cookie.** Since Phase 4.0 the sign-in token lives only in the browser tab's Streamlit session (Streamlit can read cookies but not set them), so a reload or a new tab asks the user to sign in again. Mobile browsers reload tabs often, so Owners would be logged out constantly. When Forqen is hosted, have the reverse proxy or web server in front of Streamlit set the session token as an `HttpOnly`, `Secure`, `SameSite` cookie and pass it to the app, which keeps validating it server-side (idle timeout, absolute expiry, logout) exactly as today.
 
 ## AI assistant
+
+- **Tool descriptions still say the financial year starts on 1 April.** Since Phase 4.4 each business chooses its financial year start and periods follow it, but the assistant's tool and period descriptions sent to the AI still say "1 April" (changing them changes the recorded baselines). Make the wording follow the business's start month and re-record the baselines.
 
 - **Cash position template (intent 17).** "What is my cash position?" has no template because no read-only assistant tool returns the Home cash card's figures (net cash flow from the Metrics Center's imported figures, bank balance from uploaded statements). Add a read-only Finance tool for them, then a template.
 - **The planner prompt still lists Finance and Sales when their tools are not offered.** Since Phase 4.2 a module is described in the prompts only when its tools are offered (`in_every_prompt=False`, the default, used by Inventory and its bridge); Finance, Sales and their bridge keep `in_every_prompt=True` so their recorded prompts stay byte identical. Switch them to the default once the eval shows no effect on routing, and re-record the baselines then.
@@ -23,6 +28,9 @@ Known follow-ups, not yet scheduled. Newest first within each section.
 - **Merge duplicate customers.** Let users merge customer records that are the same business under different names (for example "Sharma Traders" and "Sharma Traders Pvt Ltd", or names that differ only by capitals or spaces after the invoice-linking migration), moving their invoices and orders to one record, with an audit entry.
 
 ## Privacy
+
+- **Restore from an export.** The Phase 4.4 export is for the owner's records and other tools; Forqen cannot import it back. A restore path would make it a real backup.
+- **Hand over ownership in one step.** Today an Owner makes another member an Owner (Members page) and then leaves or deletes their account; a guided "hand over this business" flow would be clearer.
 
 - **Redact names in the user's typed question.** Tool results and earlier conversation turns are redacted (earlier turns since Phase 3.2, with the same labels as the tool results, and the leak check scans them). The question being asked is still sent as typed: when name sharing is off, replace customer and supplier names in it with labels before sending, then map the labels back to the real names in the answer shown to the user.
 - **Known limits of the AI payload leak check** (`forqen/assistant/core/registry.py`, `leaking_tools`):

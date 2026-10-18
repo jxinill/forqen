@@ -25,6 +25,7 @@ from .derived import COMPARE_DESCRIPTION, COMPARE_PARAMETERS, COMPARE_TOOL, auto
 from .registry import ToolRegistry, wire_name
 from .router import route
 from .scoring import select_modules
+from .periods import financial_year
 from .templates import match_intent, match_opening
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,9 @@ class AssistantAnswer:
 def results_payload(results: Sequence[ToolResult]) -> str:
     return json.dumps([r.payload() for r in results], ensure_ascii=False, indent=1)
 
+
+AI_OFF = ("AI is switched off for this business, so nothing was sent to an AI provider. These are the verified figures; "
+          "the Owner can switch AI on in Settings.")  # fmt: skip
 
 @dataclass
 class Assistant:
@@ -198,15 +202,20 @@ class Assistant:
         question = question.strip()
         if not question:
             raise ValueError("Empty question")
+        with financial_year(ctx.business.fy_start_month):
+            return self._answer(ctx, question, history, share_names=share_names, default_period=default_period)
+
+    def _answer(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], *, share_names: bool,
+                default_period: str | None) -> AssistantAnswer:  # fmt: skip
         today = self.clock()
 
         if self.templates and (answer := self._template_answer(ctx, question, default_period, today)) is not None:
             return answer
 
-        if not self.provider.available:
+        if not ctx.business.ai_enabled or not self.provider.available:  # AI off: no request to any AI provider
+            reason = getattr(self.provider, "reason", "") if ctx.business.ai_enabled else AI_OFF
             results = self._run(ctx, route(question, self.registry, ctx), share_names, question)
-            return AssistantAnswer(question, offline_text(results, getattr(self.provider, "reason", "")),
-                                   AnswerMode.OFFLINE, results, planned_by="rules")  # fmt: skip
+            return AssistantAnswer(question, offline_text(results, reason), AnswerMode.OFFLINE, results, planned_by="rules")
 
         stats: dict = {}
         with self.provider.question() as scope:  # one time budget and one circuit-breaker outcome per question

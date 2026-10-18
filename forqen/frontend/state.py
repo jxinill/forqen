@@ -12,6 +12,13 @@ SESSION_TOKEN = "fq_session_token"
 SESSION_BUSINESS_ID = "fq_business_id"
 SESSION_FLASH = "fq_flash"
 SESSION_REMEMBERED = "fq_remembered_business"  # avoids re-saving the same preference on every rerun
+SESSION_SWITCH_TO = "fq_switch_to_business"  # a business to select on the next run, before the switcher is drawn
+
+
+def switch_business(business_id: str) -> None:
+    """Select a business on the next run. The sidebar switcher owns SESSION_BUSINESS_ID once it is drawn, so a page
+    cannot set it directly; the shell applies this before drawing the switcher."""
+    st.session_state[SESSION_SWITCH_TO] = business_id
 
 
 @st.cache_resource(show_spinner="Starting Forqen…")

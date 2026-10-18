@@ -51,6 +51,9 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     ctx.require(Permission.FINANCE_EDIT)
     ctx.require(Permission.SALES_EDIT)
     ctx.require(Permission.INVENTORY_EDIT)
+    if not services.settings.demo_mode and not ctx.business.is_sample:
+        # Real businesses never receive synthetic data: outside demo mode it goes only into a sample business.
+        raise ValidationError("Sample data can only be added to a sample business. Use “Explore a sample business” instead.")
     if (not services.finance.data_state(ctx).is_empty or not services.sales.data_state(ctx).is_empty
             or not services.inventory.data_state(ctx).is_empty):  # fmt: skip
         raise ValidationError("Demo data can only be loaded into a business with no finance, sales or inventory records.")

@@ -426,12 +426,14 @@ def build_plan(
 
 
 def template_csv() -> str:
-    """Blank template with two clearly fictional example rows."""
+    """The example file: the columns Forqen recognises, with three clearly marked EXAMPLE rows to replace."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(TEMPLATE_HEADERS)
     writer.writerow(["01/09/2026", "EXAMPLE – sale of 20 units", "Product sales", "Income", "25000",
                      "Example Customer", "Paid", ""])
     writer.writerow(["05/09/2026", "EXAMPLE – shop rent", "Rent", "Expense", "18000",
-                     "Example Landlord", "Paid", ""])  # fmt: skip
+                     "Example Landlord", "Paid", ""])
+    writer.writerow(["08/09/2026", "EXAMPLE – electricity bill", "Utilities", "Expense", "3240.50",
+                     "Example Power Company", "Paid", ""])  # fmt: skip
     return buffer.getvalue()

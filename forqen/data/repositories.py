@@ -13,7 +13,7 @@ from __future__ import annotations
 import sqlite3
 
 from forqen.data.database import Database, utc_now
-from forqen.errors import NotFoundError
+from forqen.errors import NotFoundError, ValidationError
 from forqen.models.audit import AuditEntry
 from forqen.models.business import BusinessProfile, BusinessProfileInput, BusinessType
 from forqen.models.identity import Role, User
@@ -31,6 +31,12 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         is_demo=bool(row["is_demo"]),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        is_sample=bool(row["is_sample"]),
+        ai_enabled=bool(row["ai_enabled"]),
+        share_names=bool(row["share_names"]),
+        fy_start_month=int(row["fy_start_month"]),
+        setup_done=bool(row["setup_done"]),
+        checklist_dismissed=bool(row["checklist_dismissed"]),
     )
 
 
@@ -67,22 +73,45 @@ class BusinessRepository:
     def __init__(self, db: Database) -> None:
         self._db = db
 
-    def create(self, business_id: str, data: BusinessProfileInput, *, is_demo: bool = False) -> BusinessProfile:
+    def create(self, business_id: str, data: BusinessProfileInput, *, is_demo: bool = False, is_sample: bool = False,
+               setup_done: bool = True) -> BusinessProfile:  # fmt: skip
+        """AI starts on only for the seeded demo businesses (development); every real or sample business starts with
+        AI off until its Owner chooses otherwise."""
         clean = data.validated()
         now = utc_now()
         with self._db.transaction() as conn:
             conn.execute(
                 """
                 INSERT INTO businesses (id, name, country_code, currency_code, business_type,
-                                        state, city, is_demo, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        state, city, is_demo, created_at, updated_at, is_sample, ai_enabled, setup_done)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     business_id, clean.name, clean.country_code, clean.currency_code,
                     str(clean.business_type), clean.state, clean.city, int(is_demo), now, now,
+                    int(is_sample), int(is_demo), int(setup_done),
                 ),
             )  # fmt: skip
         return self.get(business_id)
+
+    def set_choices(self, business_id: str, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
+        if not 1 <= fy_start_month <= 12:
+            raise ValidationError("Choose the month the financial year starts.")
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET ai_enabled = ?, share_names = ?, fy_start_month = ?, updated_at = ? WHERE id = ?",
+                         (int(ai_enabled), int(share_names), fy_start_month, utc_now(), business_id))  # fmt: skip
+
+    def mark_setup_done(self, business_id: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET setup_done = 1, updated_at = ? WHERE id = ?", (utc_now(), business_id))
+
+    def dismiss_checklist(self, business_id: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET checklist_dismissed = 1, updated_at = ? WHERE id = ?", (utc_now(), business_id))
+
+    def delete(self, business_id: str, conn: sqlite3.Connection) -> int:
+        """The business row itself (its records are deleted first, by their owners)."""
+        return conn.execute("DELETE FROM businesses WHERE id = ?", (business_id,)).rowcount
 
     def get(self, business_id: str) -> BusinessProfile:
         with self._db.transaction() as conn:
@@ -138,6 +167,9 @@ class MembershipRepository:
             ).fetchone()
         return Role(row["role"]) if row else None
 
+    def delete_for_business(self, business_id: str, conn: sqlite3.Connection) -> int:
+        return conn.execute("DELETE FROM memberships WHERE business_id = ?", (business_id,)).rowcount
+
     def most_recently_active_business(self, user_id: str) -> str | None:
         """The business where this user last did something (per the audit log), among their memberships."""
         with self._db.transaction() as conn:
@@ -169,6 +201,10 @@ class MembershipRepository:
 class UserPreferenceRepository:
     def __init__(self, db: Database) -> None:
         self._db = db
+
+    def forget_value(self, value: str, conn: sqlite3.Connection) -> int:
+        """Remove every preference pointing at `value` (a deleted business id, e.g. the last business used)."""
+        return conn.execute("DELETE FROM user_preferences WHERE pref_value = ?", (value,)).rowcount
 
     def get(self, user_id: str, key: str) -> str | None:
         with self._db.transaction() as conn:
@@ -214,7 +250,50 @@ class MemberDirectory(TenantScopedRepository):
         return [(r["id"], r["display_name"]) for r in rows]
 
 
+class BusinessExportReader(TenantScopedRepository):
+    """Read-only: every row of this business, table by table, for the Owner's data export."""
+
+    def tables(self) -> list[str]:
+        """Every table with a business_id column, in name order."""
+        with self._db.transaction() as conn:
+            names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+                                                "ORDER BY name")]  # fmt: skip
+            return [t for t in names if any(c[1] == "business_id" for c in conn.execute(f"PRAGMA table_info({t})"))]
+
+    def rows(self, table: str) -> tuple[list[str], list[tuple]]:
+        if table not in self.tables():
+            raise ValueError(f"Not a business table: {table}")
+        with self._db.transaction() as conn:
+            cursor = conn.execute(f"SELECT * FROM {table} WHERE business_id = ? ORDER BY rowid", (self.business_id,))  # noqa: S608
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def business(self) -> tuple[list[str], list[tuple]]:
+        with self._db.transaction() as conn:
+            cursor = conn.execute("SELECT * FROM businesses WHERE id = ?", (self.business_id,))
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def members(self) -> tuple[list[str], list[tuple]]:
+        with self._db.transaction() as conn:
+            cursor = conn.execute("SELECT u.display_name AS name, u.email, m.role, m.created_at AS member_since FROM memberships m "
+                                  "JOIN users u ON u.id = m.user_id WHERE m.business_id = ? ORDER BY u.display_name",
+                                  (self.business_id,))  # fmt: skip
+            return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]
+
+    def remaining_rows(self) -> dict[str, int]:
+        """Rows of this business left in each table (used to confirm a deletion was complete)."""
+        counts = {}
+        with self._db.transaction() as conn:
+            for t in self.tables():
+                counts[t] = conn.execute(f"SELECT COUNT(*) FROM {t} WHERE business_id = ?", (self.business_id,)).fetchone()[0]  # noqa: S608
+            counts["businesses"] = conn.execute("SELECT COUNT(*) FROM businesses WHERE id = ?", (self.business_id,)).fetchone()[0]
+        return counts
+
+
 class AuditLogRepository(TenantScopedRepository):
+    def delete_all(self, conn: sqlite3.Connection) -> int:
+        """This business's activity log, when the business itself is deleted."""
+        return conn.execute("DELETE FROM audit_log WHERE business_id = ?", (self.business_id,)).rowcount
+
     def record(self, action: str, *, user_id: str | None = None, details: str = "") -> None:
         with self._db.transaction() as conn:
             conn.execute(
