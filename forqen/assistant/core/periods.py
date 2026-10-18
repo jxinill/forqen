@@ -4,11 +4,13 @@ for everything inside (the app shell wraps every page run in it, the assistant e
 
 from __future__ import annotations
 
+import calendar
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Any
 from enum import StrEnum
 
 from forqen.errors import ValidationError
@@ -81,6 +83,27 @@ def financial_year_start(d: date) -> date:
 def _fy_label(start: date) -> str:
     """'2026–27' for a year starting in April, '2026' for a calendar year (starting in January)."""
     return f"{start.year}" if start.month == 1 else f"{start.year}–{str(start.year + 1)[-2:]}"
+
+
+financial_year_label = _fy_label
+
+
+def financial_year_wording(text: str) -> str:
+    """Descriptions of periods say the financial year starts on "1 April" (India's usual year). For a business whose year
+    starts in another month, the same text with that month; for April, exactly the same text."""
+    month = _FY_START.get()
+    return text if month == 4 or not text else text.replace("1 April", f"1 {calendar.month_name[month]}")
+
+
+def with_financial_year(value: Any) -> Any:
+    """`financial_year_wording` applied to every string in a tool's description or parameter schema."""
+    if isinstance(value, str):
+        return financial_year_wording(value)
+    if isinstance(value, dict):
+        return {k: with_financial_year(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return type(value)(with_financial_year(v) for v in value)
+    return value
 
 
 PERIOD_VALUES = ", ".join(p.value for p in PeriodName)
