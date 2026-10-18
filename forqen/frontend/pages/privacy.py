@@ -13,7 +13,7 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.config import PROJECT_ROOT
-from forqen.data_control import BACKUPS_NOTE
+from forqen.data_control import backups_note
 from forqen.services.auth import BusinessContext
 
 from ..design.components import notice, page_header
@@ -28,6 +28,7 @@ class PrivacyFacts:
     database: str
     documents: str
     usage_stats_off: bool
+    backups: str = ""  # what happens to deleted data in backups, with the configured rotation
 
 
 def _usage_stats_off() -> bool:
@@ -41,7 +42,7 @@ def privacy_facts(services: AppServices, ctx: BusinessContext | None) -> Privacy
         provider=settings.ai.provider.label, provider_configured=services.ai.available,
         ai_on=bool(ctx and ctx.business.ai_enabled), names_shared=bool(ctx and ctx.business.share_names),
         database=str(settings.database_path), documents=str(settings.database_path.parent / "documents"),
-        usage_stats_off=_usage_stats_off(),
+        usage_stats_off=_usage_stats_off(), backups=backups_note(settings.backup_keep_daily, settings.backup_keep_weekly),
     )  # fmt: skip
 
 
@@ -84,7 +85,7 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
         ("Your control over your data",
          "The Owner can download everything (Settings → Your data → Export) as spreadsheet files, and can delete the "
          "business with all its records. Any member can leave a business, and anyone can delete their own account once "
-         "no business would be left without an Owner. " + BACKUPS_NOTE),
+         "no business would be left without an Owner. " + facts.backups),
         ("What Forqen is not",
          "Forqen gives you a management view of your business. It is not accounting software, it does not file or check "
          "GST, and its figures are not a substitute for your accountant's books."),

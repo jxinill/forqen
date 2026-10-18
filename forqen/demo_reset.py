@@ -18,6 +18,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 from forqen.config import Settings
+from forqen.data.backups import KEEP_DAILY, KEEP_WEEKLY, rotate
+from forqen.data.backups import backup_database as make_backup
 from forqen.data.database import guard_database_path
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.data.repositories import AuditLogRepository
@@ -140,21 +142,15 @@ def _planned(business_id: str, name: str, business_type: str, as_of: date, *, ex
                          len(dataset.adjustments), len(admin.staff), len(admin.tasks), len(admin.reminders))  # fmt: skip
 
 
-def backup_database(database: Path, backup_dir: Path, now: datetime | None = None) -> Path:
-    """A consistent copy (SQLite backup API) named forqen-YYYYMMDD-HHMMSS.db."""
-    backup_dir.mkdir(parents=True, exist_ok=True)
+def backup_database(database: Path, backup_dir: Path, now: datetime | None = None, *,
+                    keep: tuple[int, int] = (KEEP_DAILY, KEEP_WEEKLY)) -> Path:  # fmt: skip
+    """A consistent copy (SQLite backup API) named forqen-YYYYMMDD-HHMMSS.db, then the backup folder's rotation."""
     target = backup_dir / f"forqen-{(now or datetime.now()):%Y%m%d-%H%M%S}.db"
     if target.exists():
         raise ResetRefused(f"Backup {target} already exists; try again in a second.")
-    guard_database_path(database)
-    guard_database_path(target)
-    src, dst = sqlite3.connect(database), sqlite3.connect(target)
-    try:
-        src.backup(dst)
-    finally:
-        dst.close()
-        src.close()
-    return target
+    copy = make_backup(database, backup_dir, now=now, prefix="forqen-")
+    rotate(backup_dir, keep_daily=keep[0], keep_weekly=keep[1])
+    return copy
 
 
 def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: datetime | None = None) -> Path:
@@ -167,7 +163,7 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     current = plan_reset(plan.database, plan.as_of)  # re-check: refuses if anything changed since the dry run
     if current != plan:
         raise ResetRefused("The database changed since the dry run. Run the dry run again, then apply.")
-    backup = backup_database(plan.database, backup_dir, now)
+    backup = backup_database(plan.database, backup_dir, now, keep=(settings.backup_keep_daily, settings.backup_keep_weekly))
 
     services = build_services(replace(settings, database_path=plan.database, seed_demo_data=True, seed_demo_finance=False))
     with services.db.transaction() as conn:  # each module deletes its own records; shared records through the data layer

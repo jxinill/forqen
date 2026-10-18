@@ -104,6 +104,8 @@ class Settings:
     session_max_days: float = 7.0  # ...and in any case this long after sign-in
     sign_in_attempts_per_minute: int = 30  # across all accounts, on top of each account's own lockout
     sign_ups_per_hour: int = 20  # new accounts across the whole app
+    backup_keep_daily: int = 7  # backup rotation: the newest copy of each of the last N days with a backup...
+    backup_keep_weekly: int = 4  # ...and of each of the last N weeks
     inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
 
     @property
@@ -274,5 +276,7 @@ def load_settings(
         session_max_days=_positive_float(values, "FORQEN_SESSION_MAX_DAYS", 7.0),
         sign_in_attempts_per_minute=_positive_int(values, "FORQEN_SIGN_IN_ATTEMPTS_PER_MINUTE", 30),
         sign_ups_per_hour=_positive_int(values, "FORQEN_SIGN_UPS_PER_HOUR", 20),
+        backup_keep_daily=_positive_int(values, "FORQEN_BACKUP_KEEP_DAILY", 7),
+        backup_keep_weekly=_positive_int(values, "FORQEN_BACKUP_KEEP_WEEKLY", 4),
         inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
     )

@@ -1,6 +1,5 @@
 """Automatic backups before migrating an existing database, with retention, never for test or temporary databases."""
 
-import os
 import sqlite3
 import tempfile
 from datetime import datetime
@@ -11,7 +10,7 @@ import pytest
 from forqen.app_factory import migration_backup_dir
 from forqen.config import Environment, Settings
 from forqen.data import database as dbmod
-from forqen.data.database import KEEP_MIGRATION_BACKUPS, MIGRATION_BACKUP_PREFIX, SQLiteDatabase
+from forqen.data.database import MIGRATION_BACKUP_PREFIX, SQLiteDatabase
 from forqen.data.seed import seed_demo_data
 
 NEXT = dbmod.MIGRATIONS[-1][0] + 1
@@ -46,23 +45,24 @@ def test_backs_up_an_existing_database_before_migrating(existing, pending, tmp_p
     assert len(list(backups.glob("*.db"))) == 1
 
 
-def test_keeps_only_the_newest_backups_and_never_touches_other_files(existing, pending, tmp_path):
+def test_the_backup_folder_is_rotated_and_other_files_are_never_touched(existing, pending, tmp_path):
+    """After the copy, the folder's rotation runs (forqen/data/backups.py, tested in detail in tests/test_backups.py):
+    the last 7 days and 4 weeks with a backup are kept, older copies of every kind go, files made by hand stay."""
     backups = tmp_path / "backups"
     backups.mkdir()
-    for n in range(KEEP_MIGRATION_BACKUPS + 2):  # older pre-migration backups
-        old = backups / f"{MIGRATION_BACKUP_PREFIX}v1-to-v2-202601{n + 10:02d}-000000.db"
-        old.write_bytes(b"old")
-        os.utime(old, (1_700_000_000 + n, 1_700_000_000 + n))
-    others = [backups / "forqen-20261012-102032.db", backups / "forqen-before-ai-platform-20261009-235537.db"]
-    for other in others:
+    for n in range(20):  # twenty older pre-migration and demo-reset backups, one a day in January
+        name = f"{MIGRATION_BACKUP_PREFIX}v1-to-v2-202601{n + 10:02d}-000000.db" if n % 2 else f"forqen-202601{n + 10:02d}-000000.db"
+        (backups / name).write_bytes(b"old")
+    by_hand = [backups / "forqen-before-ai-platform-20261009-235537.db", backups / "my-copy.db"]
+    for other in by_hand:
         other.write_bytes(b"keep me")
-        os.utime(other, (1_600_000_000, 1_600_000_000))
 
     made = existing.backup_before_migrating(backups, now=datetime(2026, 10, 12, 11, 0, 0))
-    kept = sorted(backups.glob(f"{MIGRATION_BACKUP_PREFIX}*.db"))
-    assert len(kept) == KEEP_MIGRATION_BACKUPS and made in kept
-    assert backups / f"{MIGRATION_BACKUP_PREFIX}v1-to-v2-20260110-000000.db" not in kept  # oldest removed
-    assert all(o.exists() and o.read_bytes() == b"keep me" for o in others)
+    remaining = sorted(p.name for p in backups.glob("*.db"))
+    # kept: the 2 files made by hand, the new copy, 6 more days (24-29 Jan), and 18 Jan (the newest of an older week)
+    assert made.name in remaining and len(remaining) == 2 + 1 + 6 + 1
+    assert "forqen-20260110-000000.db" not in remaining  # the oldest went
+    assert all(o.exists() and o.read_bytes() == b"keep me" for o in by_hand)
 
 
 def test_no_backup_for_new_empty_or_up_to_date_databases(tmp_path, pending):

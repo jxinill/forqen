@@ -8,7 +8,7 @@ from datetime import date
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.data_control import BACKUPS_NOTE, account_blockers, delete_account, delete_business, export_business, leave_business
+from forqen.data_control import account_blockers, backups_note, delete_account, delete_business, export_business, leave_business
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission, Role
 from forqen.services.auth import BusinessContext, Principal
@@ -18,6 +18,10 @@ from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
 
 EXPORT_KEY = "fq_export_zip"
+
+
+def _backups(services: AppServices) -> str:
+    return backups_note(services.settings.backup_keep_daily, services.settings.backup_keep_weekly)
 
 
 def _export(services: AppServices, ctx: BusinessContext) -> None:
@@ -49,7 +53,7 @@ def _delete_business(services: AppServices, ctx: BusinessContext) -> None:
         return
     notice("This deletes the business and every record in it: transactions, invoices, orders, stock, staff, tasks, "
            "reminders, uploaded documents, the activity log, members' access and pending invites. It cannot be undone. "
-           "Export first if you might need anything. " + BACKUPS_NOTE, title="Deleting is permanent", tone="warning")  # fmt: skip
+           "Export first if you might need anything. " + _backups(services), title="Deleting is permanent", tone="warning")  # fmt: skip
     typed = st.text_input(f"Type the business name to confirm: {md(business.name)}", key="fq_delete_name")
     if st.button("Delete this business permanently", type="primary", icon=":material/delete_forever:", key="fq_delete_business",
                  disabled=" ".join(typed.split()) != business.name):  # fmt: skip
@@ -96,7 +100,7 @@ def _delete_account(services: AppServices, principal: Principal) -> None:
                    "business, before deleting your account, so no business is left without an Owner.")  # fmt: skip
         return
     st.caption("Deletes your sign-in, your sessions and your access to every business. Records you created stay in their "
-               "businesses without your name attached. " + BACKUPS_NOTE)  # fmt: skip
+               "businesses without your name attached. " + _backups(services))  # fmt: skip
     with st.form("fq_delete_account", border=True):
         password = st.text_input("Your password, to confirm", type="password", autocomplete="current-password")
         submitted = st.form_submit_button("Delete my account permanently", type="primary")

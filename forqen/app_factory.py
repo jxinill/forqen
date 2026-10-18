@@ -74,7 +74,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
     configure_logging(settings.log_level, (settings.ai.api_key,))
 
     db = SQLiteDatabase(settings.database_path)
-    db.migrate(backup_dir=migration_backup_dir(settings))
+    db.migrate(backup_dir=migration_backup_dir(settings), keep=(settings.backup_keep_daily, settings.backup_keep_weekly))
     if settings.seed_demo_data:
         seed_demo_data(db)
 

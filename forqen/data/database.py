@@ -581,7 +581,6 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
 MIGRATION_BACKUP_PREFIX = "forqen-pre-migration-"
-KEEP_MIGRATION_BACKUPS = 10
 
 
 def utc_now() -> str:
@@ -599,11 +598,11 @@ class Database(ABC):
     def transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
 
     @abstractmethod
-    def migrate(self, *, backup_dir: Path | None = None) -> int:
+    def migrate(self, *, backup_dir: Path | None = None, keep: tuple[int, int] | None = None) -> int:
         """Apply pending migrations and return the resulting schema version.
 
         With `backup_dir`, an existing database that has data is backed up there before any pending
-        migration runs (see `backup_before_migrating`)."""
+        migration runs (see `backup_before_migrating`); `keep` is the rotation's (daily, weekly) counts."""
 
     @property
     @abstractmethod
@@ -691,11 +690,12 @@ class SQLiteDatabase(Database):
                 return False
             return conn.execute("SELECT COUNT(*) FROM businesses").fetchone()[0] > 0
 
-    def backup_before_migrating(self, backup_dir: Path, *, now: datetime | None = None) -> Path | None:
+    def backup_before_migrating(self, backup_dir: Path, *, now: datetime | None = None,
+                                keep: tuple[int, int] | None = None) -> Path | None:  # fmt: skip
         """Copy the database to `backup_dir` if it has data and migrations are pending. Returns the copy's path.
 
-        Only backups made here (named forqen-pre-migration-...) are pruned, keeping the newest
-        KEEP_MIGRATION_BACKUPS; other files in the folder are never touched."""
+        Afterwards the backup folder is rotated (forqen/data/backups.py: the last 7 days and 4 weeks with a backup, or
+        `keep`); files other than Forqen's own backup copies are never touched."""
         current, latest = self.schema_version(), MIGRATIONS[-1][0]
         if current == 0 or current >= latest or not self._has_data():
             return None
@@ -710,15 +710,15 @@ class SQLiteDatabase(Database):
             copy.close()
             source.close()
         logger.warning("Backed up the database before migrating from schema %s to %s: %s", current, latest, target)
-        old = sorted(backup_dir.glob(f"{MIGRATION_BACKUP_PREFIX}*.db"), key=lambda f: (f.stat().st_mtime, f.name), reverse=True)
-        for stale in old[KEEP_MIGRATION_BACKUPS:]:
-            stale.unlink()
-            logger.info("Removed old pre-migration backup %s", stale)
+        from .backups import KEEP_DAILY, KEEP_WEEKLY, rotate
+
+        daily, weekly = keep or (KEEP_DAILY, KEEP_WEEKLY)
+        rotate(backup_dir, keep_daily=daily, keep_weekly=weekly)
         return target
 
-    def migrate(self, *, backup_dir: Path | None = None) -> int:
+    def migrate(self, *, backup_dir: Path | None = None, keep: tuple[int, int] | None = None) -> int:
         if backup_dir is not None:
-            self.backup_before_migrating(backup_dir)
+            self.backup_before_migrating(backup_dir, keep=keep)
         with self.transaction() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
             current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()[0]
