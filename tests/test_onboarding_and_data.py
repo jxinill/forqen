@@ -673,6 +673,9 @@ def test_the_privacy_page_matches_the_configuration():
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
     text_on = "\n".join(b for _, b in sections(gemini_on, "Ravi Traders"))
     assert "AI explanations are **on**" in text_on and "free tier" in text_on and "paid tier" in text_on
+    assert "people at Google may read it" in text_on and "does not use prompts or responses to improve its products" in text_on
+    assert "Forqen will use the paid tier before it is used with real customers' data" in text_on
+    assert "Google Fonts" not in text_on and "contacts no other website" in text_on  # the font is bundled (Phase 4.5)
     gemini_off = PrivacyFacts("Google Gemini", True, False, True, "db", "docs", True)
     text_off = "\n".join(b for _, b in sections(gemini_off, "Ravi Traders"))
     assert "AI explanations are **off**" in text_off and "**are shared**" in text_off

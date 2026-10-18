@@ -59,10 +59,13 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
              if facts.names_shared else
              "Customer, supplier and staff names are **hidden**: they are replaced with labels like “Customer A” before "
              "anything is sent, and Forqen checks every request for a real name before sending it.")  # fmt: skip
-    gemini = [("Google Gemini's free and paid tiers",
-               "On Google's free tier of the Gemini API, Google may use what is sent to improve its products. On the paid tier "
-               "it does not. Forqen will be switched to the paid tier before it is hosted for real businesses. Until then, keep "
-               "AI off for real customer data, or keep names hidden.")] if facts.provider == "Google Gemini" else []  # fmt: skip
+    gemini = ([("Google Gemini's free and paid tiers",
+               "Google offers the Gemini API on a **free tier** and a **paid tier**. On the free tier, Google may use what is "
+               "sent to improve its products, and people at Google may read it to do so. On the paid tier, Google does not "
+               "use prompts or responses to improve its products. Forqen cannot see which tier the configured key is on; "
+               "the key used while Forqen is being built is a free-tier key. Forqen will use the paid tier before it is used "
+               "with real customers' data. Until then, keep AI off for real customer data, or at least keep names hidden.")]
+              if facts.provider == "Google Gemini" else [])  # fmt: skip
     return [
         ("What Forqen stores, and where",
          f"Everything you import or type (transactions, invoices, orders, stock, staff, tasks and reminders) is kept in one "
@@ -79,8 +82,8 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
          "shown."),
         *gemini,
         ("What else leaves this computer",
-         "Your browser downloads the page font from Google Fonts, which tells Google your IP address; no business data is "
-         "included. " + ("Streamlit's usage statistics are switched off. " if facts.usage_stats_off else "")
+         "Nothing else. The pages, fonts and icons all come from this computer; the browser contacts no other website "
+         "while you use Forqen. " + ("Streamlit's usage statistics are switched off. " if facts.usage_stats_off else "")
          + "Forqen sends no email and has no advertising or tracking."),
         ("Your control over your data",
          "The Owner can download everything (Settings → Your data → Export) as spreadsheet files, and can delete the "

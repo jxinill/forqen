@@ -8,6 +8,15 @@ textColor = "#F8FAFB"
 borderColor = "#1F2733"
 baseRadius = "10px"
 
+# Inter is bundled with the app (static/fonts, SIL Open Font License) and served from this computer: the browser never
+# asks Google Fonts or any other outside host for it.
+font = "Inter, sans-serif"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/InterVariable.woff2"
+weight = "100 900"
+
 [theme.sidebar]
 backgroundColor = "#0E131B"
 secondaryBackgroundColor = "#111827"
@@ -15,6 +24,8 @@ secondaryBackgroundColor = "#111827"
 # A local prototype (no HTTPS, and demo mode has no login), so only accept connections from this computer.
 [server]
 address = "localhost"
+# Serves the static folder (the bundled Inter font) at app/static/.
+enableStaticServing = true
 # Upload limit (MB). The importers also enforce this.
 maxUploadSize = 10
 
