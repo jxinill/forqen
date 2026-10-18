@@ -16,7 +16,7 @@ from forqen.models.identity import Permission
 
 from .pages import account, build_navigation, setup
 from .pages.sample_ui import SAMPLE_BANNER
-from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_TOKEN, SESSION_USER_ID, get_services
+from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = "Demo mode, not secure, synthetic data only"
 
@@ -56,6 +56,8 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             st.caption("No businesses available.")
             return None
         names = {business.id: business.name for business, _ in options}
+        if (pending := st.session_state.pop(SESSION_SWITCH_TO, None)) in names:
+            st.session_state[SESSION_BUSINESS_ID] = pending  # set by a page (a new sample business, an accepted invite)
         if st.session_state.get(SESSION_BUSINESS_ID) not in names:
             # New session (e.g. after a restart) or a business the user can no longer access:
             # reopen the business they last used rather than whichever sorts first.

@@ -15,7 +15,7 @@ from forqen.errors import ForqenError
 from forqen.samples import SAMPLES, create_sample, sample_for
 from forqen.services.auth import BusinessContext
 
-from ..state import SESSION_BUSINESS_ID, flash
+from ..state import flash, switch_business
 
 SAMPLE_BANNER = ("SAMPLE BUSINESS · synthetic data for exploring Forqen, kept apart from your real businesses. Delete it "
                  "any time from Settings → Your data.")  # fmt: skip
@@ -33,7 +33,7 @@ def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: s
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
                 return
-        st.session_state[SESSION_BUSINESS_ID] = business_id
+        switch_business(business_id)
         flash(f"Opened {name}. Switch back to your business in the sidebar any time.")
         st.rerun()
 
