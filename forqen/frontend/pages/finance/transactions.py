@@ -18,6 +18,9 @@ from ...state import flash, page_link, show_flash
 from .common import finance_eyebrow, EFFECT_SHORT, can_edit, demo_banner, filter_bar, money
 
 
+TABLE_ROWS = 1_000  # rows in the on-screen table; the totals and the download cover every matching record
+
+
 def _table(txns: list[Transaction]) -> pd.DataFrame:
     return pd.DataFrame(
         [
@@ -151,17 +154,21 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     summary.html(badge(f"Revenue {money(totals.revenue_paise)}", "primary"))
     summary.html(badge(f"Expenses {money(totals.expenses_paise)}", "neutral"))
     if shown:
+        newest = shown[-TABLE_ROWS:][::-1]  # the totals above cover every matching record; the table lists the newest
+        if len(shown) > TABLE_ROWS:
+            st.caption(f"Showing the newest {TABLE_ROWS:,} of {len(shown):,} matching transactions. Narrow the dates or "
+                       "search, or download them all.")  # fmt: skip
         st.dataframe(
-            _table(shown),
+            _table(newest),
             hide_index=True,
             width="stretch",
-            height=min(38 + 35 * len(shown), 520),
+            height=min(38 + 35 * len(newest), 520),
             column_config={"Date": st.column_config.DateColumn("Date", format="DD MMM YYYY")},
         )
         st.download_button(
-            "Download these records (CSV)", _csv(shown), file_name="forqen_transactions.csv", mime="text/csv",
-            icon=":material/download:",
-        )  # fmt: skip
+            f"Download all {len(shown):,} records (CSV)", lambda: _csv(shown), file_name="forqen_transactions.csv",
+            mime="text/csv", icon=":material/download:",
+        )  # fmt: skip  (the file is made only when the button is clicked)
     else:
         empty_state("No transactions match", "Change the filters or search text.", glyph="⌕")
 

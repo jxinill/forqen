@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from forqen.data.database import utc_now
 from forqen.data.parties import CustomerRepository, ProductRepository
+from forqen.data.recent import remembered
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import ValidationError
 from forqen.models.parties import CustomerDraft, ProductDraft, Unit, name_key
@@ -44,7 +45,19 @@ class SalesRepository(TenantScopedRepository):
                                        (self.business_id,)).fetchall())  # fmt: skip
         return SalesDataState(counts.get(0, 0), counts.get(1, 0))
 
+    def date_bounds(self) -> tuple[date, date] | None:
+        with self._db.transaction() as conn:
+            low, high = conn.execute("SELECT MIN(order_date), MAX(order_date) FROM sales_orders WHERE business_id = ?",
+                                     (self.business_id,)).fetchone()  # fmt: skip
+        return (date.fromisoformat(low), date.fromisoformat(high)) if low else None
+
     def orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
+        """Orders (newest first) with their items. All orders are kept between page runs until anything changes."""
+        if start is None and end is None:
+            return remembered(self._db, ("sales.orders", self.business_id), self._load_orders)
+        return self._load_orders(start, end)
+
+    def _load_orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
         where, args = ["o.business_id = ?"], [self.business_id]
         if start:
             where.append("o.order_date >= ?")
@@ -58,10 +71,12 @@ class SalesRepository(TenantScopedRepository):
                 "ON c.id = o.customer_id AND c.business_id = o.business_id "
                 f"WHERE {' AND '.join(where)} ORDER BY o.order_date DESC, o.id DESC", args,
             ).fetchall()  # fmt: skip
+            # Only the items of the orders above (a period's orders need not load every item ever sold).
             line_rows = conn.execute(
-                "SELECT l.*, p.name AS product_name, p.unit AS unit FROM sales_order_lines l JOIN products p "
-                "ON p.id = l.product_id AND p.business_id = l.business_id WHERE l.business_id = ? ORDER BY l.order_id, l.line_no",
-                (self.business_id,),
+                "SELECT l.*, p.name AS product_name, p.unit AS unit FROM sales_order_lines l JOIN products p "  # noqa: S608
+                "ON p.id = l.product_id AND p.business_id = l.business_id WHERE l.business_id = ? AND l.order_id IN "
+                f"(SELECT o.id FROM sales_orders o WHERE {' AND '.join(where)}) ORDER BY l.order_id, l.line_no",
+                [self.business_id, *args],
             ).fetchall()  # fmt: skip
         lines: dict[int, list[OrderLine]] = {}
         for r in line_rows:

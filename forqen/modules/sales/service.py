@@ -78,12 +78,12 @@ class SalesService:
         return self._repo(ctx).fingerprints()
 
     def date_bounds(self, ctx: BusinessContext) -> tuple[date, date] | None:
-        orders = self.orders(ctx)
-        return (min(o.order_date for o in orders), max(o.order_date for o in orders)) if orders else None
+        ctx.require(Permission.SALES_VIEW)
+        return self._repo(ctx).date_bounds()
 
     def overview(self, ctx: BusinessContext, start: date | None = None, end: date | None = None, *, top: int = 5) -> SalesOverview:
         ctx.require(Permission.SALES_VIEW)
-        everything = self._repo(ctx).orders()
+        everything = self.orders(ctx)  # all orders: kept between page runs, and shared with the rest of the page run
         current = calc.in_period(everything, start, end)
         previous = None
         if start and end:

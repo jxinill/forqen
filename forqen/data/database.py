@@ -577,6 +577,23 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE businesses ADD COLUMN checklist_dismissed INTEGER NOT NULL DEFAULT 0",
         ),
     ),
+    (
+        13,
+        (  # Hardening: a revision number for business records (forqen/data/recent.py), and the items' missing indexes.
+            "CREATE TABLE data_revision (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)",
+            "INSERT INTO data_revision (id, n) VALUES (1, 0)",
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("admin_reminders", "admin_staff", "admin_tasks", "businesses", "customers", "finance_documents",
+                            "finance_import_batches", "finance_invoice_payments", "finance_invoices", "finance_saved_metrics",
+                            "finance_transactions", "inventory_adjustments", "inventory_counts", "inventory_import_batches",
+                            "inventory_purchase_lines", "inventory_purchases", "products", "sales_import_batches",
+                            "sales_order_lines", "sales_orders", "suppliers")
+              for op in ("INSERT", "UPDATE", "DELETE")),  # fmt: skip
+            "CREATE INDEX sales_order_lines_by_order ON sales_order_lines (business_id, order_id, line_no)",
+            "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -608,6 +625,19 @@ class Database(ABC):
     @abstractmethod
     def description(self) -> str:
         """Human-readable engine + location, for display (no credentials)."""
+
+    def change_stamp(self) -> tuple | None:
+        """Something that changes whenever the stored data may have changed (None: unknown, never reuse reads)."""
+        return None
+
+
+_WRITE_LISTENERS: list[Callable[[], None]] = []
+
+
+def on_write(listener: Callable[[], None]) -> None:
+    """Call `listener` after every transaction that changed something (used to forget cached reads)."""
+    if listener not in _WRITE_LISTENERS:
+        _WRITE_LISTENERS.append(listener)
 
 
 class TestOpenedRealDatabase(RuntimeError):
@@ -644,6 +674,19 @@ class SQLiteDatabase(Database):
     def description(self) -> str:
         return f"SQLite · {self.path}"
 
+    def change_stamp(self) -> tuple | None:
+        """The business records' revision number: database triggers add one on every insert, update or delete of a
+        business record, by this app or any other program (sign-ins and the activity log do not count)."""
+        try:
+            conn = self._connect()
+            try:
+                row = conn.execute("SELECT n FROM data_revision WHERE id = 1").fetchone()
+            finally:
+                conn.close()
+        except (OSError, sqlite3.Error):  # not migrated yet, or unreadable: never reuse reads
+            return None
+        return (row[0],) if row else None
+
     def _connect(self) -> sqlite3.Connection:
         if self.path != self._guarded:  # the path attribute was changed after construction: check it again
             guard_database_path(self.path)  # (resolving the path on every connection cost ~1 ms each)
@@ -666,6 +709,9 @@ class SQLiteDatabase(Database):
         try:
             with conn:  # commits, or rolls back if the block raises
                 yield conn
+            if conn.total_changes:  # something was written: reads cached earlier in this page run may be out of date
+                for listener in _WRITE_LISTENERS:
+                    listener()
         except sqlite3.IntegrityError as exc:
             logger.warning("Integrity error: %s", exc)
             raise DatabaseError("That change conflicts with existing data.") from exc

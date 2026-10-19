@@ -17,6 +17,7 @@ from forqen.errors import ForqenError, PermissionDeniedError
 from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
+from forqen.services.read_cache import read_cache
 
 from ..state import register_pages
 from . import account, business_profile, data, help, home, members, module_overview, privacy, settings
@@ -35,9 +36,11 @@ MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales
 
 
 def guarded(services: AppServices, render: Callable[[], None]) -> None:
-    """Render a page, turning errors into friendly messages instead of a crash screen."""
+    """Render a page, turning errors into friendly messages instead of a crash screen. Records are read once per page
+    run (forqen/services/read_cache.py); any write during the run empties that cache."""
     try:
-        render()
+        with read_cache():
+            render()
     except PermissionDeniedError as exc:
         st.warning(exc.user_message, icon=":material/lock:")
     except ForqenError as exc:
