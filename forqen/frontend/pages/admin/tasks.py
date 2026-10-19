@@ -14,6 +14,7 @@ from forqen.modules.admin.models import LinkKind, Priority, Task, TaskDraft
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, page_header, section_title
+from ...design.formatting import md, md_html
 from ...state import flash, show_flash
 from .common import NOT_ASSIGNED, admin_eyebrow, assignee, can_edit, day, demo_notice, view_only
 
@@ -105,21 +106,21 @@ def _task_card(services: AppServices, ctx: BusinessContext, task: Task, staff, m
         tags.append(badge("Done", "success"))
     link = services.admin.link_name(ctx, task.link_kind, task.link_id)
     with st.container(border=True, key=f"adm_task_{task.id}"):
-        st.markdown(f"**{task.title}** " + " ".join(tags), unsafe_allow_html=True)
-        meta = [f"Assigned to: {assignee(task, staff, members)}", f"Due: {day(task.due_date)}"]
+        st.markdown(f"**{md_html(task.title)}** " + " ".join(tags), unsafe_allow_html=True)  # the title is escaped; badges are HTML
+        meta = [f"Assigned to: {md(assignee(task, staff, members))}", f"Due: {day(task.due_date)}"]
         if link:
-            meta.append(f"{task.link_kind.label}: {link}")
+            meta.append(f"{task.link_kind.label}: {md(link)}")
         if not task.is_open:
-            meta.append(f"Done {day(task.completed_on)} by {task.completed_by_name or '—'}")
+            meta.append(f"Done {day(task.completed_on)} by {md(task.completed_by_name or '—')}")
         st.caption(" · ".join(meta))
         if task.notes:
-            st.caption(task.notes)
+            st.caption(md(task.notes))
         cols = st.columns([1.2, 1, 1, 3])
         if services.admin.can_complete(ctx, task):
             label = "Mark done" if task.is_open else "Open again"
             if cols[0].button(label, key=f"adm_done_{task.id}", icon=":material/check:" if task.is_open else ":material/undo:"):
                 services.admin.complete_task(ctx, task.id, done=task.is_open)
-                flash(f"Task “{task.title}” {'done' if task.is_open else 'opened again'}.")
+                flash(f"Task “{md(task.title)}” {'done' if task.is_open else 'opened again'}.")
                 st.rerun()
         if can_edit(ctx):
             with cols[1].popover("Edit", icon=":material/edit:"):

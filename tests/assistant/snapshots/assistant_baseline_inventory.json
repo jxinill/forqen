@@ -13,7 +13,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -207,7 +207,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -807,6 +807,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -1598,7 +1632,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -1839,7 +1873,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -2132,7 +2166,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -2425,7 +2459,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Stock value at cost (weighted average purchase cost), products tracked, low on stock, never counted, with cost unknown, and dead stock value. As of today, or as it was at the end of an earlier day (as_of).",
@@ -2698,7 +2732,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -3056,6 +3090,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -4289,7 +4357,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -4647,6 +4715,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -5158,7 +5260,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -5516,6 +5618,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -5839,7 +5975,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -6197,6 +6333,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {

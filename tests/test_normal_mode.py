@@ -16,6 +16,7 @@ from streamlit.testing.v1 import AppTest
 
 from forqen.config import PROJECT_ROOT, load_settings
 from forqen.errors import PermissionDeniedError
+from forqen.frontend.design.formatting import md
 from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.models.identity import Role
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
@@ -125,7 +126,7 @@ def test_sign_up_then_log_out_then_sign_in_through_the_pages():
     next(b for b in at.button if b.label == "Create account").click()
     run(at)
     page = text(at)
-    assert "Asha Patel" in page and "asha@example.com · Owner in this business" in page
+    assert "Asha Patel" in page and md("asha@example.com") + " · Owner in this business" in page  # shown as plain text
     assert [s for s in at.selectbox if s.label == "Business"][0].options == ["Asha Stores"]
 
     next(b for b in at.button if b.label == "Log out").click()
@@ -249,7 +250,7 @@ def test_inventory_flow_in_normal_mode_purchase_count_and_variance():
     at = open_page(run(token=token), "inventory-counts")
     wire = next(p for p in inventory.products(ctx) if p.name == "Copper wire 1.5 sq mm")
     at.multiselect(key="inv_counts_pick").set_value([wire.id]).run()
-    field(at, "Copper wire 1.5 sq mm · counted (roll)").input("18")
+    field(at, md("Copper wire 1.5 sq mm") + " · counted (roll)").input("18")  # the product name is shown as plain text
     next(b for b in at.button if b.label == "Save counts").click()
     run(at)
     assert any("Saved 1 count(s)" in t.value for t in at.toast)

@@ -577,11 +577,35 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE businesses ADD COLUMN checklist_dismissed INTEGER NOT NULL DEFAULT 0",
         ),
     ),
+    (
+        13,
+        (  # Hardening: a revision number for business records (forqen/data/recent.py), and the items' missing indexes.
+            "CREATE TABLE data_revision (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL)",
+            "INSERT INTO data_revision (id, n) VALUES (1, 0)",
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("admin_reminders", "admin_staff", "admin_tasks", "businesses", "customers", "finance_documents",
+                            "finance_import_batches", "finance_invoice_payments", "finance_invoices", "finance_saved_metrics",
+                            "finance_transactions", "inventory_adjustments", "inventory_counts", "inventory_import_batches",
+                            "inventory_purchase_lines", "inventory_purchases", "products", "sales_import_batches",
+                            "sales_order_lines", "sales_orders", "suppliers")
+              for op in ("INSERT", "UPDATE", "DELETE")),  # fmt: skip
+            "CREATE INDEX sales_order_lines_by_order ON sales_order_lines (business_id, order_id, line_no)",
+            "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id)",
+        ),
+    ),
+    (
+        14,
+        (  # The product index of migration 13 let SQLite join every order with every item of a product (stock figures
+            # took minutes on three years of orders). With the order in the index each lookup is exact.
+            "DROP INDEX sales_order_lines_by_product",
+            "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id, order_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
 MIGRATION_BACKUP_PREFIX = "forqen-pre-migration-"
-KEEP_MIGRATION_BACKUPS = 10
 
 
 def utc_now() -> str:
@@ -599,16 +623,29 @@ class Database(ABC):
     def transaction(self) -> AbstractContextManager[sqlite3.Connection]: ...
 
     @abstractmethod
-    def migrate(self, *, backup_dir: Path | None = None) -> int:
+    def migrate(self, *, backup_dir: Path | None = None, keep: tuple[int, int] | None = None) -> int:
         """Apply pending migrations and return the resulting schema version.
 
         With `backup_dir`, an existing database that has data is backed up there before any pending
-        migration runs (see `backup_before_migrating`)."""
+        migration runs (see `backup_before_migrating`); `keep` is the rotation's (daily, weekly) counts."""
 
     @property
     @abstractmethod
     def description(self) -> str:
         """Human-readable engine + location, for display (no credentials)."""
+
+    def change_stamp(self) -> tuple | None:
+        """Something that changes whenever the stored data may have changed (None: unknown, never reuse reads)."""
+        return None
+
+
+_WRITE_LISTENERS: list[Callable[[], None]] = []
+
+
+def on_write(listener: Callable[[], None]) -> None:
+    """Call `listener` after every transaction that changed something (used to forget cached reads)."""
+    if listener not in _WRITE_LISTENERS:
+        _WRITE_LISTENERS.append(listener)
 
 
 class TestOpenedRealDatabase(RuntimeError):
@@ -638,14 +675,30 @@ class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         guard_database_path(self.path)  # before anything touches the file
+        self._guarded = self.path  # the path last checked: the check is repeated only if the path changes
         self._folder_ready = False
 
     @property
     def description(self) -> str:
         return f"SQLite · {self.path}"
 
+    def change_stamp(self) -> tuple | None:
+        """The business records' revision number: database triggers add one on every insert, update or delete of a
+        business record, by this app or any other program (sign-ins and the activity log do not count)."""
+        try:
+            conn = self._connect()
+            try:
+                row = conn.execute("SELECT n FROM data_revision WHERE id = 1").fetchone()
+            finally:
+                conn.close()
+        except (OSError, sqlite3.Error):  # not migrated yet, or unreadable: never reuse reads
+            return None
+        return (row[0],) if row else None
+
     def _connect(self) -> sqlite3.Connection:
-        guard_database_path(self.path)  # also here: the path attribute could be changed after construction
+        if self.path != self._guarded:  # the path attribute was changed after construction: check it again
+            guard_database_path(self.path)  # (resolving the path on every connection cost ~1 ms each)
+            self._guarded = self.path
         if not self._folder_ready:  # once, not on every query (it was a third of the cost of opening a connection)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._folder_ready = True
@@ -664,6 +717,9 @@ class SQLiteDatabase(Database):
         try:
             with conn:  # commits, or rolls back if the block raises
                 yield conn
+            if conn.total_changes:  # something was written: reads cached earlier in this page run may be out of date
+                for listener in _WRITE_LISTENERS:
+                    listener()
         except sqlite3.IntegrityError as exc:
             logger.warning("Integrity error: %s", exc)
             raise DatabaseError("That change conflicts with existing data.") from exc
@@ -688,11 +744,12 @@ class SQLiteDatabase(Database):
                 return False
             return conn.execute("SELECT COUNT(*) FROM businesses").fetchone()[0] > 0
 
-    def backup_before_migrating(self, backup_dir: Path, *, now: datetime | None = None) -> Path | None:
+    def backup_before_migrating(self, backup_dir: Path, *, now: datetime | None = None,
+                                keep: tuple[int, int] | None = None) -> Path | None:  # fmt: skip
         """Copy the database to `backup_dir` if it has data and migrations are pending. Returns the copy's path.
 
-        Only backups made here (named forqen-pre-migration-...) are pruned, keeping the newest
-        KEEP_MIGRATION_BACKUPS; other files in the folder are never touched."""
+        Afterwards the backup folder is rotated (forqen/data/backups.py: the last 7 days and 4 weeks with a backup, or
+        `keep`); files other than Forqen's own backup copies are never touched."""
         current, latest = self.schema_version(), MIGRATIONS[-1][0]
         if current == 0 or current >= latest or not self._has_data():
             return None
@@ -707,15 +764,15 @@ class SQLiteDatabase(Database):
             copy.close()
             source.close()
         logger.warning("Backed up the database before migrating from schema %s to %s: %s", current, latest, target)
-        old = sorted(backup_dir.glob(f"{MIGRATION_BACKUP_PREFIX}*.db"), key=lambda f: (f.stat().st_mtime, f.name), reverse=True)
-        for stale in old[KEEP_MIGRATION_BACKUPS:]:
-            stale.unlink()
-            logger.info("Removed old pre-migration backup %s", stale)
+        from .backups import KEEP_DAILY, KEEP_WEEKLY, rotate
+
+        daily, weekly = keep or (KEEP_DAILY, KEEP_WEEKLY)
+        rotate(backup_dir, keep_daily=daily, keep_weekly=weekly)
         return target
 
-    def migrate(self, *, backup_dir: Path | None = None) -> int:
+    def migrate(self, *, backup_dir: Path | None = None, keep: tuple[int, int] | None = None) -> int:
         if backup_dir is not None:
-            self.backup_before_migrating(backup_dir)
+            self.backup_before_migrating(backup_dir, keep=keep)
         with self.transaction() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
             current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_version").fetchone()[0]

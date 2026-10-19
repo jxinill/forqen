@@ -120,6 +120,7 @@ class Redactor:
     def __init__(self, share: bool) -> None:
         self.__share = share
         self._labels: dict[str, str] = {}
+        self._real: dict[str, str] = {}  # label -> the name it replaced, to put names back in what the user sees
 
     def __call__(self, name: str, prefix: str = "Party") -> str:
         name = (name or "").strip()
@@ -130,7 +131,16 @@ class Redactor:
         key = name.lower()
         if key not in self._labels:
             self._labels[key] = f"{prefix} {chr(65 + len(self._labels) % 26)}{'' if len(self._labels) < 26 else len(self._labels) // 26}"
+            self._real[self._labels[key]] = name
         return self._labels[key]
+
+    def restore(self, text: str) -> str:
+        """`text` with this request's labels replaced by the real names again: for the answer the user sees, and for
+        names the AI wrote as labels in a tool's arguments (it only ever saw the labels)."""
+        if self.__share or not self._real or not text:
+            return text
+        pattern = re.compile("|".join(rf"(?<!\w){re.escape(label)}(?!\w)" for label in sorted(self._real, key=len, reverse=True)))
+        return pattern.sub(lambda m: self._real[m.group(0)], text)
 
     def when_redacted(self, note: str) -> str:
         """`note` if names are being replaced (to tell the reader), otherwise an empty string."""

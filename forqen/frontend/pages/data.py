@@ -8,15 +8,20 @@ from datetime import date
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.data_control import BACKUPS_NOTE, account_blockers, delete_account, delete_business, export_business, leave_business
+from forqen.data_control import account_blockers, backups_note, delete_account, delete_business, export_business, leave_business
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission, Role
 from forqen.services.auth import BusinessContext, Principal
 
 from ..design.components import notice, page_header, section_title
+from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
 
 EXPORT_KEY = "fq_export_zip"
+
+
+def _backups(services: AppServices) -> str:
+    return backups_note(services.settings.backup_keep_daily, services.settings.backup_keep_weekly)
 
 
 def _export(services: AppServices, ctx: BusinessContext) -> None:
@@ -42,14 +47,14 @@ def _delete_business(services: AppServices, ctx: BusinessContext) -> None:
     if business.is_sample:
         st.caption("This sample business and all its synthetic records are deleted in one step. Your real businesses are not affected.")
         with st.popover("Delete this sample business", icon=":material/delete:"):
-            st.write(f"Delete “{business.name}” and everything in it?")
+            st.write(f"Delete “{md(business.name)}” and everything in it?")
             if st.button("Yes, delete the sample business", type="primary", key="fq_delete_sample"):
                 _do_delete(services, ctx, business.name)
         return
     notice("This deletes the business and every record in it: transactions, invoices, orders, stock, staff, tasks, "
            "reminders, uploaded documents, the activity log, members' access and pending invites. It cannot be undone. "
-           "Export first if you might need anything. " + BACKUPS_NOTE, title="Deleting is permanent", tone="warning")  # fmt: skip
-    typed = st.text_input(f"Type the business name to confirm: {business.name}", key="fq_delete_name")
+           "Export first if you might need anything. " + _backups(services), title="Deleting is permanent", tone="warning")  # fmt: skip
+    typed = st.text_input(f"Type the business name to confirm: {md(business.name)}", key="fq_delete_name")
     if st.button("Delete this business permanently", type="primary", icon=":material/delete_forever:", key="fq_delete_business",
                  disabled=" ".join(typed.split()) != business.name):  # fmt: skip
         _do_delete(services, ctx, typed)
@@ -64,7 +69,7 @@ def _do_delete(services: AppServices, ctx: BusinessContext, typed: str) -> None:
         return
     st.session_state.pop(SESSION_BUSINESS_ID, None)
     st.session_state.pop(EXPORT_KEY, None)
-    flash(f"“{name}” and all its records were deleted.")
+    flash(f"“{md(name)}” and all its records were deleted.")
     st.rerun()
 
 
@@ -75,7 +80,7 @@ def _leave(services: AppServices, ctx: BusinessContext) -> None:
         return
     st.caption("You lose access to this business. Its records stay; an Owner can invite you again.")
     with st.popover("Leave this business", icon=":material/logout:"):
-        st.write(f"Leave “{ctx.business.name}”?")
+        st.write(f"Leave “{md(ctx.business.name)}”?")
         if st.button("Yes, leave", type="primary", key="fq_leave"):
             try:
                 leave_business(services, ctx)
@@ -83,7 +88,7 @@ def _leave(services: AppServices, ctx: BusinessContext) -> None:
                 st.error(exc.user_message, icon=":material/error:")
                 return
             st.session_state.pop(SESSION_BUSINESS_ID, None)
-            flash(f"You left “{ctx.business.name}”.")
+            flash(f"You left “{md(ctx.business.name)}”.")
             st.rerun()
 
 
@@ -91,11 +96,11 @@ def _delete_account(services: AppServices, principal: Principal) -> None:
     section_title("Delete my account")
     blockers = account_blockers(services, principal)
     if blockers:
-        st.caption("You are the only Owner of " + ", ".join(blockers) + ". Make another member an Owner, or delete the "
+        st.caption("You are the only Owner of " + ", ".join(md(b) for b in blockers) + ". Make another member an Owner, or delete the "
                    "business, before deleting your account, so no business is left without an Owner.")  # fmt: skip
         return
     st.caption("Deletes your sign-in, your sessions and your access to every business. Records you created stay in their "
-               "businesses without your name attached. " + BACKUPS_NOTE)  # fmt: skip
+               "businesses without your name attached. " + _backups(services))  # fmt: skip
     with st.form("fq_delete_account", border=True):
         password = st.text_input("Your password, to confirm", type="password", autocomplete="current-password")
         submitted = st.form_submit_button("Delete my account permanently", type="primary")
@@ -123,7 +128,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
             with st.container(border=True):
                 _delete_business(services, ctx)
         else:
-            st.info(f"Only an Owner can export or delete {ctx.business.name}.", icon=":material/lock:")
+            st.info(f"Only an Owner can export or delete {md(ctx.business.name)}.", icon=":material/lock:")
         if principal is not None and principal.authenticated:
             with st.container(border=True):
                 _leave(services, ctx)

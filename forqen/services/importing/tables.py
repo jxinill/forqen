@@ -21,6 +21,7 @@ import pandas as pd
 from forqen.errors import ValidationError
 
 from .text import clean_text
+from .uploads import validate_upload
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +89,7 @@ def read_table(data: bytes, file_name: str, sheet: str | None = None) -> SourceT
     extension = Path(file_name).suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
         raise ValidationError("Upload a .csv or .xlsx file. For older .xls files, open them in Excel and save as .xlsx.")
+    validate_upload(file_name, data)  # content matches the name; an Excel file's unpacked size is checked before opening
 
     sheet_names: tuple[str, ...] = ()
     try:

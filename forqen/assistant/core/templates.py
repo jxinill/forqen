@@ -26,7 +26,17 @@ from dataclasses import dataclass
 from datetime import date
 
 from .contracts import Intent, ModuleManifest, PeriodUse
-from .periods import MONTHS, Period, PeriodName, named_month_period, resolve_period, span_text, today_period, week_period
+from .periods import (
+    MONTHS,
+    Period,
+    PeriodName,
+    financial_year_label,
+    named_month_period,
+    resolve_period,
+    span_text,
+    today_period,
+    week_period,
+)
 
 _CONTRACTIONS = (
     (r"\bwhat's\b", "what is"), (r"\bhow's\b", "how is"), (r"\bwho's\b", "who is"), (r"\bwhere's\b", "where is"),
@@ -191,9 +201,9 @@ def opening(period_name: str | None, today: date, coverage: tuple[date, date] | 
             months = 3 if period_name == PeriodName.LAST_3_MONTHS.value else 6
             return f"In the last {months} complete months ({s:%B %Y} to {e:%B %Y})"
         case PeriodName.THIS_FINANCIAL_YEAR:
-            return f"In the financial year {s.year}–{str(s.year + 1)[-2:]} so far ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+            return f"In the financial year {financial_year_label(s)} so far ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
         case PeriodName.LAST_FINANCIAL_YEAR:
-            return f"In the financial year {s.year}–{str(s.year + 1)[-2:]} ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+            return f"In the financial year {financial_year_label(s)} ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
         case _:
             if coverage:
                 return f"Across all your records ({coverage[0].day} {coverage[0]:%B %Y} to {coverage[1].day} {coverage[1]:%B %Y})"

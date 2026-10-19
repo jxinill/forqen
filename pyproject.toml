@@ -7,7 +7,9 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra"
+# Tests run on 8 processes (pytest-xdist; every test has its own temporary database). Use -n 0 to run in one process,
+# for example to debug a single test.
+addopts = "-ra -n 8"
 filterwarnings = ["ignore::DeprecationWarning:altair.*"]
 markers = ["slow: takes 1 s or more; skipped by the quick development run (pytest -m \"not slow\"), always run before a merge"]
 

@@ -63,7 +63,7 @@ def test_reads_xlsx_and_keeps_real_dates():
     [
         (b"", "x.csv", "empty"),
         (b"a,b\n1,2", "x.pdf", ".csv or .xlsx"),
-        (b"not really excel", "x.xlsx", "could not be read"),
+        (b"not really excel", "x.xlsx", "not an Excel workbook"),
         (b"Date,Amount\n", "x.csv", "No data rows"),
     ],
 )

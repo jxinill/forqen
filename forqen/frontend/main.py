@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import streamlit as st
 
 from forqen.app_factory import AppServices
@@ -10,6 +12,7 @@ from forqen.errors import ForqenError
 from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
+from .design.formatting import md
 from .design.theme import apply_theme
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
@@ -24,6 +27,7 @@ BRAND = PROJECT_ROOT / "assets" / "brand"
 LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
 MARK = BRAND / "forqen-mark-white.png"
 ICON = BRAND / "forqen-icon.png"
+logger = logging.getLogger("forqen.frontend")
 
 
 def _sidebar_identity(container, services: AppServices) -> Principal:
@@ -44,7 +48,7 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
             format_func=lambda uid: by_id[uid].display_name,
             help="Switches between synthetic users to show roles and data separation. This is not authentication.",
         )
-        st.caption(by_id[st.session_state[SESSION_USER_ID]].email)
+        st.caption(md(by_id[st.session_state[SESSION_USER_ID]].email))
     return services.auth.sign_in(st.session_state[SESSION_USER_ID])
 
 
@@ -75,11 +79,24 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
         if st.session_state.get(remembered_key) != ctx.business.id:
             services.access.remember_business(principal, ctx.business.id)
             st.session_state[remembered_key] = ctx.business.id
-        st.caption(f"{ctx.business.location} · {ctx.role.label}")
+        st.caption(f"{md(ctx.business.location)} · {ctx.role.label}")
     return ctx
 
 
+FRIENDLY_ERROR = "Something unexpected went wrong. The details have been logged. Reload the page to continue."
+
+
 def run() -> None:
+    """The app, with a last-resort handler: an error outside a page (the sidebar, sign-in) shows a friendly message, and
+    the details go only to the server log. Page errors are handled by `guarded` in pages/__init__.py."""
+    try:
+        _run()
+    except Exception:  # st.rerun and st.stop raise BaseException subclasses and pass through
+        logger.exception("Unhandled error in the app shell")
+        st.error(FRIENDLY_ERROR, icon=":material/error:")
+
+
+def _run() -> None:
     st.set_page_config(
         page_title="Forqen",
         page_icon=str(ICON),
@@ -94,6 +111,8 @@ def run() -> None:
         st.error(f"**Forqen could not start.** {exc.user_message}", icon=":material/error:")
         st.caption("Compare your .env file with .env.example, fix the value, then restart the app.")
         st.stop()
+    # Streamlit's own error display (anything that still escapes): full details in development, nothing elsewhere.
+    st.set_option("client.showErrorDetails", "full" if services.settings.shows_error_details else "none")
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
 
@@ -151,8 +170,8 @@ def _signed_out_navigation(services: AppServices) -> None:
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
     with container:
-        st.markdown(f"**{principal.user.display_name}**")
-        st.caption(principal.user.email + (f" · {ctx.role.label} in this business" if ctx else ""))
+        st.markdown(f"**{md(principal.user.display_name)}**")
+        st.caption(md(principal.user.email) + (f" · {ctx.role.label} in this business" if ctx else ""))
         if st.button("Log out", icon=":material/logout:", key="fq_log_out", width="stretch"):
             services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
             for key in list(st.session_state):

@@ -31,6 +31,7 @@ from forqen.services.auth import BusinessContext
 
 from ..design.brand import logo_img
 from ..design.components import badge, empty_state
+from ..design.formatting import md, safe_markdown
 from ..state import page_link, switch_to
 from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
@@ -110,17 +111,17 @@ def _mode_badges(answer: AssistantAnswer) -> str:
 
 def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(_mode_badges(answer))
-    st.markdown(answer.text)  # for a rejected AI answer this is the verified figures, never the AI's text
+    st.markdown(safe_markdown(answer.text))  # for a rejected AI answer this is the verified figures, never the AI's text
     if answer.results:
         with st.expander(f"Verified data used ({len(answer.results)})", icon=":material/fact_check:"):
             for result in answer.results:
-                st.markdown(f"**{result.title}**" + (f" · {result.period}" if result.period else ""))
+                st.markdown(f"**{md(result.title)}**" + (f" · {md(result.period)}" if result.period else ""))
                 if result.source:
-                    st.caption(f"Source: {result.source}")
+                    st.caption(f"Source: {md(result.source)}")
                 if result.calculation:
                     st.caption(f"Calculation: {result.calculation}")
                 if result.error:
-                    st.error(result.error, icon=":material/error:")
+                    st.error(md(result.error), icon=":material/error:")
                 if result.facts:
                     st.dataframe(pd.DataFrame([{"Figure": f.label, "Value": f.value,
                                                 "Basis": {"verified": "From your records", "provided": "Stated by you",
@@ -129,14 +130,14 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
                 if result.rows:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
                 for item in result.missing:
-                    st.caption(f"Missing: {item}")
+                    st.caption(f"Missing: {md(item)}")
     if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
         with st.expander("Rejected AI answer (not verified, not used)", icon=":material/block:"):
-            st.caption(f"Rejected because these figures could not be matched to your records: {', '.join(answer.unverified)}. "
+            st.caption(f"Rejected because these figures could not be matched to your records: {md(', '.join(answer.unverified))}. "
                        "Shown here only so the problem can be checked; do not rely on it.")  # fmt: skip
             st.code(answer.rejected_text, language=None, wrap_lines=True)
     if answer.mode is AnswerMode.AI_ERROR and answer.error_detail:
-        st.caption(f"Answer details: the AI provider reported {answer.error_detail}")
+        st.caption(f"Answer details: the AI provider reported {md(answer.error_detail)}")
     if answer.by_fallback_model:
         st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
                    f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip
@@ -484,7 +485,7 @@ def _conversation(services: AppServices, ctx: BusinessContext, chat: list[dict[s
         for message in chat:
             if message["role"] == "user":
                 with st.chat_message("user"):
-                    st.markdown(message["text"])
+                    st.markdown(md(message["text"]))  # the question exactly as typed
             else:
                 with st.chat_message("assistant", avatar=":material/auto_awesome:"):
                     _render_answer(message["answer"], services, message.get("shared_names", False))

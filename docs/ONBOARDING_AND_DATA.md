@@ -101,7 +101,8 @@ Plain words for a small business owner, built from `privacy_facts`, which reads 
 - when anything is sent to the AI and what is sent;
 - that names are hidden by default, and task and reminder text is never sent;
 - that the AI's tools are read only;
-- the configured provider, and Gemini's free and paid tier difference;
-- Google Fonts;
+- the configured provider, and Gemini's free and paid tier difference (free tier: Google may use and people may read
+  what is sent; paid tier: not used to improve Google's products);
+- that nothing else leaves the computer (the Inter font is bundled since Phase 4.5);
 - the owner's controls and backups;
 - that Forqen is a management view, not accounting or GST compliance.

@@ -13,6 +13,7 @@ from forqen.modules.inventory.calculations import MovementKind, counts_as_usage
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, key_value_list, page_header, section_title
+from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import (
     COSTING_METHOD,
@@ -53,7 +54,7 @@ def _settings(services: AppServices, ctx: BusinessContext, product) -> None:
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                flash(f"Saved the stock settings for {product.name}.")
+                flash(f"Saved the stock settings for {md(product.name)}.")
                 st.rerun()
 
 

@@ -22,7 +22,7 @@ from forqen.modules.finance.models import TransactionType
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
-from ...design.formatting import timestamp
+from ...design.formatting import md, timestamp
 from ...state import page_link, show_flash
 from . import import_page
 from .common import can_edit, demo_block_notice, finance_eyebrow, read_only_notice
@@ -94,7 +94,7 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
                 "imported). Records already imported will be recognised and skipped.", icon=":material/history:")  # fmt: skip
 
     with st.container(border=True):
-        st.markdown(f"**2 · What Forqen found in {doc.file_name}**")
+        st.markdown(f"**2 · What Forqen found in {md(doc.file_name)}**")
         types = list(DocumentType)
         chosen = st.selectbox("Document type", types, index=types.index(doc.doc_type), format_func=lambda t: t.label,
                               key=f"fq_doc_type_{state['nonce']}",
@@ -116,7 +116,7 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
         if doc.opening_balance is not None or doc.closing_balance is not None:
             cells.metric("Opening → closing", f"{describe(doc.opening_balance)} → {describe(doc.closing_balance)}", border=True)
         for warning in doc.warnings:
-            st.warning(warning, icon=":material/warning:")
+            st.warning(md(warning), icon=":material/warning:")
 
         if doc.method == "table" and doc.doc_type.has_transactions:
             with st.expander("Columns used", icon=":material/view_column:"):
@@ -246,12 +246,12 @@ def _review_and_import(services: AppServices, ctx: BusinessContext, state: dict[
 
         tone = {Reconciliation.MATCHED: "success", Reconciliation.MISMATCH: "warning"}.get(review.reconciliation, "neutral")
         st.html(badge(review.reconciliation.label, tone))
-        st.caption(review.reconciliation_detail)
+        st.caption(md(review.reconciliation_detail))
         for warning in review.warnings:
             if warning not in doc.warnings:
-                st.warning(warning, icon=":material/warning:")
+                st.warning(md(warning), icon=":material/warning:")
         for blocker in review.blockers:
-            st.error(blocker, icon=":material/block:")
+            st.error(md(blocker), icon=":material/block:")
 
         attention = [{"Where": r.ref, "Status": r.state.label, "Details": " · ".join(r.notes)}
                      for r in review.rows if r.state is not RowState.READY or r.notes]  # fmt: skip
@@ -318,7 +318,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     result = st.session_state.pop("fq_docs_result", None)
     if result:
-        st.success(result, icon=":material/check_circle:")
+        st.success(md(result), icon=":material/check_circle:")
         page_link("finance-transactions", "See the imported transactions", ":material/receipt:")
 
     tab_doc, tab_csv, tab_history = st.tabs(["Statement or report", "Transactions file (column mapping)", "Uploaded documents"])

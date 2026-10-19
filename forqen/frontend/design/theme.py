@@ -42,7 +42,6 @@ CHART_LOSS = TOKENS["danger"]
 CATEGORY_COLOURS = ("#6366F1", "#8B5CF6", "#10B981", "#A78BFA", "#475569")
 
 _CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 :root { %(variables)s }
 
 /* ---------- Base ---------- */

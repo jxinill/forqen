@@ -2,7 +2,7 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
-**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in**, **Phase 4.1: Inventory data**, **Phase 4.2: Inventory AI**, **Phase 4.3: Admin** and **Phase 4.4: onboarding and data control** are complete.
+**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in**, **Phase 4.1: Inventory data**, **Phase 4.2: Inventory AI**, **Phase 4.3: Admin**, **Phase 4.4: onboarding and data control** and **Phase 4.5: hardening** (security review, performance on large data, backups, privacy fixes) are complete. What remains before hosting is listed in [BACKLOG.md](BACKLOG.md).
 
 > ⚠️ **Local prototype, not yet production-secure.** Forqen now has real accounts (email and password, server-side sessions, invite codes), but it is not hosted behind HTTPS and the database is not encrypted. Run it on your own computer only; it listens on `localhost` by default. **Demo mode** (`FORQEN_DEMO_MODE=true`) turns sign-in off entirely and must only be used with synthetic data. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
@@ -119,14 +119,48 @@ To test with a different user's permissions in demo mode, switch **View as demo 
 | Task | Command |
 |---|---|
 | Run the app | `.\.venv\Scripts\python.exe -m streamlit run app.py` |
-| Run all tests (**required before every merge**) | `.\.venv\Scripts\python.exe -m pytest` |
+| Run all tests (**required before every merge**; 8 processes in parallel, about 2 minutes) | `.\.venv\Scripts\python.exe -m pytest` |
 | Quick test run while developing (skips tests marked `slow`, those taking 1 s or more) | `.\.venv\Scripts\python.exe -m pytest -m "not slow"` |
+| Run tests in one process (for debugging one test) | `.\.venv\Scripts\python.exe -m pytest -n 0 tests\test_accounts.py` |
+| Check dependencies for known vulnerabilities | `.\.venv\Scripts\python.exe -m pip_audit` |
+| Back up the database (safe while the app runs) | `.\.venv\Scripts\python.exe tools\backup_db.py` |
+| Time pages and answers on three years of generated data | `.\.venv\Scripts\python.exe tools\large_data_check.py` |
 | Check for code errors (ruff, errors only: unused or undefined names, invalid code) | `.\.venv\Scripts\python.exe -m ruff check .` |
 | Run only the normal-mode tests (demo mode off, as real users run it) | `.\.venv\Scripts\python.exe -m pytest tests\test_normal_mode.py -v` |
 | Run one test file | `.\.venv\Scripts\python.exe -m pytest tests\test_access_control.py -v` |
 | Run only Finance AI tests | `.\.venv\Scripts\python.exe -m pytest tests\finance -v` |
 | Reset demo data | `Remove-Item data\forqen.db` (with the app stopped; also deletes accounts) |
 | Reset a locked-out Owner's password | `.\.venv\Scripts\python.exe tools\reset_password.py --email owner@example.com` |
+
+## Backups and restoring
+
+`tools\backup_db.py` copies the database into `data\backups\` (for example `forqen-backup-20261018-020000.db`). It uses
+SQLite's online backup API, so it is safe while the app is running, and checks every copy before keeping it. To back up
+every day, schedule it with Windows Task Scheduler.
+
+After each new backup, older copies are rotated: the newest copy of each of the last **7 days** and of each of the last
+**4 weeks** that have a backup is kept (`FORQEN_BACKUP_KEEP_DAILY`, `FORQEN_BACKUP_KEEP_WEEKLY`). Forqen also copies the
+database before every update of its structure, and the demo reset tool copies it before a reset; those copies are
+rotated the same way. Only Forqen's own copies are rotated: **to keep a copy forever, rename it** (for example to
+`keep-before-big-import.db`). `tools\backup_db.py --dry-run` shows what would be removed, without removing anything.
+
+**Restoring a backup**
+
+1. Stop the app (close the terminal running Streamlit, or press Ctrl+C there).
+2. Run, with the backup you want:
+   ```powershell
+   .\.venv\Scripts\python.exe tools\backup_db.py --restore data\backups\forqen-backup-20261018-020000.db
+   ```
+   The current database is first saved as `data\backups\forqen-before-restore-<date>-<time>.db`, so nothing is lost
+   if you picked the wrong backup. A damaged backup is refused.
+3. Start the app again. If the backup is from an older version of Forqen, the app updates it on start (and backs it up
+   first).
+
+Without the tool: stop the app, copy the backup file over `data\forqen.db` (keep the old file somewhere first), delete
+any `data\forqen.db-wal` or `data\forqen.db-shm` file next to it, and start the app.
+
+Backups are files on this computer. Copy them somewhere else (an external drive or cloud storage you trust) to survive a
+lost or broken laptop. Backups also keep deleted data until the rotation removes them (see the Privacy page).
 
 ## Turn on the AI assistant (optional)
 
@@ -229,7 +263,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer rules and how to 
 
 Forqen is a local prototype. Before it holds real customer data it needs:
 - HTTPS hosting behind a reverse proxy, with the session in a secure cookie instead of per tab ([docs/AUTH_PLAN.md](docs/AUTH_PLAN.md), [BACKLOG.md](BACKLOG.md));
-- encryption of the database and stored documents, and off-machine backups;
+- encryption of the database and stored documents, and off-machine copies of the backups;
 - a data-processing agreement and privacy review for any external AI provider;
 - OCR for scanned statements, and multi-currency support.
 

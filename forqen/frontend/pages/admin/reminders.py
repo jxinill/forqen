@@ -13,6 +13,7 @@ from forqen.modules.admin.models import Reminder, ReminderDraft, Repeat
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, page_header, section_title
+from ...design.formatting import md, md_html
 from ...state import flash, show_flash
 from .common import REMINDERS_STAY_HERE, admin_eyebrow, can_edit, day, demo_notice, view_only
 
@@ -57,13 +58,13 @@ def _card(services: AppServices, ctx: BusinessContext, r: Reminder) -> None:
     if not r.is_open:
         tags.append(badge("Done", "success"))
     with st.container(border=True, key=f"adm_rem_{r.id}"):
-        st.markdown(f"**{r.title}** " + " ".join(tags), unsafe_allow_html=True)
+        st.markdown(f"**{md_html(r.title)}** " + " ".join(tags), unsafe_allow_html=True)  # the title is escaped; badges are HTML
         meta = [f"Due: {day(r.due_date)}"]
         if not r.is_open:
-            meta.append(f"Done {day(r.completed_on)} by {r.completed_by_name or '—'}")
+            meta.append(f"Done {day(r.completed_on)} by {md(r.completed_by_name or '—')}")
         st.caption(" · ".join(meta))
         if r.notes:
-            st.caption(r.notes)
+            st.caption(md(r.notes))
         if can_edit(ctx):
             cols = st.columns([1.2, 1, 1, 3])
             if r.is_open and cols[0].button("Mark done", key=f"adm_rdone_{r.id}", icon=":material/check:"):

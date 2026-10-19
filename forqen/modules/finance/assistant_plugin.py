@@ -147,6 +147,52 @@ class FinanceTools:
             tuple(facts), missing=missing, period_start=period.start, period_end=period.end,
         )  # fmt: skip
 
+    def cash_position(self, ctx, args, names: Redactor) -> ToolResult:
+        """The Home "Cash & receivables" figures: the bank balance on the latest uploaded statement, money in and out
+        in the period (the Metrics Center's imported cash figures) and what customers owe as of today."""
+        period = self._period(args)
+        today = self._finance.today()
+        tool = _name("get_cash_position")
+        facts: list[Fact] = []
+        missing: list[str] = []
+        statement = self._documents.latest_bank_balance(ctx) if self._documents is not None else None
+        if statement is not None:
+            facts.append(Fact("Bank balance (latest statement)", _money(statement.closing_balance_paise),
+                              amount=statement.closing_balance_paise, unit="paise", headline=True))  # fmt: skip
+            if statement.period_end:
+                facts.append(Fact("Statement ends on", f"{statement.period_end:%d %b %Y}"))
+        else:
+            missing.append("No bank statement with a closing balance has been uploaded, so Forqen does not know the bank balance.")
+        txns = self._txns(ctx, period)
+        if txns:
+            figures = self._metrics.imported_figures(ctx, period.start or txns[0].date, period.end or today)
+            cash_in, cash_out = figures.get("cash_inflows"), figures.get("cash_outflows")
+            if cash_in is not None and cash_out is not None and cash_in.value is not None and cash_out.value is not None:
+                money_in, money_out = int(cash_in.value * 100), int(cash_out.value * 100)  # exact rupees and paise
+                facts += [Fact("Money in", _money(money_in), amount=money_in, unit="paise"),
+                          Fact("Money out", _money(money_out), amount=money_out, unit="paise"),
+                          Fact("Net cash flow", _money(money_in - money_out), amount=money_in - money_out, unit="paise")]  # fmt: skip
+        else:
+            missing.append(f"No transactions are recorded for {period.describe()}.")
+        invoices = self._finance.invoices(ctx)
+        if invoices:  # no figures at all for a business without invoices (never a made-up ₹0)
+            open_views = [v for v in invoices if v.outstanding_paise > 0]
+            owed = sum(v.outstanding_paise for v in open_views)
+            facts.append(Fact("Owed by customers (today)", _money(owed), amount=owed, unit="paise"))
+            facts.append(Fact("Open invoices", str(len(open_views)), amount=len(open_views), unit="count"))
+        else:
+            missing.append("No invoices have been added in Forqen.")
+        if self._finance.data_state(ctx).has_demo:
+            missing.append("Records include DEMO DATA, not real figures.")
+        return ToolResult(
+            tool, "Cash position", period.describe(), RECORDS_SOURCE + " and your uploaded bank statements",
+            "Bank balance = the closing balance on the latest uploaded statement (not updated after it). Money in (cash inflows) and "
+            "money out (cash outflows) = payments actually received and made in the period (not Pending). Net cash flow = "
+            "Cash inflows − Cash outflows. "
+            "Owed by customers = open invoices − payments recorded, as of today.",
+            tuple(facts), missing=tuple(missing), period_start=period.start, period_end=period.end,
+        )  # fmt: skip
+
     def compare(self, ctx, args, names: Redactor) -> ToolResult:
         latest, before = resolve_comparison(args, self._finance.today())
         months = latest.start.month == latest.end.month and is_whole_months(latest) and is_whole_months(before)
@@ -376,8 +422,9 @@ class FinanceTools:
         in_period = lambda d: (period.start is None or d >= period.start) and (period.end is None or d <= period.end)  # noqa: E731
         before = lambda d: period.start is not None and d < period.start  # noqa: E731
         billed = paid_within = earlier_received = issued = 0
+        all_payments = self._finance.payments_by_invoice(ctx)
         for view in self._finance.invoices(ctx):
-            payments = self._finance.payments(ctx, view.invoice.id)
+            payments = all_payments.get(view.invoice.id, [])
             if in_period(view.invoice.issue_date):
                 issued += 1
                 billed += view.invoice.amount_paise
@@ -459,6 +506,8 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
         tool("get_billing_status", "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its "
              "end; money received in the period for invoices issued earlier; refunds to customers.", tools.billing_status,
              _period_schema()),
+        tool("get_cash_position", "Cash position: the bank balance on the latest uploaded statement, money in, money out "
+             "and net cash flow for a period, and what customers owe as of today.", tools.cash_position, _period_schema()),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip

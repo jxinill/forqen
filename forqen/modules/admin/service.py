@@ -14,7 +14,7 @@ from datetime import date
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.data.repositories import MemberDirectory
 from forqen.errors import NotFoundError, PermissionDeniedError, ValidationError
-from forqen.models.identity import Permission
+from forqen.models.identity import Permission, role_has_permission
 from forqen.services.auth import BusinessContext
 
 from . import calculations as calc
@@ -205,8 +205,9 @@ class AdminService:
     def complete_task(self, ctx: BusinessContext, task_id: int, *, done: bool = True) -> None:
         """Mark a task done (or open again). Allowed with ADMIN_EDIT, or for the member the task is assigned to."""
         task = self._task(ctx, task_id)
-        if not self.can_complete(ctx, task):
-            raise PermissionDeniedError(f"Your role ({ctx.role.label}) can mark only tasks assigned to you as done.")
+        role = ctx.require_any(Permission.ADMIN_EDIT, Permission.ADMIN_VIEW)  # the role now, not when the page was drawn
+        if not (role_has_permission(role, Permission.ADMIN_EDIT) or self.is_mine(ctx, task)):
+            raise PermissionDeniedError(f"Your role ({role.label}) can mark only tasks assigned to you as done.")
         if done:
             self._repo(ctx).set_task_status(task_id, Status.DONE, on=self.today(), by_user=ctx.principal.user.id, by_name=self._who(ctx))
             self._audit(ctx, "admin.task_completed", f"Marked task “{task.title}” done.")

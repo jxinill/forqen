@@ -9,6 +9,7 @@ from datetime import date
 
 from forqen.data.database import utc_now
 from forqen.data.parties import CustomerRepository
+from forqen.data.recent import remembered
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import NotFoundError, ValidationError
 
@@ -35,17 +36,23 @@ FINANCE_TABLES = ("finance_invoice_payments", "finance_transactions", "finance_i
                   "finance_documents", "finance_saved_metrics")  # fmt: skip
 
 
+# Value -> member lookups: a dict is several times faster than calling the enum for each of 200,000 rows.
+_TXN_TYPES = {t.value: t for t in TransactionType}
+_PAYMENT_STATUSES = {s.value: s for s in PaymentStatus}
+_SOURCES = {s.value: s for s in TransactionSource}
+
+
 def _to_transaction(row: sqlite3.Row) -> Transaction:
     return Transaction(
         id=row["id"],
         date=date.fromisoformat(row["txn_date"]),
         description=row["description"],
         category=row["category"],
-        txn_type=TransactionType(row["txn_type"]),
+        txn_type=_TXN_TYPES[row["txn_type"]],
         amount_paise=row["amount_paise"],
         counterparty=row["counterparty"],
-        payment_status=PaymentStatus(row["payment_status"]),
-        source=TransactionSource(row["source"]),
+        payment_status=_PAYMENT_STATUSES[row["payment_status"]],
+        source=_SOURCES[row["source"]],
         is_demo=bool(row["is_demo"]),
         batch_id=row["batch_id"],
         invoice_id=row["invoice_id"],
@@ -100,10 +107,17 @@ class FinanceRepository(TenantScopedRepository):
         return FinanceDataState(txns.get(0, 0), txns.get(1, 0), invoices.get(0, 0), invoices.get(1, 0))
 
     def list_transactions(self) -> list[Transaction]:
+        """Every transaction, oldest first. Kept between page runs until anything changes (forqen/data/recent.py)."""
+        return remembered(self._db, ("finance.transactions", self.business_id), self._load_transactions)
+
+    def _load_transactions(self) -> list[Transaction]:
         with self._db.transaction() as conn:
+            conn.row_factory = None  # plain tuples: about a third faster for 200,000 rows than sqlite3.Row
             rows = conn.execute(
                 """
-                SELECT t.*, i.invoice_number, d.file_name AS document_name
+                SELECT t.id, t.txn_date, t.description, t.category, t.txn_type, t.amount_paise, t.counterparty,
+                       t.payment_status, t.source, t.is_demo, t.batch_id, t.invoice_id, i.invoice_number, t.document_id,
+                       d.file_name, t.source_ref, t.original_description
                 FROM finance_transactions t
                 LEFT JOIN finance_invoices i ON i.id = t.invoice_id AND i.business_id = t.business_id
                 LEFT JOIN finance_documents d ON d.id = t.document_id AND d.business_id = t.business_id
@@ -112,7 +126,14 @@ class FinanceRepository(TenantScopedRepository):
                 """,
                 (self.business_id,),
             ).fetchall()
-        return [_to_transaction(r) for r in rows]
+        days: dict[str, date] = {}  # each date parsed once (a business has a few hundred distinct days a year)
+        return [
+            Transaction(tid, days.get(d) or days.setdefault(d, date.fromisoformat(d)), desc, cat, _TXN_TYPES[kind], amount,
+                        party, _PAYMENT_STATUSES[status], _SOURCES[source], bool(demo), batch, invoice, number or "",
+                        document, document_name or "", ref, original)
+            for (tid, d, desc, cat, kind, amount, party, status, source, demo, batch, invoice, number, document,
+                 document_name, ref, original) in rows
+        ]  # fmt: skip
 
     def list_invoices(self) -> list[Invoice]:
         with self._db.transaction() as conn:
@@ -131,6 +152,18 @@ class FinanceRepository(TenantScopedRepository):
         if row is None:
             raise NotFoundError("Invoice not found.")
         return _to_invoice(row)
+
+    def list_all_payments(self) -> dict[int, list[Payment]]:
+        """Every payment of the business, by invoice id, in one query (the per-invoice query, run for each invoice, was
+        the slowest part of the billing figures)."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM finance_invoice_payments WHERE business_id = ? ORDER BY payment_date, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        out: dict[int, list[Payment]] = {}
+        for r in rows:
+            out.setdefault(r["invoice_id"], []).append(
+                Payment(r["id"], r["invoice_id"], date.fromisoformat(r["payment_date"]), r["amount_paise"], r["note"], r["transaction_id"]))
+        return out
 
     def list_payments(self, invoice_id: int) -> list[Payment]:
         with self._db.transaction() as conn:

@@ -52,7 +52,11 @@ def demo_banner(services: AppServices, ctx: BusinessContext, state: FinanceDataS
         title="DEMO DATA",
         tone="warning",
     )
-    if can_edit(ctx):
+    if ctx.business.is_sample:  # a sample is emptied only by deleting it
+        from ..sample_ui import SAMPLE_KEEPS
+
+        st.caption(SAMPLE_KEEPS)
+    elif can_edit(ctx):
         remove_demo_button(services, ctx, key=key)
 
 
@@ -89,6 +93,11 @@ def _load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) 
 
 
 def demo_block_notice(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    if ctx.business.is_sample:
+        from ..sample_ui import sample_notice
+
+        sample_notice("import your own records")
+        return
     notice(DEMO_BLOCK_MESSAGE, title="DEMO DATA loaded", tone="warning")
     remove_demo_button(services, ctx, key=key)
 

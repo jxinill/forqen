@@ -18,12 +18,13 @@ from dataclasses import replace
 from typing import Any
 
 from forqen.ai.providers import ToolSpec as ProviderTool
-from forqen.errors import ForqenError
+from forqen.errors import ForqenError, PermissionDeniedError
 from forqen.models.money import Exact, exact_values, no_view, one_view
 from forqen.services.auth import BusinessContext
 from forqen.services.read_cache import read_cache
 
 from .contracts import TOOL_NAME, ModuleKind, ModuleManifest, ModuleStatus, Redactor, ToolResult, ToolSpec
+from .periods import financial_year_wording, with_financial_year
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +138,9 @@ class ToolRegistry:
         return [t for m in self.modules() for t in m.tools if all(ctx.can(p) for p in t.permissions)]
 
     def provider_tools(self, ctx: BusinessContext) -> list[ProviderTool]:
-        return [ProviderTool(wire_name(t.name), t.description, t.parameters) for t in self.tools_for(ctx)]
+        # Period descriptions follow the business's financial year start (identical text for April).
+        return [ProviderTool(wire_name(t.name), financial_year_wording(t.description), with_financial_year(t.parameters))
+                for t in self.tools_for(ctx)]  # fmt: skip
 
     def resolve(self, name: str) -> ToolSpec | None:
         """The available tool for an internal ("module.tool") or wire ("module__tool") name, else None."""
@@ -193,9 +196,11 @@ class ToolRegistry:
             owner, tool = entry
             if owner.kind is ModuleKind.BRIDGE:
                 raise DependencyUnavailable(f"{name} belongs to another bridge; bridges may not call bridges.")
-            missing = [p for p in tool.permissions if not ctx.can(p)]
-            if missing:
-                raise DependencyUnavailable(f"Your role ({ctx.role.label}) does not allow you to {missing[0].label}.")
+            try:
+                for permission in tool.permissions:  # the role now, not when the question was asked
+                    ctx.require(permission)
+            except PermissionDeniedError as exc:
+                raise DependencyUnavailable(exc.user_message) from None
             if refusal := undeclared_period_arguments(tool, arguments):
                 raise DependencyUnavailable(refusal)
             try:

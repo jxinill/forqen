@@ -29,7 +29,7 @@ from forqen.modules.finance.metrics.sources import ImportedFigures, suggest_ad_c
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header
-from ...design.formatting import timestamp
+from ...design.formatting import md, timestamp
 from ...state import flash, show_flash
 from .common import can_edit, finance_eyebrow
 
@@ -248,7 +248,7 @@ def _save_controls(services: AppServices, ctx: BusinessContext, metric: Metric, 
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                flash(f"Saved “{name.strip()}”.")
+                flash(f"Saved “{md(name.strip())}”.")
                 st.rerun()
 
 
@@ -445,8 +445,8 @@ def _saved_tab(services: AppServices, ctx: BusinessContext) -> None:
     pick = st.selectbox("Open a saved calculation", saved, format_func=lambda s: f"{s.name} · {s.result_display}", key="mc_saved_pick")
     metric = get_metric(pick.metric_key)
     with st.container(border=True):
-        st.markdown(f"**{pick.name}** · {metric.name} = **{pick.result_display}**")
-        st.caption(pick.result_text)
+        st.markdown(f"**{md(pick.name)}** · {metric.name} = **{md(pick.result_display)}**")
+        st.caption(md(pick.result_text))
         st.html(f'<div class="fq-formula"><span class="tag">Formula</span>{escape(metric.formula)}</div>')
         st.dataframe(
             pd.DataFrame([{"Input": spec.label, "Value": pick.inputs[spec.key].value if spec.key in pick.inputs else None,
@@ -464,14 +464,14 @@ def _saved_tab(services: AppServices, ctx: BusinessContext) -> None:
             for key, value in pick.confirmations.items():
                 pending[f"mc_conf_{metric.key}_{key}_{_nonce(metric.key)}"] = value
             st.session_state["mc_pending"] = pending
-            flash(f"Loaded “{pick.name}” into the {metric.category.label} tab. Change any value to recalculate.")
+            flash(f"Loaded “{md(pick.name)}” into the {metric.category.label} tab. Change any value to recalculate.")
             st.rerun()
         if can_edit(ctx):
             with c2.popover("Delete", icon=":material/delete:"):
-                st.write(f"Delete “{pick.name}”? This cannot be undone.")
+                st.write(f"Delete “{md(pick.name)}”? This cannot be undone.")
                 if st.button("Yes, delete", type="primary", key=f"mc_delete_{pick.id}"):
                     services.metrics.delete_saved(ctx, pick.id)
-                    flash(f"Deleted “{pick.name}”.")
+                    flash(f"Deleted “{md(pick.name)}”.")
                     st.rerun()
 
 

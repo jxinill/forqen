@@ -23,6 +23,7 @@ from forqen.config import PROJECT_ROOT, AIProviderName
 from forqen.data.repositories import BusinessExportReader
 from forqen.data_control import (
     FORMULA_STARTS,
+    NUMBER,
     account_blockers,
     delete_account,
     delete_business,
@@ -390,6 +391,32 @@ def test_the_sample_offer_stays_after_real_records_are_imported():
     assert any(b.label.startswith("Explore a sample business") for b in at.button)
 
 
+def test_a_sample_business_offers_no_remove_demo_data_anywhere():
+    """Deleting the sample is the way to empty it: no page offers to remove its records, and pages that would ask to
+    remove demo data first say what to do instead."""
+    owner = sign_up()
+    sample_id = create_sample(services(), ctx_for(owner.token).principal, "traders")
+    at = run(token=owner.token, business=sample_id)
+    pages = {info.get("url_pathname"): h for h, info in at._registered_pages.items()}
+    shown = []
+    for url_path, page_hash in pages.items():
+        at._page_hash = page_hash
+        at.run()
+        assert not at.exception, url_path
+        labels = [str(getattr(n, "proto", "")) for n in _walk(at._tree)]
+        assert not any("Remove demo data" in label or "Yes, remove demo data" in label for label in labels), url_path
+        shown.append(" ".join(labels))
+    page_text = "\n".join(shown)
+    assert "its synthetic records stay until you delete the whole sample" in page_text
+    assert "switch to your own business in the sidebar" in page_text  # on the import and entry pages
+
+
+def _walk(node):
+    yield node
+    for child in (getattr(node, "children", None) or {}).values():
+        yield from _walk(child)
+
+
 def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untouched():
     owner = sign_up()
     real = ctx_for(owner.token)
@@ -409,13 +436,23 @@ def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untou
 # ---------------------------------------------------------------------------------------------------- Part C: export
 
 
-@pytest.mark.parametrize("value", ["=SUM(A1)", "+1", "-1", "@cmd", "\tx", "\rx", HYPERLINK])
+@pytest.mark.parametrize("value", ["=SUM(A1)", "+1", "-1+1", "-cmd", "@cmd", "\tx", "\rx", HYPERLINK])
 def test_formula_like_cells_are_neutralised(value):
     assert safe_cell(value) == "'" + value and not safe_cell(value).startswith(FORMULA_STARTS)
 
 
 def test_plain_cells_are_left_alone():
     assert [safe_cell(v) for v in ("Ravi", "12.50", "", None, 3)] == ["Ravi", "12.50", "", "", "3"]
+
+
+def test_negative_numbers_are_exported_as_plain_numbers():
+    from decimal import Decimal
+
+    from forqen.data_control import _csv
+
+    assert [safe_cell(v) for v in (Decimal("-12.50"), -3, -2.5, "-12.50", "-2")] == ["-12.50", "-3", "-2.5", "-12.50", "-2"]
+    header, row = list(csv.reader(io.StringIO(_csv(["note", "amount_paise", "quantity"], [("-loss", -1250, "-2.5")]))))
+    assert header == ["Note", "Amount (₹)", "Quantity"] and row == ["'-loss", "-12.50", "-2.5"]  # sums work; text stays text
 
 
 def test_export_is_a_zip_of_readable_csv_files_with_formulas_neutralised():
@@ -440,10 +477,10 @@ def test_export_is_a_zip_of_readable_csv_files_with_formulas_neutralised():
     assert staff["Name"] == "'" + HYPERLINK  # read as text, never run
     for name in names - {"README.txt"}:
         for row in csv.reader(io.StringIO(archive.read(name).decode("utf-8-sig"))):
-            assert not any(cell.startswith(FORMULA_STARTS) for cell in row), (name, row)
+            assert not any(cell.startswith(FORMULA_STARTS) and not NUMBER.fullmatch(cell) for cell in row), (name, row)
     assert [r["Email"] for r in table("members.csv")] == ["ravi@example.com"]
     readme = archive.read("README.txt").decode()
-    assert "finance_transactions.csv (3 rows)" in readme and "apostrophe" in readme and "backup" in readme.lower()
+    assert "finance_transactions.csv (3 rows)" in readme and "apostrophe" in readme and "-12.50" in readme and "backup" in readme.lower()
     assert any(e.action == "data.exported" for e in ctx.audit_log().recent(10))
 
 
@@ -539,7 +576,7 @@ def test_the_delete_screen_asks_for_the_name_and_explains_backups():
     business_id = ctx_for(owner.token).business.id
     at = open_page(run(token=owner.token), "data")
     page = text(at)
-    assert "Deleting is permanent" in page and "backup" in page.lower() and "newest 10" in page
+    assert "Deleting is permanent" in page and "backup" in page.lower() and "last 7 days and of each of the last 4 weeks" in page
     button = next(b for b in at.button if b.label == "Delete this business permanently")
     assert button.disabled
     next(t for t in at.text_input if t.label.startswith("Type the business name")).input("Ravi Traders")
@@ -630,12 +667,15 @@ def test_the_privacy_page_matches_the_configuration():
     page = "\n".join(t + "\n" + body for t, body in sections(facts, "Ravi Traders"))
     assert "No AI service is set up" in page and "Gemini" not in page.split("What else")[0].split("AI: when")[0]
     assert "Task and reminder text is never sent" in page and "only read your records" in page
-    assert "not accounting software" in page and "GST" in page and "newest 10" in page
+    assert "not accounting software" in page and "GST" in page and "last 7 days and of each of the last 4 weeks" in page
 
     assert AIProviderName.GEMINI.label == "Google Gemini"  # the name the page uses for the Gemini tier statement
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
     text_on = "\n".join(b for _, b in sections(gemini_on, "Ravi Traders"))
     assert "AI explanations are **on**" in text_on and "free tier" in text_on and "paid tier" in text_on
+    assert "people at Google may read it" in text_on and "does not use prompts or responses to improve its products" in text_on
+    assert "Forqen will use the paid tier before it is used with real customers' data" in text_on
+    assert "Google Fonts" not in text_on and "contacts no other website" in text_on  # the font is bundled (Phase 4.5)
     gemini_off = PrivacyFacts("Google Gemini", True, False, True, "db", "docs", True)
     text_off = "\n".join(b for _, b in sections(gemini_off, "Ravi Traders"))
     assert "AI explanations are **off**" in text_off and "**are shared**" in text_off

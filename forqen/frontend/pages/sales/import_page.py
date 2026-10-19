@@ -26,6 +26,8 @@ from forqen.modules.sales.models import Channel
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
+from ...design.formatting import md
+from ..sample_ui import sample_notice
 from ...state import flash, show_flash
 from .common import can_edit, money, sales_eyebrow
 
@@ -49,11 +51,11 @@ def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:
     section_title("Previous sales imports")
     for batch in batches:
         cols = st.columns([4, 1])
-        cols[0].markdown(f"**{batch.source_name}** · {batch.orders_imported:,} orders · "
+        cols[0].markdown(f"**{md(batch.source_name)}** · {batch.orders_imported:,} orders · "
                          f"{'items' if batch.shape == 'lines' else 'totals only'} · {batch.created_at[:10]}")  # fmt: skip
         if can_edit(ctx) and cols[1].button("Delete", key=f"{KEY}_del_{batch.id}", icon=":material/delete:"):
             removed = services.sales.delete_import(ctx, batch.id)
-            flash(f"Deleted {removed} orders from {batch.source_name}.")
+            flash(f"Deleted {removed} orders from {md(batch.source_name)}.")
             st.rerun()
 
 
@@ -68,6 +70,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.info(f"You have view-only access to sales as **{ctx.role.label}**. Owners and Accountants can import sales.",
                 icon=":material/lock:")  # fmt: skip
         _previous_imports(services, ctx)
+        return
+    if services.sales.data_state(ctx).has_demo and ctx.business.is_sample:
+        sample_notice("import your own sales")
         return
     if services.sales.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it (Sales overview → Remove demo data) before importing your own sales.",
@@ -170,7 +175,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash(f"Imported {result.orders:,} orders from {uploaded.name}"
+        flash(f"Imported {result.orders:,} orders from {md(uploaded.name)}"
               + (f", with {len(result.new_customers)} new customer(s) and {len(result.new_products)} new product(s)." if
                  result.new_customers or result.new_products else "."))  # fmt: skip
         st.session_state.pop(f"{KEY}_file", None)

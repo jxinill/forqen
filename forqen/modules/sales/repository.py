@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from forqen.data.database import utc_now
 from forqen.data.parties import CustomerRepository, ProductRepository
+from forqen.data.recent import remembered
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import ValidationError
 from forqen.models.parties import CustomerDraft, ProductDraft, Unit, name_key
@@ -44,7 +45,21 @@ class SalesRepository(TenantScopedRepository):
                                        (self.business_id,)).fetchall())  # fmt: skip
         return SalesDataState(counts.get(0, 0), counts.get(1, 0))
 
+    def date_bounds(self) -> tuple[date, date] | None:
+        with self._db.transaction() as conn:
+            low, high = conn.execute("SELECT MIN(order_date), MAX(order_date) FROM sales_orders WHERE business_id = ?",
+                                     (self.business_id,)).fetchone()  # fmt: skip
+        return (date.fromisoformat(low), date.fromisoformat(high)) if low else None
+
     def orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
+        """Orders (newest first) with their items, from the full list kept between page runs until a record changes
+        (forqen/data/recent.py); a period is a filter on that list."""
+        everything = remembered(self._db, ("sales.orders", self.business_id), self._load_orders)
+        if start is None and end is None:
+            return everything
+        return [o for o in everything if (start is None or o.order_date >= start) and (end is None or o.order_date <= end)]
+
+    def _load_orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
         where, args = ["o.business_id = ?"], [self.business_id]
         if start:
             where.append("o.order_date >= ?")
@@ -58,10 +73,12 @@ class SalesRepository(TenantScopedRepository):
                 "ON c.id = o.customer_id AND c.business_id = o.business_id "
                 f"WHERE {' AND '.join(where)} ORDER BY o.order_date DESC, o.id DESC", args,
             ).fetchall()  # fmt: skip
+            # Only the items of the orders above (a period's orders need not load every item ever sold).
             line_rows = conn.execute(
-                "SELECT l.*, p.name AS product_name, p.unit AS unit FROM sales_order_lines l JOIN products p "
-                "ON p.id = l.product_id AND p.business_id = l.business_id WHERE l.business_id = ? ORDER BY l.order_id, l.line_no",
-                (self.business_id,),
+                "SELECT l.*, p.name AS product_name, p.unit AS unit FROM sales_order_lines l JOIN products p "  # noqa: S608
+                "ON p.id = l.product_id AND p.business_id = l.business_id WHERE l.business_id = ? AND l.order_id IN "
+                f"(SELECT o.id FROM sales_orders o WHERE {' AND '.join(where)}) ORDER BY l.order_id, l.line_no",
+                [self.business_id, *args],
             ).fetchall()  # fmt: skip
         lines: dict[int, list[OrderLine]] = {}
         for r in line_rows:
@@ -76,30 +93,20 @@ class SalesRepository(TenantScopedRepository):
 
     def sold_quantities(self, product_ids: Collection[int] | None = None, start: date | None = None,
                         end: date | None = None) -> list[SoldQuantity]:  # fmt: skip
-        """Quantity sold per product per day, from completed orders' lines (Decimal sums, never floats)."""
-        where, args = ["o.business_id = ?", "o.status = ?"], [self.business_id, OrderStatus.COMPLETED.value]
-        if start:
-            where.append("o.order_date >= ?")
-            args.append(start.isoformat())
-        if end:
-            where.append("o.order_date <= ?")
-            args.append(end.isoformat())
-        if product_ids is not None:
-            ids = sorted(set(product_ids))
-            if not ids:
-                return []
-            where.append(f"l.product_id IN ({', '.join('?' * len(ids))})")
-            args.extend(ids)
-        with self._db.transaction() as conn:
-            rows = conn.execute(
-                "SELECT l.product_id, o.order_date, l.quantity FROM sales_order_lines l JOIN sales_orders o "  # noqa: S608
-                f"ON o.id = l.order_id AND o.business_id = l.business_id WHERE {' AND '.join(where)}", args,
-            ).fetchall()  # fmt: skip
-        totals: dict[tuple[int, str], Decimal] = {}
-        for r in rows:
-            key = (r["product_id"], r["order_date"])
-            totals[key] = totals.get(key, Decimal(0)) + Decimal(r["quantity"])
-        return [SoldQuantity(pid, date.fromisoformat(day), qty) for (pid, day), qty in sorted(totals.items())]
+        """Quantity sold per product per day, from completed orders' items (Decimal sums, never floats). Computed from
+        the orders kept between page runs, so stock pages do not query every item each time."""
+        wanted = None if product_ids is None else set(product_ids)
+        if wanted is not None and not wanted:
+            return []
+        totals: dict[tuple[int, date], Decimal] = {}
+        for order in self.orders(start, end):
+            if order.status is not OrderStatus.COMPLETED:
+                continue
+            for line in order.lines:
+                if wanted is None or line.product_id in wanted:
+                    key = (line.product_id, order.order_date)
+                    totals[key] = totals.get(key, Decimal(0)) + line.quantity
+        return [SoldQuantity(pid, day, qty) for (pid, day), qty in sorted(totals.items())]
 
     def fingerprints(self) -> set[str]:
         with self._db.transaction() as conn:
