@@ -403,6 +403,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -1655,6 +1689,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -2702,6 +2770,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -3148,6 +3250,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -5337,6 +5473,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -7276,6 +7446,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -8353,6 +8557,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -10891,6 +11129,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -12081,6 +12353,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -12931,6 +13237,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -14183,6 +14523,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -15122,6 +15496,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {
@@ -16120,6 +16528,40 @@
       }
      },
      {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -17025,6 +17467,40 @@
      {
       "description": "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its end; money received in the period for invoices issued earlier; refunds to customers.",
       "name": "finance__get_billing_status",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash position: the bank balance on the latest uploaded statement, money in, money out and net cash flow for a period, and what customers owe as of today.",
+      "name": "finance__get_cash_position",
       "parameters": {
        "properties": {
         "end_date": {

@@ -68,6 +68,10 @@ MATCHES = {
     "Who are my biggest customers?": ("sales.top_customers", None),
     "Which channel brings most of our orders?": ("sales.channels", None),
     "Why is sales booked different from money received last month?": ("insights.booked_vs_received", "last_month"),
+    "How much cash do I have?": ("finance.cash", None),
+    "What is my cash position?": ("finance.cash", None),
+    "What's my bank balance?": ("finance.cash", None),
+    "What was my cash position last month?": ("finance.cash", "last_month"),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
@@ -107,8 +111,8 @@ NEAR_MISSES = [
     "What would my profit be if I raised prices by 10%?",
     "How were sales between 1 and 15 September?",
     "Which products sold best in the last 2 months?",
-    "What is my cash position?",  # intent 17 was not built: no read-only cash tool
     "How do I improve my profit?",
+    "How much cash will I have next month?",  # a forecast: Forqen only reports recorded cash
     "Who owes me money and which products sold best?",  # two questions in one
     "Why are my sales higher than revenue received in August?",
     "Show my monthly trend for the last 12 months",
@@ -331,3 +335,17 @@ def test_a_customer_in_the_history_and_in_the_tool_results_gets_exactly_the_same
     in_results = next(row["customer"] for r in data for row in r.get("rows", []) if row.get("invoice") == "INV-DT-421")
     assert in_history == in_results == "Party A"
     assert "Sai Builders" not in str(provider.requests)
+
+
+def test_the_cash_position_answer_uses_only_verified_figures(app):
+    with read_cache():
+        answer = app.assistant.answer(ctx(app), "How much cash do I have?")
+    assert answer.mode is AnswerMode.TEMPLATE and answer.intent == "finance.cash"
+    cash = next(r for r in answer.results if r.tool == "finance.get_cash_position")
+    money_in, money_out = cash.fact("Money in"), cash.fact("Money out")
+    assert money_in is not None and money_in.value in answer.text and money_out.value in answer.text
+    assert cash.fact("Net cash flow").amount == money_in.amount - money_out.amount
+    assert cash.fact("Owed by customers (today)") is not None
+    # without an uploaded statement, the answer says the bank balance is unknown instead of inventing one
+    if cash.fact("Bank balance (latest statement)") is None:
+        assert "doesn't know your bank balance" in answer.text

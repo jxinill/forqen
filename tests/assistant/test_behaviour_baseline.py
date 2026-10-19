@@ -218,7 +218,7 @@ def finance_only(services):
         services.assistant.registry = original
 
 
-NEW_FINANCE_TOOLS = {"finance__get_billing_status"}  # added after this snapshot (Phase 3.1); offered, never routed
+NEW_FINANCE_TOOLS = {"finance__get_billing_status", "finance__get_cash_position"}  # added after this snapshot (Phases 3.1, 4.5)
 
 
 def _without_new_finance_tools(case: dict) -> dict:

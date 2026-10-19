@@ -17,6 +17,7 @@ TREND = "finance.get_monthly_trend"
 RECEIVABLES = "finance.get_receivables"
 UNUSUAL = "finance.find_unusual_transactions"
 COVERAGE = "finance.get_data_coverage"
+CASH = "finance.get_cash_position"
 MY = r"(?:my |our |the )?"
 LIST = 5
 
@@ -151,6 +152,27 @@ def receivables(inp: TemplateInput) -> str:
     return "\n".join(lines)
 
 
+def cash(inp: TemplateInput) -> str:
+    result = inp.result(CASH)
+    lines = []
+    if inp.value(CASH, "Net cash flow") is not None:
+        lines.append(f"{inp.when}, {inp.value(CASH, 'Money in')} came in and {inp.value(CASH, 'Money out')} went out, a net "
+                     f"cash flow of {inp.value(CASH, 'Net cash flow')}.")
+    else:
+        lines.append(f"{inp.when}, your records have no transactions, so there is no cash flow to show.")
+    balance = inp.value(CASH, "Bank balance (latest statement)")
+    if balance is not None:
+        ends = inp.value(CASH, "Statement ends on")
+        lines.append(f"Your latest uploaded bank statement{f' (to {ends})' if ends else ''} shows a balance of {balance}. "
+                     "Forqen does not see your bank account directly, so payments after that statement are not included.")
+    else:
+        lines.append("Forqen doesn't know your bank balance yet: upload a bank statement (Documents & Imports) to see it.")
+    if inp.amount(CASH, "Open invoices"):
+        lines.append(f"Customers also owe you {inp.value(CASH, 'Owed by customers (today)')} on open invoices; that money "
+                     "is not in the bank yet.")
+    return " ".join(lines) + _demo_note(result)
+
+
 def unusual(inp: TemplateInput) -> str:
     if empty := _empty(inp, UNUSUAL):
         return empty
@@ -229,6 +251,12 @@ INTENTS = (
         r"how much (?:money )?(?:is owed to (?:me|us)|am i owed|are we owed|do customers owe (?:me|us))",
         rf"{MY}(?:outstanding|unpaid|overdue) invoices",
     ), (RECEIVABLES,), receivables, period=PeriodUse.NONE),
+    Intent("finance.cash", (
+        r"how much (?:cash|money) (?:do (?:i|we) have|have (?:i|we) got)(?: in (?:the|my|our) bank)?",
+        rf"what(?:'s| is| was) {MY}cash(?: position| balance)?",
+        rf"(?:show )?{MY}cash position",
+        rf"what(?:'s| is| was) {MY}bank balance",
+    ), (CASH,), cash),
     Intent("finance.unusual", (
         r"(?:identify|find|show|list|check for|are there|any|flag) (?:any )?(?:unusual|suspicious|odd) transactions",
         r"(?:unusual|suspicious) transactions",
