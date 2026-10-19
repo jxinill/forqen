@@ -169,6 +169,7 @@ def measure(services, rounds: int) -> dict:
         t = time.perf_counter()
         at.run()
         first[url_path] = time.perf_counter() - t
+        print(f"  first view of {url_path}: {first[url_path]:.2f} s", flush=True)
     answers: dict[str, tuple[float, str]] = {}
     for question in QUESTIONS:
         times, mode = [], ""
@@ -178,6 +179,7 @@ def measure(services, rounds: int) -> dict:
             times.append(time.perf_counter() - t)
             mode = answer.mode.value
         answers[question] = (statistics.median(times), mode)
+        print(f"  {question} {answers[question][0]:.2f} s", flush=True)
     st.cache_resource.clear()
     return {"pages": {k: statistics.median(v) for k, v in pages.items()}, "first_view": first, "answers": answers}
 

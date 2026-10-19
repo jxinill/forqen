@@ -2,7 +2,7 @@
 
 **BusinessOS AI for Indian small and medium-sized businesses.** An AI-first platform: ask questions about your business in plain English, upload bank statements, and get answers built from your own verified records.
 
-**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in**, **Phase 4.1: Inventory data**, **Phase 4.2: Inventory AI**, **Phase 4.3: Admin** and **Phase 4.4: onboarding and data control** are complete.
+**Phase 0** (platform foundation), **Phase 1: Finance AI**, **Phase 3: Sales data and Sales AI**, **Phase 4.0: accounts and sign-in**, **Phase 4.1: Inventory data**, **Phase 4.2: Inventory AI**, **Phase 4.3: Admin**, **Phase 4.4: onboarding and data control** and **Phase 4.5: hardening** (security review, performance on large data, backups, privacy fixes) are complete. What remains before hosting is listed in [BACKLOG.md](BACKLOG.md).
 
 > ⚠️ **Local prototype, not yet production-secure.** Forqen now has real accounts (email and password, server-side sessions, invite codes), but it is not hosted behind HTTPS and the database is not encrypted. Run it on your own computer only; it listens on `localhost` by default. **Demo mode** (`FORQEN_DEMO_MODE=true`) turns sign-in off entirely and must only be used with synthetic data. See [docs/AUTH_PLAN.md](docs/AUTH_PLAN.md).
 
