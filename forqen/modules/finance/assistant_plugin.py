@@ -186,8 +186,9 @@ class FinanceTools:
             missing.append("Records include DEMO DATA, not real figures.")
         return ToolResult(
             tool, "Cash position", period.describe(), RECORDS_SOURCE + " and your uploaded bank statements",
-            "Bank balance = the closing balance on the latest uploaded statement (not updated after it). Money in and money "
-            "out = payments actually received and made in the period (not Pending). Net cash flow = Money in − Money out. "
+            "Bank balance = the closing balance on the latest uploaded statement (not updated after it). Money in (cash inflows) and "
+            "money out (cash outflows) = payments actually received and made in the period (not Pending). Net cash flow = "
+            "Cash inflows − Cash outflows. "
             "Owed by customers = open invoices − payments recorded, as of today.",
             tuple(facts), missing=tuple(missing), period_start=period.start, period_end=period.end,
         )  # fmt: skip
