@@ -174,10 +174,14 @@ class FinanceTools:
                           Fact("Net cash flow", _money(money_in - money_out), amount=money_in - money_out, unit="paise")]  # fmt: skip
         else:
             missing.append(f"No transactions are recorded for {period.describe()}.")
-        open_views = [v for v in self._finance.invoices(ctx) if v.outstanding_paise > 0]
-        owed = sum(v.outstanding_paise for v in open_views)
-        facts.append(Fact("Owed by customers (today)", _money(owed), amount=owed, unit="paise"))
-        facts.append(Fact("Open invoices", str(len(open_views)), amount=len(open_views), unit="count"))
+        invoices = self._finance.invoices(ctx)
+        if invoices:  # no figures at all for a business without invoices (never a made-up ₹0)
+            open_views = [v for v in invoices if v.outstanding_paise > 0]
+            owed = sum(v.outstanding_paise for v in open_views)
+            facts.append(Fact("Owed by customers (today)", _money(owed), amount=owed, unit="paise"))
+            facts.append(Fact("Open invoices", str(len(open_views)), amount=len(open_views), unit="count"))
+        else:
+            missing.append("No invoices have been added in Forqen.")
         if self._finance.data_state(ctx).has_demo:
             missing.append("Records include DEMO DATA, not real figures.")
         return ToolResult(

@@ -594,6 +594,14 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id)",
         ),
     ),
+    (
+        14,
+        (  # The product index of migration 13 let SQLite join every order with every item of a product (stock figures
+            # took minutes on three years of orders). With the order in the index each lookup is exact.
+            "DROP INDEX sales_order_lines_by_product",
+            "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id, order_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
