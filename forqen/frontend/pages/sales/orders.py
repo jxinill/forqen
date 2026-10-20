@@ -6,13 +6,14 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.errors import ForqenError, PossibleDuplicate
 from forqen.models.parties import name_key
 from forqen.modules.sales.models import Channel, OrderStatus
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, page_header
-from ...state import show_flash
-from .common import date_range, demo_banner, empty_sales, money, quantity, sales_eyebrow
+from ...state import flash, show_flash
+from .common import can_edit, date_range, demo_banner, empty_sales, money, quantity, sales_eyebrow
 
 
 def _matches(order, text: str) -> bool:
@@ -22,6 +23,47 @@ def _matches(order, text: str) -> bool:
     return name_key(text) in name_key(haystack)
 
 
+def _cell(value) -> str:
+    return "" if value is None or pd.isna(value) else str(value).strip()
+
+
+def _add_form(services: AppServices, ctx: BusinessContext) -> None:
+    """Add one order by hand. The import's checks, duplicate check and activity log apply; new customers and products
+    typed here are added to the lists."""
+    with st.expander("Add order", icon=":material/add:"):
+        kind = st.radio("Enter", ["Product lines", "A single total"], horizontal=True, key="sales_add_kind")
+        with st.form("sales_add_order", border=False):
+            left, right = st.columns(2)
+            when = left.date_input("Date", value=services.sales.today(), max_value=services.sales.today(), format="DD/MM/YYYY")
+            channel = right.selectbox("Channel", list(Channel), format_func=lambda c: c.label)
+            customer = left.text_input("Customer (optional)", max_chars=120, placeholder="Leave blank for a walk-in sale")
+            reference = right.text_input("Order reference (optional)", max_chars=60)
+            if kind == "Product lines":
+                lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit price (₹)": [0.0]}), num_rows="dynamic",
+                                       hide_index=True, width="stretch", key="sales_add_lines")  # fmt: skip
+                total = None
+            else:
+                lines, total = None, st.number_input("Order total (₹)", min_value=0.0, step=1.0, format="%.2f")
+            anyway = st.checkbox("Save it anyway if it looks like a duplicate")
+            saved = st.form_submit_button("Save order", type="primary")
+        if saved:
+            common = {"date": when, "channel": channel.label, "customer": customer, "reference": reference}
+            if lines is None:
+                rows = [{**common, "total": str(total)}]
+            else:
+                rows = [{**common, "product": _cell(r["Product"]), "quantity": _cell(r["Quantity"]), "unit_price": _cell(r["Unit price (₹)"])}
+                        for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
+            try:
+                services.sales.add_order(ctx, rows, save_anyway=anyway)
+            except PossibleDuplicate as exc:
+                st.warning(exc.user_message, icon=":material/content_copy:")
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Order saved for {when:%d %b %Y}" + (f" ({customer.strip()})." if customer.strip() else "."))
+                st.rerun()
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header("Orders", "Every order, with its items. Figures are Sales booked (orders placed).", eyebrow=sales_eyebrow(ctx))
     if ctx is None:
@@ -29,6 +71,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     demo_banner(services, ctx, key="sales_orders")
+    if can_edit(ctx):
+        _add_form(services, ctx)
     if services.sales.data_state(ctx).is_empty:
         empty_sales(services, ctx, key="sales_orders", title="No orders yet")
         return
