@@ -32,6 +32,7 @@ from ..state import page_link, switch_to
 from .assistant import ask, attach
 from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
+from ..design.charts import show_chart
 
 SUGGESTED_PROMPTS = (
     "Analyse my financial performance.",
@@ -321,7 +322,7 @@ def _trend_card(data: dict[str, Any]) -> None:
     with st.container(border=True, key="fq-card-trend"):
         st.html(_card_head("Revenue & expenses", "show_chart", "Monthly · verified"))
         if len(monthly) >= 1 and data["overview"].totals.transaction_count:
-            st.altair_chart(trend_area_chart(monthly), width="stretch")
+            show_chart(st, trend_area_chart(monthly), width="stretch")
         else:
             _no_data("Import transactions or upload a bank statement to see your monthly trend.")
 
@@ -370,7 +371,7 @@ def _expense_card(data: dict[str, Any]) -> None:
             return
         chart, legend = expense_donut(categories, size=128)
         row = st.container(horizontal=True, wrap=True, gap="medium", vertical_alignment="center", key="fq-donut-row")
-        row.altair_chart(chart, width="content")
+        show_chart(row, chart, width="content")
         row.html('<ul class="fq-legend">' + "".join(
             f'<li><span class="n"><span class="dot" style="background:{colour}"></span><span class="t">{escape(name)}</span></span>'
             f"<span>{share}</span></li>" for name, share, colour in legend) + "</ul>")  # fmt: skip
@@ -383,7 +384,7 @@ def _profit_card(data: dict[str, Any]) -> None:
         if not monthly or not data["overview"].totals.transaction_count:
             _no_data("No transactions in this period.")
             return
-        st.altair_chart(profit_bars(monthly), width="stretch")
+        show_chart(st, profit_bars(monthly), width="stretch")
 
 
 # ------------------------------------------------------------------ page

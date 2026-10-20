@@ -36,10 +36,10 @@ TOKENS: dict[str, str] = {
     "danger-border": "#5F1D24",
 }
 
-CHART_SERIES = {"Revenue": TOKENS["success"], "Expenses": TOKENS["primary"]}
-CHART_PROFIT = TOKENS["primary"]
-CHART_LOSS = TOKENS["danger"]
-CATEGORY_COLOURS = ("#6366F1", "#8B5CF6", "#10B981", "#A78BFA", "#475569")
+CHART_SERIES = {"Revenue": "#34D399", "Expenses": "#818CF8"}
+CHART_PROFIT = "#818CF8"
+CHART_LOSS = "#F87171"
+CATEGORY_COLOURS = ("#818CF8", "#34D399", "#FBBF24", "#F472B6", "#38BDF8", "#C4B5FD", "#FB923C", "#94A3B8")  # = design.charts.PALETTE
 
 _CSS = """
 :root { %(variables)s }
