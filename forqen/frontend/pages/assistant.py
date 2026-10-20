@@ -96,9 +96,8 @@ def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, An
     chat.append({"role": "user", "text": question})
     selected = st.session_state.get("fq_home_period")  # Home's reporting period, when the question names none
     default_period = getattr(selected, "value", selected) or None
-    with st.status("Reading your verified records…", expanded=False) as status:
+    with st.spinner("Reading your verified records…"):  # disappears with the answer (a status box would stay)
         answer = services.assistant.answer(ctx, question, history, share_names=share_names, default_period=default_period)
-        status.update(label="Done", state="complete")
     chat.append({"role": "assistant", "answer": answer, "shared_names": share_names})
 
 
