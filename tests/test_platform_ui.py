@@ -119,6 +119,10 @@ def _page(page_name: str, seed: str) -> None:
         st.session_state["seeded"] = True
         st.session_state["fq_doc_inbox"] = [("stmt.csv", samples.bank_statement_csv())]
     {"home": home, "documents": documents, "insights": insights, "transactions": transactions}[page_name].render(services, ctx)
+    if st.session_state.get("fq_pending_prompt"):  # the app switches to the Assistant page, which answers the question
+        from forqen.frontend.pages import assistant
+
+        assistant.render(services, ctx)
 
 
 def run(page, seed=""):
@@ -134,17 +138,18 @@ def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_
     next(b for b in at.button if b.label == "Review my outstanding invoices.").click().run()
     assert not at.exception
     page = text(at)
-    assert "Verified answer · written by Forqen from your records" in page
-    assert "AI-written" not in page and "As of " in page  # the period it covers, first
+    assert "Verified answer" in page
+    assert "AI written" not in page and "As of " in page  # the period it covers, first
     assert len(at.chat_message) == 2
 
 
 def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_figures():
     at = run("home", "statement")
-    at.chat_input[0].set_value("Tell me everything about my cash and invoices").run()
+    at.chat_input[0].set_value("Tell me everything about my cash and invoices").run()  # asked on Home…
     assert not at.exception
     page = text(at)
-    assert "Verified figures · no AI" in page and "no AI was used" in page
+    assert "Verified figures" in page and "no AI was used" in page  # …answered on the Assistant page
+    assert "Show the numbers" in [e.label for e in at.expander]
 
 
 def test_document_review_from_the_home_attachment_and_import():
@@ -268,7 +273,7 @@ def _fallback_answer() -> None:
     from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
     from forqen.config import AIProviderName
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages.home import _render_answer
+    from forqen.frontend.pages.assistant import render_answer as _render_answer
 
     apply_theme()
     answer = AssistantAnswer("How did I do?", "Revenue was steady.", AnswerMode.AI,
@@ -284,7 +289,7 @@ def test_an_ai_answer_names_no_provider_and_no_model():
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     shown, captions = html(at), " ".join(c.value for c in at.caption)
-    assert "AI written · checked against your records" in shown and "Figures checked against your records" in shown
+    assert "AI written · checked against your records" in shown
     assert "Sent to our AI provider: your question and summarised figures (names hidden)" in captions
     for word in ("Google", "Gemini", "spare-model", "main-model"):
         assert word not in shown and word not in captions
@@ -298,7 +303,7 @@ def _rejected_answer() -> None:
     from forqen.assistant.core.assistant import offline_text
     from forqen.config import AIProviderName
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages.home import _render_answer
+    from forqen.frontend.pages.assistant import render_answer as _render_answer
 
     apply_theme()
     results = (ToolResult("finance.get_financial_summary", "Financial summary", "Last month",
@@ -314,8 +319,8 @@ def test_a_rejected_ai_answer_is_not_shown_only_the_verified_figures_with_a_labe
     at = AppTest.from_function(_rejected_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert "AI answer could not be verified · verified figures shown" in html(at)
-    assert "AI-written" not in html(at) and "Figures checked against your records" not in html(at)
+    assert "Verified figures, the AI answer could not be checked" in html(at)
+    assert "AI written" not in html(at)
     main = " ".join(m.value for m in at.markdown)
     assert "Revenue: ₹7,34,793" in main and "Revenue was about" not in main  # the AI text is not in the answer
     details = at.expander[-1]

@@ -12,13 +12,10 @@ from datetime import datetime
 from html import escape
 from typing import Any
 
-import pandas as pd
 import streamlit as st
 from decimal import Decimal
 
-from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
-from forqen.assistant.core import AnswerMode, AssistantAnswer
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ForqenError
 from forqen.models.business import BusinessType
@@ -30,9 +27,9 @@ from forqen.modules.finance.metrics.sources import previous_period
 from forqen.services.auth import BusinessContext
 
 from ..design.brand import logo_img
-from ..design.components import badge, empty_state
-from ..design.formatting import md, neutral_answer_text, safe_markdown
+from ..design.components import empty_state
 from ..state import page_link, switch_to
+from .assistant import ask, attach
 from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
 
@@ -74,16 +71,10 @@ PERIOD_CHOICES = (
     PeriodName.ALL, PeriodName.THIS_MONTH, PeriodName.LAST_MONTH, PeriodName.LAST_3_MONTHS,
     PeriodName.LAST_6_MONTHS, PeriodName.THIS_FINANCIAL_YEAR, PeriodName.LAST_FINANCIAL_YEAR,
 )  # fmt: skip
-INBOX = "fq_doc_inbox"
-PENDING = "fq_pending_prompt"
 
 
 def _icon(name: str) -> str:
     return f'<span class="msr">{name}</span>'
-
-
-def _chat_key(ctx: BusinessContext) -> str:
-    return f"fq_chat_{ctx.business.id}"
 
 
 def _greeting() -> str:
@@ -94,78 +85,17 @@ def _greeting() -> str:
 # ------------------------------------------------------------------ assistant answers (unchanged behaviour)
 
 
-def _mode_badges(answer: AssistantAnswer) -> str:
-    labels = {
-        AnswerMode.AI: badge("AI written · checked against your records", "primary", dot=True),
-        AnswerMode.AI_GENERAL: badge("General explanation · no business data used", "neutral"),
-        AnswerMode.OFFLINE: badge("Verified figures · no AI", "neutral"),
-        AnswerMode.AI_ERROR: badge("AI unavailable · verified figures shown", "warning"),
-        AnswerMode.AI_REJECTED: badge("AI answer could not be verified · verified figures shown", "danger"),
-        AnswerMode.TEMPLATE: badge("Verified answer · written by Forqen from your records", "success", dot=True),
-    }
-    html = labels[answer.mode]
-    if answer.mode is AnswerMode.AI and answer.results:
-        html += badge("Figures checked against your records", "success")  # an AI answer is shown only when every figure is
-    return f'<div class="fq-label-row">{html}</div>'
-
-
-def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
-    st.html(_mode_badges(answer))
-    st.markdown(safe_markdown(neutral_answer_text(answer.text, answer.error)))  # for a rejected AI answer this is the verified figures, never the AI's text
-    if answer.results:
-        with st.expander(f"Verified data used ({len(answer.results)})", icon=":material/fact_check:"):
-            for result in answer.results:
-                st.markdown(f"**{md(result.title)}**" + (f" · {md(result.period)}" if result.period else ""))
-                if result.source:
-                    st.caption(f"Source: {md(result.source)}")
-                if result.calculation:
-                    st.caption(f"Calculation: {result.calculation}")
-                if result.error:
-                    st.error(md(result.error), icon=":material/error:")
-                if result.facts:
-                    st.dataframe(pd.DataFrame([{"Figure": f.label, "Value": f.value,
-                                                "Basis": {"verified": "From your records", "provided": "Stated by you",
-                                                          "estimate": "Estimate"}[f.kind]} for f in result.facts]),
-                                 hide_index=True, width="stretch")  # fmt: skip
-                if result.rows:
-                    st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
-                for item in result.missing:
-                    st.caption(f"Missing: {md(item)}")
-    if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
-        with st.expander("Rejected AI answer (not verified, not used)", icon=":material/block:"):
-            st.caption(f"Rejected because these figures could not be matched to your records: {md(', '.join(answer.unverified))}. "
-                       "Shown here only so the problem can be checked; do not rely on it.")  # fmt: skip
-            st.code(answer.rejected_text, language=None, wrap_lines=True)
-    if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
-        st.caption("Sent to our AI provider: your question and summarised figures"
-                   + ("" if shared_names else " (names hidden)") + ". Individual transactions were not sent.")
-
-
-def _handle(services: AppServices, ctx: BusinessContext, submitted: Any, share_names: bool) -> None:
-    files = list(getattr(submitted, "files", None) or [])
-    text = getattr(submitted, "text", submitted) if submitted is not None else None
-    if files:
-        st.session_state[INBOX] = [(f.name, f.getvalue()) for f in files[:1]]
-        if len(files) > 1:
-            st.toast("Forqen reviews one document at a time. The first file was opened.")
-        switch_to("finance-import")
-    if not text or not str(text).strip():
+def _send_to_assistant(submitted: Any) -> None:
+    """A question asked on the Home card (typed or a suggested prompt) is answered on the Assistant page; an attached
+    document goes to document review."""
+    if submitted is None:
         return
-    question = str(text).strip()[:2000]
-    chat: list[dict[str, Any]] = st.session_state.setdefault(_chat_key(ctx), [])
-    history = [ChatMessage(m["role"], m["text"] if m["role"] == "user" else m["answer"].text) for m in chat]
-    chat.append({"role": "user", "text": question})
-    # A question with no period of its own covers the reporting period selected above (as the cards do).
-    selected = st.session_state.get("fq_home_period")
-    default_period = getattr(selected, "value", selected) or None
-    with st.status("Reading your verified records…", expanded=False) as status:
-        answer = services.assistant.answer(ctx, question, history, share_names=share_names, default_period=default_period)
-        status.update(label="Done", state="complete")
-    chat.append({"role": "assistant", "answer": answer, "shared_names": share_names})
-    st.rerun()
-
-
-# ------------------------------------------------------------------ top of page
+    files = list(getattr(submitted, "files", None) or [])
+    if files:
+        attach(files)
+    text = str(getattr(submitted, "text", submitted) or "").strip()
+    if text:
+        ask(text)
 
 
 def _go_to_search() -> None:
@@ -459,37 +389,12 @@ def _profit_card(data: dict[str, Any]) -> None:
 # ------------------------------------------------------------------ page
 
 
-def _conversation(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], share_names: bool) -> None:
-    with st.container(border=True, key="fq-conv"):
-        head, settings_col, new_col = st.columns([6, 2, 2], vertical_alignment="center")
-        head.html(_card_head("Conversation with Forqen AI", "forum", "AI answers are labelled; verified data is listed under each"))
-        with settings_col.popover("AI settings", icon=":material/tune:"):
-            st.markdown(("AI explanations are **on**. " if ctx.business.ai_enabled else "AI explanations are **off**: nothing is "
-                         "sent to an AI service. ") + ("Names are shared with the AI." if share_names else
-                         "Names are replaced with labels like “Customer A”.") + " Task and reminder text is never sent.")  # fmt: skip
-            st.caption("The assistant can read your records and suggest actions. It cannot change records or make payments.")
-            page_link("settings", "Change in Settings", ":material/settings:")
-        if new_col.button("New conversation", icon=":material/add_comment:", width="stretch"):
-            chat.clear()
-            st.rerun()
-        for message in chat:
-            if message["role"] == "user":
-                with st.chat_message("user"):
-                    st.markdown(md(message["text"]))  # the question exactly as typed
-            else:
-                with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-                    _render_answer(message["answer"], services, message.get("shared_names", False))
-
-
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is None:
         st.html(f'<div style="text-align:center;padding:3rem 0 1rem">{logo_img(48)}</div>')
         empty_state("No business yet", "You are not a member of any business. Ask an owner to invite you.")
         return
 
-    chat: list[dict[str, Any]] = st.session_state.setdefault(_chat_key(ctx), [])
-    share_names = ctx.business.share_names  # the Owner's choice in Settings; off by default
-    pending = st.session_state.pop(PENDING, None)
     can_view = ctx.can(Permission.FINANCE_VIEW)
     bounds = services.finance.filter_options(ctx)[0] if can_view else None
 
@@ -511,9 +416,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         else:
             empty_state("Finance access needed", "Your role cannot view finance figures.")
 
-    _handle(services, ctx, pending or submitted, share_names)
-    if chat:
-        _conversation(services, ctx, chat, share_names)
+    _send_to_assistant(submitted)
 
     if data:
         if data["overview"].state.is_empty:

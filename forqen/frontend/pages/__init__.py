@@ -20,7 +20,7 @@ from forqen.services.auth import BusinessContext, Principal
 from forqen.services.read_cache import read_cache
 
 from ..state import register_pages
-from . import data, home, members, module_overview, privacy, settings
+from . import assistant, data, home, members, module_overview, privacy, settings
 from .admin import ADMIN_PAGES
 from .finance import FINANCE_PAGES, SubPage
 from .inventory import INVENTORY_PAGES
@@ -65,7 +65,8 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
     # Home on its own, then one section per built module (e.g. "Finance", "Sales"), then the workspace pages.
-    sections: dict[str, list[st.Page]] = {"": [page(home.render, "Home", "home", "home", default=True)]}
+    sections: dict[str, list[st.Page]] = {"": [page(home.render, "Home", "home", "home", default=True),
+                                               page(assistant.render, "Assistant", "forum", "assistant")]}  # fmt: skip
     building: list[st.Page] = []
     planned: list[st.Page] = []
     for spec in list_modules():

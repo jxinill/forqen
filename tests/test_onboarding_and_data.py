@@ -793,3 +793,31 @@ def test_settings_shows_nothing_technical():
     page = text(at).lower()
     for word in ("environment", "database", "sqlite", "api key", "timeout", "log level", "test connection", "base url", "model"):
         assert word not in page, word
+
+
+# ---------------------------------------------------------------------------------------------------- Assistant page (Phase 4.6)
+
+
+def test_the_assistant_page_suggests_answers_and_starts_over():
+    owner = sign_up()
+    import_examples(ctx_for(owner.token))
+    at = open_page(run(token=owner.token), "assistant")
+    page = text(at)
+    assert "Try asking" in page and not at.chat_message
+    assert "New conversation" not in [b.label for b in at.button]  # nothing to clear yet
+    at.chat_input[0].set_value("How much cash do I have?").run()
+    assert not at.exception and len(at.chat_message) == 2
+    assert "Verified answer" in text(at) and "Show the numbers" in [e.label for e in at.expander]
+    next(b for b in at.button if b.label == "New conversation").click()
+    run(at)
+    assert not at.chat_message and "Try asking" in text(at)
+
+
+def test_a_question_asked_on_home_is_answered_on_the_assistant_page():
+    owner = sign_up()
+    import_examples(ctx_for(owner.token))
+    at = run(token=owner.token)
+    at.chat_input[0].set_value("Who owes me money?").run()
+    at = run(at) if not at.chat_message else at  # the switch to the Assistant page takes one more run in the test harness
+    assert not at.exception
+    assert len(at.chat_message) == 2 and "Assistant" in text(at)

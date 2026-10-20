@@ -294,6 +294,19 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
     max-width: 1440px; padding-left: 2rem; padding-right: 2rem; }
 }
 
+/* ---------- Assistant page: a comfortable reading column, the question box pinned below it ---------- */
+.st-key-fq-assistant { max-width: 780px; margin: 0 auto; }
+.stApp:has(.st-key-fq-assistant) [data-testid="stBottomBlockContainer"] { max-width: 780px; margin: 0 auto; }
+.st-key-fq-assistant [data-testid="stChatMessage"] { padding: 14px 4px; line-height: 1.65; }
+.st-key-fq-assistant [data-testid="stChatMessage"] p { margin-bottom: .6rem; }
+.fq-chip { display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .01em; padding: 3px 10px;
+  border-radius: 999px; border: 1px solid var(--fq-border); color: var(--fq-muted); background: var(--fq-neutral-soft);
+  margin-bottom: 6px; max-width: 100%%; white-space: normal; }
+.fq-chip.success { color: #34D399; background: var(--fq-success-soft); border-color: var(--fq-success-border); }
+.fq-chip.primary { color: var(--fq-primary-strong); background: var(--fq-primary-soft); border-color: var(--fq-primary-border); }
+.fq-chip.warning { color: #FBBF24; background: var(--fq-warning-soft); border-color: var(--fq-warning-border); }
+.fq-chip.danger { color: #F87171; background: var(--fq-danger-soft); border-color: var(--fq-danger-border); }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
   .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 4rem; }
