@@ -22,7 +22,7 @@ from forqen.modules.finance.models import TransactionType
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
-from ...design.formatting import md, timestamp
+from ...design.formatting import md, neutral_ai_text, timestamp
 from ...state import page_link, show_flash
 from . import import_page
 from .common import can_edit, demo_block_notice, finance_eyebrow, read_only_notice
@@ -152,14 +152,14 @@ def _ai_tools(services: AppServices, ctx: BusinessContext, state: dict[str, Any]
     doc = state["doc"]
     with st.expander("Optional AI help", icon=":material/auto_awesome:"):
         if not services.documents.ai_available:
-            st.caption("AI is not configured, so only Forqen's built-in parser is used. Set GEMINI_API_KEY to enable AI help.")
+            st.caption("AI help is not available in this copy of Forqen, so Forqen's built-in reader is used.")
             return
         if not ctx.business.ai_enabled:
             st.caption("AI is switched off for this business, so documents are never sent to an AI service; Forqen's built-in "
                        "parser is used. The Owner can switch AI on in Settings.")  # fmt: skip
             return
-        where = "an external AI service" if services.documents.ai_is_external else "the AI model on this computer"
-        consent = st.checkbox(f"I agree to send this document's content to {services.documents.ai_label} ({where}).",
+        where = "our AI provider" if services.documents.ai_is_external else "the AI model on this computer"
+        consent = st.checkbox(f"I agree to send this document's content to {where}.",
                               key=f"fq_doc_ai_consent_{state['nonce']}")  # fmt: skip
         st.caption("AI only suggests: every AI value is checked against the document, and you review everything before import.")
         c1, c2 = st.columns(2)
@@ -172,7 +172,7 @@ def _ai_tools(services: AppServices, ctx: BusinessContext, state: dict[str, Any]
                 state["version"] = state.get("version", 0) + 1
                 st.rerun()
             except ForqenError as exc:
-                st.error(exc.user_message, icon=":material/error:")
+                st.error(neutral_ai_text(exc.user_message), icon=":material/error:")
         if c2.button("Suggest categories with AI", disabled=not consent,
                      help="Sends descriptions and money in/out only for unclassified rows: no amounts or balances."):  # fmt: skip
             try:
@@ -181,7 +181,7 @@ def _ai_tools(services: AppServices, ctx: BusinessContext, state: dict[str, Any]
                 state["version"] = state.get("version", 0) + 1
                 st.rerun()
             except ForqenError as exc:
-                st.error(exc.user_message, icon=":material/error:")
+                st.error(neutral_ai_text(exc.user_message), icon=":material/error:")
 
 
 def _review_and_import(services: AppServices, ctx: BusinessContext, state: dict[str, Any]) -> None:

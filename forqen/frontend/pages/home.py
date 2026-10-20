@@ -31,7 +31,7 @@ from forqen.services.auth import BusinessContext
 
 from ..design.brand import logo_img
 from ..design.components import badge, empty_state
-from ..design.formatting import md, safe_markdown
+from ..design.formatting import md, neutral_answer_text, safe_markdown
 from ..state import page_link, switch_to
 from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
@@ -96,7 +96,7 @@ def _greeting() -> str:
 
 def _mode_badges(answer: AssistantAnswer) -> str:
     labels = {
-        AnswerMode.AI: badge(f"AI-written · {answer.provider_label}", "primary", dot=True),
+        AnswerMode.AI: badge("AI written · checked against your records", "primary", dot=True),
         AnswerMode.AI_GENERAL: badge("General explanation · no business data used", "neutral"),
         AnswerMode.OFFLINE: badge("Verified figures · no AI", "neutral"),
         AnswerMode.AI_ERROR: badge("AI unavailable · verified figures shown", "warning"),
@@ -111,7 +111,7 @@ def _mode_badges(answer: AssistantAnswer) -> str:
 
 def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(_mode_badges(answer))
-    st.markdown(safe_markdown(answer.text))  # for a rejected AI answer this is the verified figures, never the AI's text
+    st.markdown(safe_markdown(neutral_answer_text(answer.text, answer.error)))  # for a rejected AI answer this is the verified figures, never the AI's text
     if answer.results:
         with st.expander(f"Verified data used ({len(answer.results)})", icon=":material/fact_check:"):
             for result in answer.results:
@@ -136,17 +136,9 @@ def _render_answer(answer: AssistantAnswer, services: AppServices, shared_names:
             st.caption(f"Rejected because these figures could not be matched to your records: {md(', '.join(answer.unverified))}. "
                        "Shown here only so the problem can be checked; do not rely on it.")  # fmt: skip
             st.code(answer.rejected_text, language=None, wrap_lines=True)
-    if answer.mode is AnswerMode.AI_ERROR and answer.error_detail:
-        st.caption(f"Answer details: the AI provider reported {md(answer.error_detail)}")
-    if answer.by_fallback_model:
-        st.caption(f"Answer details: written by the fallback model {answer.model}, because the main model "
-                   f"{answer.main_model} did not answer. The same checks against your records were applied.")  # fmt: skip
     if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
-        sent_to = services.ai.name.label + " · " + " and ".join(answer.models_contacted or (answer.model,))
-        st.caption(
-            f"Sent to {sent_to}: your question and the summarised figures above"
-            + ("" if shared_names else " (customer and supplier names hidden)") + ". Individual transactions were not sent."
-        )
+        st.caption("Sent to our AI provider: your question and summarised figures"
+                   + ("" if shared_names else " (names hidden)") + ". Individual transactions were not sent.")
 
 
 def _handle(services: AppServices, ctx: BusinessContext, submitted: Any, share_names: bool) -> None:
@@ -307,12 +299,10 @@ def _getting_started(services: AppServices, ctx: BusinessContext) -> None:
 def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
     submitted: Any = None
     with st.container(key="fq-ai-card"):
-        if services.ai.available and not ctx.business.ai_enabled:
-            status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI off for this business</span>'
-        elif services.ai.available:
-            status = f'<span class="fq-live"><span class="msr" style="font-size:13px">bolt</span>{escape(services.ai.name.label.split()[-1])} · Ready</span>'
+        if services.ai.available and ctx.business.ai_enabled:
+            status = '<span class="fq-live"><span class="msr" style="font-size:13px">bolt</span>AI on</span>'
         else:
-            status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI not configured</span>'
+            status = '<span class="fq-live off"><span class="msr" style="font-size:13px">power_off</span>AI off</span>'
         st.html(
             f'<div class="fq-ai-head"><div class="fq-ai-title"><span class="ic">{_icon("auto_awesome")}</span>AI Assistant</div>{status}</div>'
             "<h2>What would you like to understand about your business?</h2>"
@@ -334,7 +324,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
             note = "Summarised figures only are sent to the AI · names hidden" if not ctx.business.share_names else (
                 "Summarised figures are sent to the AI")  # fmt: skip
         else:
-            note = getattr(services.ai, "reason", "") and "Add GEMINI_API_KEY in .env for AI answers · verified figures still work"
+            note = "AI is off · answers come from your verified records only"
         st.html(f'<div class="fq-ai-note">{escape(note or "Verified figures still work without AI")}</div>')
     return submitted or value
 

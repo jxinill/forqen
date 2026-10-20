@@ -172,7 +172,7 @@ def test_planted_text_renders_as_plain_text_on_every_page(planted):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     pages = {info.get("url_pathname"): h for h, info in at._registered_pages.items()}
-    assert len(pages) > 25
+    assert len(pages) >= 24
     problems, shown = {}, {}
     for url_path, page_hash in pages.items():
         at._page_hash = page_hash

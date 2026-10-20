@@ -35,7 +35,7 @@ def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
     assert not at.exception, [e.value for e in at.exception]
     page = html(at)
     assert "What would you like to understand about your business?" in page
-    assert "AI Assistant" in page and "AI not configured" in page
+    assert "AI Assistant" in page and "AI off" in page
     assert "Hello, Asha" in page
     labels = [b.label for b in at.button]
     for prompt in ("Analyse my financial performance.", "Explain my revenue and expenses.", "Identify unusual transactions.",
@@ -279,14 +279,15 @@ def _fallback_answer() -> None:
     _render_answer(answer, services, shared_names=False)
 
 
-def test_an_answer_by_the_fallback_model_keeps_its_labels_and_says_which_model_wrote_it():
+def test_an_ai_answer_names_no_provider_and_no_model():
     at = AppTest.from_function(_fallback_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     shown, captions = html(at), " ".join(c.value for c in at.caption)
-    assert "AI-written · Google Gemini · spare-model" in shown and "Figures checked against your records" in shown
-    assert "written by the fallback model spare-model, because the main model main-model did not answer" in captions
-    assert "Sent to Google Gemini · main-model and spare-model" in captions
+    assert "AI written · checked against your records" in shown and "Figures checked against your records" in shown
+    assert "Sent to our AI provider: your question and summarised figures (names hidden)" in captions
+    for word in ("Google", "Gemini", "spare-model", "main-model"):
+        assert word not in shown and word not in captions
 
 
 def _rejected_answer() -> None:
@@ -320,4 +321,4 @@ def test_a_rejected_ai_answer_is_not_shown_only_the_verified_figures_with_a_labe
     details = at.expander[-1]
     assert details.label == "Rejected AI answer (not verified, not used)"
     assert at.code[0].value == "Revenue was about ₹7.3 lakh last month."  # only in the details, marked as rejected
-    assert "Sent to Google Gemini · m" in " ".join(c.value for c in at.caption)  # the data did go to the AI
+    assert "Sent to our AI provider" in " ".join(c.value for c in at.caption)  # the data did go to the AI

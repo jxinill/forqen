@@ -46,49 +46,53 @@ def privacy_facts(services: AppServices, ctx: BusinessContext | None) -> Privacy
     )  # fmt: skip
 
 
+def provider_sentence(facts: PrivacyFacts) -> str:
+    """The one sentence on the page that names the AI provider (the only place in the app that does)."""
+    if not facts.provider_configured:
+        return ""
+    if facts.provider == "Google Gemini":
+        return ("Forqen's AI provider is Google (the Gemini API), a third-party processor: on Google's free tier Google may "
+                "use what is sent to improve its products and people at Google may read it, on the paid tier it does not, "
+                "and Forqen will use the paid tier before it is used with real customers' data.")  # fmt: skip
+    return f"Forqen's AI provider is {facts.provider}, a third-party processor."
+
+
 def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
     """The page's text, section by section (title, markdown)."""
     if not facts.provider_configured:
         ai_now = "No AI service is set up in this copy of Forqen, so nothing is ever sent to one."
     elif facts.ai_on:
-        ai_now = f"AI explanations are **on** for {business_name}. The AI service is **{facts.provider}**."
+        ai_now = f"AI explanations are **on** for {business_name}."
     else:
-        ai_now = (f"AI explanations are **off** for {business_name}: no request is ever made to an AI service. The service "
-                  f"used when AI is on is **{facts.provider}**.")  # fmt: skip
+        ai_now = f"AI explanations are **off** for {business_name}: no request is ever made to an AI service."
     names = ("Customer, supplier and staff names **are shared** with the AI service, because the Owner chose to share them."
              if facts.names_shared else
              "Customer, supplier and staff names are **hidden**: they are replaced with labels like “Customer A” before "
              "anything is sent, and Forqen checks every request for a real name before sending it.")  # fmt: skip
-    gemini = ([("Google Gemini's free and paid tiers",
-               "Google offers the Gemini API on a **free tier** and a **paid tier**. On the free tier, Google may use what is "
-               "sent to improve its products, and people at Google may read it to do so. On the paid tier, Google does not "
-               "use prompts or responses to improve its products. Forqen cannot see which tier the configured key is on; "
-               "the key used while Forqen is being built is a free-tier key. Forqen will use the paid tier before it is used "
-               "with real customers' data. Until then, keep AI off for real customer data, or at least keep names hidden.")]
-              if facts.provider == "Google Gemini" else [])  # fmt: skip
+    processor = provider_sentence(facts)
     return [
         ("What Forqen stores, and where",
-         f"Everything you import or type (transactions, invoices, orders, stock, staff, tasks and reminders) is kept in one "
-         f"database file on the computer running Forqen (`{facts.database}`), and files you upload are kept in the documents "
-         f"folder next to it (`{facts.documents}`). The file is not encrypted. Each business's records are kept apart and "
-         "only its members can see them, according to their role. Passwords are stored only as secure hashes."),
-        ("AI: when anything is sent", ai_now + "\n\n"
+         "Everything you import or type (transactions, invoices, orders, stock, staff, tasks and reminders) is kept in one "
+         "database on the computer or server running Forqen, and files you upload are kept next to it. The database is "
+         "not encrypted yet. Each business's records are kept apart and only its members can see them, according to their "
+         "role. Passwords are stored only as secure hashes."),
+        ("When anything is sent to the AI", ai_now + "\n\n"
          "When AI is on, Forqen first works out the answer from your records itself. It then sends the AI service your "
          "question and the summarised, verified figures the answer needs (totals, counts, dates), never individual "
          "transactions. " + names + " **Task and reminder text is never sent**, even when names are shared. A document's "
          "content is sent only if you ask for AI help on that document and agree first, and only while AI is on.\n\n"
-         "The AI cannot change anything: its tools only read your records. It cannot add, edit or delete records or make "
+         "The AI cannot change anything: it can only read your records. It cannot add, edit or delete records or make "
          "payments. Every figure in its answer is checked against your records, and an answer that does not match is not "
          "shown."),
-        *gemini,
+        *([("Who processes your data", processor)] if processor else []),
         ("What else leaves this computer",
-         "Nothing else. The pages, fonts and icons all come from this computer; the browser contacts no other website "
-         "while you use Forqen. " + ("Streamlit's usage statistics are switched off. " if facts.usage_stats_off else "")
+         "Nothing else. The pages, fonts and icons all come from the computer running Forqen; your browser contacts no "
+         "other website while you use Forqen. " + ("Usage statistics are switched off. " if facts.usage_stats_off else "")
          + "Forqen sends no email and has no advertising or tracking."),
         ("Your control over your data",
-         "The Owner can download everything (Settings → Your data → Export) as spreadsheet files, and can delete the "
-         "business with all its records. Any member can leave a business, and anyone can delete their own account once "
-         "no business would be left without an Owner. " + facts.backups),
+         "The Owner can download everything (Your data → Export) as spreadsheet files, and can delete the business with all "
+         "its records. Any member can leave a business, and anyone can delete their own account once no business would be "
+         "left without an Owner. " + facts.backups),
         ("What Forqen is not",
          "Forqen gives you a management view of your business. It is not accounting software, it does not file or check "
          "GST, and its figures are not a substitute for your accountant's books."),
@@ -105,4 +109,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.markdown(text)
 
 
-__all__ = ["PrivacyFacts", "privacy_facts", "render", "sections"]
+__all__ = ["PrivacyFacts", "privacy_facts", "provider_sentence", "render", "sections"]

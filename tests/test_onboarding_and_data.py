@@ -375,7 +375,7 @@ def test_joining_with_an_invite_selects_the_new_business():
     owner = sign_up()
     _, code = services().accounts.create_invite(ctx_for(owner.token), Role.VIEWER)
     other = sign_up("priya@example.com", "Priya", "Priya Textiles")
-    at = open_page(run(token=other.token), "account")
+    at = open_page(run(token=other.token), "settings")  # Settings → Account → Join another business
     next(t for t in at.text_input if t.label == "Invite code").input(code)
     next(b for b in at.button if b.label == "Join").click()
     at = run(at)
@@ -673,8 +673,12 @@ def test_the_privacy_page_matches_the_configuration():
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
     text_on = "\n".join(b for _, b in sections(gemini_on, "Ravi Traders"))
     assert "AI explanations are **on**" in text_on and "free tier" in text_on and "paid tier" in text_on
-    assert "people at Google may read it" in text_on and "does not use prompts or responses to improve its products" in text_on
-    assert "Forqen will use the paid tier before it is used with real customers' data" in text_on
+    from forqen.frontend.pages.privacy import provider_sentence
+
+    sentence = provider_sentence(gemini_on)
+    assert "third-party processor" in sentence and "people at Google may read it" in sentence and "paid tier" in sentence
+    assert "Forqen will use the paid tier before it is used with real customers' data" in sentence
+    assert sum(text_on.count(w) for w in ("Google", "Gemini")) == sum(sentence.count(w) for w in ("Google", "Gemini"))  # only there
     assert "Google Fonts" not in text_on and "contacts no other website" in text_on  # the font is bundled (Phase 4.5)
     gemini_off = PrivacyFacts("Google Gemini", True, False, True, "db", "docs", True)
     text_off = "\n".join(b for _, b in sections(gemini_off, "Ravi Traders"))
@@ -705,7 +709,7 @@ def test_settings_shows_choices_to_owners_and_a_read_only_view_to_others():
     toggles = {t.label: t.value for t in at.toggle}
     assert toggles["Use AI to write explanations"] is False and "Share customer, supplier and staff names with the AI" in toggles
     next(t for t in at.toggle if t.label == "Use AI to write explanations").set_value(True)
-    next(b for b in at.button if b.label == "Save").click()
+    next(b for b in at.button if b.label == "Save AI choices").click()
     run(at)
     assert ctx_for(owner.token).business.ai_enabled
     assert any(e.action == "business.choices_changed" for e in ctx_for(owner.token).audit_log().recent(10))
@@ -738,3 +742,54 @@ def test_the_financial_year_start_follows_the_business():
     with financial_year(7):
         assert financial_year_start(date(2026, 3, 1)) == date(2025, 7, 1)
     assert financial_year_start(today) == date(2026, 4, 1)  # back to April afterwards
+
+
+# ---------------------------------------------------------------------------------------------------- Settings (Phase 4.6)
+
+
+def test_settings_saves_the_account_name_and_shows_the_email_read_only():
+    owner = sign_up()
+    at = open_page(run(token=owner.token), "settings")
+    email = next(t for t in at.text_input if t.label == "Email")
+    assert email.disabled and email.value == "ravi@example.com"
+    next(t for t in at.text_input if t.label == "Your name").set_value("Ravi K. Sharma")
+    next(b for b in at.button if b.label == "Save name").click()
+    run(at)
+    assert services().accounts.principal_for(owner.token).user.display_name == "Ravi K. Sharma"
+    next(t for t in at.text_input if t.label == "Your name").set_value("   ")
+    next(b for b in at.button if b.label == "Save name").click()
+    run(at)
+    assert "Enter your name" in text(at)
+
+
+def test_settings_business_form_by_role():
+    owner = sign_up()
+    admin = invite(owner.token, Role.ADMIN, "asha@example.com", "Asha")
+    viewer = invite(owner.token, Role.VIEWER, "vik@example.com", "Vik")
+    at = open_page(run(token=owner.token), "settings")
+    next(t for t in at.text_input if t.label == "City (optional)").set_value("Nashik")
+    next(s for s in at.selectbox if s.label == "Financial year starts in").set_value(1)
+    next(b for b in at.button if b.label == "Save business details").click()
+    run(at)
+    business = ctx_for(owner.token).business
+    assert (business.city, business.fy_start_month) == ("Nashik", 1)
+    assert any(link in str(at) for link in ("members",))  # the Owner manages the team
+
+    at = open_page(run(token=admin.token), "settings")
+    assert next(s for s in at.selectbox if s.label == "Financial year starts in").disabled  # Owner only
+    assert not [t for t in at.toggle if t.label == "Use AI to write explanations"]  # Owner only
+    next(t for t in at.text_input if t.label == "City (optional)").set_value("Pune")
+    next(b for b in at.button if b.label == "Save business details").click()
+    run(at)
+    assert ctx_for(owner.token).business.city == "Pune" and ctx_for(owner.token).business.fy_start_month == 1
+
+    at = open_page(run(token=viewer.token), "settings")
+    assert not [t for t in at.text_input if t.label == "Business name"]
+    assert "Only an Owner or Admin can change these." in text(at)
+
+
+def test_settings_shows_nothing_technical():
+    at = open_page(run(token=sign_up().token), "settings")
+    page = text(at).lower()
+    for word in ("environment", "database", "sqlite", "api key", "timeout", "log level", "test connection", "base url", "model"):
+        assert word not in page, word

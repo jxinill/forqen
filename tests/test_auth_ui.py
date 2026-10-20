@@ -143,7 +143,7 @@ def test_every_protected_page_needs_a_session(real_mode):
     _, _, ravi, _ = real_mode
     signed_in = run(ravi.token)
     protected = set(signed_in.session_state["fq_pages"])
-    assert {"", "finance", "finance-import", "sales", "members", "account", "settings"} <= protected  # "" = Home
+    assert {"", "finance", "finance-import", "sales", "members", "data", "privacy", "settings"} <= protected  # "" = Home
     signed_out = run()
     assert set(signed_out.session_state["fq_auth_pages"]) == {"login", "signup"}
     assert not protected & {"login", "signup"} and "fq_pages" not in signed_out.session_state
