@@ -56,7 +56,7 @@ h1, h2, h3, h4 { letter-spacing: -.015em; }
 /* ---------- Sidebar ---------- */
 section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 1px solid var(--fq-border); }
 @media (min-width: 768px) {
-  section[data-testid="stSidebar"] { width: 248px !important; min-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; }
 }
 [data-testid="stSidebarNav"] a span { white-space: nowrap; }
 [data-testid="stSidebarNav"] a { border-radius: 10px; padding: 7px 12px; margin: 2px 4px; }
@@ -252,6 +252,47 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 /* ---------- Sidebar labels ---------- */
 .fq-sidebar-label { font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
   color: var(--fq-subtle); margin: 0 0 2px; }
+
+/* ---------- Nothing overflows its container (Phase 4.6) ---------- */
+/* Text wraps at word boundaries; long unbroken values (numbers, emails, names) break only when they must. */
+[data-testid="stMarkdownContainer"], .fq-header, .fq-notice, .fq-card, .fq-insight, .fq-empty, .fq-list li span {
+  overflow-wrap: break-word; word-break: normal; min-width: 0; }
+.fq-title, .fq-hello h1, .fq-hello p { overflow-wrap: anywhere; }
+/* Badges and chips wrap inside their card instead of spilling out. */
+.fq-badge { white-space: normal; max-width: 100%%; line-height: 1.35; overflow-wrap: anywhere; }
+.fq-live { max-width: 100%%; }
+/* Key–value lists: the value moves under its label when there is no room, never one character per line. */
+.fq-kv-row { flex-wrap: wrap; column-gap: 16px; row-gap: 2px; }
+.fq-kv dt { flex: 0 1 auto; min-width: 8rem; }
+.fq-kv dd { flex: 1 1 10rem; min-width: 10rem; overflow-wrap: anywhere; }
+/* KPI cards: the number scales with the card and wraps rather than touching the edge. */
+.fq-kpi .head { white-space: normal; gap: 8px; }
+.fq-kpi .head .l { min-width: 0; }
+.fq-kpi .row { flex-wrap: wrap; }
+.fq-kpi .v { font-size: clamp(1.2rem, 1.1rem + 0.9vw, 1.65rem); overflow-wrap: anywhere; min-width: 0; }
+/* Buttons show their whole label (wrapping if needed) instead of "AI …". */
+.stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button,
+[data-testid="stPageLink"] a { height: auto; min-height: 2.5rem; white-space: normal; }
+.stButton button p, .stDownloadButton button p, .stFormSubmitButton button p, [data-testid="stPopover"] button p,
+[data-testid="stPageLink"] a p { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.3; }
+/* Columns may shrink, but not below a usable width: they stack on narrow screens. */
+[data-testid="stColumn"] { min-width: 0; }
+@media (max-width: 640px) {
+  [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100%% !important; width: 100%% !important; }
+}
+/* Tab lists wrap onto a second line instead of hiding tabs off the edge; date ranges keep room for both dates. */
+[data-baseweb="tab-list"] { flex-wrap: wrap; row-gap: 4px; }
+[data-testid="stDateInput"] { min-width: 14.5rem; }
+/* Tables never push the page sideways: they scroll inside their own box. */
+[data-testid="stDataFrame"], [data-testid="stTable"] { max-width: 100%%; overflow-x: auto; }
+
+/* ---------- Collapsed sidebar: the content uses the full width ---------- */
+[data-testid="stMain"] .block-container { margin-left: auto; margin-right: auto; width: 100%%; }
+@media (min-width: 768px) {
+  .stApp:has(section[data-testid="stSidebar"][aria-expanded="false"]) .block-container {
+    max-width: 1440px; padding-left: 2rem; padding-right: 2rem; }
+}
 
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
