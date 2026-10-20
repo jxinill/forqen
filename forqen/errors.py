@@ -25,6 +25,12 @@ class ValidationError(ForqenError):
     default_message = "Some of the values entered are not valid."
 
 
+class PossibleDuplicate(ValidationError):
+    """A record typed in by hand looks like one already saved; it is saved only if the person confirms."""
+
+    default_message = "This looks like a record that is already saved."
+
+
 class NotFoundError(ForqenError):
     default_message = "The requested record was not found."
 
