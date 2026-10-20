@@ -143,7 +143,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             anyway = st.checkbox("Save it anyway if it looks like a duplicate")
             saved = st.form_submit_button("Save transaction", type="primary")
         if saved:
-            row = {"date": when, "type": kind.label, "amount": f"{amount:.2f}", "category": category or "",
+            row = {"date": when, "type": kind.label, "amount": str(amount), "category": category or "",
                    "description": description, "counterparty": counterparty}  # fmt: skip
             try:
                 services.finance.add_transaction(ctx, row, save_anyway=anyway)
@@ -152,7 +152,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                flash(f"Transaction saved: {kind.label}, {money(parse_amount(f"{amount:.2f}"), 2)} on {when:%d %b %Y}.")
+                flash(f"Transaction saved: {kind.label}, {money(parse_amount(str(amount)), 2)} on {when:%d %b %Y}.")
                 st.rerun()
 
 
