@@ -39,7 +39,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             customer = left.text_input("Customer (optional)", max_chars=120, placeholder="Leave blank for a walk-in sale")
             reference = right.text_input("Order reference (optional)", max_chars=60)
             if kind == "Product lines":
-                lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit price (₹)": [0.0]}), num_rows="dynamic",
+                lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit price in rupees": [0.0]}), num_rows="dynamic",
                                        hide_index=True, width="stretch", key="sales_add_lines")  # fmt: skip
                 total = None
             else:
@@ -51,7 +51,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             if lines is None:
                 rows = [{**common, "total": str(total)}]
             else:
-                rows = [{**common, "product": _cell(r["Product"]), "quantity": _cell(r["Quantity"]), "unit_price": _cell(r["Unit price (₹)"])}
+                rows = [{**common, "product": _cell(r["Product"]), "quantity": _cell(r["Quantity"]), "unit_price": _cell(r["Unit price in rupees"])}
                         for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
             try:
                 services.sales.add_order(ctx, rows, save_anyway=anyway)

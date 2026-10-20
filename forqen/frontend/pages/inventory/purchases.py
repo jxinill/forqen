@@ -130,12 +130,12 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             when = left.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
             supplier = right.text_input("Supplier (optional)", max_chars=120)
             reference = left.text_input("Bill number (optional)", max_chars=60)
-            lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost (₹)": [0.0]}), num_rows="dynamic",
+            lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost in rupees": [0.0]}), num_rows="dynamic",
                                    hide_index=True, width="stretch", key="inv_add_lines")  # fmt: skip
             saved = st.form_submit_button("Save purchase", type="primary")
         if saved:
             rows = [{"date": when, "supplier": supplier, "reference": reference, "product": _cell(r["Product"]),
-                     "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost (₹)"])}
+                     "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost in rupees"])}
                     for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
             try:
                 result = services.inventory.add_purchase(ctx, rows)
