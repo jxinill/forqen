@@ -13,14 +13,15 @@ from decimal import Decimal
 
 from forqen.models.money import format_inr
 from forqen.data.parties import ProductRepository, SupplierRepository
-from forqen.errors import NotFoundError, ValidationError
+from forqen.errors import NotFoundError, PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import Product, ProductKind, Unit, stock_settings_errors
 from forqen.services.auth import BusinessContext
 from forqen.services.sold_quantities import NoSalesSource, SoldQuantitiesReader
 
 from . import calculations as calc
-from .importer import CountValidationReport, PurchaseValidationReport
+from .importer import (CountValidationReport, InventoryParseOptions, PurchaseValidationReport, RecordStatus,
+                       validate_purchase_rows)
 from .models import (
     Adjustment,
     AdjustmentDraft,
@@ -208,6 +209,26 @@ class InventoryService:
         for name in result.started_tracking:
             self._audit(ctx, "product.stock_settings", f"Started tracking stock for {name} (purchase import {source_name}).")
         return result
+
+    def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict]) -> PurchaseInsertResult:
+        """Save one purchase typed in by hand, through the purchase import's own checks, duplicate check, permission
+        check and activity log. `rows` use the import's field keys, one per product line (date, supplier, reference,
+        product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        if not rows:
+            raise ValidationError("Add at least one product line.")
+        grouped = [{**r, "row": i + 2, "reference": rows[0].get("reference") or "manual"} for i, r in enumerate(rows)]  # one purchase
+        report = validate_purchase_rows(grouped, InventoryParseOptions(today=self.today()), known_products=self.known_products(ctx),
+                                        known_suppliers=self.supplier_names(ctx))  # fmt: skip
+        [check] = report.purchases
+        if check.draft is None:
+            raise ValidationError(" ".join(check.messages))
+        draft = replace(check.draft, reference=rows[0].get("reference") or "")
+        if draft.fingerprint() in self.purchase_fingerprints(ctx):
+            raise PossibleDuplicate("An identical purchase is already saved (same date, supplier, reference and lines). "
+                                    "If this is a separate purchase, add its bill number as the reference.")  # fmt: skip
+        report = replace(report, purchases=(replace(check, status=RecordStatus.READY, draft=draft, fingerprint=draft.fingerprint()),))
+        return self.import_purchases(ctx, report, source_name="Added by hand", confirmed=True)
 
     def _plan_counts(self, ctx: BusinessContext, rows: Sequence[_NewCount]) -> list[PlannedCount]:
         """Expected stock and variance for each new count, worked out from everything recorded before it (including
