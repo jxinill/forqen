@@ -8,6 +8,7 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError, PossibleDuplicate
 from forqen.models.money import money_view
+from forqen.models.parties import SupplierDraft
 from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions, RecordStatus, validate_purchase_rows
 from forqen.services.auth import BusinessContext
 
@@ -148,6 +149,21 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                 st.rerun()
 
 
+def _add_supplier_form(services: AppServices, ctx: BusinessContext) -> None:
+    with st.expander("Add supplier", icon=":material/local_shipping:"):
+        with st.form("inv_add_supplier", border=False, clear_on_submit=True):
+            name = st.text_input("Supplier name", max_chars=120)
+            saved = st.form_submit_button("Save supplier", type="primary")
+        if saved:
+            try:
+                services.parties.create_supplier(ctx, SupplierDraft(name))
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Supplier {name.strip()} added.")
+                st.rerun()
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header("Purchases", "What you bought, from whom and at what cost.", eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
@@ -164,6 +180,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         notice("This business has DEMO DATA. Remove it before importing your own purchases.", title="DEMO DATA loaded", tone="warning")
     else:
         _add_form(services, ctx)
+        _add_supplier_form(services, ctx)
         _import(services, ctx)
         _previous_imports(services, ctx)
     _purchases(services, ctx)

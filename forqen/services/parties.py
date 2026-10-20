@@ -1,17 +1,17 @@
 """Use cases for the shared customer and product records. Every method checks permissions; every change is audited.
 
 Viewing needs Sales, Finance or Inventory view access (all three use these records); changing customers and products
-needs SALES_EDIT. A product's stock settings and suppliers are changed by the Inventory module (INVENTORY_EDIT).
+needs SALES_EDIT; adding a supplier needs INVENTORY_EDIT. A product's stock settings and suppliers are changed by the Inventory module (INVENTORY_EDIT).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from forqen.data.parties import CustomerRepository, ProductRepository
+from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
-from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft
+from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft, SupplierDraft
 from forqen.services.auth import BusinessContext
 
 
@@ -84,6 +84,17 @@ class PartiesService:
         product_id = repo.create(clean)
         self._audit(ctx, "product.created", f"Added product {clean.name} (per {clean.unit.label}).")
         return product_id
+
+    def create_supplier(self, ctx: BusinessContext, draft: SupplierDraft) -> int:
+        """Suppliers belong with purchases, so adding one needs INVENTORY_EDIT."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        clean = draft.validated()
+        repo = ctx.repository(SupplierRepository)
+        if repo.find(clean.name):
+            raise ValidationError(f"A supplier called {clean.name} already exists.")
+        supplier_id = repo.create(clean)
+        self._audit(ctx, "supplier.created", f"Added supplier {clean.name}.")
+        return supplier_id
 
     def link_report(self, ctx: BusinessContext) -> CustomerLinkReport:
         return customer_link_report(ctx)
