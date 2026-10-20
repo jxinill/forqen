@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1 (2026-10-20) Charts and manual entry
+
+- One shared chart theme (`forqen/frontend/design/charts.py`) for every chart: light axis labels, titles and legends,
+  subtle gridlines, a high-contrast palette, value labels on bar charts, charts that fit phone width.
+- Manual entry, using the same validation, duplicate checks, permissions and activity log as the imports:
+  Add transaction (Transactions), Add order (Orders: product lines or a single total), Add purchase and Add supplier
+  (Purchases), Add customer (Customers), Add product (Products). Each form is shown only to roles that may edit.
+  A possible duplicate transaction or order is saved only after the person ticks "Save it anyway"; an identical
+  purchase is refused, as in the import, with advice to add its bill number.
+
 ## v1.0.0 (2026-10-20) Forqen platform v1
 
 - No demo mode in the app: real sign-in always; demo users exist only inside the test suite. "Explore a sample

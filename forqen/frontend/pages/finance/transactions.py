@@ -8,8 +8,9 @@ import streamlit as st
 from forqen.models.money import rupees_text
 from forqen.app_factory import AppServices
 from forqen.modules.finance.calculations import compute_totals, filter_transactions
-from forqen.errors import ForqenError
-from forqen.modules.finance.models import Transaction, TransactionType, normalise_key
+from forqen.errors import ForqenError, PossibleDuplicate
+from forqen.modules.finance.money import parse_amount
+from forqen.modules.finance.models import DEFAULT_CATEGORY, Transaction, TransactionType, normalise_key
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, page_header, section_title
@@ -124,6 +125,37 @@ def _import_history(services: AppServices, ctx: BusinessContext) -> None:
                         st.rerun()
 
 
+def _add_form(services: AppServices, ctx: BusinessContext) -> None:
+    """Add one transaction by hand. The import's checks, duplicate check and activity log apply."""
+    types = [TransactionType.INCOME, TransactionType.EXPENSE, *(t for t in TransactionType
+                                                               if t not in (TransactionType.INCOME, TransactionType.EXPENSE))]  # fmt: skip
+    _, categories = services.finance.filter_options(ctx)
+    with st.expander("Add transaction", icon=":material/add:"):
+        with st.form("fin_add_txn", border=False):
+            left, right = st.columns(2)
+            when = left.date_input("Date", value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
+            kind = right.selectbox("Type", types, format_func=lambda t: t.label)
+            amount = left.number_input("Amount (₹)", min_value=0.0, step=1.0, format="%.2f")
+            category = right.selectbox("Category", sorted(set(categories) - {DEFAULT_CATEGORY}), index=None, accept_new_options=True,
+                                       placeholder="Choose or type a new category")  # fmt: skip
+            description = st.text_input("Description", max_chars=200, placeholder="e.g. Shop rent for October")
+            counterparty = st.text_input("Customer or supplier (optional)", max_chars=120)
+            anyway = st.checkbox("Save it anyway if it looks like a duplicate")
+            saved = st.form_submit_button("Save transaction", type="primary")
+        if saved:
+            row = {"date": when, "type": kind.label, "amount": str(amount), "category": category or "",
+                   "description": description, "counterparty": counterparty}  # fmt: skip
+            try:
+                services.finance.add_transaction(ctx, row, save_anyway=anyway)
+            except PossibleDuplicate as exc:
+                st.warning(exc.user_message, icon=":material/content_copy:")
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Transaction saved: {kind.label}, {money(parse_amount(str(amount)), 2)} on {when:%d %b %Y}.")
+                st.rerun()
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header("Transactions", "Your records exactly as imported. These are the values every calculation uses.", eyebrow=finance_eyebrow(ctx))
     if ctx is None:
@@ -132,10 +164,12 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     show_flash()
     state = services.finance.data_state(ctx)
     demo_banner(services, ctx, state, key="fin_txns")
+    if can_edit(ctx):
+        _add_form(services, ctx)
 
     txns = services.finance.transactions(ctx)
     if not txns:
-        empty_state("No transactions yet", "Import a CSV or Excel file to see your records here.", glyph="≡")
+        empty_state("No transactions yet", "Add a transaction above, or import a CSV or Excel file.", glyph="≡")
         page_link("finance-import", "Import records", ":material/upload_file:")
         _import_history(services, ctx)
         return

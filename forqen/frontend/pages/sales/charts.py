@@ -10,7 +10,8 @@ import pandas as pd
 from forqen.models.money import as_one_view, format_money, round_half_up
 from forqen.modules.sales.calculations import ChannelSales, MonthlySales
 
-from ...design.theme import CATEGORY_COLOURS, TOKENS
+from ...design.charts import VALUE_LABEL
+from ...design.theme import CATEGORY_COLOURS, CHART_PROFIT
 from ..finance.charts import _AXIS, money_unit
 
 
@@ -21,7 +22,7 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
                            "Orders": m.orders} for m in monthly])  # fmt: skip
     return (
         alt.Chart(frame)
-        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=TOKENS["primary"])
+        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=CHART_PROFIT)
         .encode(
             x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **_AXIS)),
             y=alt.Y("Sales booked:Q", title=f"Sales booked ({unit})", axis=alt.Axis(**_AXIS)),
@@ -35,15 +36,16 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
 def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt.Chart:
     frame = pd.DataFrame([{"Channel": c.channel.label, "Share": float(round_half_up(c.share_pct, 1)), "Label": format_money(c.booked_paise),
                            "Orders": c.orders} for c in channels])  # fmt: skip
-    return (
+    bars = (
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
         .encode(
             y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
-            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS)),
+            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS), scale=alt.Scale(nice=True, padding=8)),
             color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
             tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Share:Q", title="Share %"),
                      alt.Tooltip("Orders:Q")],
         )
-        .properties(height=height)
     )
+    labels = bars.mark_text(align="left", dx=4, color=VALUE_LABEL, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"))
+    return (bars + labels).properties(height=height)

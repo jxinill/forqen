@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from forqen.data.parties import CustomerRepository
-from forqen.errors import ValidationError
+from forqen.errors import PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 from forqen.services.read_cache import cached
@@ -26,7 +26,8 @@ from .calculations import (
     monthly_trend,
     receivables_summary,
 )
-from .importer import ExistingRecords, ImportPlan, PlannedRow
+from .importer import (ExistingRecords, ImportPlan, ParseOptions, PlannedRow, RowStatus, ValidationReport, build_plan,
+                       validate_rows)
 from .insights import Insight, InsightEngine, InsightInput, RuleBasedInsightEngine
 from .models import (
     CATEGORY_MAX_LENGTH,
@@ -174,6 +175,26 @@ class FinanceService:
             + (f"; skipped {result.skipped_already_imported} already imported." if result.skipped_already_imported else "."),
         )
         return result
+
+    def add_transaction(self, ctx: BusinessContext, row: dict, *, save_anyway: bool = False) -> ImportResult:
+        """Save one transaction typed in by hand. It goes through the import's own checks, duplicate check, permission
+        check and audit entry, so the rules are identical. `row` uses the import's field keys (date, type, amount,
+        category, description, counterparty). A possible duplicate is saved only with `save_anyway`."""
+        ctx.require(Permission.FINANCE_EDIT)
+        existing = self.existing_records(ctx)
+        check = validate_rows([{**row, "row": 1}], ParseOptions(today=self.today()), existing).checks[0]
+        if check.draft is None:
+            raise ValidationError(" ".join(check.errors))
+        if check.status is not RowStatus.READY and not save_anyway:
+            note = "An identical transaction is already saved." if check.status is RowStatus.ALREADY_IMPORTED else check.note
+            raise PossibleDuplicate(f"{note} Tick “Save it anyway” if this is a separate transaction.")
+        fingerprint, n = check.fingerprint, 1
+        while fingerprint in existing.fingerprints:  # a second identical transaction gets its own fingerprint, as in a file
+            n += 1
+            fingerprint = transaction_fingerprint(check.draft, n)
+        plan = build_plan(report=ValidationReport((replace(check, status=RowStatus.READY, fingerprint=fingerprint),)),
+                          included_rows=[1], source_name="Added by hand")  # fmt: skip
+        return self.import_transactions(ctx, plan)
 
     def reclassify_transaction(self, ctx: BusinessContext, transaction_id: int, txn_type: TransactionType, category: str) -> None:
         """Classify a saved transaction (typically an uncategorised bank movement). User action only."""

@@ -6,8 +6,9 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.errors import ForqenError
+from forqen.errors import ForqenError, PossibleDuplicate
 from forqen.models.money import money_view
+from forqen.models.parties import SupplierDraft
 from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions, RecordStatus, validate_purchase_rows
 from forqen.services.auth import BusinessContext
 
@@ -116,6 +117,53 @@ def _import(services: AppServices, ctx: BusinessContext) -> None:
         st.rerun()
 
 
+def _cell(value) -> str:
+    return "" if value is None or pd.isna(value) else str(value).strip()
+
+
+def _add_form(services: AppServices, ctx: BusinessContext) -> None:
+    """Add one purchase by hand. The purchase import's checks, duplicate check and activity log apply; new products
+    and suppliers typed here are added to the lists."""
+    with st.expander("Add purchase", icon=":material/add:"):
+        with st.form("inv_add_purchase", border=False):
+            left, right = st.columns(2)
+            when = left.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
+            supplier = right.text_input("Supplier (optional)", max_chars=120)
+            reference = left.text_input("Bill number (optional)", max_chars=60)
+            lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost in rupees": [0.0]}), num_rows="dynamic",
+                                   hide_index=True, width="stretch", key="inv_add_lines")  # fmt: skip
+            saved = st.form_submit_button("Save purchase", type="primary")
+        if saved:
+            rows = [{"date": when, "supplier": supplier, "reference": reference, "product": _cell(r["Product"]),
+                     "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost in rupees"])}
+                    for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
+            try:
+                result = services.inventory.add_purchase(ctx, rows)
+            except PossibleDuplicate as exc:
+                st.warning(exc.user_message, icon=":material/content_copy:")
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                added = [*result.new_products, *result.new_suppliers]
+                flash(f"Purchase saved for {when:%d %b %Y}." + (f" Added to your lists: {', '.join(added)}." if added else ""))
+                st.rerun()
+
+
+def _add_supplier_form(services: AppServices, ctx: BusinessContext) -> None:
+    with st.expander("Add supplier", icon=":material/local_shipping:"):
+        with st.form("inv_add_supplier", border=False, clear_on_submit=True):
+            name = st.text_input("Supplier name", max_chars=120)
+            saved = st.form_submit_button("Save supplier", type="primary")
+        if saved:
+            try:
+                services.parties.create_supplier(ctx, SupplierDraft(name))
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Supplier {name.strip()} added.")
+                st.rerun()
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header("Purchases", "What you bought, from whom and at what cost.", eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
@@ -131,6 +179,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     elif services.inventory.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it before importing your own purchases.", title="DEMO DATA loaded", tone="warning")
     else:
+        _add_form(services, ctx)
+        _add_supplier_form(services, ctx)
         _import(services, ctx)
         _previous_imports(services, ctx)
     _purchases(services, ctx)

@@ -6,11 +6,33 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.errors import ForqenError
+from forqen.models.parties import CustomerDraft, CustomerType
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header
-from ...state import show_flash
-from .common import demo_banner, empty_sales, money, sales_eyebrow
+from ...state import flash, show_flash
+from .common import can_edit, demo_banner, empty_sales, money, sales_eyebrow
+
+
+def _add_form(services: AppServices, ctx: BusinessContext) -> None:
+    with st.expander("Add customer", icon=":material/person_add:"):
+        with st.form("sales_add_customer", border=False, clear_on_submit=True):
+            left, right = st.columns(2)
+            name = left.text_input("Name", max_chars=120)
+            kind = right.selectbox("Type", list(CustomerType), index=list(CustomerType).index(CustomerType.NOT_SET),
+                                   format_func=lambda t: t.label)  # fmt: skip
+            phone = left.text_input("Phone (optional)", max_chars=30)
+            city = right.text_input("City (optional)", max_chars=80)
+            saved = st.form_submit_button("Save customer", type="primary")
+        if saved:
+            try:
+                services.parties.create_customer(ctx, CustomerDraft(name, phone, city, kind))
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Customer {name.strip()} added.")
+                st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -20,6 +42,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     demo_banner(services, ctx, key="sales_customers")
+    if can_edit(ctx):
+        _add_form(services, ctx)
     customers = {c.id: c for c in services.parties.customers(ctx)}
     summary = services.sales.customer_summary(ctx)
     if not customers and services.sales.data_state(ctx).is_empty:

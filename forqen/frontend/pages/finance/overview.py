@@ -15,6 +15,7 @@ from ...design.components import badge, empty_state, insight_card, notice, page_
 from ...state import page_link, show_flash
 from .charts import expense_category_chart, net_profit_chart, revenue_expense_chart
 from .common import finance_eyebrow, DISCLAIMER, can_edit, demo_banner, filter_bar, load_demo_button, money, period_label
+from ...design.charts import show_chart
 
 
 def _rules_table() -> pd.DataFrame:
@@ -130,16 +131,16 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         left, right = st.columns(2, gap="medium")
         with left, st.container(border=True):
             st.markdown("**Monthly revenue vs expenses**")
-            st.altair_chart(revenue_expense_chart(overview.monthly), width="stretch")
+            show_chart(st, revenue_expense_chart(overview.monthly), width="stretch")
         with right, st.container(border=True):
             st.markdown("**Monthly net profit or loss**")
-            st.altair_chart(net_profit_chart(overview.monthly), width="stretch")
+            show_chart(st, net_profit_chart(overview.monthly), width="stretch")
 
         left, right = st.columns([3, 2], gap="medium")
         with left, st.container(border=True):
             st.markdown("**Expenses by category**")
             if overview.categories:
-                st.altair_chart(expense_category_chart(overview.categories), width="stretch")
+                show_chart(st, expense_category_chart(overview.categories), width="stretch")
             else:
                 st.caption("No expenses in the selected period.")
         with right, st.container(border=True):

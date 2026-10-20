@@ -10,10 +10,10 @@ import pandas as pd
 from forqen.modules.finance.calculations import CategoryRow, MonthlyRow
 from forqen.models.money import as_one_view, format_money, format_percent
 
+from ...design.charts import AXIS, VALUE_LABEL
 from ...design.theme import CATEGORY_COLOURS, CHART_LOSS, CHART_PROFIT, CHART_SERIES, TOKENS
 
-_AXIS = {"labelColor": TOKENS["subtle"], "titleColor": TOKENS["subtle"], "gridColor": "#1A2230", "domain": False,
-         "tickColor": "#1A2230", "labelFontSize": 11, "titleFontSize": 11, "gridDash": [3, 3]}
+_AXIS = {**AXIS, "gridDash": [3, 3]}
 
 
 def money_unit(max_abs_paise: int) -> tuple[int, str]:
@@ -100,16 +100,17 @@ def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8)
         }
         for c in shown
     ]
-    return (
+    bars = (
         alt.Chart(pd.DataFrame(rows))
-        .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4, color=TOKENS["primary"])
+        .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4, color=CHART_PROFIT)
         .encode(
-            y=alt.Y("Category:N", sort=[r["Category"] for r in rows], axis=alt.Axis(title=None, labelLimit=180, **_AXIS)),
-            x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
+            y=alt.Y("Category:N", sort=[r["Category"] for r in rows], axis=alt.Axis(title=None, **_AXIS)),
+            x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS), scale=alt.Scale(nice=True, padding=8)),
             tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N", title="Share of expenses")],
         )
-        .properties(height=max(120, 34 * len(rows)))
     )
+    labels = bars.mark_text(align="left", dx=4, color=VALUE_LABEL, fontSize=11).encode(text="Share:N")
+    return (bars + labels).properties(height=max(120, 34 * len(rows)))
 
 
 # ------------------------------------------------------------------ dashboard charts (Home)
@@ -151,7 +152,7 @@ def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt
     ]  # fmt: skip
     lines = base.mark_line(interpolate="monotone", strokeWidth=2.4, point=alt.OverlayMarkDef(size=26, filled=True)).encode(
         color=alt.Color("Series:N", scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
-                        legend=alt.Legend(orient="top", direction="horizontal", title=None, labelColor=TOKENS["muted"],
+                        legend=alt.Legend(orient="top", direction="horizontal", title=None,
                                           symbolType="circle", offset=4)),
     )  # fmt: skip
     return alt.layer(*areas, lines).properties(height=height).configure_view(strokeWidth=0)
@@ -176,7 +177,7 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
     )  # fmt: skip
     label = alt.Chart(pd.DataFrame({"t": [format_money(total)]})).mark_text(
-        fontSize=15, fontWeight=700, color=TOKENS["ink"]).encode(text="t:N")  # fmt: skip
+        fontSize=15, fontWeight=700, color=VALUE_LABEL).encode(text="t:N")  # fmt: skip
     chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
     legend = [(c.category, format_percent(c.share_pct), colour) for c, colour in zip(shown, colours, strict=True)]
     return chart, legend
@@ -199,7 +200,7 @@ def profit_bars(monthly: Sequence[MonthlyRow], *, height: int = 190) -> alt.Char
     profit = base.transform_filter(alt.datum.Result == "Profit").mark_bar(
         cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=14,
         color=alt.Gradient(gradient="linear", x1=1, x2=1, y1=1, y2=0,
-                           stops=[alt.GradientStop(color="#312E81", offset=0), alt.GradientStop(color=CHART_PROFIT, offset=1)]),
+                           stops=[alt.GradientStop(color="#3730A3", offset=0), alt.GradientStop(color=CHART_PROFIT, offset=1)]),
     )  # fmt: skip
     loss = base.transform_filter(alt.datum.Result == "Loss").mark_bar(cornerRadiusBottomLeft=4, cornerRadiusBottomRight=4,
                                                                        size=14, color=CHART_LOSS)  # fmt: skip

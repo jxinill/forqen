@@ -13,6 +13,7 @@ from ...design.components import badge, empty_state, notice, page_header, sectio
 from ...state import show_flash
 from .charts import channel_chart, sales_trend_chart
 from .common import BOOKED_HELP, date_range, demo_banner, empty_sales, money, period_text, quantity, sales_eyebrow
+from ...design.charts import show_chart
 
 
 BOOKED_CARD_HELP = "Total of completed orders placed in the period."
@@ -66,10 +67,10 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     left, right = st.columns([3, 2], gap="medium")
     with left, st.container(border=True):
         st.markdown("**Sales booked by month**")
-        st.altair_chart(sales_trend_chart(overview.monthly), width="stretch")
+        show_chart(st, sales_trend_chart(overview.monthly), width="stretch")
     with right, st.container(border=True):
         st.markdown("**Sales booked by channel**")
-        st.altair_chart(channel_chart(overview.channels), width="stretch")
+        show_chart(st, channel_chart(overview.channels), width="stretch")
 
     left, right = st.columns(2, gap="medium")
     with left, st.container(border=True):

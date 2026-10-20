@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
 from forqen.data.parties import CustomerRepository, ProductRepository
-from forqen.errors import ValidationError
+from forqen.errors import PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 from forqen.services.order_links import NoOrderLinks, OrderLinks
 from forqen.services.read_cache import cached
 
 from . import calculations as calc
-from .models import Order, SalesDataState, SalesImportBatch
+from .importer import SalesParseOptions, Shape, validate_sales_rows
+from .models import Order, SalesDataState, SalesImportBatch, order_fingerprint
 from .repository import InsertResult, PlannedOrder, SalesRepository
 
 
@@ -129,6 +130,31 @@ class SalesService:
         for name in result.new_products:
             self._audit(ctx, "product.created", f"Added product {name} from sales import {source_name}.")
         return result
+
+    def add_order(self, ctx: BusinessContext, rows: Sequence[dict], *, save_anyway: bool = False) -> InsertResult:
+        """Save one order typed in by hand, through the import's own checks, duplicate check, permission check and
+        activity log. `rows` use the import's field keys: one row with `total` (an order total), or one row per
+        product line (product, quantity, unit_price). A possible duplicate is saved only with `save_anyway`."""
+        ctx.require(Permission.SALES_EDIT)
+        if not rows:
+            raise ValidationError("Add at least one product line or an order total.")
+        shape = Shape.TOTALS if "total" in rows[0] else Shape.LINES
+        grouped = [{**r, "row": i + 2, "reference": rows[0].get("reference") or "manual"} for i, r in enumerate(rows)]  # one order
+        existing = self.existing_fingerprints(ctx)
+        report = validate_sales_rows(grouped, SalesParseOptions(shape, today=self.today()), existing_fingerprints=(),
+                                     known_customers=[c.name for c in ctx.repository(CustomerRepository).list()],
+                                     known_products=[p.name for p in ctx.repository(ProductRepository).list()])  # fmt: skip
+        if len(report.orders) != 1 or report.orders[0].draft is None:
+            raise ValidationError(" ".join(m for o in report.orders for m in o.messages) or "The order could not be read.")
+        draft = replace(report.orders[0].draft, reference=rows[0].get("reference") or "")
+        n = 1
+        while order_fingerprint(draft, n) in existing:  # a second identical order gets its own fingerprint, as in a file
+            n += 1
+        if n > 1 and not save_anyway:
+            raise PossibleDuplicate("An identical order is already saved. Tick “Save it anyway” if this is a separate order.")
+        planned = [PlannedOrder(draft, order_fingerprint(draft, n), 2)]
+        return self.import_orders(ctx, planned, source_name="Added by hand", shape=shape.value, rows_in_file=len(rows),
+                                  confirmed_new=True)  # fmt: skip
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.SALES_EDIT)
