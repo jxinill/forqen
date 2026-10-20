@@ -14,7 +14,6 @@ from forqen.ai.providers import AIReply, ChatMessage, GeminiProvider, ToolCall
 from forqen.ai.resilience import CircuitBreaker, ResilientProvider
 from forqen.ai.secrets import SecretFilter, safe_detail
 from forqen.app_factory import configure_logging
-from forqen.frontend.design.formatting import md
 from forqen.assistant.core import AnswerMode, Assistant
 from forqen.config import AIProviderName, AISettings
 from forqen.errors import AIProviderError
@@ -111,7 +110,7 @@ def _error_answer() -> None:
     from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
     from forqen.config import AIProviderName
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages.home import _render_answer
+    from forqen.frontend.pages.assistant import render_answer as _render_answer
 
     apply_theme()
     answer = AssistantAnswer("How did I do?", "Verified figures.", AnswerMode.AI_ERROR,
@@ -122,10 +121,13 @@ def _error_answer() -> None:
 
 
 @pytest.mark.slow
-def test_the_answer_details_show_the_providers_error(monkeypatch):
+def test_the_screen_shows_a_neutral_reason_and_no_provider_details(monkeypatch):
+    """The provider's own message and error details stay in the server log and the answer's record (for debugging);
+    the screen says plainly that the AI could not answer, without naming the provider or a model (Phase 4.6)."""
     monkeypatch.setenv("FORQEN_ENV_FILE", "")
     at = AppTest.from_function(_error_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    shown = " ".join(c.value for c in at.caption)  # the provider's text is shown as plain text (markdown-escaped)
-    assert "the AI provider reported " + md("HTTP 503 UNAVAILABLE: The model is overloaded.") in shown
+    shown = " ".join([c.value for c in at.caption] + [m.value for m in at.markdown])
+    assert "Verified figures, AI unavailable" in " ".join(str(h.proto) for h in at.get("html"))
+    assert "Gemini" not in shown and "HTTP 503" not in shown and "overloaded" not in shown

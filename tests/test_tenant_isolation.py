@@ -156,7 +156,6 @@ def _page(page_name: str, business_id: str) -> None:
     from datetime import date
 
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages import help as help_page  # noqa: F401 - navigation imports it
     from forqen.frontend.pages import home
     from forqen.frontend.pages.finance import documents, import_page, insights, invoices, metrics_center, overview, transactions
     from forqen.frontend.pages.inventory import adjustments, counts, product, purchases, stock_list

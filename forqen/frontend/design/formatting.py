@@ -36,3 +36,22 @@ def timestamp(iso_value: str) -> str:
         return iso_value
     zone = moment.tzname() or ""
     return f"{moment:%d %b %Y, %H:%M} {'UTC' if zone in ('UTC', '+00:00') else zone}".strip()
+
+
+_PROVIDER_WORDS = ("gemini", "google")
+NEUTRAL_AI_ERROR = "The AI service could not answer right now"
+
+
+def neutral_ai_text(text: str) -> str:
+    """Messages from the AI layer can name the provider or a model (they are kept as they are in the logs and in the
+    assistant's records). On screen, a message that names one becomes a neutral one."""
+    if not text or not any(word in text.lower() for word in _PROVIDER_WORDS):
+        return text
+    return NEUTRAL_AI_ERROR + "."
+
+
+def neutral_answer_text(text: str, error: str) -> str:
+    """An answer's text with its provider-specific error reason (if any) replaced by the neutral one."""
+    if error and error in text and neutral_ai_text(error) != error:
+        return text.replace(error, NEUTRAL_AI_ERROR)
+    return text

@@ -16,6 +16,7 @@ Forqen must not hold real customers' data on a server until each of these is don
 
 ## Version 1.1
 
+- **Priority: high. Question logging with thumbs up and down feedback (names redacted).** Record each question, how it was answered (template, verified figures or AI) and the user's thumbs up or down, with customer, supplier and staff names replaced by labels, so the most common and least helpful questions guide the next templates and tools.
 - **Figures from SQL for very large businesses.** With 200,000 transactions the first view of a Finance or Sales page after a change takes several seconds, because figures are calculated in Python from every record (the same calculations as the assistant). Pages reuse the loaded records afterwards. Moving totals, months and categories to SQL aggregates (with tests that they equal the Python calculations) would make the first view fast too.
 - **Restore from an export.** The export is for the owner's records and other tools; Forqen cannot import it back. A restore path would make it a real backup.
 - **Hand over ownership in one step.** Today an Owner makes another member an Owner (Members page) and then leaves or deletes their account; a guided "hand over this business" flow would be clearer.

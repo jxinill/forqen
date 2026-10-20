@@ -244,6 +244,15 @@ class AccountService:
     def _cleanup(self, now: datetime) -> None:
         self._repo.delete_expired_sessions(iso(now), iso(now - self.idle_timeout))
 
+    def rename(self, principal: Principal, display_name: str) -> str:
+        """Change the signed-in user's own name. Returns the cleaned name."""
+        name = " ".join((display_name or "").split())
+        if not 1 <= len(name) <= 80:
+            raise ValidationError("Enter your name (up to 80 characters).")
+        self._repo.set_display_name(principal.user.id, name)
+        self._repo.add_event("name_changed", user_id=principal.user.id)
+        return name
+
     # ------------------------------------------------------------------ passwords
 
     def change_password(self, principal: Principal, current: str, new: str, token: str | None) -> None:

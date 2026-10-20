@@ -54,32 +54,31 @@ def test_invalid_configuration_shows_friendly_error(monkeypatch):
 
 def _profile_page(user_id: str, business_id: str) -> None:
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages import business_profile
+    from forqen.frontend.pages import settings
     from forqen.frontend.state import get_services
 
     apply_theme()
     services = get_services()
     ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
-    business_profile.render(services, ctx)
+    settings.render(services, ctx)
 
 
-def test_viewer_sees_read_only_profile_form():
+def test_viewer_sees_the_business_details_read_only():
     at = _run(AppTest.from_function(_profile_page, args=("usr_demo_meera", "biz_demo_kitchen"), default_timeout=30))
-    assert at.text_input[0].disabled
-    assert "read-only" in at.info[0].value
+    assert not [t for t in at.text_input if t.label == "Business name"]
+    assert any("Only an Owner or Admin can change these." in c.value for c in at.caption)
 
 
-def test_owner_can_save_profile_and_validation_errors_are_shown():
+def test_owner_can_save_business_details_and_validation_errors_are_shown():
     at = _run(AppTest.from_function(_profile_page, args=("usr_demo_asha", "biz_demo_traders"), default_timeout=30))
-    assert not at.text_input[0].disabled
-
-    at.text_input[0].set_value("X")
-    at.button[0].click()
+    name = next(t for t in at.text_input if t.label == "Business name")
+    name.set_value("X")
+    next(b for b in at.button if b.label == "Save business details").click()
     _run(at)
     assert "Business name" in at.error[0].value
 
-    at.text_input[0].set_value("Demo Traders India")
-    at.button[0].click()
+    next(t for t in at.text_input if t.label == "Business name").set_value("Demo Traders India")
+    next(b for b in at.button if b.label == "Save business details").click()
     _run(at)
     assert not at.error
-    assert at.text_input[0].value == "Demo Traders India"
+    assert next(t for t in at.text_input if t.label == "Business name").value == "Demo Traders India"

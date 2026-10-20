@@ -90,6 +90,10 @@ class AccountRepository:
             row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         return _credentials(row) if row else None
 
+    def set_display_name(self, user_id: str, display_name: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE users SET display_name = ? WHERE id = ?", (display_name, user_id))
+
     def set_password(self, user_id: str, password_hash: str, *, must_change: bool) -> None:
         with self._db.transaction() as conn:
             conn.execute(

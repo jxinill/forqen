@@ -66,4 +66,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if st.button("Discuss these insights with Forqen AI", icon=":material/auto_awesome:", type="primary"):
         st.session_state["fq_pending_prompt"] = (f"Explain my financial insights and any unusual transactions for "
                                                  f"{period_label(flt).lower()}, and suggest what to check first.")  # fmt: skip
-        switch_to("home")
+        switch_to("assistant")

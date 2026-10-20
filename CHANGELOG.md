@@ -1,0 +1,64 @@
+# Changelog
+
+## v1.0.0 (2026-10-20) Forqen platform v1
+
+- No demo mode in the app: real sign-in always; demo users exist only inside the test suite. "Explore a sample
+  business" shows synthetic data in a separate business.
+- A dedicated Assistant page (reading column, pinned question box, suggested questions, answer label chips, "Show the
+  numbers"); Home is a compact entry point.
+- Owner-facing Settings (account, business, AI and privacy, team and data); no technical details in the interface.
+- The AI provider is named only once, on the Privacy page; no model names anywhere.
+- Layout: nothing overflows at desktop or phone width; a collapsed sidebar gives the content the full width.
+- Handover docs: README, ARCHITECTURE, HOW_TO_CONTINUE, this changelog.
+
+## v0.11.0 (2026-10-19) Hardening
+
+Escaping of all user text, upload limits (zip bombs, PDF time), writes re-check the role, rate limits, friendly errors,
+backups with rotation and restore, bundled font (no outside requests), name redaction in typed questions, financial-year
+wording, cash position answer, faster pages on large data, parallel tests.
+
+## v0.10.0 (2026-10-18) Onboarding and data control
+
+First-run setup with AI off by default, Getting started checklist, example import files, sample businesses, export to
+CSV, deleting a business or an account, leaving a business, Privacy page.
+
+## v0.9.0 (2026-10-17) Admin AI
+
+Staff, tasks and reminders, Due today on Home, Admin assistant answers; task and reminder text never sent to the AI.
+A guard stops tests from opening the real database.
+
+## v0.8.0 (2026-10-17) Inventory AI
+
+Inventory assistant tools and templates, the stock-loss bridge, a hard time budget for AI calls.
+
+## v0.7.0 (2026-10-16) Inventory data
+
+Purchases, stock counts and adjustments, expected stock and stock value, low, slow and dead stock, usage between counts.
+
+## v0.6.0 (2026-10-15) Real authentication
+
+Email and password accounts, server-side sessions, lockout, invite codes, Owner-managed members.
+
+## v0.5.0 (2026-10-15) Smart router
+
+Template answers written by Forqen without AI, module scoring so only relevant tools are offered.
+
+## v0.4.0 (2026-10-15) Sales AI
+
+Sales assistant tools, cross-module derived figures, the booked versus received bridge, the evaluation harness.
+
+## v0.3.0 (2026-10-13) Sales data foundation
+
+Orders, customers and products shared with Finance, sales imports, automatic backups before database updates.
+
+## v0.2.1 (2026-10-12) Distinct demo data
+
+Different generated data per demo business, tenant isolation tests, the demo reset tool.
+
+## v0.2.0 (2026-10-12) Assistant plugin core
+
+The module-agnostic assistant core with Finance as the first plugin; name-leak check; behaviour baselines.
+
+## v0.1.0 (2026-10-12) Finance AI, Metrics Center, AI platform, UI redesign
+
+Finance imports, overview, invoices and insights; 49 business metrics; document upload; the AI-first Home page.

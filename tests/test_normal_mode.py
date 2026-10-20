@@ -157,7 +157,7 @@ def test_every_page_loads_for_a_signed_in_owner():
     token = sign_up_owner()
     at = run(token=token)
     pages = sorted(at.session_state["fq_pages"])
-    assert {"members", "account", "finance-import", "sales-import"} <= set(pages)
+    assert {"members", "settings", "data", "finance-import", "sales-import"} <= set(pages)
     for url_path in pages:
         open_page(at, url_path)
         assert not [e.value for e in at.error if not e.value.startswith("Not production-ready")], url_path

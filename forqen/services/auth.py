@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from forqen.config import AuthMode, Settings
+from forqen.config import AuthMode, Settings, running_tests
 from forqen.data.database import Database
 from forqen.data.repositories import (
     AuditLogRepository,
@@ -142,8 +142,8 @@ class DemoAuthProvider:
     mode = AuthMode.DEMO
 
     def __init__(self, settings: Settings, db: Database) -> None:
-        if settings.is_production:
-            raise ConfigurationError("Demo authentication cannot be used in production.")
+        if settings.is_production or not running_tests():
+            raise ConfigurationError("The demo user switcher exists only for the test suite.")
         self._users = UserRepository(db)
 
     def available_users(self) -> list[User]:
