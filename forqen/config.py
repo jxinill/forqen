@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -225,6 +226,11 @@ def _load_ai_settings(values: Mapping[str, str]) -> AISettings:
     return AISettings(provider, model, base_url, api_key, timeout, share_names, **resilience)
 
 
+def running_tests() -> bool:
+    """Whether this process is the test suite (pytest), the only place the demo user switcher may exist."""
+    return "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
+
+
 def load_settings(
     environ: Mapping[str, str] | None = None,
     env_file: Path | None | bool = True,
@@ -244,15 +250,15 @@ def load_settings(
     values.update(environ)
 
     env = _choice(values, "FORQEN_ENV", Environment, Environment.DEVELOPMENT)
-    demo_mode = _bool(values, "FORQEN_DEMO_MODE", default=False)
+    # The app always uses real sign-in. The demo user switcher and the seeded demo businesses exist only for the test
+    # suite: outside pytest these switches are ignored, so they cannot be turned on in a running app.
+    testing = running_tests()
+    demo_mode = testing and _bool(values, "FORQEN_DEMO_MODE", default=False)
     if env is Environment.PRODUCTION and demo_mode:
-        raise ConfigurationError(
-            "FORQEN_DEMO_MODE=true has no authentication and cannot run with FORQEN_ENV=production."
-        )
-    if values.get("FORQEN_AUTH_MODE", "").strip():
-        logging.getLogger(__name__).warning(
-            "FORQEN_AUTH_MODE is no longer used and is ignored. Use FORQEN_DEMO_MODE=true for the demo user switcher "
-            "(local development only); without it Forqen asks users to sign in.")
+        raise ConfigurationError("The demo user switcher cannot run with FORQEN_ENV=production.")
+    if not testing and (values.get("FORQEN_DEMO_MODE", "").strip() or values.get("FORQEN_AUTH_MODE", "").strip()):
+        logging.getLogger(__name__).warning("FORQEN_DEMO_MODE and FORQEN_AUTH_MODE are no longer used and are ignored: "
+                                            "Forqen always asks users to sign in.")  # fmt: skip
 
     db_raw = values.get("FORQEN_DATABASE_PATH", "").strip()
     database_path = Path(db_raw) if db_raw else DEFAULT_DATABASE_PATH
@@ -267,9 +273,9 @@ def load_settings(
         env=env,
         demo_mode=demo_mode,
         database_path=database_path,
-        seed_demo_data=_bool(values, "FORQEN_SEED_DEMO_DATA", default=env is not Environment.PRODUCTION),
-        # Off in tests (they seed explicitly with a fixed date) and in production.
-        seed_demo_finance=_bool(values, "FORQEN_SEED_DEMO_FINANCE", default=env is Environment.DEVELOPMENT),
+        # Seeded demo businesses: tests only (the app offers "Explore a sample business" instead).
+        seed_demo_data=testing and _bool(values, "FORQEN_SEED_DEMO_DATA", default=env is not Environment.PRODUCTION),
+        seed_demo_finance=testing and _bool(values, "FORQEN_SEED_DEMO_FINANCE", default=env is Environment.DEVELOPMENT),
         log_level=log_level,
         ai=_load_ai_settings(values),
         session_idle_minutes=_positive_float(values, "FORQEN_SESSION_IDLE_MINUTES", 120.0),

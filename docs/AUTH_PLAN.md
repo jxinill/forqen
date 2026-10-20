@@ -7,7 +7,7 @@
 | Authentication | **Email and password**, local accounts (`forqen/services/accounts.py`). Principals are `authenticated=True` |
 | Authorisation | Per-business memberships, roles, permission checks in services, data access scoped to one business |
 | Sessions | Server-side in SQLite, per browser tab (see [Sessions](#sessions)) |
-| Demo mode | `FORQEN_DEMO_MODE=true`: no sign-in, demo user picker, banner on every page. Off by default; **refused when `FORQEN_ENV=production`** |
+| Demo mode | Removed in Phase 4.6. The app always uses real sign-in; a demo user switcher exists only inside the test suite (`forqen.config.running_tests`). |
 | Network exposure | Bound to `localhost` via `.streamlit/config.toml` |
 
 ## Accounts and passwords

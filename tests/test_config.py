@@ -26,15 +26,23 @@ def test_defaults_run_without_any_configuration():
 
 def test_production_refuses_demo_mode():
     assert load_settings(environ={"FORQEN_ENV": "production"}, env_file=None).demo_mode is False  # off by default
-    with pytest.raises(ConfigurationError, match="no authentication"):
+    with pytest.raises(ConfigurationError, match="cannot run with FORQEN_ENV=production"):
         load_settings(environ={"FORQEN_ENV": "production", "FORQEN_DEMO_MODE": "true"}, env_file=None)
 
 
-def test_demo_mode_is_opt_in_and_the_old_auth_mode_setting_is_ignored(caplog):
-    assert load_settings(environ={"FORQEN_DEMO_MODE": "true"}, env_file=None).auth_mode is AuthMode.DEMO
+def test_the_demo_switcher_exists_only_for_the_test_suite(monkeypatch, caplog):
+    assert load_settings(environ={"FORQEN_DEMO_MODE": "true"}, env_file=None).auth_mode is AuthMode.DEMO  # under pytest
+    monkeypatch.setattr("forqen.config.running_tests", lambda: False)  # the running app
     with caplog.at_level("WARNING"):
-        settings = load_settings(environ={"FORQEN_AUTH_MODE": "demo"}, env_file=None)
-    assert settings.demo_mode is False and "FORQEN_AUTH_MODE is no longer used" in caplog.text
+        app = load_settings(environ={"FORQEN_DEMO_MODE": "true", "FORQEN_SEED_DEMO_DATA": "true",
+                                     "FORQEN_SEED_DEMO_FINANCE": "true", "FORQEN_AUTH_MODE": "demo"}, env_file=None)  # fmt: skip
+    assert (app.demo_mode, app.auth_mode, app.seed_demo_data, app.seed_demo_finance) == (False, AuthMode.PASSWORD, False, False)
+    assert "no longer used" in caplog.text
+    from forqen.services.auth import DemoAuthProvider
+
+    monkeypatch.setattr("forqen.services.auth.running_tests", lambda: False)
+    with pytest.raises(ConfigurationError, match="only for the test suite"):
+        DemoAuthProvider(load_settings(environ={}, env_file=None), None)
 
 
 def test_session_timeouts_can_be_configured():

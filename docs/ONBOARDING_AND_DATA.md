@@ -51,7 +51,7 @@ In normal mode, the Load demo data buttons are replaced by **Explore a sample bu
 
 `load_demo` refuses any business that is not a sample outside demo mode, so sample data never enters a real business.
 
-Demo mode (`FORQEN_DEMO_MODE=true`) is unchanged.
+The app has no demo mode (Phase 4.6): seeded demo businesses and the demo user switcher exist only inside the test suite.
 
 ## Your data (Settings → Your data)
 
