@@ -218,8 +218,8 @@ def finance_only(services):
         services.assistant.registry = original
 
 
-NEW_FINANCE_TOOLS = {"finance__get_billing_status", "finance__get_cash_position", "finance__get_followup_list",
-                     "finance__get_payment_behaviour"}  # added after this snapshot (Phases 3.1, 4.5, 5.2)
+NEW_FINANCE_TOOLS = {"finance__get_billing_status", "finance__get_cash_position", "finance__get_followup_list", "finance__get_payables",
+                     "finance__get_bills_due", "finance__get_payment_behaviour"}  # added after this snapshot (Phases 3.1, 4.5, 5.2, 5.3)
 
 
 def _without_new_finance_tools(case: dict) -> dict:

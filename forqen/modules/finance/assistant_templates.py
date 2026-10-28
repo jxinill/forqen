@@ -20,6 +20,8 @@ COVERAGE = "finance.get_data_coverage"
 CASH = "finance.get_cash_position"
 FOLLOWUPS = "finance.get_followup_list"
 BEHAVIOUR = "finance.get_payment_behaviour"
+PAYABLES = "finance.get_payables"
+BILLS_DUE = "finance.get_bills_due"
 MY = r"(?:my |our |the )?"
 LIST = 5
 
@@ -220,6 +222,54 @@ def promises(inp: TemplateInput) -> str:
     return "\n".join(lines)
 
 
+def _no_bills(inp: TemplateInput, tool: str) -> str | None:
+    if not inp.result(tool).facts:
+        return f"{inp.when}, there are no supplier bills in Forqen yet."
+    return None
+
+
+def what_i_owe(inp: TemplateInput) -> str:
+    if empty := _no_bills(inp, PAYABLES):
+        return empty
+    suppliers = [r for r in inp.result(PAYABLES).rows if r.get("list") == "supplier"]
+    if not suppliers:
+        return f"{inp.when}, you owe your suppliers nothing: no bill is waiting to be paid."
+    open_bills = inp.amount(PAYABLES, "Open bills")
+    lines = [f"{inp.when}, you owe suppliers {inp.value(PAYABLES, 'You owe')} on {inp.value(PAYABLES, 'Open bills')} open "
+             f"bill{'s' if open_bills != 1 else ''}"
+             + (f", of which {inp.value(PAYABLES, 'Overdue')} is overdue." if inp.amount(PAYABLES, "Overdue") else ", none of it overdue.")
+             + " By supplier, oldest due first:"]  # fmt: skip
+    for r in suppliers[:LIST]:
+        lines.append(f"- {r['supplier']}: {r['owed']} owed" + (f" ({r['overdue']} overdue)" if r["overdue"] not in ("₹0", "₹0.00") else "")
+                     + f", oldest due {r['oldest_due']}")  # fmt: skip
+    return "\n".join(lines)
+
+
+def bills_due(inp: TemplateInput) -> str:
+    if empty := _no_bills(inp, BILLS_DUE):
+        return empty
+    rows = inp.result(BILLS_DUE).rows
+    if not rows:
+        return f"{inp.when}, no supplier bill is due."
+    lines = [f"{inp.when}, {inp.value(BILLS_DUE, 'Bills due')} supplier bill{'s are' if len(rows) != 1 else ' is'} due, together "
+             f"{inp.value(BILLS_DUE, 'Amount due')}:"]  # fmt: skip
+    lines += [f"- {r['supplier']}: bill {r['bill']}, {r['outstanding']} due on {r['due']}" + (" (already overdue)" if r["status"] == "Overdue" else "")
+              for r in rows[:LIST]]  # fmt: skip
+    return "\n".join(lines)
+
+
+def overdue_bills(inp: TemplateInput) -> str:
+    if empty := _no_bills(inp, PAYABLES):
+        return empty
+    rows = [r for r in inp.result(PAYABLES).rows if r.get("list") == "overdue"]
+    if not rows:
+        return f"{inp.when}, no supplier bill is overdue."
+    lines = [f"{inp.when}, {inp.value(PAYABLES, 'Overdue bills')} supplier bill{'s are' if len(rows) != 1 else ' is'} overdue, "
+             f"together {inp.value(PAYABLES, 'Overdue')}. The longest overdue:"]  # fmt: skip
+    lines += [f"- {r['supplier']}: bill {r['bill']}, {r['outstanding']} still due, {r['days_overdue']} days overdue" for r in rows[:LIST]]
+    return "\n".join(lines)
+
+
 def cash(inp: TemplateInput) -> str:
     result = inp.result(CASH)
     lines = []
@@ -356,6 +406,22 @@ INTENTS = (
         r"who (?:has )?promised to pay",
         r"(?:any|which) (?:payment )?promises",
     ), (FOLLOWUPS,), promises, extra_periods=("week",), extra_period_required=True),
+    Intent("finance.what_i_owe", (
+        r"what do (?:i|we) owe(?: (?:my |our )?suppliers)?",
+        r"how much do (?:i|we) owe(?: (?:my |our )?suppliers)?",
+        rf"(?:show )?{MY}(?:payables|bills to pay|supplier bills)",
+    ), (PAYABLES,), what_i_owe, period=PeriodUse.NONE),
+    # The phrasings leave out "this week": the matcher takes it out as the intent's period (extra_periods).
+    Intent("finance.bills_due", (
+        r"(?:which|what) (?:supplier )?bills are due",
+        r"(?:which|what) (?:supplier )?bills (?:do|must|should) (?:i|we) pay",
+        r"(?:any )?(?:supplier )?bills due",
+    ), (BILLS_DUE,), bills_due, extra_periods=("week",), extra_period_required=True),
+    Intent("finance.overdue_bills", (
+        r"(?:which|what) (?:supplier )?bills are overdue",
+        rf"(?:show )?{MY}overdue (?:supplier )?bills",
+        r"(?:which|what) suppliers? (?:have i|have we|did i|did we) not paid",
+    ), (PAYABLES,), overdue_bills, period=PeriodUse.NONE),
     Intent("finance.data_coverage", (
         rf"what data do you have(?: about {MY}business)?",
         r"what (?:records|data) (?:do you have|have i uploaded|have we uploaded|is in forqen)",
@@ -367,7 +433,7 @@ TOPICS = (
     (r"\bloss(?:es)?\b", 3), (r"\bmargins?\b", 3), (r"\binvoices?\b", 3), (r"\bowe[sd]?\b|\bowing\b", 3),
     (r"\boutstanding\b", 3), (r"\boverdue\b", 3), (r"\breceivables?\b", 3), (r"\bcash\b", 3), (r"\bbank\b", 3),
     (r"\btransactions?\b", 3), (r"\btax(?:es)?\b", 3), (r"\badvert|\bads\b|\bmarketing\b|\broas\b", 3), (r"\bincome\b", 3),
-    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
+    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
     (r"\bcustomers?\b", 1), (r"\bsales?\b", 1), (r"\bmoney\b", 1), (r"\bbusiness\b", 1), (r"\bperform", 1),
 )  # fmt: skip
 

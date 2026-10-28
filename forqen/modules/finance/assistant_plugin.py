@@ -374,6 +374,57 @@ class FinanceTools:
                           f"that completed the invoice minus its due date (0 if on time). Shown only with at least "
                           f"{MIN_PAID_INVOICES} paid invoices.", facts, rows)  # fmt: skip
 
+    def payables(self, ctx, args, names: Redactor) -> ToolResult:
+        """What the business owes suppliers as of today, by supplier (oldest due first), and the overdue bills. Bill
+        notes are free text and never part of the result."""
+        today = self._finance.today()
+        source = "Your Forqen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
+        if not self._finance.bills(ctx):
+            return ToolResult(_name("get_payables"), "What you owe suppliers", f"As of {today:%d %b %Y}", source,
+                              missing=("No supplier bills have been added in Forqen.",))  # fmt: skip
+        p = self._finance.payables(ctx)
+        facts = (
+            Fact("You owe", _money(p.owed_paise), amount=p.owed_paise),
+            Fact("Overdue", _money(p.overdue_paise), amount=p.overdue_paise),
+            Fact("Due this week", _money(p.due_this_week_paise), amount=p.due_this_week_paise),
+            Fact("Due in the next 30 days", _money(p.due_next_30_days_paise), amount=p.due_next_30_days_paise),
+            Fact("Open bills", str(p.open_bills), amount=p.open_bills),
+            Fact("Overdue bills", str(p.overdue_bills), amount=p.overdue_bills),
+        )
+        suppliers = tuple({"list": "supplier", "supplier": names(s.supplier_name, "Supplier"), "owed": _money(s.owed_paise),
+                           "overdue": _money(s.overdue_paise), "oldest_due": f"{s.oldest_due:%d %b %Y}", "open_bills": len(s.bills)}
+                          for s in p.by_supplier[:MAX_ROWS])  # fmt: skip
+        overdue = sorted((v for s in p.by_supplier for v in s.bills if v.days_overdue), key=lambda v: -v.days_overdue)
+        bills = tuple({"list": "overdue", "supplier": names(v.bill.supplier_name, "Supplier"), "bill": v.bill.bill_number,
+                       "due": f"{v.bill.due_date:%d %b %Y}", "outstanding": _money(v.outstanding_paise), "days_overdue": v.days_overdue}
+                      for v in overdue[:MAX_ROWS])  # fmt: skip
+        return ToolResult(_name("get_payables"), "What you owe suppliers", f"As of {today:%d %b %Y}", source,
+                          "Owed = bill amount − payments recorded or linked; overdue = past the due date. Bills are not "
+                          "expenses: profit comes from transactions.", facts, suppliers + bills)  # fmt: skip
+
+    def bills_due(self, ctx, args, names: Redactor) -> ToolResult:
+        """Unpaid supplier bills whose due date falls in a period (this week unless one is given)."""
+        today = self._finance.today()
+        if "period" in args:  # a given period is resolved (and refused if it is not a period); none: this week
+            period = self._period(args)
+            start, end, label = period.start, period.end, period.describe()
+        else:
+            start, end = week_of(today)
+            label = f"this week ({start:%d %b} to {end:%d %b %Y})"
+        source = "Your Forqen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
+        views = self._finance.bills(ctx)
+        if not views:
+            return ToolResult(_name("get_bills_due"), "Bills due", label, source, missing=("No supplier bills have been added in Forqen.",),
+                              period_start=start, period_end=end)  # fmt: skip
+        due = sorted((v for v in views if v.outstanding_paise > 0 and (start is None or v.bill.due_date >= start)
+                      and (end is None or v.bill.due_date <= end)), key=lambda v: (v.bill.due_date, v.bill.bill_number))  # fmt: skip
+        total = sum(v.outstanding_paise for v in due)
+        facts = (Fact("Bills due", str(len(due)), amount=len(due)), Fact("Amount due", _money(total), amount=total))
+        rows = tuple({"supplier": names(v.bill.supplier_name, "Supplier"), "bill": v.bill.bill_number, "due": f"{v.bill.due_date:%d %b %Y}",
+                      "outstanding": _money(v.outstanding_paise), "status": v.status.label} for v in due[:MAX_ROWS])  # fmt: skip
+        return ToolResult(_name("get_bills_due"), "Bills due", label, source, "Unpaid supplier bills with a due date in the period.",
+                          facts, rows, period_start=start, period_end=end)  # fmt: skip
+
     def private_texts(self, ctx: BusinessContext) -> list[str]:
         """Follow-up notes and bill notes: free text the business typed, never sent to an AI provider (like Admin's task
         text)."""
@@ -582,6 +633,10 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              {"type": "object", "properties": {"period": PERIOD_PARAM, **DATE_PARAMS}}, takes_period=False),
         tool("get_payment_behaviour", "How each customer has paid past invoices: average days late and share paid on time "
              "(only with at least 3 fully paid invoices).", tools.payment_behaviour, NO_PARAMS, takes_period=False),
+        tool("get_payables", "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 "
+             "days, by supplier (oldest due first), and the overdue supplier bills.", tools.payables, NO_PARAMS, takes_period=False),
+        tool("get_bills_due", "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+             tools.bills_due, {"type": "object", "properties": {"period": PERIOD_PARAM, **DATE_PARAMS}}, takes_period=False),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip
