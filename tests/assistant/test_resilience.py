@@ -430,16 +430,17 @@ def test_an_abandoned_call_never_writes_its_late_result_or_moves_the_circuit_bre
 
 
 def test_abandoned_calls_cannot_pile_up(hanging):
-    provider = ResilientProvider(hanging, budget_seconds=0.2, breaker=CircuitBreaker(failures=99))
+    # 0.6 s, not less: under a loaded full-suite run a shorter budget can be used up before the call even starts
+    provider = ResilientProvider(hanging, budget_seconds=0.6, breaker=CircuitBreaker(failures=99))
     for _ in range(MAX_ABANDONED_CALLS):
-        with pytest.raises(AIProviderError, match="0.2-second limit"):
+        with pytest.raises(AIProviderError, match="0.6-second limit"):
             provider.chat(HELLO)
     assert provider.abandoned_calls == MAX_ABANDONED_CALLS and hanging.started == MAX_ABANDONED_CALLS
     started = time.monotonic()
     with provider.question() as scope:
         with pytest.raises(AIProviderError) as raised:
             provider.chat(HELLO)
-    assert raised.value.kind == "busy" and time.monotonic() - started < 0.1  # refused at once, nothing sent
+    assert raised.value.kind == "busy" and time.monotonic() - started < 0.3  # refused at once (well under the budget), nothing sent
     assert hanging.started == MAX_ABANDONED_CALLS and scope.models == []  # no model reached: not counted as a failure
     hanging.release.set()
     assert wait_until(lambda: provider.abandoned_calls == 0)
