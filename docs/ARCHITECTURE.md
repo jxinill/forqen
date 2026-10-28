@@ -33,7 +33,9 @@ registers all manifests in a `ToolRegistry`.
 Where one module needs another's data, a small read-only port in `forqen/services` defines the shape and the app factory
 plugs in the implementation: Inventory reads quantities sold through `SoldQuantities` (implemented by Sales); deleting a
 sales import clears invoice links through `OrderLinks` (implemented by Finance); Finance's Collections page creates
-follow-up tasks through `FollowUpTasks` (implemented by Admin, `forqen/services/followup_tasks.py`). Modules never import each other.
+follow-up tasks through `FollowUpTasks` (implemented by Admin, `forqen/services/followup_tasks.py`); an Inventory
+purchase on credit creates its Finance bill through `SupplierBills` (implemented by Finance,
+`forqen/services/supplier_bills.py`). Modules never import each other.
 
 ## Bridges
 

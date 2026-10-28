@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.0 (2026-10-28) Payables
+
+- Supplier bills in Finance (bill number, dates, amount, category, notes that are never sent to an AI provider). A
+  bill is paid only by real payments: recorded by hand, or a link to a money-out transaction, never for more than the
+  transaction's own amount across all bills. Statuses: unpaid, part paid, paid, overdue. Suppliers can have default
+  credit days, used to suggest due dates.
+- Finance → Bills to pay: owed, overdue, due this week and in 30 days, by supplier, oldest due first; add, pay and link
+  bills; import bills from CSV or Excel with review and duplicate checks. Finance Overview shows "You owe suppliers".
+- Inventory purchases are paid now or on credit; a purchase on credit creates its Finance bill through a new port
+  (forqen/services/supplier_bills.py). Existing purchases are paid now; no existing figure changes.
+- Demo businesses have supplier bills linked to their existing expenses (some unpaid, a few overdue).
+- Assistant: payables and bills-due tools; "What do I owe?", "Which bills are due this week?", "Which supplier bills
+  are overdue?".
+- Reminders: one plain UPI line (ID and amount) instead of a raw link; conversational Hindi; Hinglish added.
+
 ## v1.2.0 (2026-10-28) Payment follow-ups
 
 - Finance → Collections: customers with overdue invoices ranked by how long the oldest is overdue (over 60, 31 to 60,
