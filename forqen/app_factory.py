@@ -12,6 +12,7 @@ from forqen.ai.resilience import create_resilient_provider
 from forqen.ai.secrets import SecretFilter
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
+from forqen.services.question_log import QuestionLogService
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
@@ -48,6 +49,7 @@ class AppServices:
     inventory: InventoryService
     admin: AdminService
     assistant: Assistant
+    questions: QuestionLogService
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -98,7 +100,9 @@ def build_services(settings: Settings | None = None) -> AppServices:
         admin=(admin := AdminService(clock=finance.today)),
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin), clock=finance.today),
         parties=PartiesService(),
+        questions=QuestionLogService(db, settings.question_log_days),
     )
+    services.questions.purge_expired()  # entries past the retention period
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services

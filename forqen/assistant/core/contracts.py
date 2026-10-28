@@ -80,6 +80,8 @@ class ToolResult:
     period_end: date | None = None
     business_id: str = ""  # stamped by the registry with the business the tool ran for
     money_decimals: int = 0  # stamped by the registry: 2 when this output's amounts are shown with paise (one view)
+    # stamped by the registry: the arguments the tool ran with (for the question log; never sent anywhere)
+    arguments: dict[str, Any] = field(default_factory=dict, compare=False, hash=False)
     # Stamped by the registry: the exact value behind every percentage and number this output shows rounded
     # (("percent" | "number", Decimal, shown text)), so the grounding check never compares with the rounded text.
     exact: tuple[tuple[str, Decimal, str], ...] = ()

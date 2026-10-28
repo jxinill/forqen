@@ -181,7 +181,7 @@ class ToolRegistry:
         except ForqenError as exc:
             return ToolResult(tool.name, tool.name, error=exc.user_message, business_id=ctx.business.id)
         return replace(result, tool=tool.name, business_id=ctx.business.id, money_decimals=decimals,
-                       exact=shown_exact_values(result, exact))  # fmt: skip
+                       exact=shown_exact_values(result, exact), arguments=dict(arguments or {}))  # fmt: skip
 
     def _invoker(self, ctx: BusinessContext, bridge: ModuleManifest, names: Redactor):
         """What a bridge gets instead of direct access: runs a declared module tool for the same business, with the

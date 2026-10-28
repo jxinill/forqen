@@ -108,6 +108,7 @@ class Settings:
     backup_keep_daily: int = 7  # backup rotation: the newest copy of each of the last N days with a backup...
     backup_keep_weekly: int = 4  # ...and of each of the last N weeks
     inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
+    question_log_days: int = 180  # assistant question log entries are deleted after this many days
 
     @property
     def is_production(self) -> bool:
@@ -285,4 +286,5 @@ def load_settings(
         backup_keep_daily=_positive_int(values, "FORQEN_BACKUP_KEEP_DAILY", 7),
         backup_keep_weekly=_positive_int(values, "FORQEN_BACKUP_KEEP_WEEKLY", 4),
         inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
+        question_log_days=_positive_int(values, "FORQEN_QUESTION_LOG_DAYS", 180),
     )
