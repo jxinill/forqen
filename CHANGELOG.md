@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.2 (2026-10-28) Visual fixes
+
+From a check of the trader and restaurant samples at desktop and phone width:
+- Month axes show month names, with the year only on the first month and each January, so labels never run together.
+- The donut total is sized to fit inside the ring; the legend moves below the donut when there is no room beside it.
+- Bar charts start at zero and leave room for their value labels; channel labels are light instead of the bar colour.
+- The Sales booked by month axis title is just the unit, so it is not cut off on a phone.
+- Filter button rows (for example on Tasks) wrap on a phone instead of hiding options off the edge.
+
 ## v1.0.1 (2026-10-20) Charts and manual entry
 
 - One shared chart theme (`forqen/frontend/design/charts.py`) for every chart: light axis labels, titles and legends,

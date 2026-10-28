@@ -229,11 +229,11 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .fq-cardhead .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--fq-neutral-soft); display: flex;
   align-items: center; justify-content: center; color: var(--fq-muted); }
 .fq-cardhead .r { color: var(--fq-subtle); font-size: .74rem; }
-.st-key-fq-donut-row > div:last-child { flex: 1 1 112px; min-width: 112px; }
+.st-key-fq-donut-row > div:last-child { flex: 1 1 180px; min-width: 180px; }  /* below the donut when there is no room beside it */
 .fq-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .fq-legend li { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fq-muted); font-size: .8rem; }
 .fq-legend li .n { display: flex; align-items: center; gap: 8px; color: var(--fq-ink); min-width: 0; }
-.fq-legend li .n span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fq-legend li .n span.t { overflow-wrap: break-word; line-height: 1.3; }
 .fq-legend .dot { width: 8px; height: 8px; border-radius: 50%%; flex: none; }
 .fq-acc { display: flex; flex-direction: column; }
 .fq-acc .line { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--fq-border); }
@@ -278,6 +278,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 /* Columns may shrink, but not below a usable width: they stack on narrow screens. */
 [data-testid="stColumn"] { min-width: 0; }
 @media (max-width: 640px) {
+  [data-testid="stButtonGroup"] > div { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }  /* filter rows wrap instead of hiding options */
   [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100%% !important; width: 100%% !important; }
 }

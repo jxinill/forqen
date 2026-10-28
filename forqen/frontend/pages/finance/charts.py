@@ -105,7 +105,7 @@ def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8)
         .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4, color=CHART_PROFIT)
         .encode(
             y=alt.Y("Category:N", sort=[r["Category"] for r in rows], axis=alt.Axis(title=None, **_AXIS)),
-            x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS), scale=alt.Scale(nice=True, padding=8)),
+            x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS), scale=alt.Scale(domain=[0, max((r["Value"] for r in rows), default=0) * 1.3 or 1])),
             tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N", title="Share of expenses")],
         )
     )
@@ -121,8 +121,12 @@ def _month_short(m: MonthlyRow) -> str:
 
 
 def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
-    """Vega label expression: "Sep" when all months are in one year, otherwise "Sep 26"."""
-    return "substring(datum.value, 0, 3)" if len({m.month.year for m in monthly}) <= 1 else "datum.value"
+    """Vega label expression: month names only ("Sep"), with the year on the first month and on each January
+    ("Nov 25", "Dec", "Jan 26") when the months span more than one year, so the labels never run together."""
+    if len({m.month.year for m in monthly}) <= 1:
+        return "substring(datum.value, 0, 3)"
+    first = _month_short(monthly[0])
+    return f"(substring(datum.value, 0, 3) == 'Jan' || datum.value == '{first}') ? datum.value : substring(datum.value, 0, 3)"
 
 
 @as_one_view
@@ -170,14 +174,16 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
     rows = [{"Category": c.category, "Value": c.amount_paise, "Amount": format_money(c.amount_paise), "Share": format_percent(c.share_pct)}
             for c in shown]  # fmt: skip
     data = pd.DataFrame(rows)
-    ring = alt.Chart(data).mark_arc(innerRadius=size * 0.32, outerRadius=size * 0.46, cornerRadius=4, padAngle=0.02).encode(
+    ring = alt.Chart(data).mark_arc(innerRadius=size * 0.36, outerRadius=size * 0.46, cornerRadius=4, padAngle=0.02).encode(
         theta=alt.Theta("Value:Q", stack=True),
         color=alt.Color("Category:N", scale=alt.Scale(domain=[c.category for c in shown], range=colours), legend=None),
         order=alt.Order("Value:Q", sort="descending"),
         tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
     )  # fmt: skip
-    label = alt.Chart(pd.DataFrame({"t": [format_money(total)]})).mark_text(
-        fontSize=15, fontWeight=700, color=VALUE_LABEL).encode(text="t:N")  # fmt: skip
+    text = format_money(total)
+    hole = size * 0.36 * 2 - 10  # the hole's width, less a margin
+    font = max(9, min(15, int(hole / (0.62 * len(text)))))  # bold digits are about 0.62 em wide: the total fits the hole
+    label = alt.Chart(pd.DataFrame({"t": [text]})).mark_text(fontSize=font, fontWeight=700, color=VALUE_LABEL).encode(text="t:N")
     chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
     legend = [(c.category, format_percent(c.share_pct), colour) for c, colour in zip(shown, colours, strict=True)]
     return chart, legend

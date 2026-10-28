@@ -369,7 +369,7 @@ def _expense_card(data: dict[str, Any]) -> None:
         if not categories:
             _no_data("No expenses in this period.")
             return
-        chart, legend = expense_donut(categories, size=128)
+        chart, legend = expense_donut(categories, size=150)
         row = st.container(horizontal=True, wrap=True, gap="medium", vertical_alignment="center", key="fq-donut-row")
         show_chart(row, chart, width="content")
         row.html('<ul class="fq-legend">' + "".join(
