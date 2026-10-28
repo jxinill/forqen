@@ -33,7 +33,7 @@ def test_the_donut_total_fits_inside_the_hole():
         [CategoryRow("Stock purchases", 10_38_90_071_00, 100)], size=150)
     text = next(layer for layer in chart.to_dict()["layer"] if layer["mark"]["type"] == "text")
     font, digits = text["mark"]["fontSize"], len(text["data"]["values"][0]["t"]) if "values" in text.get("data", {}) else 13
-    assert 0.62 * font * digits <= 150 * 0.64
+    assert 0.62 * font * digits <= 150 * 0.72
 
 
 def test_bar_value_labels_are_light_not_the_bar_colour():

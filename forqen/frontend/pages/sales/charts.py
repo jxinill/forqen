@@ -41,7 +41,7 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
         .encode(
             y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
-            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS), scale=alt.Scale(nice=True, padding=8)),
+            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
             color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
             tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Share:Q", title="Share %"),
                      alt.Tooltip("Orders:Q")],
