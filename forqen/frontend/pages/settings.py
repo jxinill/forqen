@@ -4,6 +4,7 @@ business's data and the Privacy page. Each section shows only what the person's 
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
@@ -120,6 +121,48 @@ def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
         page_link("privacy", "What is sent, and when: Privacy", ":material/shield:")
 
 
+PATH_LABELS = {"template": "Verified answer", "verified_figures": "Verified figures (AI off)", "ai": "AI written, checked",
+               "ai_rejected": "AI answer rejected, verified figures shown", "ai_error": "AI unavailable, verified figures shown",
+               "ai_general": "General explanation, no business data"}  # fmt: skip
+
+
+def _tools_and_dates(entry) -> str:
+    parts = []
+    for t in entry.tools:
+        dates = f"{t.start} to {t.end}" if t.start and t.end else "no dates"
+        parts.append(f"{t.tool}: {dates}" + (f" ({t.period})" if t.period else ""))
+    return "; ".join(parts) or "No tools"
+
+
+def _assistant_activity(services: AppServices, ctx: BusinessContext) -> None:
+    """Owner only: how the assistant's answers went, and the questions people marked as not helpful."""
+    if not ctx.can(Permission.DATA_CONTROL):
+        return
+    section_title("Assistant activity")
+    with st.container(border=True):
+        summary = services.questions.summary(ctx)
+        days = services.questions.retention_days
+        st.caption(f"Questions asked in this business, with customer, supplier and staff names hidden. Only Owners see this. "
+                   f"Entries are deleted after {days} days.")  # fmt: skip
+        if not summary.questions:
+            st.caption("No questions yet.")
+            return
+        key_value_list([("Questions", f"{summary.questions:,}"),
+                        *((PATH_LABELS.get(p, p), f"{n:,}") for p, n in sorted(summary.by_path.items(), key=lambda x: -x[1])),
+                        ("AI answers rejected by the figure check", f"{summary.rejected:,}"),
+                        ("Thumbs up", f"{summary.thumbs_up:,}"), ("Thumbs down", f"{summary.thumbs_down:,}")])  # fmt: skip
+        if summary.down_by_reason:
+            st.markdown("**Thumbs down by reason**")
+            key_value_list([(reason, f"{n:,}") for reason, n in sorted(summary.down_by_reason.items(), key=lambda x: -x[1])])
+        down = services.questions.thumbs_down(ctx)
+        if down:
+            st.markdown("**Questions marked not helpful**")
+            st.dataframe(pd.DataFrame([{"Asked": q.created_at[:10], "Question": q.entry.question, "Reason": q.feedback_reason or "—",
+                                        "Answered by": PATH_LABELS.get(q.entry.answer_path, q.entry.answer_path),
+                                        "Tools and exact dates": _tools_and_dates(q.entry)} for q in down]),
+                         hide_index=True, width="stretch")  # fmt: skip
+
+
 def _links(ctx: BusinessContext | None) -> None:
     section_title("Team and your data")
     with st.container(border=True):
@@ -137,6 +180,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
     if ctx is not None:
         _business(services, ctx)
         _ai_and_privacy(services, ctx)
+        _assistant_activity(services, ctx)
     _links(ctx)
 
 

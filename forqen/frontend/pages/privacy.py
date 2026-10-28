@@ -29,6 +29,7 @@ class PrivacyFacts:
     documents: str
     usage_stats_off: bool
     backups: str = ""  # what happens to deleted data in backups, with the configured rotation
+    question_log_days: int = 180  # assistant questions are deleted after this many days
 
 
 def _usage_stats_off() -> bool:
@@ -43,6 +44,7 @@ def privacy_facts(services: AppServices, ctx: BusinessContext | None) -> Privacy
         ai_on=bool(ctx and ctx.business.ai_enabled), names_shared=bool(ctx and ctx.business.share_names),
         database=str(settings.database_path), documents=str(settings.database_path.parent / "documents"),
         usage_stats_off=_usage_stats_off(), backups=backups_note(settings.backup_keep_daily, settings.backup_keep_weekly),
+        question_log_days=settings.question_log_days,
     )  # fmt: skip
 
 
@@ -84,6 +86,16 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
          "The AI cannot change anything: it can only read your records. It cannot add, edit or delete records or make "
          "payments. Every figure in its answer is checked against your records, and an answer that does not match is not "
          "shown."),
+        ("Questions you ask the assistant",
+         "Each question is saved in this business's records so the Owner can see which questions the assistant answers "
+         "well and which it gets wrong, together with how it was answered, which records and exact dates it used, and any "
+         "thumbs up or down you give. **Customer, supplier and staff names are replaced with labels like “Customer A” "
+         "before a question is saved**, and if Forqen cannot check a question for names it saves a placeholder instead. "
+         "Task and reminder text is never saved, and the answers themselves are not saved. **Only the business's Owner can "
+         f"see the saved questions.** They are deleted automatically after {facts.question_log_days} days, they are included "
+         "when the Owner exports the business's data, and they are deleted with the business. If you delete your account, "
+         "your saved questions stay with the business but are no longer linked to you. Saving a question never sends "
+         "anything to an AI service."),
         *([("Who processes your data", processor)] if processor else []),
         ("What else leaves this computer",
          "Nothing else. The pages, fonts and icons all come from the computer running Forqen; your browser contacts no "
