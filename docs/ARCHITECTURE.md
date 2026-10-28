@@ -62,6 +62,15 @@ Only the owner's repository writes to it. Deleting a business asks every owner t
 The Assistant page (`forqen/frontend/pages/assistant.py`) only displays answers; Home and other pages hand questions to
 it.
 
+## The question log
+
+After each answer, the Assistant page records a question log entry (`forqen/assistant/question_log.py: build_entry`,
+outside the core, so answering is unchanged): the question with names replaced by the shared redactor's labels and
+task text removed (fail closed: a placeholder if it cannot be checked), each tool with its arguments (stamped on
+`ToolResult.arguments` by the registry) and exact dates, the answer path, grounding and leak-check results, latency,
+model and provider error kinds. Never the answer text. The table `question_log` is shared (written only by
+`forqen/data/question_log.py`); `QuestionLogService` checks permissions (Owner-only reading) and applies retention.
+
 ## Guard tests
 
 - `tests/test_architecture.py`: layer rules, modules not importing each other, bridges, table ownership, no float

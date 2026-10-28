@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1.0 (2026-10-28) Question logging
+
+- Every assistant question is logged for the business: how it was answered (verified answer, verified figures, AI),
+  the template intent, the modules offered to the AI, every tool with its arguments, the named period and the exact
+  dates, the grounding and leak-check results, latency, model and fallback, and the provider's error kind. Customer,
+  supplier and staff names are replaced by labels before saving; task and reminder text and the answer text are never
+  saved. Saving never contacts an AI provider.
+- Thumbs up and down under every answer, with quick reasons for thumbs down.
+- Settings → Assistant activity (Owners only): answers by path, rejected AI answers, feedback by reason, and the
+  questions marked not helpful with their tools and exact dates.
+- A one-time notice on the Assistant page, and a new Privacy section. Entries are deleted after 180 days
+  (`FORQEN_QUESTION_LOG_DAYS`), exported and deleted with the business, and unlinked when an account is deleted.
+- BACKLOG.md: the Version 1.1 roadmap (5.1 to 5.5) and the Later list.
+
 ## v1.0.2 (2026-10-28) Visual fixes
 
 From a check of the trader and restaurant samples at desktop and phone width:

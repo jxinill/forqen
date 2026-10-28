@@ -2,12 +2,16 @@
 
 The conversation sits in a comfortable reading column with the question box pinned to the bottom. With an empty
 conversation the page offers suggested questions. Each answer shows a small label saying how it was written, the answer
-itself, and the supporting figures behind "Show the numbers". Questions asked from the Home card or another page arrive
-here through PENDING and are answered on this page. The assistant's logic is unchanged: this module only displays it.
+itself, the supporting figures behind "Show the numbers", and thumbs up or down. Questions asked from the Home card or
+another page arrive here through PENDING and are answered on this page. The assistant's logic is unchanged: this module
+only displays it. Each question is recorded in the question log (names hidden; forqen/assistant/question_log.py), and a
+one-time notice tells each user so.
 """
 
 from __future__ import annotations
 
+import logging
+import time
 from html import escape
 from typing import Any
 
@@ -17,6 +21,9 @@ import streamlit as st
 from forqen.ai.providers import ChatMessage
 from forqen.app_factory import AppServices
 from forqen.assistant.core import AnswerMode, AssistantAnswer
+from forqen.assistant.question_log import build_entry
+from forqen.errors import ForqenError
+from forqen.services.question_log import FEEDBACK_REASONS
 from forqen.services.auth import BusinessContext
 
 from ..design.components import empty_state, page_header
@@ -34,6 +41,14 @@ CHIPS = {
     AnswerMode.AI_REJECTED: ("Verified figures, the AI answer could not be checked", "danger"),
 }
 BASIS = {"verified": "From your records", "provided": "Stated by you", "estimate": "Estimate"}
+
+logger = logging.getLogger(__name__)
+
+
+def notice_text(days: int) -> str:
+    return (f"Your questions are saved so the business can see which ones the assistant answers well. Customer, supplier "
+            f"and staff names are hidden before saving, and task and reminder text and the answers themselves are not "
+            f"saved. Only the business Owner can see the saved questions, and they are deleted after {days} days.")  # fmt: skip
 
 
 def chat_key(ctx: BusinessContext) -> str:
@@ -96,9 +111,63 @@ def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, An
     chat.append({"role": "user", "text": question})
     selected = st.session_state.get("fq_home_period")  # Home's reporting period, when the question names none
     default_period = getattr(selected, "value", selected) or None
+    started = time.monotonic()
     with st.spinner("Reading your verified records…"):  # disappears with the answer (a status box would stay)
         answer = services.assistant.answer(ctx, question, history, share_names=share_names, default_period=default_period)
-    chat.append({"role": "assistant", "answer": answer, "shared_names": share_names})
+    log_id = None
+    try:  # the log never stands in the way of an answer
+        log_id = services.questions.record(ctx, build_entry(services.assistant, ctx, answer, int((time.monotonic() - started) * 1000)))
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not record the question in the question log.", exc_info=True)
+    chat.append({"role": "assistant", "answer": answer, "shared_names": share_names, "log_id": log_id})
+
+
+def _save_feedback(services: AppServices, ctx: BusinessContext, message: dict[str, Any], value: str, reason: str = "") -> None:
+    try:
+        services.questions.feedback(ctx, message["log_id"], value, reason)
+    except ForqenError as exc:
+        st.toast(exc.user_message, icon=":material/error:")
+        return
+    message["feedback"], message["reason"] = value, reason
+    st.toast("Thanks, your feedback was saved.", icon=":material/check_circle:")
+
+
+def feedback_row(services: AppServices, ctx: BusinessContext, message: dict[str, Any]) -> None:
+    """Thumbs up or down under an answer; thumbs down offers quick reasons. Saved with the question log entry."""
+    log_id = message.get("log_id")
+    if log_id is None:
+        return
+    chosen = message.get("feedback")
+    row = st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"fq-feedback-{log_id}")
+    if row.button("", icon=":material/thumb_up:", key=f"fq_fb_up_{log_id}", help="Helpful",
+                  type="primary" if chosen == "up" else "secondary"):  # fmt: skip
+        _save_feedback(services, ctx, message, "up")
+        st.rerun()
+    if row.button("", icon=":material/thumb_down:", key=f"fq_fb_down_{log_id}", help="Not helpful",
+                  type="primary" if chosen == "down" else "secondary"):  # fmt: skip
+        _save_feedback(services, ctx, message, "down")
+        st.rerun()
+    if chosen == "down":
+        st.caption("What went wrong?" if not message.get("reason") else f"Saved: {message['reason']}. You can choose another reason.")
+        reasons = st.container(horizontal=True, wrap=True, gap="small", key=f"fq-feedback-reasons-{log_id}")
+        for reason in FEEDBACK_REASONS:
+            if reasons.button(reason, key=f"fq_fb_reason_{log_id}_{reason}",
+                              type="primary" if message.get("reason") == reason else "secondary"):  # fmt: skip
+                _save_feedback(services, ctx, message, "down", reason)
+                st.rerun()
+
+
+def log_notice(services: AppServices, ctx: BusinessContext) -> None:
+    """Shown once per user, the first time they use the Assistant page, until they dismiss it."""
+    principal = ctx.principal
+    if services.questions.notice_seen(principal):
+        return
+    with st.container(border=True, key="fq-log-notice"):
+        st.markdown("**Questions are saved, with names hidden**")
+        st.caption(notice_text(services.questions.retention_days))
+        if st.button("Got it", key="fq_log_notice_ok"):
+            services.questions.dismiss_notice(principal)
+            st.rerun()
 
 
 def suggested_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
@@ -118,6 +187,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         head, new = st.columns([4, 1], vertical_alignment="bottom")
         with head:
             page_header("Assistant", "Ask about your business. Answers come from your own verified records.", eyebrow="Forqen")
+        log_notice(services, ctx)
         if chat and new.button("New conversation", icon=":material/add_comment:", key="fq_new_chat", width="stretch"):
             chat.clear()
             st.rerun()
@@ -143,6 +213,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             else:
                 with st.chat_message("assistant", avatar=":material/auto_awesome:"):
                     render_answer(message["answer"], services, message.get("shared_names", False))
+                    feedback_row(services, ctx, message)
     submitted = st.chat_input("Ask about your revenue, expenses, sales, stock or tasks…", accept_file=True,
                               file_type=["csv", "xlsx", "pdf"], max_chars=2000, key="fq_assistant_chat")  # fmt: skip
     if submitted is not None:
@@ -155,4 +226,5 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.rerun()
 
 
-__all__ = ["CHIPS", "PENDING", "ask", "attach", "chat_key", "chip", "render", "render_answer", "suggested_prompts"]
+__all__ = ["CHIPS", "PENDING", "ask", "attach", "chat_key", "chip", "feedback_row", "log_notice", "notice_text", "render",
+           "render_answer", "suggested_prompts"]

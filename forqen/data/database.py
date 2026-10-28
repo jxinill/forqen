@@ -602,6 +602,46 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX sales_order_lines_by_product ON sales_order_lines (business_id, product_id, order_id)",
         ),
     ),
+    (
+        15,
+        (  # Question log and feedback (forqen/data/question_log.py). The question is stored with customer, supplier and
+            # staff names replaced by labels; the AI's answer text and task or reminder text are never stored. Entries
+            # stay when their author deletes their account, without the link to them.
+            """
+            CREATE TABLE question_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                question TEXT NOT NULL,
+                answer_path TEXT NOT NULL,
+                intent TEXT NOT NULL DEFAULT '',
+                modules TEXT NOT NULL DEFAULT '[]',
+                tools TEXT NOT NULL DEFAULT '[]',
+                grounding TEXT NOT NULL,
+                failed_figures TEXT NOT NULL DEFAULT '[]',
+                leak_check TEXT NOT NULL,
+                latency_ms INTEGER NOT NULL,
+                model TEXT NOT NULL DEFAULT '',
+                fallback_used INTEGER NOT NULL DEFAULT 0,
+                provider_error TEXT NOT NULL DEFAULT '',
+                feedback TEXT CHECK (feedback IN ('up', 'down')),
+                feedback_reason TEXT NOT NULL DEFAULT '',
+                feedback_at TEXT
+            )
+            """,
+            "CREATE INDEX question_log_by_business ON question_log (business_id, created_at)",
+            "CREATE INDEX question_log_by_time ON question_log (created_at)",
+            """
+            CREATE TABLE user_notices (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                notice TEXT NOT NULL,
+                seen_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, notice)
+            )
+            """,
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

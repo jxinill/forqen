@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from forqen.data.accounts import AccountRepository
 from forqen.data.backups import KEEP_DAILY, KEEP_WEEKLY
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
+from forqen.data.question_log import QuestionLogRepository
 from forqen.data.repositories import (
     AuditLogRepository,
     BusinessExportReader,
@@ -81,6 +82,8 @@ TABLE_NOTES = {
     "admin_staff": "Staff directory.", "admin_tasks": "Tasks.", "admin_reminders": "Reminders.",
     "audit_log": "The activity log: who did what, and when.", "invites": "Invitations to join the business (codes are not included).",
     "memberships": "Who has access, by user id (see members.csv for names).",
+    "question_log": "Questions asked to the assistant (names replaced by labels), how each was answered, the tools and exact "
+                    "dates used, and thumbs up or down. Answer texts are not kept.",
 }  # fmt: skip
 
 
@@ -191,6 +194,7 @@ def delete_business(services: AppServices, ctx: BusinessContext, typed_name: str
         for shared in (CustomerRepository, ProductRepository, SupplierRepository):
             shared(db, bid).delete_all(conn, demo_only=False)
         AuditLogRepository(db, bid).delete_all(conn)
+        QuestionLogRepository(db, bid).delete_business_records(conn)
         AccountRepository(db).delete_invites_of_business(bid, conn)
         MembershipRepository(db).delete_for_business(bid, conn)
         UserPreferenceRepository(db).forget_value(bid, conn)
