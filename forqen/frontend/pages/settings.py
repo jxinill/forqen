@@ -97,6 +97,27 @@ def _business(services: AppServices, ctx: BusinessContext) -> None:
                     _saved("Business details saved. The change is recorded in the activity log.")
 
 
+def _payments(services: AppServices, ctx: BusinessContext) -> None:
+    """Owner only: the UPI ID and name used in WhatsApp payment reminders."""
+    if not ctx.can(Permission.DATA_CONTROL):
+        return
+    business = ctx.business
+    section_title("Payments")
+    with st.container(border=True):
+        with st.form("fq_settings_payments", border=False):
+            upi = st.text_input("UPI ID (optional)", value=business.upi_id, max_chars=120, placeholder="yourshop@okbank",
+                                help="Added as a UPI payment link to payment reminders, with the amount and invoice numbers.")
+            payee = st.text_input("Name shown for payments (optional)", value=business.payee_name, max_chars=60,
+                                  placeholder=business.name, help="Used in reminders and the UPI link. Your business name if empty.")
+            if st.form_submit_button("Save payment details", type="primary"):
+                try:
+                    services.businesses.set_payment_details(ctx, upi_id=upi, payee_name=payee)
+                except ForqenError as exc:
+                    st.error(exc.user_message, icon=":material/error:")
+                else:
+                    _saved("Payment details saved. The change is recorded in the activity log.")
+
+
 def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
     business = ctx.business
     section_title("AI and privacy")
@@ -179,6 +200,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
         _account(services, principal)
     if ctx is not None:
         _business(services, ctx)
+        _payments(services, ctx)
         _ai_and_privacy(services, ctx)
         _assistant_activity(services, ctx)
     _links(ctx)

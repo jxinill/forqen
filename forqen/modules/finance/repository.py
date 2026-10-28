@@ -13,6 +13,7 @@ from forqen.data.recent import remembered
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import NotFoundError, ValidationError
 
+from .followups import FollowUp, FollowUpDraft, FollowUpKind
 from .importer import ExistingRecords, ImportPlan, OpenInvoice, PlannedRow
 from .models import (
     FinanceDataState,
@@ -32,8 +33,8 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",
-                  "finance_documents", "finance_saved_metrics")  # fmt: skip
+FINANCE_TABLES = ("finance_followups", "finance_invoice_payments", "finance_transactions", "finance_import_batches",
+                  "finance_invoices", "finance_documents", "finance_saved_metrics")  # fmt: skip
 
 
 # Value -> member lookups: a dict is several times faster than calling the enum for each of 200,000 rows.
@@ -164,6 +165,34 @@ class FinanceRepository(TenantScopedRepository):
             out.setdefault(r["invoice_id"], []).append(
                 Payment(r["id"], r["invoice_id"], date.fromisoformat(r["payment_date"]), r["amount_paise"], r["note"], r["transaction_id"]))
         return out
+
+    # ------------------------------------------------------------------ follow-ups
+
+    def add_followup(self, draft: FollowUpDraft, *, user_id: str | None) -> int:
+        with self._db.transaction() as conn:
+            return int(conn.execute(
+                "INSERT INTO finance_followups (business_id, customer_id, customer_name, invoice_id, followup_date, kind, sent, "
+                "note, promised_date, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (self.business_id, draft.customer_id, draft.customer_name, draft.invoice_id, draft.followup_date.isoformat(),
+                 str(draft.kind), int(draft.sent), draft.note,
+                 draft.promised_date.isoformat() if draft.promised_date else None, user_id, utc_now()),
+            ).lastrowid)  # fmt: skip
+
+    def update_followup(self, followup_id: int, *, sent: bool, promised_date: date | None, note: str) -> bool:
+        with self._db.transaction() as conn:
+            return conn.execute(
+                "UPDATE finance_followups SET sent = ?, promised_date = ?, note = ? WHERE id = ? AND business_id = ?",
+                (int(sent), promised_date.isoformat() if promised_date else None, note, followup_id, self.business_id),
+            ).rowcount == 1  # fmt: skip
+
+    def list_followups(self) -> list[FollowUp]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM finance_followups WHERE business_id = ? ORDER BY followup_date, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        return [FollowUp(r["id"], r["customer_name"], r["customer_id"], r["invoice_id"], date.fromisoformat(r["followup_date"]),
+                         FollowUpKind(r["kind"]), bool(r["sent"]), r["note"],
+                         date.fromisoformat(r["promised_date"]) if r["promised_date"] else None, r["created_at"])
+                for r in rows]  # fmt: skip
 
     def list_payments(self, invoice_id: int) -> list[Payment]:
         with self._db.transaction() as conn:

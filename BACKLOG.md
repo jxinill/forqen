@@ -19,7 +19,7 @@ Forqen must not hold real customers' data on a server until each of these is don
 In this order. Each phase is its own branch and release.
 
 1. **5.1 Question logging and feedback.** Done in v1.1.0. Every assistant question logged (names replaced by labels, no task or reminder text, no AI answer text), thumbs up and down with reasons, an Owner-only "Assistant activity" view in Settings, 180-day retention.
-2. **5.2 Payment follow-ups with WhatsApp reminders.** Overdue invoices turned into follow-up lists, with a ready-to-send WhatsApp message per customer (opened in WhatsApp by the user; Forqen sends nothing itself).
+2. **5.2 Payment follow-ups with WhatsApp reminders.** Done in v1.2.0. Overdue invoices turned into follow-up lists, with a ready-to-send WhatsApp message per customer (opened in WhatsApp by the user; Forqen sends nothing itself).
 3. **5.3 Supplier payables and cash forecast.** Supplier bills with due dates (purchases on credit), what is owed to whom and when, and a simple forecast of cash in and out for the coming weeks.
 4. **5.4 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.

@@ -25,6 +25,7 @@ from forqen.assistant.core.periods import (
 )
 from forqen.models.identity import Permission
 from forqen.modules.finance.anomalies import find_unusual_transactions
+from forqen.modules.finance.followups import MIN_PAID_INVOICES, RANKING_RULE, customer_key, promises_between, week_of
 from forqen.modules.finance.calculations import (
     TransactionFilter,
     compute_totals,
@@ -36,7 +37,7 @@ from forqen.modules.finance.metrics.catalog import METRICS_BY_KEY
 from forqen.modules.finance.metrics.service import MetricsService
 from forqen.modules.finance.metrics.sources import suggest_ad_categories
 from forqen.modules.finance.models import ProfitEffect, TransactionType
-from forqen.models.money import change_percent, format_money, format_percent, percent
+from forqen.models.money import change_percent, format_money, format_number, format_percent, percent
 from forqen.modules.finance.service import FinanceService
 from forqen.services.auth import BusinessContext
 from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
@@ -312,6 +313,71 @@ class FinanceTools:
                           "Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.",
                           facts, rows)  # fmt: skip
 
+    def followup_list(self, ctx, args, names: Redactor) -> ToolResult:
+        """Who to call: customers with overdue invoices in the Collections order, and promised payments in a period
+        (this week unless one is given). Follow-up notes are free text and never part of the result."""
+        today = self._finance.today()
+        if "period" in args:  # a given period is resolved (and refused if it is not a period); none: this week
+            period = self._period(args)
+            start, end, label = period.start, period.end, period.describe()
+        else:
+            start, end = week_of(today)
+            label = f"this week ({start:%d %b} to {end:%d %b %Y})"
+        source = "Your Forqen invoices, payments and follow-ups" + names.when_redacted("; customer names replaced with labels")
+        rows = self._finance.collections(ctx)
+        followups = self._finance.followups(ctx)
+        owed = {r.key: r.owed_paise for r in rows}
+        promises = promises_between(followups, start, end)
+        if not self._finance.invoices(ctx):
+            return ToolResult(_name("get_followup_list"), "Who to follow up with", f"As of {today:%d %b %Y}", source,
+                              missing=("No invoices have been added in Forqen.",), period_start=start, period_end=end)  # fmt: skip
+        by_amount = {r.key: n for n, r in enumerate(sorted(rows, key=lambda r: (-r.owed_paise, r.customer_name.lower())), start=1)}
+        overdue_rows = tuple({
+            "list": "overdue", "rank": n, "customer": names(r.customer_name, "Customer"), "overdue_group": r.bucket_label,
+            "overdue": _money(r.overdue_paise), "owed": _money(r.owed_paise), "owed_rank": by_amount[r.key],
+            "oldest_invoice": r.oldest.invoice_number, "days_overdue": r.oldest.days_overdue,
+            "last_payment": f"{r.last_payment:%d %b %Y}" if r.last_payment else "none recorded",
+            "last_followup": f"{r.last_followup.label}, {r.last_followup.followup_date:%d %b %Y}" if r.last_followup else "none",
+            "promised_date": f"{r.promised_date:%d %b %Y}" if r.promised_date else "none",
+            "promise_passed": "yes" if r.promise_passed else "no",
+        } for n, r in enumerate(rows[:MAX_ROWS], start=1))  # fmt: skip
+        promise_rows = tuple({
+            "list": "promise", "customer": names(f.customer_name, "Customer"), "promised_date": f"{f.promised_date:%d %b %Y}",
+            "still_owed": _money(owed.get(customer_key(f.customer_id, f.customer_name), 0)),
+        } for f in promises[:MAX_ROWS])  # fmt: skip
+        overdue_paise = sum(r.overdue_paise for r in rows)
+        facts = (
+            Fact("Customers overdue", str(len(rows)), amount=len(rows)),
+            Fact("Overdue", _money(overdue_paise), amount=overdue_paise),
+            Fact("Promised dates passed", str(sum(r.promise_passed for r in rows)), amount=sum(r.promise_passed for r in rows)),
+            Fact("Promises in the period", str(len(promises)), amount=len(promises)),
+        )
+        return ToolResult(_name("get_followup_list"), "Who to follow up with", f"As of {today:%d %b %Y}; promises {label}",
+                          source, RANKING_RULE, facts, overdue_rows + promise_rows, period_start=start, period_end=end)  # fmt: skip
+
+    def payment_behaviour(self, ctx, args, names: Redactor) -> ToolResult:
+        today = self._finance.today()
+        source = "Your Forqen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
+        behaviour = self._finance.payment_behaviour(ctx)
+        if not behaviour:
+            return ToolResult(_name("get_payment_behaviour"), "How customers have paid", f"As of {today:%d %b %Y}", source,
+                              missing=("No invoices have been added in Forqen.",))  # fmt: skip
+        enough = [b for b in behaviour if b.enough_history]
+        rows = tuple({
+            "customer": names(b.customer_name, "Customer"), "paid_invoices": b.paid_invoices,
+            "average_days_late": format_number(b.avg_days_late) if b.enough_history else "not enough history",
+            "paid_on_time": _pct(b.on_time_pct) if b.enough_history else "not enough history",
+        } for b in behaviour[:MAX_ROWS])  # fmt: skip
+        facts = (Fact("Customers with enough history", str(len(enough)), amount=len(enough)),)
+        return ToolResult(_name("get_payment_behaviour"), "How customers have paid", f"As of {today:%d %b %Y}", source,
+                          f"Based on their past invoices: only fully paid invoices count; days late = the date of the payment "
+                          f"that completed the invoice minus its due date (0 if on time). Shown only with at least "
+                          f"{MIN_PAID_INVOICES} paid invoices.", facts, rows)  # fmt: skip
+
+    def private_texts(self, ctx: BusinessContext) -> list[str]:
+        """Follow-up notes: free text the business typed, never sent to an AI provider (like Admin's task text)."""
+        return [f.note for f in self._finance.followups(ctx) if f.note.strip()]
+
     def unusual(self, ctx, args, names: Redactor) -> ToolResult:
         period = self._period(args)
         txns = self._txns(ctx, period)
@@ -508,6 +574,12 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              _period_schema()),
         tool("get_cash_position", "Cash position: the bank balance on the latest uploaded statement, money in, money out "
              "and net cash flow for a period, and what customers owe as of today.", tools.cash_position, _period_schema()),
+        tool("get_followup_list", "Who to call about overdue invoices, in order (oldest overdue first, then the largest "
+             "amount), with each customer's last payment, last follow-up and any promised payment date; also payment promises "
+             "falling in a period (this week unless a period is given).", tools.followup_list,
+             {"type": "object", "properties": {"period": PERIOD_PARAM, **DATE_PARAMS}}, takes_period=False),
+        tool("get_payment_behaviour", "How each customer has paid past invoices: average days late and share paid on time "
+             "(only with at least 3 fully paid invoices).", tools.payment_behaviour, NO_PARAMS, takes_period=False),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip
@@ -550,6 +622,7 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
         ),  # fmt: skip
         default_tools=(_name("get_financial_summary"),),
         party_names=tools.party_names,
+        private_texts=tools.private_texts,
         fixed_phrases=("Meta Ads", "Google Ads Manager"),  # named in the advertising tool's guidance
     )
 

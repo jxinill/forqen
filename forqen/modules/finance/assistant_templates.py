@@ -18,6 +18,8 @@ RECEIVABLES = "finance.get_receivables"
 UNUSUAL = "finance.find_unusual_transactions"
 COVERAGE = "finance.get_data_coverage"
 CASH = "finance.get_cash_position"
+FOLLOWUPS = "finance.get_followup_list"
+BEHAVIOUR = "finance.get_payment_behaviour"
 MY = r"(?:my |our |the )?"
 LIST = 5
 
@@ -152,6 +154,72 @@ def receivables(inp: TemplateInput) -> str:
     return "\n".join(lines)
 
 
+def _no_invoices(inp: TemplateInput, tool: str) -> str | None:
+    if not inp.result(tool).facts:
+        return f"{inp.when}, there are no invoices in Forqen yet, so there is nobody to follow up with."
+    return None
+
+
+def _overdue_rows(inp: TemplateInput) -> list[dict]:
+    return [r for r in inp.result(FOLLOWUPS).rows if r.get("list") == "overdue"]
+
+
+def call_today(inp: TemplateInput) -> str:
+    if empty := _no_invoices(inp, FOLLOWUPS):
+        return empty
+    rows = _overdue_rows(inp)
+    if not rows:
+        return f"{inp.when}, no customer has an overdue invoice, so there is nobody to chase."
+    lines = [f"{inp.when}, {inp.value(FOLLOWUPS, 'Customers overdue')} customer{'s have' if len(rows) != 1 else ' has'} overdue "
+             f"invoices, together {inp.value(FOLLOWUPS, 'Overdue')}. Call them in this order (oldest overdue first, then the "
+             f"largest amount):"]  # fmt: skip
+    for r in rows[:LIST]:
+        line = f"- {r['customer']}: {r['overdue']} overdue; invoice {r['oldest_invoice']} is {r['days_overdue']} days overdue"
+        if r["promise_passed"] == "yes":
+            line += f"; they promised to pay by {r['promised_date']}, which has passed"
+        elif r["promised_date"] != "none":
+            line += f"; they promised to pay by {r['promised_date']}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def owes_most(inp: TemplateInput) -> str:
+    if empty := _no_invoices(inp, FOLLOWUPS):
+        return empty
+    rows = sorted(_overdue_rows(inp), key=lambda r: r["owed_rank"])
+    if not rows:
+        return f"{inp.when}, no customer has an overdue invoice. Ask about outstanding invoices to see what is owed but not yet due."
+    lines = [f"{inp.when}, among customers with overdue invoices, these owe you the most in total (overdue and not yet due):"]
+    lines += [f"- {r['customer']}: {r['owed']} owed, of which {r['overdue']} is overdue" for r in rows[:LIST]]
+    return "\n".join(lines)
+
+
+def pays_late(inp: TemplateInput) -> str:
+    result = inp.result(BEHAVIOUR)
+    if not result.facts:
+        return f"{inp.when}, there are no invoices in Forqen yet, so there is no payment history."
+    rows = [r for r in result.rows if r["average_days_late"] != "not enough history"]
+    if not rows:
+        return (f"{inp.when}, no customer has at least 3 fully paid invoices yet, so there is not enough history to say who "
+                "pays late.")  # fmt: skip
+    late = [r for r in rows if r["average_days_late"] not in ("0", "0.0")]
+    if not late:
+        return f"{inp.when}, every customer with enough history (at least 3 paid invoices) has paid on time."
+    lines = [f"{inp.when}, based on their past invoices (customers with at least 3 fully paid invoices), these pay late most:"]
+    lines += [f"- {r['customer']}: on average {r['average_days_late']} days late; {r['paid_on_time']} of invoices paid on time"
+              for r in late[:LIST]]  # fmt: skip
+    return "\n".join(lines)
+
+
+def promises(inp: TemplateInput) -> str:
+    rows = [r for r in inp.result(FOLLOWUPS).rows if r.get("list") == "promise"]
+    if not rows:
+        return f"{inp.when}, no customer has a promised payment date recorded."
+    lines = [f"{inp.when}, {len(rows)} customer{'s' if len(rows) != 1 else ''} promised to pay:"]
+    lines += [f"- {r['customer']} by {r['promised_date']} (still owes {r['still_owed']})" for r in rows[:LIST]]
+    return "\n".join(lines)
+
+
 def cash(inp: TemplateInput) -> str:
     result = inp.result(CASH)
     lines = []
@@ -266,6 +334,28 @@ INTENTS = (
         rf"(?:show )?{MY}(?:revenue and expenses|revenue|profit|results) (?:by|each|per) month",
         r"month by month (?:revenue|figures|results)",
     ), (TREND,), monthly_trend),
+    Intent("finance.call_today", (
+        # "today" is taken out by the matcher as the intent's own period (extra_periods); the list is as of today anyway
+        # Not "chase" or "first": "Who should I chase first?" often follows a list of tasks, and the AI has that context
+        r"who (?:should|shall|do|must) (?:i|we) (?:call|ring|follow up with)",
+        r"who to call",
+        rf"(?:show )?{MY}(?:collections?|follow.?up) list",
+    ), (FOLLOWUPS,), call_today, period=PeriodUse.NONE, extra_periods=("today",)),
+    Intent("finance.owes_most", (
+        r"who owes (?:me|us) the most(?: money)?",
+        r"which customers? owes? (?:me|us) the most(?: money)?",
+    ), (FOLLOWUPS,), owes_most, period=PeriodUse.NONE),
+    Intent("finance.pays_late", (
+        r"who pays (?:me |us )?late",
+        r"which customers? pays? (?:me |us )?late",
+        rf"who (?:are|is) {MY}(?:late|slow) payers?",
+    ), (BEHAVIOUR,), pays_late, period=PeriodUse.NONE),
+    # The phrasings leave out "this week": the matcher takes it out as the intent's period (extra_periods).
+    Intent("finance.promises", (
+        r"(?:did|has|have) (?:anyone|anybody|any customers?) promised? to pay",
+        r"who (?:has )?promised to pay",
+        r"(?:any|which) (?:payment )?promises",
+    ), (FOLLOWUPS,), promises, extra_periods=("week",), extra_period_required=True),
     Intent("finance.data_coverage", (
         rf"what data do you have(?: about {MY}business)?",
         r"what (?:records|data) (?:do you have|have i uploaded|have we uploaded|is in forqen)",
@@ -277,7 +367,7 @@ TOPICS = (
     (r"\bloss(?:es)?\b", 3), (r"\bmargins?\b", 3), (r"\binvoices?\b", 3), (r"\bowe[sd]?\b|\bowing\b", 3),
     (r"\boutstanding\b", 3), (r"\boverdue\b", 3), (r"\breceivables?\b", 3), (r"\bcash\b", 3), (r"\bbank\b", 3),
     (r"\btransactions?\b", 3), (r"\btax(?:es)?\b", 3), (r"\badvert|\bads\b|\bmarketing\b|\broas\b", 3), (r"\bincome\b", 3),
-    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
+    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
     (r"\bcustomers?\b", 1), (r"\bsales?\b", 1), (r"\bmoney\b", 1), (r"\bbusiness\b", 1), (r"\bperform", 1),
 )  # fmt: skip
 

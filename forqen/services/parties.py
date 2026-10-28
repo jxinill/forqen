@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
+from forqen.models.payments import normalise_whatsapp
 from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft, SupplierDraft
 from forqen.services.auth import BusinessContext
 
@@ -84,6 +85,19 @@ class PartiesService:
         product_id = repo.create(clean)
         self._audit(ctx, "product.created", f"Added product {clean.name} (per {clean.unit.label}).")
         return product_id
+
+    def set_whatsapp(self, ctx: BusinessContext, customer_id: int, number: str) -> str:
+        """A customer's WhatsApp number for payment reminders (Sales or Finance edit rights). Returns it normalised."""
+        ctx.require_any(Permission.SALES_EDIT, Permission.FINANCE_EDIT,
+                        message="Your role ({role}) does not allow you to change customer details.")  # fmt: skip
+        clean = normalise_whatsapp(number)
+        repo = ctx.repository(CustomerRepository)
+        customer = repo.get(customer_id)
+        if customer is None:
+            raise NotFoundError("Customer not found.")
+        repo.set_whatsapp(customer_id, clean)
+        self._audit(ctx, "customer.whatsapp", f"{'Set' if clean else 'Removed'} the WhatsApp number of customer {customer.name}.")
+        return clean
 
     def create_supplier(self, ctx: BusinessContext, draft: SupplierDraft) -> int:
         """Suppliers belong with purchases, so adding one needs INVENTORY_EDIT."""

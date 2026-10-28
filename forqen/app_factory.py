@@ -13,6 +13,7 @@ from forqen.ai.secrets import SecretFilter
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
+from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
@@ -103,6 +104,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         questions=QuestionLogService(db, settings.question_log_days),
     )
     services.questions.purge_expired()  # entries past the retention period
+    finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services

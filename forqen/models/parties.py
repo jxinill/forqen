@@ -85,6 +85,7 @@ class Customer:
     customer_type: CustomerType
     created_at: str
     is_demo: bool
+    whatsapp: str = ""  # "+91XXXXXXXXXX" or "" (forqen/models/payments.py)
 
 
 @dataclass(frozen=True)

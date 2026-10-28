@@ -8,6 +8,7 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
 from forqen.models.parties import CustomerDraft, CustomerType
+from forqen.models.payments import normalise_whatsapp
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header
@@ -24,10 +25,15 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                                    format_func=lambda t: t.label)  # fmt: skip
             phone = left.text_input("Phone (optional)", max_chars=30)
             city = right.text_input("City (optional)", max_chars=80)
+            whatsapp = left.text_input("WhatsApp number (optional)", max_chars=20, placeholder="98765 43210",
+                                       help="An Indian mobile number, used for payment reminders that you send yourself.")
             saved = st.form_submit_button("Save customer", type="primary")
         if saved:
             try:
-                services.parties.create_customer(ctx, CustomerDraft(name, phone, city, kind))
+                normalise_whatsapp(whatsapp)  # checked before the customer is created
+                customer_id = services.parties.create_customer(ctx, CustomerDraft(name, phone, city, kind))
+                if whatsapp.strip():
+                    services.parties.set_whatsapp(ctx, customer_id, whatsapp)
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
