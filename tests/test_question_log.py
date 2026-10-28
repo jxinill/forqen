@@ -160,7 +160,9 @@ def test_only_an_owner_sees_the_log(app):
         app.questions.summary(viewer)
     with pytest.raises(PermissionDeniedError):
         app.questions.thumbs_down(viewer)
-    assert app.questions.summary(ctx_for(app)).questions >= 1
+    owner = ctx_for(app)
+    app.questions.record(owner, QuestionEntry("Owner check", "template", "passed", "not_needed", 3))  # its own entry
+    assert app.questions.summary(owner).questions >= 1
 
 
 def test_businesses_never_see_each_others_questions_or_feedback(app):
