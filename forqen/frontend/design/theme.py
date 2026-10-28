@@ -278,6 +278,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 /* Columns may shrink, but not below a usable width: they stack on narrow screens. */
 [data-testid="stColumn"] { min-width: 0; }
 @media (max-width: 640px) {
+  [data-testid="stButtonGroup"] > div { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; }  /* filter rows wrap instead of hiding options */
   [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
   [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100%% !important; width: 100%% !important; }
 }
