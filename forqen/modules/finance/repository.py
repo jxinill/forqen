@@ -249,6 +249,17 @@ class FinanceRepository(TenantScopedRepository):
                  utc_now()),
             ).lastrowid)  # fmt: skip
 
+    def insert_demo_bill_payments(self, payments: list[tuple[int, date, int, int]]) -> None:
+        """DEMO DATA only, in one transaction: (bill id, payment date, amount, transaction id), each a whole bill paid by a
+        whole, otherwise unlinked transaction (forqen/demo/bills.py builds them that way)."""
+        now = utc_now()
+        with self._db.transaction() as conn:
+            conn.executemany(
+                "INSERT INTO finance_bill_payments (business_id, bill_id, payment_date, amount_paise, note, transaction_id, is_demo, "
+                "created_by, created_at) VALUES (?, ?, ?, ?, '', ?, 1, NULL, ?)",
+                [(self.business_id, bill_id, when.isoformat(), amount, txn, now) for bill_id, when, amount, txn in payments],
+            )  # fmt: skip
+
     def delete_bill_payment(self, payment_id: int) -> bool:
         with self._db.transaction() as conn:
             return conn.execute("DELETE FROM finance_bill_payments WHERE id = ? AND business_id = ?",

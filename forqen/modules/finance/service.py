@@ -221,6 +221,23 @@ class FinanceService:
                     f"to bill {view.bill.bill_number} from {view.bill.supplier_name}.")  # fmt: skip
         return payment_id
 
+    def insert_demo_bills(self, ctx: BusinessContext, bills, credit_days: dict[str, int]) -> int:
+        """DEMO DATA bills (forqen/demo/bills.py): each paid one linked in full to the demo expense transaction that paid
+        it, so no figure changes. Returns how many bills were saved."""
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        drafts = [b.draft.validated(self.today()) for b in bills]
+        ids = repo.insert_bills(drafts, user_id=ctx.principal.user.id, source="demo", is_demo=True)
+        dates = {t.id: t.date for t in self._all_transactions(ctx)}
+        repo.insert_demo_bill_payments([(bill_id, dates[bill.transaction_id], draft.amount_paise, bill.transaction_id)
+                                        for bill_id, bill, draft in zip(ids, bills, drafts, strict=True)
+                                        if bill.transaction_id is not None])  # fmt: skip
+        suppliers = ctx.repository(SupplierRepository)
+        for name, days in credit_days.items():
+            if (supplier := suppliers.find(name)) is not None:
+                suppliers.set_credit_days(supplier.id, days)
+        return len(ids)
+
     def delete_bill_payment(self, ctx: BusinessContext, payment_id: int) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         if not self._repo(ctx).delete_bill_payment(payment_id):
