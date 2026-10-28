@@ -37,6 +37,8 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         fy_start_month=int(row["fy_start_month"]),
         setup_done=bool(row["setup_done"]),
         checklist_dismissed=bool(row["checklist_dismissed"]),
+        upi_id=row["upi_id"] if "upi_id" in row.keys() else "",
+        payee_name=row["payee_name"] if "payee_name" in row.keys() else "",
     )
 
 
@@ -100,6 +102,11 @@ class BusinessRepository:
         with self._db.transaction() as conn:
             conn.execute("UPDATE businesses SET ai_enabled = ?, share_names = ?, fy_start_month = ?, updated_at = ? WHERE id = ?",
                          (int(ai_enabled), int(share_names), fy_start_month, utc_now(), business_id))  # fmt: skip
+
+    def set_payment_details(self, business_id: str, *, upi_id: str, payee_name: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET upi_id = ?, payee_name = ?, updated_at = ? WHERE id = ?",
+                         (upi_id, payee_name, utc_now(), business_id))  # fmt: skip
 
     def mark_setup_done(self, business_id: str) -> None:
         with self._db.transaction() as conn:

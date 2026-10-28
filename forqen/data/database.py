@@ -642,6 +642,35 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             """,
         ),
     ),
+    (
+        16,
+        (  # Payment follow-ups: a customer's WhatsApp number (normalised "+91XXXXXXXXXX"), the business's UPI ID and the
+            # name shown for payments, and Finance's follow-up records. A follow-up's note is free text that is never
+            # sent to an AI provider.
+            "ALTER TABLE customers ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN upi_id TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN payee_name TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE finance_followups (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+                customer_name TEXT NOT NULL,
+                invoice_id INTEGER REFERENCES finance_invoices(id) ON DELETE SET NULL,
+                followup_date TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('whatsapp_opened', 'call', 'visit', 'other')),
+                sent INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT '',
+                promised_date TEXT,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX finance_followups_by_customer ON finance_followups (business_id, customer_name, followup_date)",
+            *(f"CREATE TRIGGER finance_followups_{op.lower()}_revision AFTER {op} ON finance_followups BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

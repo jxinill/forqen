@@ -9,6 +9,7 @@ from forqen.data.repositories import BusinessRepository
 from forqen.models.audit import AuditEntry
 from forqen.models.business import MONTH_NAMES, BusinessProfile, BusinessProfileInput
 from forqen.models.identity import Permission
+from forqen.models.payments import clean_payee, normalise_upi
 from forqen.services.auth import BusinessContext
 
 _FIELD_LABELS = {
@@ -62,6 +63,14 @@ class BusinessService:
         ctx.audit_log().record("business.setup", user_id=ctx.principal.user.id,
                                details=f"Set up the business; AI explanations {'on' if ai_enabled else 'off'}, financial year "
                                        f"starting in {MONTH_NAMES[fy_start_month - 1]}.")  # fmt: skip
+
+    def set_payment_details(self, ctx: BusinessContext, *, upi_id: str, payee_name: str) -> None:
+        """The UPI ID and payment display name used in payment reminders. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        upi, payee = normalise_upi(upi_id), clean_payee(payee_name)
+        self._businesses.set_payment_details(ctx.business.id, upi_id=upi, payee_name=payee)
+        ctx.audit_log().record("business.payment_details", user_id=ctx.principal.user.id,
+                               details="UPI ID " + ("set" if upi else "removed") + "; payment name " + (f"set to {payee}" if payee else "cleared") + ".")  # fmt: skip
 
     def set_choices(self, ctx: BusinessContext, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
         """AI explanations on or off, names shared with the AI or not, and the financial year start. Owner only."""

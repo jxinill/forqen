@@ -7,9 +7,10 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from forqen.data.parties import CustomerRepository
-from forqen.errors import PossibleDuplicate, ValidationError
+from forqen.errors import NotFoundError, PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
+from forqen.services.followup_tasks import FollowUpTasks, NoFollowUpTasks
 from forqen.services.read_cache import cached
 
 from .calculations import (
@@ -26,6 +27,8 @@ from .calculations import (
     monthly_trend,
     receivables_summary,
 )
+from .followups import (CollectionRow, FollowUp, FollowUpDraft, PaymentBehaviour, collection_list,
+                        payment_behaviour)
 from .importer import (ExistingRecords, ImportPlan, ParseOptions, PlannedRow, RowStatus, ValidationReport, build_plan,
                        validate_rows)
 from .insights import Insight, InsightEngine, InsightInput, RuleBasedInsightEngine
@@ -71,9 +74,11 @@ class FinanceService:
         self,
         insight_engine: InsightEngine | None = None,
         clock: Callable[[], date] = date.today,
+        followup_tasks: FollowUpTasks | None = None,
     ) -> None:
         self._insights = insight_engine or RuleBasedInsightEngine()
         self._clock = clock
+        self.followup_tasks: FollowUpTasks = followup_tasks or NoFollowUpTasks()  # Admin's, plugged in by the app factory
 
     def today(self) -> date:
         return self._clock()
@@ -111,6 +116,65 @@ class FinanceService:
         ctx.require(Permission.FINANCE_VIEW)
         today = self.today()
         return [invoice_view(i, today) for i in self._repo(ctx).list_invoices()]
+
+    # ------------------------------------------------------------------ collections
+
+    def followups(self, ctx: BusinessContext) -> list[FollowUp]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_followups()
+
+    def collections(self, ctx: BusinessContext) -> list[CollectionRow]:
+        """Customers with overdue invoices, ranked (forqen/modules/finance/followups.py: RANKING_RULE)."""
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        today = self.today()
+        return collection_list([invoice_view(i, today) for i in repo.list_invoices()], repo.list_all_payments(),
+                               repo.list_followups(), today)  # fmt: skip
+
+    def payment_behaviour(self, ctx: BusinessContext) -> list[PaymentBehaviour]:
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        today = self.today()
+        return payment_behaviour([invoice_view(i, today) for i in repo.list_invoices()], repo.list_all_payments())
+
+    def record_followup(self, ctx: BusinessContext, draft: FollowUpDraft) -> int:
+        """A call, visit, other contact or a reminder opened in WhatsApp. The note is free text: it is kept for the
+        business only, never sent to an AI provider and not written into the activity log."""
+        ctx.require(Permission.FINANCE_EDIT)
+        clean = draft.validated(self.today())
+        followup_id = self._repo(ctx).add_followup(clean, user_id=ctx.principal.user.id)
+        promise = f"; promised to pay by {clean.promised_date:%d %b %Y}" if clean.promised_date else ""
+        self._audit(ctx, "finance.followup", f"Recorded a follow-up with {clean.customer_name}: {clean.kind.label}{promise}.")
+        return followup_id
+
+    def update_followup(self, ctx: BusinessContext, followup_id: int, *, sent: bool, promised_date: date | None,
+                        note: str | None = None) -> None:  # fmt: skip
+        """Mark a reminder as sent and/or record a promised payment date."""
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        current = next((f for f in repo.list_followups() if f.id == followup_id), None)
+        if current is None:
+            raise NotFoundError("That follow-up no longer exists.")
+        updated = FollowUpDraft(current.customer_name, current.kind, current.followup_date,
+                                current.note if note is None else note, promised_date, current.customer_id,
+                                current.invoice_id, sent).validated(self.today())  # fmt: skip
+        repo.update_followup(followup_id, sent=updated.sent, promised_date=updated.promised_date, note=updated.note)
+        changes = ["marked the WhatsApp reminder as sent"] if sent and not current.sent else []
+        if promised_date and promised_date != current.promised_date:
+            changes.append(f"promised to pay by {promised_date:%d %b %Y}")
+        if changes:
+            self._audit(ctx, "finance.followup_updated", f"Follow-up with {current.customer_name}: {'; '.join(changes)}.")
+
+    def create_followup_task(self, ctx: BusinessContext, row: CollectionRow) -> int:
+        """An Admin task to chase this customer, through the follow-up task port (Admin checks its own permissions)."""
+        ctx.require(Permission.FINANCE_EDIT)
+        numbers = ", ".join(i.invoice_number for i in row.invoices)
+        notes = (f"Overdue: {format_inr(row.overdue_paise, decimals=2 if row.overdue_paise % 100 else 0)} on invoice(s) "
+                 f"{numbers}. The oldest is {row.oldest.days_overdue} days overdue.")  # fmt: skip
+        task_id = self.followup_tasks.create_followup_task(ctx, title=f"Follow up payment from {row.customer_name}", notes=notes,
+                                                          due_date=self.today(), customer_id=row.customer_id)  # fmt: skip
+        self._audit(ctx, "finance.followup_task", f"Created a follow-up task for {row.customer_name}.")
+        return task_id
 
     def payments(self, ctx: BusinessContext, invoice_id: int) -> list[Payment]:
         ctx.require(Permission.FINANCE_VIEW)
