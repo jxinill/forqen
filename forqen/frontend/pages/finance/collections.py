@@ -26,7 +26,7 @@ from forqen.modules.finance.followups import (
 from forqen.modules.finance.money import format_inr
 from forqen.modules.finance.reminders import Language, Tone, reminder_text
 from forqen.models.identity import Permission
-from forqen.models.money import format_percent
+from forqen.models.money import format_number, format_percent
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
@@ -192,7 +192,7 @@ def _behaviour(services: AppServices, ctx: BusinessContext) -> None:
         return
     st.dataframe(pd.DataFrame([{
         "Customer": b.customer_name, "Paid invoices": b.paid_invoices,
-        "Average days late": f"{b.avg_days_late:f}" if b.enough_history else "Not enough history",
+        "Average days late": format_number(b.avg_days_late) if b.enough_history else "Not enough history",
         "Paid on time": format_percent(b.on_time_pct, 0) if b.enough_history and b.on_time_pct is not None else "Not enough history",
     } for b in rows]), hide_index=True, width="stretch")  # fmt: skip
 

@@ -72,6 +72,12 @@ MATCHES = {
     "What is my cash position?": ("finance.cash", None),
     "What's my bank balance?": ("finance.cash", None),
     "What was my cash position last month?": ("finance.cash", "last_month"),
+    "Who should I call?": ("finance.call_today", None),
+    "Who should we chase first?": ("finance.call_today", None),
+    "Who owes me the most?": ("finance.owes_most", None),
+    "Which customer owes us the most money?": ("finance.owes_most", None),
+    "Who pays late?": ("finance.pays_late", None),
+    "Who are my slow payers?": ("finance.pays_late", None),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
@@ -117,6 +123,12 @@ NEAR_MISSES = [
     "Why are my sales higher than revenue received in August?",
     "Show my monthly trend for the last 12 months",
     "What did we sell most of last month?",  # not a declared phrasing: the AI handles it
+    "Who should I call about the delivery?",  # another subject
+    "Who owes me the most in Pune?",  # a condition
+    "Who pays late on rent?",  # the business's own payments, not customers'
+    "Who pays late and who owes me the most?",  # two questions in one
+    "Who owes me the most last month?",  # as of today only
+    "Did anyone promise to pay?",  # needs this week or last week
 ]
 
 
@@ -284,6 +296,8 @@ def test_names_are_left_alone_when_the_user_shares_names(app):
     ("Are we selling more than we are collecting this quarter?", {"finance", "sales", "insights"}),
     ("Who are my top customers?", None),  # only a shared word: unsure, every module
     ("Tell me something useful", None),
+    ("Which customers pay late?", {"finance"}),
+    ("Did anyone promise to pay this week?", {"finance"}),
 ])  # fmt: skip
 def test_module_scoring(app, question, expected):
     assert select_modules(question, modules(app)) == expected

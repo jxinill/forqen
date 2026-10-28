@@ -17,7 +17,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from forqen.errors import ValidationError
-from forqen.models.money import percent, round_half_up
+from forqen.models.money import percent
 from forqen.models.parties import name_key
 
 from .calculations import InvoiceView
@@ -166,7 +166,7 @@ class PaymentBehaviour:
     customer_name: str
     customer_id: int | None
     paid_invoices: int
-    avg_days_late: Decimal | None  # None: not enough history
+    avg_days_late: Decimal | None  # exact (shown rounded by the caller); None: not enough history
     on_time_pct: Decimal | None
 
     @property
@@ -189,7 +189,7 @@ def payment_behaviour(invoices: Sequence[InvoiceView], payments: dict[int, list[
         first = views[0].invoice
         if len(late) >= MIN_PAID_INVOICES:
             out.append(PaymentBehaviour(first.customer_name, first.customer_id, len(late),
-                                        round_half_up(Decimal(sum(late)) / len(late), 1),
+                                        Decimal(sum(late)) / len(late),
                                         percent(sum(d == 0 for d in late), len(late))))  # fmt: skip
         else:
             out.append(PaymentBehaviour(first.customer_name, first.customer_id, len(late), None, None))
