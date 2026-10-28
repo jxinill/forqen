@@ -336,8 +336,9 @@ INTENTS = (
     ), (TREND,), monthly_trend),
     Intent("finance.call_today", (
         # "today" is taken out by the matcher as the intent's own period (extra_periods); the list is as of today anyway
-        r"who (?:should|shall|do|must) (?:i|we) (?:call|chase|ring|follow up with)(?: first)?",
-        r"who (?:to|should i) (?:call|chase)",
+        # Not "chase" or "first": "Who should I chase first?" often follows a list of tasks, and the AI has that context
+        r"who (?:should|shall|do|must) (?:i|we) (?:call|ring|follow up with)",
+        r"who to call",
         rf"(?:show )?{MY}(?:collections?|follow.?up) list",
     ), (FOLLOWUPS,), call_today, period=PeriodUse.NONE, extra_periods=("today",)),
     Intent("finance.owes_most", (

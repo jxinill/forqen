@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.0 (2026-10-28) Payment follow-ups
+
+- Finance → Collections: customers with overdue invoices ranked by how long the oldest is overdue (over 60, 31 to 60,
+  1 to 30 days), then by amount; last payment, last follow-up and promised date (passed promises highlighted).
+- How customers have paid: average days late and share paid on time, only with at least 3 fully paid invoices.
+- WhatsApp reminders in English, Hindi or Gujarati, gentle, firm or final, editable before opening WhatsApp; a UPI
+  payment link when the business has a UPI ID (Settings → Payments, Owner). Opening the link is recorded as
+  "Reminder opened in WhatsApp"; the owner marks it as sent and can add a promised date. Calls, visits and other
+  follow-ups can be recorded; their notes are never sent to an AI provider.
+- Customers can have a WhatsApp number (Indian mobile, stored as +91XXXXXXXXXX). Sample and demo customers never
+  have phone numbers (the demo generator's invented numbers were removed).
+- "Create follow-up task" adds a task in Admin through a new port (forqen/services/followup_tasks.py).
+- Assistant: two read-only Finance tools and templates for "Who should I call today?", "Who owes me the most?",
+  "Who pays late?" and "Did anyone promise to pay this week?".
+
 ## v1.1.0 (2026-10-28) Question logging
 
 - Every assistant question is logged for the business: how it was answered (verified answer, verified figures, AI),

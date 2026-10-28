@@ -79,7 +79,7 @@ class DemoInvoice:
 class DemoCustomer:
     name: str
     customer_type: CustomerType
-    phone: str = ""
+    phone: str = ""  # always empty: an invented number could belong to a real person
     city: str = ""
 
 
@@ -352,7 +352,7 @@ def _traders(b: _Builder) -> None:
     b2b_items = [(p, steps[p.name]) for p in b.catalog]
     counter_items = [(p, 1 if steps[p.name] >= 1 else 0.5) for p in b.catalog if p.name in _COUNTER_ITEMS]
     for n, (name, *_rest) in enumerate(_TRADER_CUSTOMERS):
-        b.customers[name] = DemoCustomer(name, CustomerType.BUSINESS, f"+91 90000 1{n:04d}", _TRADER_CITIES[name])
+        b.customers[name] = DemoCustomer(name, CustomerType.BUSINESS, "", _TRADER_CITIES[name])
     sales_no = 7000
     window_invoices: list[tuple] = []
     for index, month in b.indexed_months():
@@ -501,7 +501,7 @@ def _kitchen(b: _Builder) -> None:
     for name in _KITCHEN_CATERING:
         b.customers[name] = DemoCustomer(name, CustomerType.BUSINESS, "", _KITCHEN_CITY)
     for n, name in enumerate(_KITCHEN_REGULARS):
-        b.customers[name] = DemoCustomer(name, CustomerType.INDIVIDUAL, f"+91 90000 2{n:04d}", _KITCHEN_CITY)
+        b.customers[name] = DemoCustomer(name, CustomerType.INDIVIDUAL, "", _KITCHEN_CITY)
     for index, month in b.indexed_months():
         season = _KITCHEN_SEASON.get(month.month, 1.0)
         monsoon = month.month in (6, 7, 8)

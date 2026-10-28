@@ -73,7 +73,7 @@ MATCHES = {
     "What's my bank balance?": ("finance.cash", None),
     "What was my cash position last month?": ("finance.cash", "last_month"),
     "Who should I call?": ("finance.call_today", None),
-    "Who should we chase first?": ("finance.call_today", None),
+    "Show my collections list": ("finance.call_today", None),
     "Who owes me the most?": ("finance.owes_most", None),
     "Which customer owes us the most money?": ("finance.owes_most", None),
     "Who pays late?": ("finance.pays_late", None),
@@ -129,6 +129,7 @@ NEAR_MISSES = [
     "Who pays late and who owes me the most?",  # two questions in one
     "Who owes me the most last month?",  # as of today only
     "Did anyone promise to pay?",  # needs this week or last week
+    "Who should I chase first?",  # usually about the tasks just listed: the AI has the conversation
 ]
 
 
