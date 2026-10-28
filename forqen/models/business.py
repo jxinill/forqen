@@ -136,7 +136,7 @@ class BusinessProfile:
     fy_start_month: int = 4  # the month the financial year starts (April in India)
     setup_done: bool = True
     checklist_dismissed: bool = False
-    upi_id: str = ""  # for UPI payment links in payment reminders (optional)
+    upi_id: str = ""  # shown in payment reminders with the amount (optional)
     payee_name: str = ""  # the name shown for payments; the business name when empty
 
     @property

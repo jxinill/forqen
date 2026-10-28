@@ -1,7 +1,10 @@
-"""Payment reminder messages for WhatsApp: English, Hindi and Gujarati, in a gentle, firm or final tone.
+"""Payment reminder messages for WhatsApp: English, Hindi, Hinglish (Hindi in English letters) and Gujarati, in a
+gentle, firm or final tone.
 
-The wording is what a shop owner would send a customer they want to keep: polite, specific (invoice numbers, amounts
-and due dates) and without threats. The owner can edit the text before it opens in WhatsApp; Forqen never sends it.
+The wording is what a shop owner would send a customer they want to keep: polite, everyday words (the Hindi uses
+"पेमेंट", "बिल" and "ड्यू डेट" the way people write on WhatsApp, not formal terms), specific (invoice numbers, amounts
+and due dates) and without threats. When the business has a UPI ID, one plain line gives the UPI ID in full and the
+amount; no raw payment link. The owner can edit the text before it opens in WhatsApp; Forqen never sends it.
 """
 
 from __future__ import annotations
@@ -11,7 +14,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from forqen.models.money import format_inr
-from forqen.models.payments import upi_link
 
 from .followups import OverdueInvoice
 
@@ -19,11 +21,12 @@ from .followups import OverdueInvoice
 class Language(StrEnum):
     ENGLISH = "en"
     HINDI = "hi"
+    HINGLISH = "hi_latn"
     GUJARATI = "gu"
 
     @property
     def label(self) -> str:
-        return {"en": "English", "hi": "हिन्दी (Hindi)", "gu": "ગુજરાતી (Gujarati)"}[self.value]
+        return {"en": "English", "hi": "हिन्दी (Hindi)", "hi_latn": "Hinglish", "gu": "ગુજરાતી (Gujarati)"}[self.value]
 
 
 class Tone(StrEnum):
@@ -42,7 +45,7 @@ class _Words:
     line: str  # {number}, {amount}, {due}
     total: str  # {amount}
     closing: dict[Tone, str]
-    upi: str  # {link} and {upi}
+    upi: str  # {upi} and {amount}
 
 
 WORDS = {
@@ -60,23 +63,38 @@ WORDS = {
             Tone.FIRM: "Kindly arrange the payment at the earliest. Thank you.",
             Tone.FINAL: "Please clear it within the next 3 days, or give us a call if there is any problem.",
         },
-        upi="Pay by UPI: {link}\nUPI ID: {upi}",
+        upi="Pay by UPI to {upi}, amount {amount}",
     ),
     Language.HINDI: _Words(
         opening={
-            Tone.GENTLE: "नमस्ते {name} जी, {business} की ओर से एक छोटा सा रिमाइंडर। यह भुगतान अभी बाकी है:",
-            Tone.FIRM: "नमस्ते {name} जी, {business} की ओर से। इन बिलों का भुगतान अब बकाया हो गया है:",
-            Tone.FINAL: "नमस्ते {name} जी, {business} की ओर से आखिरी रिमाइंडर। पहले याद दिलाने के बाद भी यह भुगतान अभी तक नहीं "
-                        "मिला है:",
+            Tone.GENTLE: "नमस्ते {name} जी, {business} से याद दिलाना था कि यह पेमेंट अभी बाकी है:",
+            Tone.FIRM: "नमस्ते {name} जी, {business} से। इन बिलों की ड्यू डेट निकल चुकी है और पेमेंट अभी तक नहीं आया:",
+            Tone.FINAL: "नमस्ते {name} जी, {business} से आखिरी रिमाइंडर। पहले भी याद दिलाया था, पर यह पेमेंट अभी तक नहीं आया:",
         },
-        line="• बिल {number}: {amount} (देय तिथि {due})",
+        line="• बिल {number}: {amount} (ड्यू डेट {due})",
         total="कुल: {amount}",
         closing={
-            Tone.GENTLE: "सुविधा अनुसार भुगतान कर दीजिए। धन्यवाद!",
-            Tone.FIRM: "कृपया जल्द से जल्द भुगतान कर दीजिए। धन्यवाद।",
-            Tone.FINAL: "कृपया 3 दिन के अंदर भुगतान कर दीजिए, या कोई दिक्कत हो तो हमें फ़ोन कर लीजिए।",
+            Tone.GENTLE: "जब सुविधा हो, पेमेंट कर दीजिए। धन्यवाद!",
+            Tone.FIRM: "प्लीज़ जल्दी पेमेंट करवा दीजिए। धन्यवाद।",
+            Tone.FINAL: "प्लीज़ 3 दिन में पेमेंट कर दीजिए। कोई दिक्कत हो तो एक बार फ़ोन कर लीजिए।",
         },
-        upi="UPI से भुगतान करें: {link}\nUPI ID: {upi}",
+        upi="UPI से पेमेंट: {upi}, अमाउंट {amount}",
+    ),
+    Language.HINGLISH: _Words(
+        opening={
+            Tone.GENTLE: "Namaste {name} ji, {business} ki taraf se yaad dilana tha ki yeh payment abhi baaki hai:",
+            Tone.FIRM: "Namaste {name} ji, {business} se. In bills ki due date nikal chuki hai aur payment abhi tak nahi aaya:",
+            Tone.FINAL: "Namaste {name} ji, {business} se last reminder. Pehle bhi yaad dilaya tha, par yeh payment abhi tak "
+                        "nahi aaya:",
+        },
+        line="• Bill {number}: {amount} (due date {due})",
+        total="Total: {amount}",
+        closing={
+            Tone.GENTLE: "Jab suvidha ho, payment kar dijiye. Dhanyavaad!",
+            Tone.FIRM: "Please jaldi payment karwa dijiye. Thank you.",
+            Tone.FINAL: "Please 3 din mein payment kar dijiye. Koi problem ho toh ek baar phone kar lijiye.",
+        },
+        upi="UPI se payment: {upi}, amount {amount}",
     ),
     Language.GUJARATI: _Words(
         opening={
@@ -91,7 +109,7 @@ WORDS = {
             Tone.FIRM: "મહેરબાની કરીને વહેલી તકે પેમેન્ટ કરી દેશો. આભાર.",
             Tone.FINAL: "મહેરબાની કરીને 3 દિવસમાં પેમેન્ટ કરી દેશો, અથવા કોઈ તકલીફ હોય તો અમને ફોન કરશો.",
         },
-        upi="UPI થી પેમેન્ટ કરો: {link}\nUPI ID: {upi}",
+        upi="UPI થી પેમેન્ટ: {upi}, રકમ {amount}",
     ),
 }
 
@@ -102,8 +120,8 @@ def _amount(paise: int, decimals: int) -> str:
 
 def reminder_text(language: Language, tone: Tone, *, customer: str, business: str, invoices: Sequence[OverdueInvoice],
                   upi_id: str = "") -> str:  # fmt: skip
-    """The message: greeting, each invoice with amount and due date, the total, a closing line, and a UPI payment link
-    for the total when the business has a UPI ID."""
+    """The message: greeting, each invoice with amount and due date, the total, a closing line, and, when the business
+    has a UPI ID, one line with the UPI ID in full and the amount."""
     words = WORDS[Language(language)]
     tone = Tone(tone)
     decimals = 2 if any(i.outstanding_paise % 100 for i in invoices) else 0
@@ -115,8 +133,7 @@ def reminder_text(language: Language, tone: Tone, *, customer: str, business: st
         lines.append(words.total.format(amount=_amount(total, decimals)))
     lines += ["", words.closing[tone]]
     if upi_id and total > 0:
-        reference = "Invoice " + ", ".join(i.invoice_number for i in invoices)
-        lines += ["", words.upi.format(link=upi_link(upi_id, business, total, reference), upi=upi_id)]
+        lines += ["", words.upi.format(upi=upi_id, amount=_amount(total, decimals))]
     lines += ["", f"- {business}"]
     return "\n".join(lines)
 

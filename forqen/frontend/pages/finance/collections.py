@@ -87,7 +87,7 @@ def _reminder(services: AppServices, ctx: BusinessContext, row: CollectionRow, n
     edited = st.text_area("Message (you can edit it before opening WhatsApp)", value=text, height=260,
                           key=f"{KEY}_text_{row.key}_{language}_{tone}")  # fmt: skip
     if not business.upi_id and ctx.can(Permission.DATA_CONTROL):
-        st.caption("Add your UPI ID in Settings → Payments to include a UPI payment link.")
+        st.caption("Add your UPI ID in Settings → Payments to include it, with the amount, in reminders.")
     st.caption(f"Opens WhatsApp with this message to {number}." if number else
                "This customer has no WhatsApp number: WhatsApp opens and you choose the contact.")  # fmt: skip
     st.link_button("Open in WhatsApp", whatsapp_link(number, edited), icon=":material/chat:", type="primary",

@@ -106,7 +106,7 @@ def _payments(services: AppServices, ctx: BusinessContext) -> None:
     with st.container(border=True):
         with st.form("fq_settings_payments", border=False):
             upi = st.text_input("UPI ID (optional)", value=business.upi_id, max_chars=120, placeholder="yourshop@okbank",
-                                help="Added as a UPI payment link to payment reminders, with the amount and invoice numbers.")
+                                help="Shown in full in payment reminders, with the amount to pay.")
             payee = st.text_input("Name shown for payments (optional)", value=business.payee_name, max_chars=60,
                                   placeholder=business.name, help="Used in reminders and the UPI link. Your business name if empty.")
             if st.form_submit_button("Save payment details", type="primary"):
