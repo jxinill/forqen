@@ -14,9 +14,33 @@ Forqen must not hold real customers' data on a server until each of these is don
 - **A data-processing agreement and privacy review** for the AI provider, and a check of the Privacy page's wording by someone qualified.
 - **Memory for the records kept between page runs.** `forqen/data/recent.py` keeps the six most recently used loads (a busy business's three years of transactions is about 100 MB in memory). With many businesses on one server, lower `MAX_KEPT` or move the figures to SQL aggregates (see Version 1.1).
 
+## Version 1.1 roadmap
+
+In this order. Each phase is its own branch and release.
+
+1. **5.1 Question logging and feedback.** Every assistant question logged (names replaced by labels, no task or reminder text, no AI answer text), thumbs up and down with reasons, an Owner-only "Assistant activity" view in Settings, 180-day retention.
+2. **5.2 Payment follow-ups with WhatsApp reminders.** Overdue invoices turned into follow-up lists, with a ready-to-send WhatsApp message per customer (opened in WhatsApp by the user; Forqen sends nothing itself).
+3. **5.3 Supplier payables and cash forecast.** Supplier bills with due dates (purchases on credit), what is owed to whom and when, and a simple forecast of cash in and out for the coming weeks.
+4. **5.4 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
+   - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
+   - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
+   - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).
+5. **5.5 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
+
+### Later
+
+- Invoices and quotations with a UPI QR code.
+- A monthly pack for the business's CA (accountant).
+- Questions and the interface in Hindi and Gujarati.
+- A photo of a bill turned into a purchase entry.
+- Staff attendance and salaries.
+- Proactive alerts (for example low stock, overdue invoices, unusual expenses) without being asked.
+- Expiry tracking for stock.
+- Supplier price changes over time.
+- Import from Tally.
+
 ## Version 1.1
 
-- **Priority: high. Question logging with thumbs up and down feedback (names redacted).** Record each question, how it was answered (template, verified figures or AI) and the user's thumbs up or down, with customer, supplier and staff names replaced by labels, so the most common and least helpful questions guide the next templates and tools.
 - **Figures from SQL for very large businesses.** With 200,000 transactions the first view of a Finance or Sales page after a change takes several seconds, because figures are calculated in Python from every record (the same calculations as the assistant). Pages reuse the loaded records afterwards. Moving totals, months and categories to SQL aggregates (with tests that they equal the Python calculations) would make the first view fast too.
 - **Restore from an export.** The export is for the owner's records and other tools; Forqen cannot import it back. A restore path would make it a real backup.
 - **Hand over ownership in one step.** Today an Owner makes another member an Owner (Members page) and then leaves or deletes their account; a guided "hand over this business" flow would be clearer.
