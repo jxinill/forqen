@@ -6,7 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
 
-from forqen.data.parties import CustomerRepository
+from forqen.data.parties import CustomerRepository, SupplierRepository
+from forqen.models.parties import name_key
 from forqen.errors import NotFoundError, PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
@@ -27,6 +28,9 @@ from .calculations import (
     monthly_trend,
     receivables_summary,
 )
+from .bill_importer import BillReport, BillRowStatus
+from .bills import (BillDraft, BillPayment, BillView, PayablesSummary, bill_view, payables_summary,
+                    suggested_due_date)
 from .followups import (CollectionRow, FollowUp, FollowUpDraft, PaymentBehaviour, collection_list,
                         payment_behaviour)
 from .importer import (ExistingRecords, ImportPlan, ParseOptions, PlannedRow, RowStatus, ValidationReport, build_plan,
@@ -116,6 +120,129 @@ class FinanceService:
         ctx.require(Permission.FINANCE_VIEW)
         today = self.today()
         return [invoice_view(i, today) for i in self._repo(ctx).list_invoices()]
+
+    # ------------------------------------------------------------------ supplier bills (payables)
+
+    def bills(self, ctx: BusinessContext) -> list[BillView]:
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        payments = repo.list_bill_payments()
+        today = self.today()
+        return [bill_view(b, payments.get(b.id, []), today) for b in repo.list_bills()]
+
+    def bill_payments(self, ctx: BusinessContext) -> dict[int, list[BillPayment]]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).list_bill_payments()
+
+    def payables(self, ctx: BusinessContext) -> PayablesSummary:
+        """What the business owes suppliers as of today (bills.py: payables_summary)."""
+        return payables_summary(self.bills(ctx), self.today())
+
+    def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
+        ctx.require(Permission.FINANCE_VIEW)
+        supplier = ctx.repository(SupplierRepository).find(supplier_name) if supplier_name.strip() else None
+        return suggested_due_date(bill_date, supplier.credit_days if supplier else None)
+
+    def bill_import_context(self, ctx: BusinessContext) -> tuple[set[tuple[str, str]], dict[str, int | None]]:
+        """Saved (supplier, bill number) keys and each supplier's credit days, for validating an import."""
+        ctx.require(Permission.FINANCE_EDIT)
+        return self._repo(ctx).bill_keys(), {name_key(s.name): s.credit_days for s in ctx.repository(SupplierRepository).list()}
+
+    def add_bill(self, ctx: BusinessContext, draft: BillDraft, *, source: str = "manual", purchase_id: int | None = None) -> int:
+        """One supplier bill. A bill is not an expense: profit is unchanged until a payment is linked or recorded."""
+        ctx.require(Permission.FINANCE_EDIT)
+        clean = draft.validated(self.today())
+        [bill_id] = self._repo(ctx).insert_bills([clean], user_id=ctx.principal.user.id, source=source, purchase_id=purchase_id)
+        self._audit(ctx, "finance.bill_added", f"Added bill {clean.bill_number} from {clean.supplier_name} for "
+                    f"{format_inr(clean.amount_paise, decimals=2)}, due {clean.due_date:%d %b %Y}"
+                    + (" (stock purchase on credit)." if source == "purchase" else "."))  # fmt: skip
+        return bill_id
+
+    def import_bills(self, ctx: BusinessContext, report: BillReport, *, source_name: str) -> int:
+        ctx.require(Permission.FINANCE_EDIT)
+        drafts = report.ready
+        if not drafts:
+            raise ValidationError("There are no new bills to import.")
+        self._repo(ctx).insert_bills(drafts, user_id=ctx.principal.user.id, source=f"import: {source_name}"[:120])
+        skipped = report.count(BillRowStatus.DUPLICATE)
+        self._audit(ctx, "finance.bills_imported", f"Imported {len(drafts)} bills from {source_name}"
+                    + (f"; skipped {skipped} duplicate(s)." if skipped else "."))  # fmt: skip
+        return len(drafts)
+
+    def _bill(self, ctx: BusinessContext, bill_id: int) -> BillView:
+        found = next((v for v in self.bills(ctx) if v.bill.id == bill_id), None)
+        if found is None:
+            raise NotFoundError("Bill not found.")
+        return found
+
+    def record_bill_payment(self, ctx: BusinessContext, bill_id: int, *, amount_paise: int, payment_date: date, note: str = "") -> int:
+        """Money paid on a bill that is not (or not yet) in the imported bank records, recorded by hand."""
+        ctx.require(Permission.FINANCE_EDIT)
+        view = self._bill(ctx, bill_id)
+        if amount_paise <= 0:
+            raise ValidationError("Amount must be more than zero.")
+        if payment_date > self.today():
+            raise ValidationError("A payment cannot be dated in the future.")
+        payment_id = self._repo(ctx).add_bill_payment(bill_id, amount_paise=amount_paise, payment_date=payment_date,
+                                                      note=(note or "").strip()[:200], transaction_id=None,
+                                                      user_id=ctx.principal.user.id)  # fmt: skip
+        self._audit(ctx, "finance.bill_payment", f"Recorded a payment of {format_inr(amount_paise, decimals=2)} on bill "
+                    f"{view.bill.bill_number} from {view.bill.supplier_name}.")  # fmt: skip
+        return payment_id
+
+    def linkable_transactions(self, ctx: BusinessContext, bill_id: int) -> list[tuple[Transaction, int]]:
+        """Money-out transactions with some amount not yet linked to a bill, as (transaction, free paise), the closest in
+        amount to what is still due first."""
+        ctx.require(Permission.FINANCE_VIEW)
+        view = self._bill(ctx, bill_id)
+        linked = self._repo(ctx).linked_by_transaction()
+        out = [(t, t.amount_paise - linked.get(t.id, 0)) for t in self._all_transactions(ctx)
+               if t.txn_type.cash_direction == "out" and t.amount_paise - linked.get(t.id, 0) > 0
+               and t.date >= view.bill.bill_date]  # fmt: skip
+        return sorted(out, key=lambda pair: (abs(pair[1] - view.outstanding_paise), pair[0].date))
+
+    def link_bill_transaction(self, ctx: BusinessContext, bill_id: int, transaction_id: int, amount_paise: int | None = None) -> int:
+        """Mark a bill as paid (fully or partly) by an expense transaction. The amount is at most what is still due on
+        the bill and at most the part of the transaction not yet linked to any bill, so money is never counted twice."""
+        ctx.require(Permission.FINANCE_EDIT)
+        view = self._bill(ctx, bill_id)
+        txn = next((t for t in self._all_transactions(ctx) if t.id == transaction_id), None)
+        if txn is None:
+            raise NotFoundError("Transaction not found.")
+        if txn.txn_type.cash_direction != "out":
+            raise ValidationError("Only money paid out (an expense or other payment) can pay a bill.")
+        free = txn.amount_paise - self._repo(ctx).linked_by_transaction().get(txn.id, 0)
+        amount = min(view.outstanding_paise, free) if amount_paise is None else amount_paise
+        if amount <= 0:
+            raise ValidationError("Nothing is left to link: the bill is paid or the transaction is already fully linked.")
+        payment_id = self._repo(ctx).add_bill_payment(bill_id, amount_paise=amount, payment_date=txn.date, note=txn.description[:200],
+                                                      transaction_id=txn.id, user_id=ctx.principal.user.id)  # fmt: skip
+        self._audit(ctx, "finance.bill_linked", f"Linked {format_inr(amount, decimals=2)} of the {txn.date:%d %b %Y} transaction "
+                    f"to bill {view.bill.bill_number} from {view.bill.supplier_name}.")  # fmt: skip
+        return payment_id
+
+    def insert_demo_bills(self, ctx: BusinessContext, bills, credit_days: dict[str, int]) -> int:
+        """DEMO DATA bills (forqen/demo/bills.py): each paid one linked in full to the demo expense transaction that paid
+        it, so no figure changes. Returns how many bills were saved."""
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        drafts = [b.draft.validated(self.today()) for b in bills]
+        ids = repo.insert_bills(drafts, user_id=ctx.principal.user.id, source="demo", is_demo=True)
+        dates = {t.id: t.date for t in self._all_transactions(ctx)}
+        repo.insert_demo_bill_payments([(bill_id, dates[bill.transaction_id], draft.amount_paise, bill.transaction_id)
+                                        for bill_id, bill, draft in zip(ids, bills, drafts, strict=True)
+                                        if bill.transaction_id is not None])  # fmt: skip
+        suppliers = ctx.repository(SupplierRepository)
+        for name, days in credit_days.items():
+            if (supplier := suppliers.find(name)) is not None:
+                suppliers.set_credit_days(supplier.id, days)
+        return len(ids)
+
+    def delete_bill_payment(self, ctx: BusinessContext, payment_id: int) -> None:
+        ctx.require(Permission.FINANCE_EDIT)
+        if not self._repo(ctx).delete_bill_payment(payment_id):
+            raise NotFoundError("That payment no longer exists.")
+        self._audit(ctx, "finance.bill_payment_removed", "Removed a payment or transaction link from a bill.")
 
     # ------------------------------------------------------------------ collections
 

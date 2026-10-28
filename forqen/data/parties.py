@@ -36,7 +36,7 @@ def _product(row: sqlite3.Row) -> Product:
 
 
 def _supplier(row: sqlite3.Row) -> Supplier:
-    return Supplier(row["id"], row["name"], row["created_at"], bool(row["is_demo"]))
+    return Supplier(row["id"], row["name"], row["created_at"], bool(row["is_demo"]), row["credit_days"])
 
 
 class CustomerRepository(TenantScopedRepository):
@@ -175,6 +175,11 @@ class ProductRepository(TenantScopedRepository):
 
 
 class SupplierRepository(TenantScopedRepository):
+    def set_credit_days(self, supplier_id: int, days: int | None) -> bool:
+        with self._db.transaction() as conn:
+            return conn.execute("UPDATE suppliers SET credit_days = ?, updated_at = ? WHERE id = ? AND business_id = ?",
+                                (days, utc_now(), supplier_id, self.business_id)).rowcount == 1  # fmt: skip
+
     def list(self) -> list[Supplier]:
         with self._db.transaction() as conn:
             rows = conn.execute("SELECT * FROM suppliers WHERE business_id = ? ORDER BY name COLLATE NOCASE, id",

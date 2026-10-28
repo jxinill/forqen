@@ -13,11 +13,12 @@ from decimal import Decimal
 
 from forqen.models.money import format_inr
 from forqen.data.parties import ProductRepository, SupplierRepository
-from forqen.errors import NotFoundError, PossibleDuplicate, ValidationError
+from forqen.errors import ForqenError, NotFoundError, PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import Product, ProductKind, Unit, stock_settings_errors
 from forqen.services.auth import BusinessContext
 from forqen.services.sold_quantities import NoSalesSource, SoldQuantitiesReader
+from forqen.services.supplier_bills import NoSupplierBills, SupplierBills
 
 from . import calculations as calc
 from .importer import (CountValidationReport, InventoryParseOptions, PurchaseValidationReport, RecordStatus,
@@ -71,10 +72,11 @@ class _NewCount:
 
 class InventoryService:
     def __init__(self, sales: SoldQuantitiesReader | None = None, *, clock: Callable[[], date] = date.today,
-                 slow_moving_days: int = 60) -> None:  # fmt: skip
+                 slow_moving_days: int = 60, supplier_bills: SupplierBills | None = None) -> None:  # fmt: skip
         self._sales = sales or NoSalesSource()
         self._clock = clock
         self.slow_moving_days = slow_moving_days
+        self.supplier_bills: SupplierBills = supplier_bills or NoSupplierBills()  # Finance's, plugged in by the app factory
 
     def today(self) -> date:
         return self._clock()
@@ -210,13 +212,22 @@ class InventoryService:
             self._audit(ctx, "product.stock_settings", f"Started tracking stock for {name} (purchase import {source_name}).")
         return result
 
-    def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict]) -> PurchaseInsertResult:
+    def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict], *, on_credit: bool = False,
+                     due_date: date | None = None) -> PurchaseInsertResult:  # fmt: skip
         """Save one purchase typed in by hand, through the purchase import's own checks, duplicate check, permission
         check and activity log. `rows` use the import's field keys, one per product line (date, supplier, reference,
-        product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock."""
+        product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock.
+
+        `on_credit`: bought on credit, so Finance gets a matching supplier bill (through the supplier bill port) due on
+        `due_date` (the supplier's credit days suggest one). Paid now otherwise, as every purchase was before."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not rows:
             raise ValidationError("Add at least one product line.")
+        if on_credit:
+            ctx.require_any(Permission.FINANCE_EDIT, message="Your role ({role}) cannot add the supplier bill that a purchase on "
+                        "credit needs. Record it as paid now, or ask an Owner or Accountant.")  # fmt: skip
+            if not (rows[0].get("supplier") or "").strip():
+                raise ValidationError("A purchase on credit needs a supplier: the bill is owed to them.")
         grouped = [{**r, "row": i + 2, "reference": rows[0].get("reference") or "manual"} for i, r in enumerate(rows)]  # one purchase
         report = validate_purchase_rows(grouped, InventoryParseOptions(today=self.today()), known_products=self.known_products(ctx),
                                         known_suppliers=self.supplier_names(ctx))  # fmt: skip
@@ -228,7 +239,22 @@ class InventoryService:
             raise PossibleDuplicate("An identical purchase is already saved (same date, supplier, reference and lines). "
                                     "If this is a separate purchase, add its bill number as the reference.")  # fmt: skip
         report = replace(report, purchases=(replace(check, status=RecordStatus.READY, draft=draft, fingerprint=draft.fingerprint()),))
-        return self.import_purchases(ctx, report, source_name="Added by hand", confirmed=True)
+        result = self.import_purchases(ctx, report, source_name="Added by hand", confirmed=True)
+        if on_credit:
+            [purchase_id] = result.purchase_ids
+            due = due_date or self.supplier_bills.suggested_due_date(ctx, draft.supplier_name, draft.purchase_date)
+            try:
+                self.supplier_bills.create_purchase_bill(ctx, supplier_name=draft.supplier_name,
+                                                         bill_number=draft.reference or f"PUR-{purchase_id}",
+                                                         bill_date=draft.purchase_date, due_date=due,
+                                                         amount_paise=draft.total_paise, purchase_id=purchase_id)  # fmt: skip
+            except ForqenError:
+                self._repo(ctx).delete_batch(result.batch_id)  # no purchase on credit without its bill
+                raise
+            self._repo(ctx).mark_on_credit(purchase_id)
+            self._audit(ctx, "inventory.purchase_on_credit", f"Purchase from {draft.supplier_name} recorded on credit, due "
+                        f"{due:%d %b %Y}; Finance holds the bill.")  # fmt: skip
+        return result
 
     def _plan_counts(self, ctx: BusinessContext, rows: Sequence[_NewCount]) -> list[PlannedCount]:
         """Expected stock and variance for each new count, worked out from everything recorded before it (including

@@ -111,8 +111,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         pl.metric(label, value, border=True, help=help_text)
 
     receivables = overview.receivables
-    section_title("Money owed to you", badge_html=badge("Calculated · as of today", "primary"))
-    st.caption("From your invoices. Not affected by the date or category filters.")
+    section_title("Money owed, to you and by you", badge_html=badge("Calculated · as of today", "primary"))
+    st.caption("From your invoices and supplier bills. Not affected by the date or category filters.")
     rc = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-receivables")
     with money_view((receivables.outstanding_paise, receivables.overdue_paise)):  # overdue is part of outstanding
         rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
@@ -121,8 +121,15 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                   delta=f"{receivables.overdue_count} invoice(s) past due" if receivables.overdue_count else None,
                   delta_color="inverse", delta_arrow="off",
                   help="Unpaid balance of invoices whose due date has passed.")  # fmt: skip
+    payables = services.finance.payables(ctx)
+    with money_view((payables.owed_paise, payables.overdue_paise)):
+        rc.metric("You owe suppliers", money(payables.owed_paise), border=True,
+                  delta=f"{money(payables.overdue_paise)} overdue" if payables.overdue_paise else None,
+                  delta_color="inverse", delta_arrow="off",
+                  help=f"Unpaid supplier bills ({payables.open_bills} open). Bills to pay has the details.")  # fmt: skip
     if not receivables.has_invoices:
         page_link("finance-invoices", "Add invoices to track receivables", ":material/receipt_long:")
+    page_link("finance-bills", "Bills to pay", ":material/request_quote:")
 
     if totals.transaction_count == 0:
         empty_state("No transactions match these filters", "Widen the date range or clear the category filter.", glyph="⌕")

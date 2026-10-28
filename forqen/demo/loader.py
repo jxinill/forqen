@@ -21,6 +21,7 @@ from forqen.modules.inventory.repository import InventoryRepository, PlannedPurc
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
 
+from .bills import demo_bills
 from .admin import admin_demo
 from .profiles import DemoDataset, generate, profile_for
 
@@ -83,6 +84,8 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     order_ids = {p.invoice_number: result.order_ids[p.fingerprint] for p in planned if p.invoice_number and result}
 
     transactions = services.finance.load_demo_data(ctx, dataset=data, order_ids=order_ids)
+    bills, credit_days = demo_bills(data.profile, services.finance.transactions(ctx), services.finance.today())
+    services.finance.insert_demo_bills(ctx, bills, credit_days)  # each paid bill linked to its existing expense: no figure changes
     inventory = services.inventory.insert_demo(
         ctx,
         [PlannedPurchase(x.draft, x.draft.fingerprint()) for x in data.purchases],

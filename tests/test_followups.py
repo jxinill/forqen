@@ -114,15 +114,22 @@ def test_every_reminder_names_the_invoices_amounts_and_due_dates(language, tone)
 
 def test_tones_and_languages_differ():
     texts = {(lang, tone): reminder_text(lang, tone, customer="A", business="B", invoices=INVOICES[:1]) for lang in Language for tone in Tone}
-    assert len(set(texts.values())) == 9
+    assert len(set(texts.values())) == 12
     assert "नमस्ते" in texts[(Language.HINDI, Tone.GENTLE)] and "નમસ્તે" in texts[(Language.GUJARATI, Tone.GENTLE)]
+    assert "Namaste A ji, B ki taraf se yaad dilana tha" in texts[(Language.HINGLISH, Tone.GENTLE)]
+    hindi = " ".join(t for (lang, _), t in texts.items() if lang is Language.HINDI)
+    assert "पेमेंट" in hindi and "ड्यू डेट" in hindi and "जब सुविधा हो" in hindi
+    assert "देय तिथि" not in hindi and "सुविधा अनुसार भुगतान" not in hindi  # everyday words, not formal ones
     assert "final reminder" in texts[(Language.ENGLISH, Tone.FINAL)]
 
 
-def test_a_business_with_a_upi_id_gets_a_payment_link_with_amount_and_reference():
-    text = reminder_text(Language.ENGLISH, Tone.GENTLE, customer="A", business="Jain Electricals", invoices=INVOICES, upi_id="jain@okicici")
-    assert "upi://pay?pa=jain%40okicici&pn=Jain%20Electricals&am=14500.50&cu=INR&tn=Invoice%20INV-7%2C%20INV-9" in text
-    assert "UPI ID: jain@okicici" in text
+@pytest.mark.parametrize(("language", "line"), [(Language.ENGLISH, "Pay by UPI to jain@okicici, amount ₹14,500.50"),
+                                               (Language.HINDI, "UPI से पेमेंट: jain@okicici, अमाउंट ₹14,500.50"),
+                                               (Language.HINGLISH, "UPI se payment: jain@okicici, amount ₹14,500.50"),
+                                               (Language.GUJARATI, "UPI થી પેમેન્ટ: jain@okicici, રકમ ₹14,500.50")])  # fmt: skip
+def test_a_business_with_a_upi_id_gets_one_plain_line_with_the_id_and_amount(language, line):
+    text = reminder_text(language, Tone.GENTLE, customer="A", business="Jain Electricals", invoices=INVOICES, upi_id="jain@okicici")
+    assert line in text and "upi://" not in text
     assert upi_link("shop@ybl", "A & B", 100_00, "Invoice X") == "upi://pay?pa=shop%40ybl&pn=A%20%26%20B&am=100.00&cu=INR&tn=Invoice%20X"
 
 

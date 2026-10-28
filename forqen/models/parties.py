@@ -213,6 +213,7 @@ class Supplier:
     name: str
     created_at: str
     is_demo: bool
+    credit_days: int | None = None  # default days of credit, used to suggest a bill's due date
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,7 @@ from forqen.data.parties import CustomerRepository, ProductRepository, SupplierR
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
 from forqen.models.payments import normalise_whatsapp
-from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft, SupplierDraft
+from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft, Supplier, SupplierDraft
 from forqen.services.auth import BusinessContext
 
 
@@ -109,6 +109,25 @@ class PartiesService:
         supplier_id = repo.create(clean)
         self._audit(ctx, "supplier.created", f"Added supplier {clean.name}.")
         return supplier_id
+
+    def suppliers(self, ctx: BusinessContext) -> list[Supplier]:
+        ctx.require_any(Permission.INVENTORY_VIEW, Permission.FINANCE_VIEW,
+                        message="Your role ({role}) does not allow you to view suppliers.")  # fmt: skip
+        return ctx.repository(SupplierRepository).list()
+
+    def set_credit_days(self, ctx: BusinessContext, supplier_id: int, days: int | None) -> None:
+        """A supplier's default credit days (0 to 365, or none), used to suggest due dates for its bills."""
+        ctx.require_any(Permission.INVENTORY_EDIT, Permission.FINANCE_EDIT,
+                        message="Your role ({role}) does not allow you to change supplier details.")  # fmt: skip
+        if days is not None and not 0 <= days <= 365:
+            raise ValidationError("Credit days must be between 0 and 365.")
+        repo = ctx.repository(SupplierRepository)
+        supplier = repo.get(supplier_id)
+        if supplier is None:
+            raise NotFoundError("Supplier not found.")
+        repo.set_credit_days(supplier_id, days)
+        self._audit(ctx, "supplier.credit_days", f"Credit days for supplier {supplier.name}: "
+                    + ("none" if days is None else f"{days} days") + ".")  # fmt: skip
 
     def link_report(self, ctx: BusinessContext) -> CustomerLinkReport:
         return customer_link_report(ctx)

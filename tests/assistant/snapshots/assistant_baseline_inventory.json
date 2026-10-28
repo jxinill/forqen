@@ -912,6 +912,45 @@
       }
      },
      {
+      "description": "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 days, by supplier (oldest due first), and the overdue supplier bills.",
+      "name": "finance__get_payables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+      "name": "finance__get_bills_due",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -3234,6 +3273,45 @@
       }
      },
      {
+      "description": "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 days, by supplier (oldest due first), and the overdue supplier bills.",
+      "name": "finance__get_payables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+      "name": "finance__get_bills_due",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -4898,6 +4976,45 @@
       }
      },
      {
+      "description": "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 days, by supplier (oldest due first), and the overdue supplier bills.",
+      "name": "finance__get_payables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+      "name": "finance__get_bills_due",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -5840,6 +5957,45 @@
       }
      },
      {
+      "description": "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 days, by supplier (oldest due first), and the overdue supplier bills.",
+      "name": "finance__get_payables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+      "name": "finance__get_bills_due",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -6590,6 +6746,45 @@
       "name": "finance__get_payment_behaviour",
       "parameters": {
        "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "What the business owes suppliers as of today: total owed, overdue, due this week and in the next 30 days, by supplier (oldest due first), and the overdue supplier bills.",
+      "name": "finance__get_payables",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
+      "name": "finance__get_bills_due",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "description": "Reporting period. last_month = previous complete calendar month. this_financial_year = from 1 April. Use custom with start_date and end_date (YYYY-MM-DD) for specific dates.",
+         "enum": [
+          "this_month",
+          "last_month",
+          "last_3_months",
+          "last_6_months",
+          "this_financial_year",
+          "last_financial_year",
+          "all",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
        "type": "object"
       }
      },

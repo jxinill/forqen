@@ -138,6 +138,7 @@ class Purchase:
     is_demo: bool
     batch_id: int | None
     lines: tuple[PurchaseLine, ...]
+    on_credit: bool = False  # bought on credit: Finance holds a supplier bill for it (paid now otherwise)
 
 
 # ---------------------------------------------------------------------------------------------------- counts

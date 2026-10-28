@@ -55,6 +55,7 @@ class PurchaseInsertResult:
     new_products: tuple[str, ...]
     new_suppliers: tuple[str, ...]
     started_tracking: tuple[str, ...]
+    purchase_ids: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,8 @@ class InventoryRepository(TenantScopedRepository):
             lines.setdefault(r["purchase_id"], []).append(PurchaseLine(r["line_no"], r["product_id"], r["product_name"], Unit(r["unit"]),
                                                                        Decimal(r["quantity"]), r["unit_cost_paise"], r["line_total_paise"]))  # fmt: skip
         return [Purchase(r["id"], date.fromisoformat(r["purchase_date"]), r["supplier_id"], r["supplier_name"] or "", r["reference"],
-                         r["total_paise"], bool(r["is_demo"]), r["batch_id"], tuple(lines.get(r["id"], ()))) for r in rows]  # fmt: skip
+                         r["total_paise"], bool(r["is_demo"]), r["batch_id"], tuple(lines.get(r["id"], ())), bool(r["on_credit"]))
+                for r in rows]  # fmt: skip
 
     def counts(self, product_id: int | None = None) -> list[StockCount]:
         sql, args = "SELECT * FROM inventory_counts WHERE business_id = ?", [self.business_id]
@@ -191,6 +193,7 @@ class InventoryRepository(TenantScopedRepository):
         new_products: list[str] = []
         new_suppliers: list[str] = []
         started: list[str] = []
+        purchase_ids: list[int] = []
         product_ids: dict[str, int] = {}
         supplier_ids: dict[str, int] = {}
         with self._db.transaction() as conn:
@@ -216,6 +219,7 @@ class InventoryRepository(TenantScopedRepository):
                     (self.business_id, d.purchase_date.isoformat(), supplier_id, d.reference, d.total_paise, item.fingerprint,
                      batch_id, int(is_demo), user_id, utc_now()),
                 ).lastrowid)  # fmt: skip
+                purchase_ids.append(purchase_id)
                 rows = []
                 for n, line in enumerate(d.lines, start=1):
                     key = name_key(line.product_name)
@@ -241,7 +245,8 @@ class InventoryRepository(TenantScopedRepository):
                     "INSERT INTO inventory_purchase_lines (business_id, purchase_id, line_no, product_id, quantity, unit_cost_paise, "
                     "line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?)", rows,
                 )  # fmt: skip
-        return PurchaseInsertResult(batch_id, len(planned), tuple(new_products), tuple(new_suppliers), tuple(started))
+        return PurchaseInsertResult(batch_id, len(planned), tuple(new_products), tuple(new_suppliers), tuple(started),
+                                    tuple(purchase_ids))
 
     def insert_counts(self, planned: Sequence[PlannedCount], *, source: CountSource, user_id: str | None, user_name: str,
                       source_name: str = "", rows_in_file: int = 0, file_sha256: str = "", is_demo: bool = False,
@@ -289,6 +294,10 @@ class InventoryRepository(TenantScopedRepository):
             return int(conn.execute(sql, values).lastrowid)
         with self._db.transaction() as c:
             return int(c.execute(sql, values).lastrowid)
+
+    def mark_on_credit(self, purchase_id: int) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE inventory_purchases SET on_credit = 1 WHERE id = ? AND business_id = ?", (purchase_id, self.business_id))
 
     def delete_batch(self, batch_id: int) -> tuple[str, int]:
         with self._db.transaction() as conn:
