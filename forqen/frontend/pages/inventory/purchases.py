@@ -131,7 +131,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
         with st.form("inv_add_purchase", border=False):
             left, right = st.columns(2)
             when = left.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
-            supplier = right.text_input("Supplier (optional)", max_chars=120)
+            supplier = right.text_input("Supplier" if credit else "Supplier (optional)", max_chars=120)
             reference = left.text_input("Bill number (optional)", max_chars=60)
             due = right.date_input("Due date (optional)", value=None, format="DD/MM/YYYY",
                                    help="Empty: suggested from the supplier's credit days (30 days when none are set).") if credit else None  # fmt: skip

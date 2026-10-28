@@ -56,7 +56,7 @@ def _summary(services: AppServices, ctx: BusinessContext) -> None:
         st.dataframe(pd.DataFrame([{"Supplier": v.bill.supplier_name, "Bill": v.bill.bill_number, "Bill date": v.bill.bill_date,
                                     "Due": v.bill.due_date, "Amount": money(v.bill.amount_paise), "Paid": money(v.paid_paise),
                                     "Outstanding": money(v.outstanding_paise), "Status": v.status.label,
-                                    "Days overdue": v.days_overdue or None, "Category": v.bill.category.label}
+                                    "Days overdue": str(v.days_overdue) if v.days_overdue else "—", "Category": v.bill.category.label}
                                    for s in p.by_supplier for v in s.bills]), hide_index=True, width="stretch",
                      column_config={"Bill date": st.column_config.DateColumn("Bill date", format="DD MMM YYYY"),
                                     "Due": st.column_config.DateColumn("Due", format="DD MMM YYYY")})  # fmt: skip
@@ -217,7 +217,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             recent = sorted(paid, key=lambda v: v.last_paid or date.min, reverse=True)[:200]
             st.dataframe(pd.DataFrame([{"Supplier": v.bill.supplier_name, "Bill": v.bill.bill_number, "Amount": money(v.bill.amount_paise, 2),
                                         "Due": v.bill.due_date, "Paid on": v.last_paid,
-                                        "Days late": max(0, (v.last_paid - v.bill.due_date).days) if v.last_paid else None}
+                                        "Days late": str(max(0, (v.last_paid - v.bill.due_date).days)) if v.last_paid else "—"}
                                        for v in recent]), hide_index=True, width="stretch")  # fmt: skip
     st.caption(md("Bill notes are kept for your business only and are never sent to an AI service."))
 

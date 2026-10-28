@@ -111,8 +111,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         pl.metric(label, value, border=True, help=help_text)
 
     receivables = overview.receivables
-    section_title("Money owed to you", badge_html=badge("Calculated · as of today", "primary"))
-    st.caption("From your invoices. Not affected by the date or category filters.")
+    section_title("Money owed, to you and by you", badge_html=badge("Calculated · as of today", "primary"))
+    st.caption("From your invoices and supplier bills. Not affected by the date or category filters.")
     rc = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-receivables")
     with money_view((receivables.outstanding_paise, receivables.overdue_paise)):  # overdue is part of outstanding
         rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
