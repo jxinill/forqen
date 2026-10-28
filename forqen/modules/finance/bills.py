@@ -1,0 +1,195 @@
+"""Supplier bills and payables: what the business owes, to whom and by when. Models and pure calculations.
+
+A bill is paid only by real payments: a payment recorded by hand on the bill, or a link to a Finance expense
+transaction (the money that actually left). A transaction can be linked to bills only up to its own amount, so the
+same money is never counted twice. Status is never stored: paid, part paid, unpaid or overdue follow from the bill's
+amount, its payments and today's date. Bills are not expenses: profit still comes from transactions only, so adding
+bills never changes revenue, expenses or profit.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+from enum import StrEnum
+
+from forqen.errors import ValidationError
+from forqen.models.parties import clean_name, name_key
+
+NOTES_MAX = 500
+NUMBER_MAX = 60
+DEFAULT_CREDIT_DAYS = 30  # suggested when the supplier has no credit days of its own
+
+
+class BillCategory(StrEnum):
+    STOCK_PURCHASES = "stock_purchases"
+    RENT = "rent"
+    UTILITIES = "utilities"
+    TRANSPORT = "transport"
+    SERVICES = "services"
+    OTHER = "other"
+
+    @property
+    def label(self) -> str:
+        return {"stock_purchases": "Stock purchases", "rent": "Rent", "utilities": "Utilities", "transport": "Transport",
+                "services": "Services", "other": "Other"}[self.value]  # fmt: skip
+
+    @classmethod
+    def parse(cls, text: object) -> BillCategory | None:
+        key = " ".join(str(text or "").lower().replace("_", " ").split())
+        if not key:
+            return cls.OTHER
+        aliases = {"stock": cls.STOCK_PURCHASES, "stock purchase": cls.STOCK_PURCHASES, "purchases": cls.STOCK_PURCHASES,
+                   "electricity": cls.UTILITIES, "gas": cls.UTILITIES, "water": cls.UTILITIES, "freight": cls.TRANSPORT}  # fmt: skip
+        return next((c for c in cls if key in (c.value.replace("_", " "), c.label.lower())), aliases.get(key))
+
+
+class BillStatus(StrEnum):
+    UNPAID = "unpaid"
+    PART_PAID = "part_paid"
+    PAID = "paid"
+    OVERDUE = "overdue"
+
+    @property
+    def label(self) -> str:
+        return {"unpaid": "Unpaid", "part_paid": "Part paid", "paid": "Paid", "overdue": "Overdue"}[self.value]
+
+
+@dataclass(frozen=True)
+class BillDraft:
+    supplier_name: str
+    bill_number: str
+    bill_date: date
+    due_date: date
+    amount_paise: int
+    category: BillCategory = BillCategory.OTHER
+    notes: str = ""  # free text: never sent to an AI provider
+
+    def validated(self, today: date) -> BillDraft:
+        supplier = clean_name(self.supplier_name)
+        number = " ".join((self.bill_number or "").split())
+        errors = []
+        if not supplier:
+            errors.append("Supplier is required.")
+        if not number:
+            errors.append("Bill number is required.")
+        elif len(number) > NUMBER_MAX:
+            errors.append(f"Bill number can be at most {NUMBER_MAX} characters.")
+        if not isinstance(self.bill_date, date) or not isinstance(self.due_date, date):
+            errors.append("Bill date and due date are required.")
+        else:
+            if self.bill_date > today:
+                errors.append("The bill date cannot be in the future.")
+            if self.due_date < self.bill_date:
+                errors.append("The due date cannot be before the bill date.")
+        if not isinstance(self.amount_paise, int) or isinstance(self.amount_paise, bool) or self.amount_paise <= 0:
+            errors.append("Amount must be more than zero.")
+        notes = (self.notes or "").strip()
+        if len(notes) > NOTES_MAX:
+            errors.append(f"Notes can be at most {NOTES_MAX} characters.")
+        if errors:
+            raise ValidationError(" ".join(errors))
+        return BillDraft(supplier, number, self.bill_date, self.due_date, self.amount_paise, BillCategory(self.category), notes)
+
+
+@dataclass(frozen=True)
+class Bill:
+    id: int
+    supplier_id: int | None
+    supplier_name: str
+    bill_number: str
+    bill_date: date
+    due_date: date
+    amount_paise: int
+    category: BillCategory
+    notes: str
+    purchase_id: int | None
+    source: str
+    is_demo: bool
+
+
+@dataclass(frozen=True)
+class BillPayment:
+    id: int
+    bill_id: int
+    payment_date: date
+    amount_paise: int
+    note: str
+    transaction_id: int | None
+
+
+@dataclass(frozen=True)
+class BillView:
+    bill: Bill
+    paid_paise: int
+    outstanding_paise: int
+    status: BillStatus
+    days_overdue: int
+    last_paid: date | None
+
+
+def bill_view(bill: Bill, payments: Sequence[BillPayment], today: date) -> BillView:
+    paid = sum(p.amount_paise for p in payments)
+    outstanding = max(bill.amount_paise - paid, 0)
+    if outstanding == 0:
+        status, overdue = BillStatus.PAID, 0
+    elif bill.due_date < today:
+        status, overdue = BillStatus.OVERDUE, (today - bill.due_date).days
+    elif paid:
+        status, overdue = BillStatus.PART_PAID, 0
+    else:
+        status, overdue = BillStatus.UNPAID, 0
+    return BillView(bill, paid, outstanding, status, overdue, max((p.payment_date for p in payments), default=None))
+
+
+def suggested_due_date(bill_date: date, credit_days: int | None) -> date:
+    """The bill date plus the supplier's credit days (or DEFAULT_CREDIT_DAYS when it has none)."""
+    return bill_date + timedelta(days=DEFAULT_CREDIT_DAYS if credit_days is None else credit_days)
+
+
+@dataclass(frozen=True)
+class SupplierOwed:
+    supplier_name: str
+    owed_paise: int
+    overdue_paise: int
+    bills: tuple[BillView, ...]  # unpaid bills, oldest due date first
+
+    @property
+    def oldest_due(self) -> date:
+        return self.bills[0].bill.due_date
+
+
+@dataclass(frozen=True)
+class PayablesSummary:
+    owed_paise: int
+    overdue_paise: int
+    due_this_week_paise: int  # due from today to Sunday (not yet overdue)
+    due_next_30_days_paise: int  # due from today to 30 days from today (not yet overdue)
+    open_bills: int
+    overdue_bills: int
+    by_supplier: tuple[SupplierOwed, ...]  # oldest due date first
+
+
+def payables_summary(views: Sequence[BillView], today: date) -> PayablesSummary:
+    open_views = [v for v in views if v.outstanding_paise > 0]
+    week_end = today + timedelta(days=6 - today.weekday())
+    groups: dict[str, list[BillView]] = {}
+    for v in sorted(open_views, key=lambda v: (v.bill.due_date, v.bill.bill_number)):
+        groups.setdefault(name_key(v.bill.supplier_name), []).append(v)
+    suppliers = tuple(SupplierOwed(g[0].bill.supplier_name, sum(v.outstanding_paise for v in g),
+                                   sum(v.outstanding_paise for v in g if v.status is BillStatus.OVERDUE), tuple(g))
+                      for g in groups.values())  # fmt: skip
+    not_overdue = [v for v in open_views if v.bill.due_date >= today]
+    return PayablesSummary(
+        sum(v.outstanding_paise for v in open_views),
+        sum(v.outstanding_paise for v in open_views if v.status is BillStatus.OVERDUE),
+        sum(v.outstanding_paise for v in not_overdue if v.bill.due_date <= week_end),
+        sum(v.outstanding_paise for v in not_overdue if v.bill.due_date <= today + timedelta(days=30)),
+        len(open_views), sum(v.status is BillStatus.OVERDUE for v in open_views),
+        tuple(sorted(suppliers, key=lambda s: (s.oldest_due, s.supplier_name.lower()))),
+    )  # fmt: skip
+
+
+__all__ = ["DEFAULT_CREDIT_DAYS", "NOTES_MAX", "Bill", "BillCategory", "BillDraft", "BillPayment", "BillStatus", "BillView",
+           "PayablesSummary", "SupplierOwed", "bill_view", "payables_summary", "suggested_due_date"]  # fmt: skip

@@ -8,11 +8,13 @@ from collections.abc import Collection
 from datetime import date
 
 from forqen.data.database import utc_now
-from forqen.data.parties import CustomerRepository
+from forqen.data.parties import CustomerRepository, SupplierRepository
+from forqen.models.parties import name_key
 from forqen.data.recent import remembered
 from forqen.data.repositories import TenantScopedRepository
 from forqen.errors import NotFoundError, ValidationError
 
+from .bills import Bill, BillCategory, BillDraft, BillPayment
 from .followups import FollowUp, FollowUpDraft, FollowUpKind
 from .importer import ExistingRecords, ImportPlan, OpenInvoice, PlannedRow
 from .models import (
@@ -33,8 +35,9 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_followups", "finance_invoice_payments", "finance_transactions", "finance_import_batches",
-                  "finance_invoices", "finance_documents", "finance_saved_metrics")  # fmt: skip
+FINANCE_TABLES = ("finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
+                  "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
+                  "finance_saved_metrics")  # fmt: skip
 
 
 # Value -> member lookups: a dict is several times faster than calling the enum for each of 200,000 rows.
@@ -165,6 +168,98 @@ class FinanceRepository(TenantScopedRepository):
             out.setdefault(r["invoice_id"], []).append(
                 Payment(r["id"], r["invoice_id"], date.fromisoformat(r["payment_date"]), r["amount_paise"], r["note"], r["transaction_id"]))
         return out
+
+    # ------------------------------------------------------------------ supplier bills
+
+    def list_bills(self) -> list[Bill]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM finance_bills WHERE business_id = ? ORDER BY due_date, id", (self.business_id,)).fetchall()
+        return [Bill(r["id"], r["supplier_id"], r["supplier_name"], r["bill_number"], date.fromisoformat(r["bill_date"]),
+                     date.fromisoformat(r["due_date"]), r["amount_paise"], BillCategory(r["category"]), r["notes"],
+                     r["purchase_id"], r["source"], bool(r["is_demo"])) for r in rows]  # fmt: skip
+
+    def list_bill_payments(self) -> dict[int, list[BillPayment]]:
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM finance_bill_payments WHERE business_id = ? ORDER BY payment_date, id",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        out: dict[int, list[BillPayment]] = {}
+        for r in rows:
+            out.setdefault(r["bill_id"], []).append(BillPayment(r["id"], r["bill_id"], date.fromisoformat(r["payment_date"]),
+                                                                r["amount_paise"], r["note"], r["transaction_id"]))  # fmt: skip
+        return out
+
+    def bill_keys(self) -> set[tuple[str, str]]:
+        """(supplier key, bill number key) of every saved bill, for duplicate checks."""
+        with self._db.transaction() as conn:
+            return {(r[0], r[1]) for r in conn.execute("SELECT supplier_key, number_key FROM finance_bills WHERE business_id = ?",
+                                                       (self.business_id,))}  # fmt: skip
+
+    def insert_bills(self, drafts: list[BillDraft], *, user_id: str | None, source: str = "manual", is_demo: bool = False,
+                     purchase_id: int | None = None) -> list[int]:  # fmt: skip
+        """Save bills in one transaction; suppliers are matched by name or created (shared suppliers table)."""
+        suppliers = SupplierRepository(self._db, self.business_id)
+        ids = []
+        with self._db.transaction() as conn:
+            for d in drafts:
+                supplier_id, _ = suppliers.find_or_create(d.supplier_name, conn, is_demo=is_demo)
+                now = utc_now()
+                try:
+                    ids.append(int(conn.execute(
+                        "INSERT INTO finance_bills (business_id, supplier_id, supplier_name, supplier_key, bill_number, number_key, "
+                        "bill_date, due_date, amount_paise, category, notes, purchase_id, source, is_demo, created_by, created_at, "
+                        "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (self.business_id, supplier_id, d.supplier_name, name_key(d.supplier_name), d.bill_number,
+                         name_key(d.bill_number), d.bill_date.isoformat(), d.due_date.isoformat(), d.amount_paise, str(d.category),
+                         d.notes, purchase_id, source, int(is_demo), user_id, now, now),
+                    ).lastrowid))  # fmt: skip
+                except sqlite3.IntegrityError as exc:
+                    raise ValidationError(f"Bill {d.bill_number} from {d.supplier_name} is already saved.") from exc
+        return ids
+
+    def transaction_linked_paise(self, transaction_id: int, conn: sqlite3.Connection) -> int:
+        return int(conn.execute("SELECT COALESCE(SUM(amount_paise), 0) FROM finance_bill_payments WHERE business_id = ? "
+                                "AND transaction_id = ?", (self.business_id, transaction_id)).fetchone()[0])  # fmt: skip
+
+    def add_bill_payment(self, bill_id: int, *, amount_paise: int, payment_date: date, note: str, transaction_id: int | None,
+                         user_id: str | None, is_demo: bool = False) -> int:  # fmt: skip
+        """One payment on a bill, checked inside the write: never more than the bill's outstanding amount, and a linked
+        transaction never covers more than its own amount across all bills (the same money is never counted twice)."""
+        with self._db.transaction() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            bill = conn.execute("SELECT amount_paise FROM finance_bills WHERE id = ? AND business_id = ?",
+                                (bill_id, self.business_id)).fetchone()  # fmt: skip
+            if bill is None:
+                raise NotFoundError("Bill not found.")
+            paid = conn.execute("SELECT COALESCE(SUM(amount_paise), 0) FROM finance_bill_payments WHERE business_id = ? AND bill_id = ?",
+                                (self.business_id, bill_id)).fetchone()[0]  # fmt: skip
+            if amount_paise > bill["amount_paise"] - paid:
+                raise ValidationError(f"That is more than the {format_inr(bill['amount_paise'] - paid, decimals=2)} still due on this bill.")
+            if transaction_id is not None:
+                txn = conn.execute("SELECT amount_paise FROM finance_transactions WHERE id = ? AND business_id = ?",
+                                   (transaction_id, self.business_id)).fetchone()  # fmt: skip
+                if txn is None:
+                    raise NotFoundError("Transaction not found.")
+                free = txn["amount_paise"] - self.transaction_linked_paise(transaction_id, conn)
+                if amount_paise > free:
+                    raise ValidationError(f"Only {format_inr(max(free, 0), decimals=2)} of that transaction is not yet linked to a bill.")
+            return int(conn.execute(
+                "INSERT INTO finance_bill_payments (business_id, bill_id, payment_date, amount_paise, note, transaction_id, is_demo, "
+                "created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (self.business_id, bill_id, payment_date.isoformat(), amount_paise, note, transaction_id, int(is_demo), user_id,
+                 utc_now()),
+            ).lastrowid)  # fmt: skip
+
+    def delete_bill_payment(self, payment_id: int) -> bool:
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM finance_bill_payments WHERE id = ? AND business_id = ?",
+                                (payment_id, self.business_id)).rowcount == 1  # fmt: skip
+
+    def linked_by_transaction(self) -> dict[int, int]:
+        """Paise of each transaction already linked to bills."""
+        with self._db.transaction() as conn:
+            return {r[0]: r[1] for r in conn.execute(
+                "SELECT transaction_id, SUM(amount_paise) FROM finance_bill_payments WHERE business_id = ? AND transaction_id IS "
+                "NOT NULL GROUP BY transaction_id", (self.business_id,))}  # fmt: skip
 
     # ------------------------------------------------------------------ follow-ups
 
@@ -528,6 +623,8 @@ class FinanceRepository(TenantScopedRepository):
             removed = conn.execute(
                 "SELECT COUNT(*) FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,)
             ).fetchone()[0]
+            conn.execute("DELETE FROM finance_bill_payments WHERE business_id = ? AND is_demo = 1", (self.business_id,))
+            conn.execute("DELETE FROM finance_bills WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_import_batches WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_invoices WHERE business_id = ? AND is_demo = 1", (self.business_id,))

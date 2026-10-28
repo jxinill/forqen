@@ -671,6 +671,60 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        17,
+        (  # Supplier bills and payables (Finance). A bill is paid only by real payments: one recorded by hand on the bill,
+            # or a link to a Finance expense transaction (at most the transaction's amount across all bills). Inventory
+            # purchases record whether they were paid now or bought on credit; existing purchases were paid now. A
+            # supplier may have default credit days, used to suggest a bill's due date. Bill notes are free text that is
+            # never sent to an AI provider.
+            "ALTER TABLE suppliers ADD COLUMN credit_days INTEGER CHECK (credit_days IS NULL OR credit_days BETWEEN 0 AND 365)",
+            "ALTER TABLE inventory_purchases ADD COLUMN on_credit INTEGER NOT NULL DEFAULT 0",
+            """
+            CREATE TABLE finance_bills (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+                supplier_name TEXT NOT NULL,
+                supplier_key TEXT NOT NULL,
+                bill_number TEXT NOT NULL,
+                number_key TEXT NOT NULL,
+                bill_date TEXT NOT NULL,
+                due_date TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                category TEXT NOT NULL CHECK (category IN ('stock_purchases', 'rent', 'utilities', 'transport', 'services', 'other')),
+                notes TEXT NOT NULL DEFAULT '',
+                purchase_id INTEGER,
+                source TEXT NOT NULL DEFAULT 'manual',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, supplier_key, number_key)
+            )
+            """,
+            "CREATE INDEX finance_bills_by_due ON finance_bills (business_id, due_date)",
+            """
+            CREATE TABLE finance_bill_payments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                bill_id INTEGER NOT NULL REFERENCES finance_bills(id) ON DELETE CASCADE,
+                payment_date TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                note TEXT NOT NULL DEFAULT '',
+                transaction_id INTEGER REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX finance_bill_payments_by_bill ON finance_bill_payments (business_id, bill_id)",
+            "CREATE INDEX finance_bill_payments_by_transaction ON finance_bill_payments (business_id, transaction_id)",
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("finance_bills", "finance_bill_payments") for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

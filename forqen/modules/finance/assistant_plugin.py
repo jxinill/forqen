@@ -375,8 +375,10 @@ class FinanceTools:
                           f"{MIN_PAID_INVOICES} paid invoices.", facts, rows)  # fmt: skip
 
     def private_texts(self, ctx: BusinessContext) -> list[str]:
-        """Follow-up notes: free text the business typed, never sent to an AI provider (like Admin's task text)."""
-        return [f.note for f in self._finance.followups(ctx) if f.note.strip()]
+        """Follow-up notes and bill notes: free text the business typed, never sent to an AI provider (like Admin's task
+        text)."""
+        return ([f.note for f in self._finance.followups(ctx) if f.note.strip()]
+                + [v.bill.notes for v in self._finance.bills(ctx) if v.bill.notes.strip() and v.bill.source != "purchase"])  # fmt: skip
 
     def unusual(self, ctx, args, names: Redactor) -> ToolResult:
         period = self._period(args)

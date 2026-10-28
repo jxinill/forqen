@@ -36,7 +36,7 @@ def _product(row: sqlite3.Row) -> Product:
 
 
 def _supplier(row: sqlite3.Row) -> Supplier:
-    return Supplier(row["id"], row["name"], row["created_at"], bool(row["is_demo"]))
+    return Supplier(row["id"], row["name"], row["created_at"], bool(row["is_demo"]), row["credit_days"])
 
 
 class CustomerRepository(TenantScopedRepository):
@@ -77,6 +77,11 @@ class CustomerRepository(TenantScopedRepository):
             return int(conn.execute(sql, values).lastrowid)
         with self._db.transaction() as c:
             return int(c.execute(sql, values).lastrowid)
+
+    def set_credit_days(self, supplier_id: int, days: int | None) -> bool:
+        with self._db.transaction() as conn:
+            return conn.execute("UPDATE suppliers SET credit_days = ?, updated_at = ? WHERE id = ? AND business_id = ?",
+                                (days, utc_now(), supplier_id, self.business_id)).rowcount == 1  # fmt: skip
 
     def find_or_create(self, name: str, conn: sqlite3.Connection, *, is_demo: bool = False) -> tuple[int, bool]:
         """(customer id, created?) using normalised name matching. No fuzzy matching."""
