@@ -24,8 +24,8 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=CHART_PROFIT)
         .encode(
-            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **_AXIS)),
-            y=alt.Y("Sales booked:Q", title=f"Sales booked ({unit})", axis=alt.Axis(**_AXIS)),
+            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, "labelOverlap": "greedy"})),
+            y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
             tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Orders:Q")],
         )
         .properties(height=height)
@@ -47,5 +47,6 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
                      alt.Tooltip("Orders:Q")],
         )
     )
-    labels = bars.mark_text(align="left", dx=4, color=VALUE_LABEL, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"))
+    labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"),
+                                                                     color=alt.value(VALUE_LABEL))  # not the bar's colour
     return (bars + labels).properties(height=height)

@@ -121,8 +121,12 @@ def _month_short(m: MonthlyRow) -> str:
 
 
 def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
-    """Vega label expression: "Sep" when all months are in one year, otherwise "Sep 26"."""
-    return "substring(datum.value, 0, 3)" if len({m.month.year for m in monthly}) <= 1 else "datum.value"
+    """Vega label expression: month names only ("Sep"), with the year on the first month and on each January
+    ("Nov 25", "Dec", "Jan 26") when the months span more than one year, so the labels never run together."""
+    if len({m.month.year for m in monthly}) <= 1:
+        return "substring(datum.value, 0, 3)"
+    first = _month_short(monthly[0])
+    return f"(substring(datum.value, 0, 3) == 'Jan' || datum.value == '{first}') ? datum.value : substring(datum.value, 0, 3)"
 
 
 @as_one_view
@@ -176,8 +180,10 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         order=alt.Order("Value:Q", sort="descending"),
         tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
     )  # fmt: skip
-    label = alt.Chart(pd.DataFrame({"t": [format_money(total)]})).mark_text(
-        fontSize=15, fontWeight=700, color=VALUE_LABEL).encode(text="t:N")  # fmt: skip
+    text = format_money(total)
+    hole = size * 0.32 * 2 - 10  # the hole's width, less a margin
+    font = max(9, min(15, int(hole / (0.62 * len(text)))))  # bold digits are about 0.62 em wide: the total fits the hole
+    label = alt.Chart(pd.DataFrame({"t": [text]})).mark_text(fontSize=font, fontWeight=700, color=VALUE_LABEL).encode(text="t:N")
     chart = (ring + label).properties(width=size, height=size).configure_view(strokeWidth=0)
     legend = [(c.category, format_percent(c.share_pct), colour) for c, colour in zip(shown, colours, strict=True)]
     return chart, legend

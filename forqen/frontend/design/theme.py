@@ -233,7 +233,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .fq-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .fq-legend li { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fq-muted); font-size: .8rem; }
 .fq-legend li .n { display: flex; align-items: center; gap: 8px; color: var(--fq-ink); min-width: 0; }
-.fq-legend li .n span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fq-legend li .n span.t { overflow-wrap: anywhere; line-height: 1.3; }
 .fq-legend .dot { width: 8px; height: 8px; border-radius: 50%%; flex: none; }
 .fq-acc { display: flex; flex-direction: column; }
 .fq-acc .line { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--fq-border); }
