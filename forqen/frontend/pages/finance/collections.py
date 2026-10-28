@@ -209,11 +209,10 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not rows:
         empty_state("Nobody is overdue", "No customer has an invoice past its due date.", glyph="✓")
     else:
-        summary = st.container(horizontal=True, wrap=True, gap="small")
-        summary.html(badge(f"{len(rows):,} customer(s) overdue", "neutral"))
-        summary.html(badge(f"Overdue {_money(sum(r.overdue_paise for r in rows))}", "warning"))
-        if passed := sum(r.promise_passed for r in rows):
-            summary.html(badge(f"{passed} promised date(s) passed", "danger"))
+        passed = sum(r.promise_passed for r in rows)
+        st.html('<div style="display:flex;flex-wrap:wrap;gap:8px">' + badge(f"{len(rows):,} customer(s) overdue", "neutral")
+                + badge(f"Overdue {_money(sum(r.overdue_paise for r in rows))}", "warning")
+                + (badge(f"{passed} promised date(s) passed", "danger") if passed else "") + "</div>")  # one row, side by side
         st.dataframe(_highlight(_table(rows)), hide_index=True, width="stretch")
         section_title("Follow up")
         choice = st.selectbox("Customer", range(len(rows)), key=f"{KEY}_customer",
