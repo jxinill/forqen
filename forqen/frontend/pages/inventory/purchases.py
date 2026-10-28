@@ -30,7 +30,8 @@ def _purchases(services: AppServices, ctx: BusinessContext) -> None:
         return
     with money_view(p.total_paise for p in purchases):
         st.dataframe(pd.DataFrame([{"Date": p.purchase_date, "Supplier": p.supplier_name or "—", "Reference": p.reference or "—",
-                                    "Lines": len(p.lines), "Total": money(p.total_paise)} for p in purchases[:1000]]),
+                                    "Lines": len(p.lines), "Total": money(p.total_paise),
+                                    "Payment": "On credit" if p.on_credit else "Paid now"} for p in purchases[:1000]]),
                      hide_index=True, width="stretch")  # fmt: skip
     with st.expander("Purchase lines", icon=":material/list_alt:"):
         rows = [{"Date": p.purchase_date, "Reference": p.reference or "—", "Product": line.product_name,
@@ -125,11 +126,15 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
     """Add one purchase by hand. The purchase import's checks, duplicate check and activity log apply; new products
     and suppliers typed here are added to the lists."""
     with st.expander("Add purchase", icon=":material/add:"):
+        credit = st.radio("Payment", ["Paid now", "On credit"], horizontal=True, key="inv_add_payment",
+                          help="On credit: Finance gets a supplier bill for this purchase (Finance → Bills to pay).") == "On credit"  # fmt: skip
         with st.form("inv_add_purchase", border=False):
             left, right = st.columns(2)
             when = left.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
             supplier = right.text_input("Supplier (optional)", max_chars=120)
             reference = left.text_input("Bill number (optional)", max_chars=60)
+            due = right.date_input("Due date (optional)", value=None, format="DD/MM/YYYY",
+                                   help="Empty: suggested from the supplier's credit days (30 days when none are set).") if credit else None  # fmt: skip
             lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost in rupees": [0.0]}), num_rows="dynamic",
                                    hide_index=True, width="stretch", key="inv_add_lines")  # fmt: skip
             saved = st.form_submit_button("Save purchase", type="primary")
@@ -138,14 +143,15 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                      "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost in rupees"])}
                     for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
             try:
-                result = services.inventory.add_purchase(ctx, rows)
+                result = services.inventory.add_purchase(ctx, rows, on_credit=credit, due_date=due)
             except PossibleDuplicate as exc:
                 st.warning(exc.user_message, icon=":material/content_copy:")
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
                 added = [*result.new_products, *result.new_suppliers]
-                flash(f"Purchase saved for {when:%d %b %Y}." + (f" Added to your lists: {', '.join(added)}." if added else ""))
+                flash(f"Purchase saved for {when:%d %b %Y}" + (", on credit: the bill is in Finance → Bills to pay." if credit else ".")
+                      + (f" Added to your lists: {', '.join(added)}." if added else ""))  # fmt: skip
                 st.rerun()
 
 
