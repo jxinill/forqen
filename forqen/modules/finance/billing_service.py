@@ -88,6 +88,11 @@ class BillingService:
 
     def _issue(self, ctx: BusinessContext, doc_id: int, status: DocStatus) -> str:
         doc = self._repo(ctx).doc(doc_id)
+        if doc.status is DocStatus.DRAFT:
+            unpriced = [f"line {line.line_no} ({line.description[:40]})" for line in doc.lines if line.quantity <= 0 or line.rate_paise <= 0]
+            if unpriced:
+                raise ValidationError("Every line needs a quantity and a rate above zero before it gets a number. Edit the draft: "
+                                      + ", ".join(unpriced) + ".")  # fmt: skip
         business = ctx.business
         fy = financial_year_label(doc.doc_date, business.fy_start_month)
         prefix = business.invoice_prefix if doc.kind is DocKind.INVOICE else business.quotation_prefix

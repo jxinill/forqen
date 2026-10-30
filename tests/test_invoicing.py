@@ -180,6 +180,18 @@ def test_a_failed_issue_leaves_no_gap(app):
         app.billing.issue_invoice(ctx, app.billing.save_draft(ctx, draft()))
 
 
+def test_a_line_without_a_rate_is_refused_before_numbering(app):
+    ctx = business(app)
+    unpriced = app.billing.save_draft(ctx, draft(lines=[line("Fan", rate=500_00), line("LED panel light 18W940510pcs45018", rate=0)]))
+    with pytest.raises(ValidationError, match=r"quantity and a rate above zero.*line 2 \(LED panel"):
+        app.billing.issue_invoice(ctx, unpriced)
+    quote = app.billing.save_draft(ctx, draft(DocKind.QUOTATION, lines=[line(rate=0)]))
+    with pytest.raises(ValidationError, match="rate above zero"):
+        app.billing.send_quotation(ctx, quote)
+    assert app.billing.doc(ctx, unpriced).number is None and app.billing.doc(ctx, quote).number is None
+    assert app.billing.issue_invoice(ctx, app.billing.save_draft(ctx, draft())) == "JE/2026-27/0001"  # no number was used
+
+
 def test_issued_invoices_feed_receivables_like_any_invoice_and_change_no_existing_figure(app):
     ctx = business(app)
     before = app.finance.overview(ctx)

@@ -62,20 +62,17 @@ def _lines_from(frame: pd.DataFrame, gst: bool) -> list[LineDraft]:
 
 
 def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: BillingDoc | None = None, order=None) -> None:
-    """The draft form: customer, dates, lines, notes. Totals update as you type; nothing is numbered until issued."""
+    """The draft form: customer, dates, lines, notes. Inside a form, so typing in the lines grid (Tab from cell to cell) does
+    not rerun the page between cells, which loses or merges what was typed; totals update on Update totals or Save draft.
+    Nothing is numbered until issued."""
     today = services.billing.today()
     gst = bool(ctx.business.gstin)
-    key = f"{KEY}_{kind}_{doc.id if doc else ('order' + str(order.id) if order else 'new')}"
+    base = f"{KEY}_{kind}_{doc.id if doc else ('order' + str(order.id) if order else 'new')}"
+    # A version in every widget key: after a save the form is new widgets, so the grid in the browser starts empty too
+    # (clearing session state alone leaves the browser's grid showing the old edits).
+    key = f"{base}_v{st.session_state.get(base + '_version', 0)}"
     customers = sorted({c.name for c in services.parties.customers(ctx)}, key=str.lower)
     default_customer = doc.customer_name if doc else (order.customer_name if order else None)
-    left, right = st.columns(2)
-    customer = left.selectbox("Customer", customers, index=customers.index(default_customer) if default_customer in customers else None,
-                              accept_new_options=True, placeholder="Choose or type a new customer", key=f"{key}_customer")  # fmt: skip
-    doc_date = right.date_input("Invoice date" if kind is DocKind.INVOICE else "Quotation date", value=doc.doc_date if doc else today,
-                                max_value=today, format="DD/MM/YYYY", key=f"{key}_date")  # fmt: skip
-    default_due = doc.due_date if doc else (services.billing.due_date(ctx, doc_date) if kind is DocKind.INVOICE else doc_date + timedelta(days=15))
-    due = left.date_input("Due date" if kind is DocKind.INVOICE else "Valid until", value=default_due, min_value=doc_date, format="DD/MM/YYYY",
-                          key=f"{key}_due", help=f"From your payment terms ({ctx.business.payment_terms_days} days)" if kind is DocKind.INVOICE else None)  # fmt: skip
     if doc:
         initial = pd.DataFrame([{"Description": ln.description, "HSN/SAC": ln.hsn_sac, "Qty": float(ln.quantity), "Unit": ln.unit,
                                  "Rate (rupees)": ln.rate_paise / 100, "Discount (rupees)": ln.discount_paise / 100,
@@ -86,14 +83,26 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
     else:
         initial = _blank_lines()
     columns = COLUMNS if gst else [c for c in COLUMNS if c not in ("HSN/SAC", "GST %")]
-    frame = st.data_editor(initial[columns], num_rows="dynamic", hide_index=True, width="stretch", key=f"{key}_lines",
-                           column_config={"GST %": st.column_config.SelectboxColumn("GST %", options=[format(r.normalize(), "f") for r in GST_RATES]),
-                                          "Qty": st.column_config.NumberColumn("Qty", min_value=0.0, step=1.0),
-                                          "Rate (rupees)": st.column_config.NumberColumn("Rate (rupees)", min_value=0.0, format="%.2f"),
-                                          "Discount (rupees)": st.column_config.NumberColumn("Discount (rupees)", min_value=0.0, format="%.2f")})  # fmt: skip
-    notes = st.text_area("Notes on this " + kind.label.lower() + " (optional)", value=doc.notes if doc else "", max_chars=500, height=68,
-                         key=f"{key}_notes")  # fmt: skip
-    terms = st.text_input("Terms (optional)", value=doc.terms if doc else "", max_chars=300, key=f"{key}_terms")
+    with st.form(f"{key}_form", border=False, enter_to_submit=False):
+        left, right = st.columns(2)
+        customer = left.selectbox("Customer", customers, index=customers.index(default_customer) if default_customer in customers else None,
+                                  accept_new_options=True, placeholder="Choose or type a new customer", key=f"{key}_customer")  # fmt: skip
+        doc_date = right.date_input("Invoice date" if kind is DocKind.INVOICE else "Quotation date", value=doc.doc_date if doc else today,
+                                    max_value=today, format="DD/MM/YYYY", key=f"{key}_date")  # fmt: skip
+        default_due = doc.due_date if doc else (services.billing.due_date(ctx, today) if kind is DocKind.INVOICE else today + timedelta(days=15))
+        due = left.date_input("Due date" if kind is DocKind.INVOICE else "Valid until", value=default_due, format="DD/MM/YYYY", key=f"{key}_due",
+                              help=f"From your payment terms ({ctx.business.payment_terms_days} days)" if kind is DocKind.INVOICE else None)  # fmt: skip
+        frame = st.data_editor(initial[columns], num_rows="dynamic", hide_index=True, width="stretch", key=f"{key}_lines",
+                               column_config={"GST %": st.column_config.SelectboxColumn("GST %", options=[format(r.normalize(), "f") for r in GST_RATES]),
+                                              "Qty": st.column_config.NumberColumn("Qty", min_value=0.0, step=1.0),
+                                              "Rate (rupees)": st.column_config.NumberColumn("Rate (rupees)", min_value=0.0, format="%.2f"),
+                                              "Discount (rupees)": st.column_config.NumberColumn("Discount (rupees)", min_value=0.0, format="%.2f")})  # fmt: skip
+        notes = st.text_area("Notes on this " + kind.label.lower() + " (optional)", value=doc.notes if doc else "", max_chars=500, height=68,
+                             key=f"{key}_notes")  # fmt: skip
+        terms = st.text_input("Terms (optional)", value=doc.terms if doc else "", max_chars=300, key=f"{key}_terms")
+        a, b = st.columns([1, 4])
+        save = a.form_submit_button("Save draft", type="primary")
+        b.form_submit_button("Update totals")
     try:
         lines = _lines_from(frame, gst)
         draft = DocDraft(kind, customer or "", doc_date, due, tuple(lines), notes=notes, terms=terms, order_id=order.id if order else None)
@@ -111,7 +120,9 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
             elif totals.mode is GstMode.INTER:
                 parts.append(f"IGST {money(totals.igst_paise)}")
             st.markdown(f"**Total {money(totals.total_paise)}** · " + " · ".join(parts) + f" · {totals.mode.label}")
-    if st.button("Save draft", type="primary", key=f"{key}_save"):
+    else:
+        st.caption("Totals show here when you click Update totals or Save draft.")
+    if save:
         try:
             saved = services.billing.save_draft(ctx, draft, doc.id if doc else None)
         except ForqenError as exc:
@@ -119,11 +130,22 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
         else:
             st.session_state[f"{KEY}_{kind}_selected"] = saved
             if doc is None:  # a new form starts empty again
-                for name in [n for n in st.session_state if str(n).startswith(f"{key}_")]:
-                    del st.session_state[name]
-            flash(f"Draft {kind.label.lower()} saved. {'Issue it' if kind is DocKind.INVOICE else 'Mark it as sent'} when it is ready: "
+                st.session_state[base + "_version"] = st.session_state.get(base + "_version", 0) + 1
+            flash(f"Draft {kind.label.lower()} saved. Check its lines below, then {'issue it' if kind is DocKind.INVOICE else 'mark it as sent'}: "
                   "it gets its number then.")  # fmt: skip
             st.rerun()
+
+
+def _lines_table(doc: BillingDoc) -> None:
+    """Every line as it will be printed, so the owner can check each column before the document gets a number."""
+    gst = doc.gst_mode is not GstMode.NONE
+    with money_view(ln.amount_paise for ln in doc.lines):
+        rows = [{"#": ln.line_no, "Description": ln.description, **({"HSN/SAC": ln.hsn_sac} if gst else {}),
+                 "Qty": f"{format(ln.quantity.normalize(), 'f')} {ln.unit}".strip(), "Rate": money(ln.rate_paise, 2),
+                 "Discount": money(ln.discount_paise, 2) if ln.discount_paise else "",
+                 **({"GST %": format(ln.gst_rate.normalize(), "f")} if gst else {}), "Amount": money(ln.taxable_paise, 2)}
+                for ln in doc.lines]  # fmt: skip
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def _share(services: AppServices, ctx: BusinessContext, doc: BillingDoc, pdf: bytes) -> None:
@@ -160,9 +182,11 @@ document.getElementById("share").onclick = async () => {{
 def _actions(services: AppServices, ctx: BusinessContext, doc: BillingDoc) -> None:
     edit = can_edit(ctx)
     if doc.status is DocStatus.DRAFT and edit:
+        checked = st.checkbox("I have checked every line above: description, quantity, rate, discount" + (" and GST" if doc.gst_mode is not GstMode.NONE else ""),
+                              key=f"{KEY}_checked_{doc.id}")  # fmt: skip
         a, b = st.columns(2)
         if a.button("Issue invoice" if doc.kind is DocKind.INVOICE else "Mark as sent", type="primary", key=f"{KEY}_issue_{doc.id}",
-                    help="Gives it the next number of this financial year."):  # fmt: skip
+                    disabled=not checked, help="Gives it the next number of this financial year. Tick the check above first."):  # fmt: skip
             try:
                 number = services.billing.issue_invoice(ctx, doc.id) if doc.kind is DocKind.INVOICE else services.billing.send_quotation(ctx, doc.id)
             except ForqenError as exc:
@@ -232,6 +256,7 @@ def _detail(services: AppServices, ctx: BusinessContext, doc: BillingDoc) -> Non
         view = next((v for v in services.finance.invoices(ctx) if v.invoice.id == doc.finance_invoice_id), None)
         due = view.outstanding_paise if view else due
     pdf = render_pdf(doc, ctx.business, logo=services.businesses.logo(ctx), amount_due_paise=due)
+    _lines_table(doc)
     _actions(services, ctx, doc)
     _share(services, ctx, doc, pdf)
 
