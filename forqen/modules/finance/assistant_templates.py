@@ -295,7 +295,8 @@ def run_short(inp: TemplateInput) -> str:
     else:
         text = f"{inp.when}, your balance is not projected to go below zero in the next 30 days. The lowest point is {lowest}."
     if inp.amount(FORECAST, "Days below the safety buffer"):
-        text += f" It is below your safety buffer on {inp.value(FORECAST, 'Days below the safety buffer')} day(s)."
+        days = inp.amount(FORECAST, "Days below the safety buffer")
+        text += f" It is below your safety buffer on {inp.value(FORECAST, 'Days below the safety buffer')} day{'s' if days != 1 else ''}."
     return text + _forecast_tail(inp)
 
 

@@ -28,7 +28,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from forqen.errors import ValidationError
-from forqen.models.money import divide_paise, format_inr, round_half_up
+from forqen.models.money import divide_paise, format_money, round_half_up
 from forqen.models.parties import name_key
 
 from .bills import BillView
@@ -326,7 +326,7 @@ class Forecast:
                  "payments customers promised", "supplier bills", f"{self.planned_count} planned payment{'s' if self.planned_count != 1 else ''}"]
         if self.everyday_included and self.everyday is not None:
             parts.append("estimated everyday sales and spending")
-        missing = ["overdue invoices without a promise" + (f" ({format_inr(self.overdue_not_counted_paise)})" if self.not_counted else ""),
+        missing = ["overdue invoices without a promise" + (f" ({format_money(self.overdue_not_counted_paise)})" if self.not_counted else ""),
                    "supplier bills you have not received yet", "loans, taxes and owner money", "anything not yet recorded in Forqen"]  # fmt: skip
         if not self.everyday_included:
             missing.insert(1, "everyday sales and spending")

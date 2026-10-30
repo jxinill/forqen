@@ -215,7 +215,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> None:
     current = services.forecast.settings(ctx)
     with st.expander("Forecast settings", icon=":material/tune:"):
         with st.form(f"{KEY}_settings", border=False):
-            buffer = st.number_input("Safety buffer (₹, optional)", min_value=0.0, step=10000.0, format="%.0f",
+            buffer = st.number_input("Safety buffer (₹, optional)", min_value=0.0, step=10000.0, format="%.2f",
                                      value=None if current.safety_buffer_paise is None else current.safety_buffer_paise / 100,
                                      help="The least you want in the bank. Days below it are flagged.")  # fmt: skip
             shift = st.toggle("Move expected invoice dates for customers who usually pay late", value=current.shift_by_history,
