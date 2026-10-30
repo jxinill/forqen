@@ -22,6 +22,8 @@ FOLLOWUPS = "finance.get_followup_list"
 BEHAVIOUR = "finance.get_payment_behaviour"
 PAYABLES = "finance.get_payables"
 FORECAST = "finance.get_cash_forecast"
+INVOICED = "finance.get_invoices_issued"
+QUOTES = "finance.get_open_quotations"
 BILLS_DUE = "finance.get_bills_due"
 MY = r"(?:my |our |the )?"
 LIST = 5
@@ -317,6 +319,38 @@ def cash_in_30_days(inp: TemplateInput) -> str:
             f"{inp.value(FORECAST, 'Lowest projected balance')} on {inp.value(FORECAST, 'Lowest on')}.") + _forecast_tail(inp)  # fmt: skip
 
 
+def pending_quotations(inp: TemplateInput) -> str:
+    result = inp.result(QUOTES)
+    if not result.facts:
+        return f"{inp.when}, you have not made any quotations in Forqen yet."
+    count = inp.amount(QUOTES, "Pending quotations")
+    extra = []
+    if inp.amount(QUOTES, "Expired without a reply"):
+        extra.append(f"{inp.value(QUOTES, 'Expired without a reply')} expired without a reply")
+    if drafts := inp.amount(QUOTES, "Drafts not sent"):
+        extra.append(f"{inp.value(QUOTES, 'Drafts not sent')} draft{'s' if drafts != 1 else ''} not sent yet")
+    tail = f" Also: {_join(extra)}." if extra else ""
+    if not count:
+        return f"{inp.when}, no quotation is waiting for a reply.{tail}"
+    lines = [f"{inp.when}, {inp.value(QUOTES, 'Pending quotations')} quotation{'s are' if count != 1 else ' is'} waiting for a reply, "
+             f"together {inp.value(QUOTES, 'Pending value')}:"]  # fmt: skip
+    lines += [f"- {r['quotation']} to {r['customer']}: {r['total']}, valid until {r['valid_until']}" for r in inp.result(QUOTES).rows[:LIST]]
+    return "\n".join(lines) + (f"\n{tail.strip()}" if tail else "")
+
+
+def invoiced(inp: TemplateInput) -> str:
+    result = inp.result(INVOICED)
+    if not result.facts:
+        return f"{inp.when}, no invoices are dated in this period."
+    count = inp.amount(INVOICED, "Invoices issued")
+    text = (f"{inp.when}, you invoiced {inp.value(INVOICED, 'Amount invoiced')} on {inp.value(INVOICED, 'Invoices issued')} invoice"
+            f"{'s' if count != 1 else ''}; {inp.value(INVOICED, 'Still unpaid')} of it is still unpaid.")  # fmt: skip
+    if cancelled := inp.amount(INVOICED, "Cancelled invoices (not counted)"):
+        text += (f" {inp.value(INVOICED, 'Cancelled invoices (not counted)')} cancelled invoice{'s are' if cancelled != 1 else ' is'} "
+                 "not counted.")  # fmt: skip
+    return text + " Invoices are not revenue until they are paid."
+
+
 def cash(inp: TemplateInput) -> str:
     result = inp.result(CASH)
     lines = []
@@ -482,6 +516,16 @@ INTENTS = (
         r"how much (?:cash|money) will (?:i|we) have",
         rf"what will {MY}(?:cash|bank) balance be",
     ), (FORECAST,), cash_in_30_days, period=PeriodUse.NONE, extra_periods=("next_30_days",), extra_period_required=True),
+    Intent("finance.pending_quotations", (
+        r"(?:which|what) quotations? (?:are|is) (?:pending|open|outstanding|waiting(?: for a reply)?)",
+        rf"(?:show )?{MY}(?:pending|open) quotations?",
+        r"(?:any|are there any) pending quotations?",
+    ), (QUOTES,), pending_quotations, period=PeriodUse.NONE),
+    Intent("finance.invoiced", (
+        r"how much did (?:i|we) (?:invoice|bill)",
+        r"how much have (?:i|we) (?:invoiced|billed)",
+        rf"what (?:is|was) {MY}(?:total )?invoiced amount",
+    ), (INVOICED,), invoiced),
     Intent("finance.data_coverage", (
         rf"what data do you have(?: about {MY}business)?",
         r"what (?:records|data) (?:do you have|have i uploaded|have we uploaded|is in forqen)",
@@ -493,7 +537,7 @@ TOPICS = (
     (r"\bloss(?:es)?\b", 3), (r"\bmargins?\b", 3), (r"\binvoices?\b", 3), (r"\bowe[sd]?\b|\bowing\b", 3),
     (r"\boutstanding\b", 3), (r"\boverdue\b", 3), (r"\breceivables?\b", 3), (r"\bcash\b", 3), (r"\bbank\b", 3),
     (r"\btransactions?\b", 3), (r"\btax(?:es)?\b", 3), (r"\badvert|\bads\b|\bmarketing\b|\broas\b", 3), (r"\bincome\b", 3),
-    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bforecast|\brun (?:short|out) of\b|\blowest balance\b|\bcash outlook\b", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
+    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bquotations?\b|\bquotes?\b|\binvoiced\b", 3), (r"\bforecast|\brun (?:short|out) of\b|\blowest balance\b|\bcash outlook\b", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
     (r"\bcustomers?\b", 1), (r"\bsales?\b", 1), (r"\bmoney\b", 1), (r"\bbusiness\b", 1), (r"\bperform", 1),
 )  # fmt: skip
 

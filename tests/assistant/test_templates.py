@@ -87,6 +87,10 @@ MATCHES = {
     "Do we have enough money?": ("finance.run_short", None),
     "What's my lowest balance next month?": ("finance.lowest_balance", None),
     "What will be my lowest balance?": ("finance.lowest_balance", None),
+    "Which quotations are pending?": ("finance.pending_quotations", None),
+    "Show my open quotations": ("finance.pending_quotations", None),
+    "How much did I invoice last month?": ("finance.invoiced", "last_month"),
+    "How much have we billed this financial year?": ("finance.invoiced", "this_financial_year"),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
@@ -149,6 +153,9 @@ NEAR_MISSES = [
     "What was my lowest balance last month?",  # the past, not the forecast
     "How much cash will I have in 60 days?",  # only 30 days has a template
     "Can I afford ₹2,00,000 for new stock?",  # an amount
+    "Which quotations are pending for Kiran Stores?",  # one customer
+    "How much did I invoice Kiran Stores last month?",  # one customer
+    "Which quotations were accepted last month?",  # another status and a period
 ]
 
 
@@ -320,6 +327,7 @@ def test_names_are_left_alone_when_the_user_shares_names(app):
     ("Did anyone promise to pay this week?", {"finance"}),
     ("Show my payables", {"finance"}),
     ("Will I run short of cash?", {"finance"}),
+    ("Which quotations are pending?", {"finance"}),
 ])  # fmt: skip
 def test_module_scoring(app, question, expected):
     assert select_modules(question, modules(app)) == expected
