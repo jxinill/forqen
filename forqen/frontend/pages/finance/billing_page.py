@@ -118,7 +118,11 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
             st.error(exc.user_message, icon=":material/error:")
         else:
             st.session_state[f"{KEY}_{kind}_selected"] = saved
-            flash(f"Draft {kind.label.lower()} saved. Issue it when it is ready: it gets its number then.")
+            if doc is None:  # a new form starts empty again
+                for name in [n for n in st.session_state if str(n).startswith(f"{key}_")]:
+                    del st.session_state[name]
+            flash(f"Draft {kind.label.lower()} saved. {'Issue it' if kind is DocKind.INVOICE else 'Mark it as sent'} when it is ready: "
+                  "it gets its number then.")  # fmt: skip
             st.rerun()
 
 
@@ -216,8 +220,11 @@ def _actions(services: AppServices, ctx: BusinessContext, doc: BillingDoc) -> No
 
 def _detail(services: AppServices, ctx: BusinessContext, doc: BillingDoc) -> None:
     today = services.billing.today()
-    st.markdown(f"**{md(doc.title)}** · {md(doc.customer_name)} · {doc.display_status(today)}"
-                + (f" · converted into {'invoice' if doc.converted_kind == 'invoice' else 'a sales order'}" if doc.converted_id else ""))  # fmt: skip
+    converted = ""
+    if doc.converted_id is not None:
+        converted = (f" · converted into invoice {md(services.billing.doc(ctx, doc.converted_id).number or '')}"
+                     if doc.converted_kind == "invoice" else " · converted into a sales order")  # fmt: skip
+    st.markdown(f"**{md(doc.title)}** · {md(doc.customer_name)} · {doc.display_status(today)}{converted}")
     if doc.status is DocStatus.CANCELLED:
         st.caption(f"Cancelled: {md(doc.cancel_reason)}")
     due = doc.total_paise
@@ -247,16 +254,21 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
         empty_state(f"No {kind.label.lower()}s yet", f"Create one above. It stays a draft, without a number, until you "
                     f"{'issue' if kind is DocKind.INVOICE else 'send'} it.", glyph="✎")  # fmt: skip
         return
+    due_column = "Due" if kind is DocKind.INVOICE else "Valid until"
     with money_view(d.total_paise for d in docs):
-        st.dataframe(pd.DataFrame([{"Number": d.number or "Draft", "Customer": d.customer_name, "Date": d.doc_date,
-                                    "Due" if kind is DocKind.INVOICE else "Valid until": d.due_date, "Total": money(d.total_paise),
-                                    "Status": d.display_status(today)} for d in docs]), hide_index=True, width="stretch",
-                     column_config={"Date": st.column_config.DateColumn("Date", format="DD MMM YYYY")})  # fmt: skip
+        st.dataframe(pd.DataFrame([{"Number": d.number or "Draft", "Customer": d.customer_name, "Date": d.doc_date, due_column: d.due_date,
+                                    "Total": money(d.total_paise), "Status": d.display_status(today)} for d in docs]),
+                     hide_index=True, width="stretch",
+                     column_config={"Date": st.column_config.DateColumn("Date", format="DD MMM YYYY"),
+                                    due_column: st.column_config.DateColumn(due_column, format="DD MMM YYYY")})  # fmt: skip
     ids = [d.id for d in docs]
-    selected = st.session_state.get(f"{KEY}_{kind}_selected")
-    pick = st.selectbox(f"Open a {kind.label.lower()}", range(len(docs)), index=ids.index(selected) if selected in ids else 0,
-                        format_func=lambda n: f"{docs[n].number or 'Draft'} · {docs[n].customer_name} · {money(docs[n].total_paise, 2)}",
-                        key=f"{KEY}_{kind}_pick")  # fmt: skip
+    selected_key = f"{KEY}_{kind}_selected"
+    selected = st.session_state.get(selected_key)
+    labels = [f"{d.number or 'Draft'} · {d.customer_name} · {money(d.total_paise, 2)}" for d in docs]
+    # The labels are part of the key so a new number or status shows at once; the choice itself is kept in selected_key.
+    pick = st.selectbox(f"Open {'an invoice' if kind is DocKind.INVOICE else 'a quotation'}", range(len(docs)), index=ids.index(selected) if selected in ids else 0,
+                        format_func=lambda n: labels[n], key=f"{KEY}_{kind}_pick_{abs(hash(tuple(labels)))}")  # fmt: skip
+    st.session_state[selected_key] = ids[pick]
     with st.container(border=True):
         _detail(services, ctx, docs[pick])
 
