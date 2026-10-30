@@ -6,6 +6,9 @@
   Decimal quantities, rates in paise, discounts, HSN or SAC codes and GST rates; totals in integer paise, rounded half
   up. GST only when the business has a GSTIN: CGST and SGST in the same state, IGST otherwise, with a tax breakdown and a
   note to confirm with a CA (Forqen never claims compliance).
+- The lines grid sits in a form, so Tab moves from cell to cell without the page reloading between cells (which had lost
+  or merged typed values); totals update on Update totals or Save draft. Before a number is given, every line is shown
+  column by column and the owner ticks that they checked it; a line without a quantity or rate is refused.
 - Numbers PREFIX/2026-27/0001, in order per financial year with no gaps; drafts get a number only when issued. Invoices
   are never deleted: cancelling needs a reason and keeps the number. An issued invoice joins receivables, Collections and
   the cash forecast like any invoice; it is not revenue until paid.

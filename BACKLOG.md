@@ -42,6 +42,8 @@ Next:
    - Settings → Assistant activity shows internal tool names (for example `finance.get_financial_summary`); show plain names.
    - On the Assistant page, "New conversation" wraps onto two lines.
    - The cash forecast cannot include supplier bills not yet received; learn regular supplier spending from bill history.
+   - Create invoices: the Share PDF button sits lower than Download PDF; the document picker shows ₹5,310.00 while the table shows ₹5,310.
+   - Create invoices: line totals update only on Update totals or Save draft (the grid is in a form so Tab works); consider live totals that keep keyboard focus.
 9. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
 
 ## Version 1.1
