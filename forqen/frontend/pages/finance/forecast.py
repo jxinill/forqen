@@ -249,10 +249,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.caption("An Owner or Accountant can add the balance.")
         _planned(services, ctx)
         return
-    left, right = st.columns([2, 3], vertical_alignment="bottom")
-    horizon = left.segmented_control("Forecast for", HORIZONS, default=30, format_func=lambda d: f"{d} days", key=f"{KEY}_horizon") or 30
+    horizon = st.segmented_control("Forecast for", HORIZONS, default=30, format_func=lambda d: f"{d} days", key=f"{KEY}_horizon") or 30
     settings = services.forecast.settings(ctx)
-    everyday = right.toggle("Include estimated everyday sales and spending", value=settings.include_everyday, key=f"{KEY}_everyday")
+    everyday = st.toggle("Include estimated everyday sales and spending", value=settings.include_everyday, key=f"{KEY}_everyday")
     fc = services.forecast.forecast(ctx, horizon, include_everyday=everyday)
     if fc is not None:
         _forecast(services, ctx, fc)
