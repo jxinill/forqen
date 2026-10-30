@@ -21,7 +21,7 @@ In this order. Each phase is its own branch and release.
 1. **5.1 Question logging and feedback.** Done in v1.1.0. Every assistant question logged (names replaced by labels, no task or reminder text, no AI answer text), thumbs up and down with reasons, an Owner-only "Assistant activity" view in Settings, 180-day retention.
 2. **5.2 Payment follow-ups with WhatsApp reminders.** Done in v1.2.0. Overdue invoices turned into follow-up lists, with a ready-to-send WhatsApp message per customer (opened in WhatsApp by the user; Forqen sends nothing itself).
 3. **5.3 Supplier bills and payables.** Done in v1.3.0. Supplier bills with due dates (and purchases on credit), paid only by real payments or linked expense transactions, what is owed to whom and when; reminder message fixes (plain UPI line, conversational Hindi, Hinglish).
-4. **5.4 Cash forecast.** A simple forecast of cash in and out for the coming weeks: the bank balance, customer invoices due (and how each customer usually pays) and supplier bills due.
+4. **5.4 Cash forecast.** Done in v1.4.0. A projected daily balance for 30, 60 or 90 days from the starting balance, invoices (moved for late payers), promised payments, supplier bills, planned payments and estimated everyday sales and spending; overdue invoices without a promise are shown as not counted.
 5. **5.5 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
    - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.

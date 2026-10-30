@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.4.0 (2026-10-30) Cash forecast
+
+- Finance → Cash forecast: a projected daily bank-and-cash balance for 30, 60 or 90 days, always labelled as an
+  estimate. Starts from the latest reconciled bank statement or a balance the owner enters (never assumed to be
+  zero; an old balance is flagged). Money in: unpaid invoices on their due dates, moved by the average days late for
+  customers with 3+ paid invoices (setting); overdue invoices only on a promised date, otherwise shown as "Overdue,
+  not counted". Money out: supplier bills (overdue ones on day one) and confirmed planned payments. Estimated
+  everyday sales and spending from the last 8 weeks of transactions not linked to invoices, bills or planned
+  payments, as a separate switchable line.
+- Lowest point, days below zero and below the safety buffer, what drives each dip, money in and out by week, biggest
+  payments, every item with its source; chart in the shared chart theme.
+- Planned payments with suggestions from history that count only once confirmed; settings for the safety buffer.
+- Finance Overview: Cash outlook card. Demo businesses have a balance, planned payments and a buffer.
+- Assistant: cash forecast and projected balance tools; "Will I run short of cash?", "What's my lowest balance next
+  month?", "How much cash will I have in 30 days?".
+
 ## v1.3.0 (2026-10-28) Payables
 
 - Supplier bills in Finance (bill number, dates, amount, category, notes that are never sent to an AI provider). A

@@ -187,7 +187,8 @@ def everyday_estimate(transactions: Iterable[Transaction], today: date, *, linke
     sales, spending = [0] * 7, [0] * 7
     used, linked, matched = [], 0, 0
     for t in window:
-        if (t.id in linked_ids or (t.txn_type is TransactionType.INCOME and (t.date, t.amount_paise) in invoice_payments)
+        if (t.id in linked_ids or t.invoice_id is not None
+                or (t.txn_type is TransactionType.INCOME and (t.date, t.amount_paise) in invoice_payments)
                 or (t.txn_type is TransactionType.EXPENSE and (t.date, t.amount_paise) in bill_payments)):  # fmt: skip
             linked += 1
             continue
