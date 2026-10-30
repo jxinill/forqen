@@ -35,7 +35,8 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
+FINANCE_TABLES = ("finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+                  "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip
 
@@ -634,6 +635,8 @@ class FinanceRepository(TenantScopedRepository):
             removed = conn.execute(
                 "SELECT COUNT(*) FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,)
             ).fetchone()[0]
+            conn.execute("DELETE FROM finance_balance_entries WHERE business_id = ? AND is_demo = 1", (self.business_id,))
+            conn.execute("DELETE FROM finance_planned_payments WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_bill_payments WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_bills WHERE business_id = ? AND is_demo = 1", (self.business_id,))
             conn.execute("DELETE FROM finance_transactions WHERE business_id = ? AND is_demo = 1", (self.business_id,))

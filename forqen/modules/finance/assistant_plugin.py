@@ -10,6 +10,7 @@ chooses to share them.
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -39,11 +40,14 @@ from forqen.modules.finance.metrics.sources import suggest_ad_categories
 from forqen.modules.finance.models import ProfitEffect, TransactionType
 from forqen.models.money import change_percent, format_money, format_number, format_percent, percent
 from forqen.modules.finance.service import FinanceService
+from forqen.modules.finance.forecast import HORIZONS
+from forqen.modules.finance.forecast_service import ForecastService
 from forqen.services.auth import BusinessContext
 from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
 
 MODULE_ID = "finance"
 MAX_ROWS = 12
+FORECAST_SOURCE = "Your starting balance, invoices, promised payments, supplier bills, planned payments and recent transactions"
 RECORDS_SOURCE = "Your Forqen transaction records (imported files, uploaded statements and invoice payments)"
 
 
@@ -88,6 +92,7 @@ class FinanceTools:
         self._finance = finance
         self._metrics = metrics
         self._documents = documents
+        self._forecast = ForecastService(finance, documents)
 
     # ------------------------------------------------------------------ helpers
 
@@ -425,6 +430,71 @@ class FinanceTools:
         return ToolResult(_name("get_bills_due"), "Bills due", label, source, "Unpaid supplier bills with a due date in the period.",
                           facts, rows, period_start=start, period_end=end)  # fmt: skip
 
+    def _no_balance(self, tool: str, today) -> ToolResult:
+        return ToolResult(_name(tool), "Cash forecast", f"From {today:%d %b %Y}", FORECAST_SOURCE,
+                          missing=("Forqen does not know the current bank and cash balance, so there is no forecast. Add today's "
+                                   "balance on the Cash forecast page, or import a bank statement whose balances reconcile.",))  # fmt: skip
+
+    def cash_forecast(self, ctx, args, names: Redactor) -> ToolResult:
+        """The projected balance for the next 30, 60 or 90 days: an estimate (see forqen/modules/finance/forecast.py)."""
+        today = self._finance.today()
+        horizon = int(args.get("horizon_days") or 30)
+        if horizon not in HORIZONS:
+            return ToolResult(_name("get_cash_forecast"), "Cash forecast", "", FORECAST_SOURCE,
+                              error="The forecast covers 30, 60 or 90 days.")  # fmt: skip
+        fc = self._forecast.forecast(ctx, horizon)
+        if fc is None:
+            return self._no_balance("get_cash_forecast", today)
+        facts = (
+            Fact("Starting balance", _money(fc.start.amount_paise), amount=fc.start.amount_paise),
+            Fact("Starting balance date", f"{fc.start.as_of:%d %b %Y}"),
+            Fact("Lowest projected balance", _money(fc.lowest.closing_paise), amount=fc.lowest.closing_paise),
+            Fact("Lowest on", f"{fc.lowest.day:%d %b %Y}"),
+            Fact("Projected balance at the end", _money(fc.closing_paise), amount=fc.closing_paise),
+            Fact("End date", f"{fc.end:%d %b %Y}"),
+            Fact("Days below zero", str(len(fc.below_zero)), amount=len(fc.below_zero)),
+            Fact("First day below zero", f"{fc.below_zero[0]:%d %b %Y}" if fc.below_zero else "none"),
+            Fact("Days below the safety buffer", str(len(fc.below_buffer)), amount=len(fc.below_buffer)),
+            Fact("Overdue invoices not counted", _money(fc.overdue_not_counted_paise), amount=fc.overdue_not_counted_paise),
+        )
+        weeks = tuple({"list": "week", "week": f"{w.start:%d %b} to {w.end:%d %b %Y}", "money_in": _money(w.in_paise),
+                       "money_out": _money(w.out_paise), "balance_at_week_end": _money(w.closing_paise)} for w in fc.weeks)  # fmt: skip
+        payments = tuple({"list": "payment", "date": f"{i.day:%d %b %Y}", "payment": i.label,
+                          "to": names(i.party, "Supplier") if i.party else "", "amount": _money(i.amount_paise)}
+                         for i in fc.biggest_payments)  # fmt: skip
+        missing = (f"Starting balance is {fc.start.days_old(today)} days old.",) if fc.start.stale(today) else ()
+        return ToolResult(_name("get_cash_forecast"), "Cash forecast (estimate)", f"{today:%d %b %Y} to {fc.end:%d %b %Y}",
+                          FORECAST_SOURCE, fc.summary_line, facts, weeks + payments, missing, period_start=today, period_end=fc.end)  # fmt: skip
+
+    def projected_balance(self, ctx, args, names: Redactor) -> ToolResult:
+        """The projected balance at the end of one day within the next 90 days (an estimate)."""
+        today = self._finance.today()
+        tool = "get_projected_balance"
+        try:
+            day = date.fromisoformat(str(args.get("date") or ""))
+        except ValueError:
+            return ToolResult(_name(tool), "Projected balance", "", FORECAST_SOURCE, error="Give the date as YYYY-MM-DD.")
+        if not today <= day < today + timedelta(days=90):
+            return ToolResult(_name(tool), "Projected balance", "", FORECAST_SOURCE,
+                              error=f"The forecast covers {today:%d %b %Y} to {today + timedelta(days=89):%d %b %Y}.")  # fmt: skip
+        horizon = next(h for h in HORIZONS if day < today + timedelta(days=h))
+        fc = self._forecast.forecast(ctx, horizon)
+        if fc is None:
+            return self._no_balance(tool, today)
+        d = fc.balance_on(day)
+        on_day = tuple({"date": f"{i.day:%d %b %Y}", "item": i.label, "party": names(i.party, "Party") if i.party else "",
+                        "direction": "in" if i.kind.is_in else "out", "amount": _money(i.amount_paise)}
+                       for i in fc.items if i.day == day and i.ref != "everyday")  # fmt: skip
+        facts = (
+            Fact(f"Projected balance on {day:%d %b %Y}", _money(d.closing_paise), amount=d.closing_paise),
+            Fact("Money in that day", _money(d.in_paise), amount=d.in_paise),
+            Fact("Money out that day", _money(d.out_paise), amount=d.out_paise),
+            Fact("Starting balance", _money(fc.start.amount_paise), amount=fc.start.amount_paise),
+            Fact("Overdue invoices not counted", _money(fc.overdue_not_counted_paise), amount=fc.overdue_not_counted_paise),
+        )
+        return ToolResult(_name(tool), "Projected balance (estimate)", f"{day:%d %b %Y}", FORECAST_SOURCE, fc.summary_line, facts, on_day,
+                          period_start=day, period_end=day)  # fmt: skip
+
     def private_texts(self, ctx: BusinessContext) -> list[str]:
         """Follow-up notes and bill notes: free text the business typed, never sent to an AI provider (like Admin's task
         text)."""
@@ -637,6 +707,16 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              "days, by supplier (oldest due first), and the overdue supplier bills.", tools.payables, NO_PARAMS, takes_period=False),
         tool("get_bills_due", "Unpaid supplier bills with a due date in a period (this week unless a period is given).",
              tools.bills_due, {"type": "object", "properties": {"period": PERIOD_PARAM, **DATE_PARAMS}}, takes_period=False),
+        tool("get_cash_forecast", "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the "
+             "lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments "
+             "coming up, and overdue invoices not counted.", tools.cash_forecast,
+             {"type": "object", "properties": {"horizon_days": {"type": "integer", "enum": list(HORIZONS),
+                                                                "description": "30, 60 or 90 days from today (default 30)"}}},
+             takes_period=False),
+        tool("get_projected_balance", "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, "
+             "with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.", tools.projected_balance,
+             {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"}}, "required": ["date"]},
+             takes_period=False),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip
@@ -667,6 +747,8 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
             route(r"report|summar|overall|overview|performance|how (am i|are we|is my business) doing|health",
                   "get_financial_summary", "compare_periods", "get_expense_breakdown", "get_receivables", "get_financial_insights"),
             route(r"unusual|anomal|suspicious|odd|strange|duplicate", "find_unusual_transactions"),
+            route(r"forecast|run (?:short|out) of|lowest balance|will (?:i|we) have|cash outlook|can (?:i|we) (?:pay|afford)",
+                  "get_cash_forecast"),
             route(r"invoice|outstanding|receivable|owe|overdue|unpaid|collect", "get_receivables"),
             route(r"\badvert|\bads?\b|roas|marketing|campaign|\bcpc\b|\bctr\b", "get_advertising_performance"),
             route(r"compare|versus|\bvs\.?\b|previous month|month.on.month|increase|decrease|grew|fell|drop|why", "compare_periods"),

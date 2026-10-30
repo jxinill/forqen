@@ -515,6 +515,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -1879,6 +1913,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -3038,6 +3106,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -3624,6 +3726,40 @@
          "type": "string"
         }
        },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
        "type": "object"
       }
      },
@@ -5897,6 +6033,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -7948,6 +8118,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -9165,6 +9369,40 @@
          "type": "string"
         }
        },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
        "type": "object"
       }
      },
@@ -11787,6 +12025,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -13089,6 +13361,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -14079,6 +14385,40 @@
          "type": "string"
         }
        },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
        "type": "object"
       }
      },
@@ -15415,6 +15755,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -16498,6 +16872,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -17576,6 +17984,40 @@
       }
      },
      {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "Totals reported in uploaded profit and loss or summary documents (as reported; not reconciled with transactions).",
       "name": "finance__get_reported_statements",
       "parameters": {
@@ -18621,6 +19063,40 @@
          "type": "string"
         }
        },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Cash forecast (an estimate): projected bank and cash balance for the next 30, 60 or 90 days, the lowest balance and its date, days below zero or the safety buffer, money in and out by week, the biggest payments coming up, and overdue invoices not counted.",
+      "name": "finance__get_cash_forecast",
+      "parameters": {
+       "properties": {
+        "horizon_days": {
+         "description": "30, 60 or 90 days from today (default 30)",
+         "enum": [
+          30,
+          60,
+          90
+         ],
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Projected bank and cash balance (an estimate) at the end of one day within the next 90 days, with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.",
+      "name": "finance__get_projected_balance",
+      "parameters": {
+       "properties": {
+        "date": {
+         "description": "YYYY-MM-DD",
+         "type": "string"
+        }
+       },
+       "required": [
+        "date"
+       ],
        "type": "object"
       }
      },

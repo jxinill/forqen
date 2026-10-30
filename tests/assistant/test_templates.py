@@ -83,6 +83,10 @@ MATCHES = {
     "Show my bills to pay": ("finance.what_i_owe", None),
     "Which supplier bills are overdue?": ("finance.overdue_bills", None),
     "Show my overdue bills": ("finance.overdue_bills", None),
+    "Will I run short of cash?": ("finance.run_short", None),
+    "Do we have enough money?": ("finance.run_short", None),
+    "What's my lowest balance next month?": ("finance.lowest_balance", None),
+    "What will be my lowest balance?": ("finance.lowest_balance", None),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
@@ -123,7 +127,7 @@ NEAR_MISSES = [
     "How were sales between 1 and 15 September?",
     "Which products sold best in the last 2 months?",
     "How do I improve my profit?",
-    "How much cash will I have next month?",  # a forecast: Forqen only reports recorded cash
+    "How much cash will I have next month?",  # "next month" is not a forecast window: the AI uses the forecast tools
     "Who owes me money and which products sold best?",  # two questions in one
     "Why are my sales higher than revenue received in August?",
     "Show my monthly trend for the last 12 months",
@@ -140,6 +144,11 @@ NEAR_MISSES = [
     "What did I owe last month?",  # as of today only
     "Which supplier bills are overdue by more than 30 days?",  # a condition
     "Which bills are due this week and who owes me money?",  # two questions in one
+    "Can I pay salaries on the 5th?",  # a specific date: the AI uses the projected balance tool
+    "Will I run short of cash if I buy a new van?",  # a condition
+    "What was my lowest balance last month?",  # the past, not the forecast
+    "How much cash will I have in 60 days?",  # only 30 days has a template
+    "Can I afford ₹2,00,000 for new stock?",  # an amount
 ]
 
 
@@ -310,6 +319,7 @@ def test_names_are_left_alone_when_the_user_shares_names(app):
     ("Which customers pay late?", {"finance"}),
     ("Did anyone promise to pay this week?", {"finance"}),
     ("Show my payables", {"finance"}),
+    ("Will I run short of cash?", {"finance"}),
 ])  # fmt: skip
 def test_module_scoring(app, question, expected):
     assert select_modules(question, modules(app)) == expected
@@ -375,3 +385,23 @@ def test_the_cash_position_answer_uses_only_verified_figures(app):
     # without an uploaded statement, the answer says the bank balance is unknown instead of inventing one
     if cash.fact("Bank balance (latest statement)") is None:
         assert "doesn't know your bank balance" in answer.text
+
+
+@pytest.mark.parametrize("question", ["How much cash will I have in 30 days?", "How much money will we have in the next 30 days?",
+                                      "What will my bank balance be 30 days from now?"])  # fmt: skip
+def test_the_30_day_forecast_question_matches_with_its_own_period(app, question):
+    found = match_intent(question, modules(app), None, TODAY)
+    assert found is not None and found.intent.id == "finance.cash_in_30_days"
+    assert (found.dates.start, (found.dates.end - found.dates.start).days) == (TODAY, 29)
+    assert match_intent("How much cash will I have?", modules(app), None, TODAY) is None  # the 30 days are required
+
+
+def test_forecast_answers_say_estimate_and_the_overdue_not_counted(app):
+    for business in ("biz_demo_traders", "biz_demo_kitchen"):
+        for question in ("Will I run short of cash?", "What's my lowest balance next month?", "How much cash will I have in 30 days?"):
+            answer = app.assistant.answer(ctx(app, business), question)
+            assert answer.mode is AnswerMode.TEMPLATE and answer.unverified == (), (business, question)
+            assert "estimate, not a guarantee" in answer.text and "Overdue invoices not counted" in answer.text
+    empty = app.assistant.answer(ctx(app, "biz_demo_newshop"), "Will I run short of cash?")
+    assert "no cash forecast yet" in empty.text and "balance" in empty.text
+

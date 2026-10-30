@@ -15,6 +15,7 @@ from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
 from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
 from forqen.modules.finance.supplier_bills import FinanceSupplierBills
+from forqen.modules.finance.forecast_service import ForecastService
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
@@ -52,6 +53,7 @@ class AppServices:
     admin: AdminService
     assistant: Assistant
     questions: QuestionLogService
+    forecast: ForecastService
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -103,6 +105,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin), clock=finance.today),
         parties=PartiesService(),
         questions=QuestionLogService(db, settings.question_log_days),
+        forecast=ForecastService(finance, documents),
     )
     services.questions.purge_expired()  # entries past the retention period
     finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code

@@ -211,3 +211,29 @@ def profit_bars(monthly: Sequence[MonthlyRow], *, height: int = 190) -> alt.Char
     loss = base.transform_filter(alt.datum.Result == "Loss").mark_bar(cornerRadiusBottomLeft=4, cornerRadiusBottomRight=4,
                                                                        size=14, color=CHART_LOSS)  # fmt: skip
     return alt.layer(profit, loss).properties(height=height).configure_view(strokeWidth=0)
+
+
+# ------------------------------------------------------------------ cash forecast
+
+
+@as_one_view
+def forecast_chart(days, *, safety_buffer_paise: int | None, lowest_day, height: int = 280) -> alt.Chart:
+    """Projected daily balance (an estimate) with the zero line, the safety buffer and the lowest point marked."""
+    values = [d.closing_paise for d in days] + [0] + ([safety_buffer_paise] if safety_buffer_paise is not None else [])
+    divisor, unit = money_unit(max((abs(v) for v in values), default=0))
+    frame = pd.DataFrame([{"Date": d.day.isoformat(), "Value": d.closing_paise / divisor, "Balance": format_money(d.closing_paise)}
+                          for d in days])  # fmt: skip
+    x = alt.X("Date:T", title=None, axis=alt.Axis(format="%d %b", labelAngle=0, **_AXIS))
+    line = alt.Chart(frame).mark_line(strokeWidth=2.4, color=CHART_PROFIT, interpolate="step-after").encode(
+        x=x, y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=5, **_AXIS)),
+        tooltip=[alt.Tooltip("Date:T", format="%d %b %Y"), alt.Tooltip("Balance:N", title="Projected balance")],
+    )  # fmt: skip
+    layers = [line, alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=CHART_LOSS, strokeWidth=1.5).encode(y="y:Q")]
+    if safety_buffer_paise is not None:
+        layers.append(alt.Chart(pd.DataFrame({"y": [safety_buffer_paise / divisor], "label": ["Safety buffer"]}))
+                      .mark_rule(color=TOKENS["warning"], strokeDash=[6, 4], strokeWidth=1.5).encode(y="y:Q", tooltip=["label:N"]))  # fmt: skip
+    low = frame[frame["Date"] == lowest_day.isoformat()]
+    layers.append(alt.Chart(low).mark_point(size=110, filled=True, color=TOKENS["warning"]).encode(
+        x=x, y="Value:Q", tooltip=[alt.Tooltip("Date:T", format="%d %b %Y", title="Lowest on"), alt.Tooltip("Balance:N", title="Lowest balance")]))
+    layers.append(alt.Chart(low).mark_text(dy=-14, color=VALUE_LABEL, fontSize=11).encode(x=x, y="Value:Q", text="Balance:N"))
+    return alt.layer(*layers).properties(height=height)

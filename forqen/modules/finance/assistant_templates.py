@@ -21,6 +21,7 @@ CASH = "finance.get_cash_position"
 FOLLOWUPS = "finance.get_followup_list"
 BEHAVIOUR = "finance.get_payment_behaviour"
 PAYABLES = "finance.get_payables"
+FORECAST = "finance.get_cash_forecast"
 BILLS_DUE = "finance.get_bills_due"
 MY = r"(?:my |our |the )?"
 LIST = 5
@@ -270,6 +271,52 @@ def overdue_bills(inp: TemplateInput) -> str:
     return "\n".join(lines)
 
 
+def _forecast_missing(inp: TemplateInput) -> str | None:
+    result = inp.result(FORECAST)
+    if not result.facts:
+        return f"{inp.when}, there is no cash forecast yet: {_sentence(result.missing[0]) if result.missing else 'add your current balance.'}"
+    return None
+
+
+def _forecast_tail(inp: TemplateInput) -> str:
+    return (f" Overdue invoices not counted (no promised date): {inp.value(FORECAST, 'Overdue invoices not counted')}. "
+            "This is an estimate, not a guarantee.")
+
+
+def run_short(inp: TemplateInput) -> str:
+    if missing := _forecast_missing(inp):
+        return missing
+    below = inp.amount(FORECAST, "Days below zero")
+    lowest = f"{inp.value(FORECAST, 'Lowest projected balance')} on {inp.value(FORECAST, 'Lowest on')}"
+    if below:
+        text = (f"{inp.when}, your balance is projected to go below zero on {inp.value(FORECAST, 'Days below zero')} day"
+                f"{'s' if below != 1 else ''} in the next 30 days, first on {inp.value(FORECAST, 'First day below zero')}. The lowest "
+                f"point is {lowest}.")  # fmt: skip
+    else:
+        text = f"{inp.when}, your balance is not projected to go below zero in the next 30 days. The lowest point is {lowest}."
+    if inp.amount(FORECAST, "Days below the safety buffer"):
+        days = inp.amount(FORECAST, "Days below the safety buffer")
+        text += f" It is below your safety buffer on {inp.value(FORECAST, 'Days below the safety buffer')} day{'s' if days != 1 else ''}."
+    return text + _forecast_tail(inp)
+
+
+def lowest_balance(inp: TemplateInput) -> str:
+    if missing := _forecast_missing(inp):
+        return missing
+    return (f"{inp.when}, the lowest projected balance in the next 30 days is {inp.value(FORECAST, 'Lowest projected balance')} on "
+            f"{inp.value(FORECAST, 'Lowest on')}, starting from {inp.value(FORECAST, 'Starting balance')} "
+            f"(as of {inp.value(FORECAST, 'Starting balance date')}).") + _forecast_tail(inp)  # fmt: skip
+
+
+def cash_in_30_days(inp: TemplateInput) -> str:
+    if missing := _forecast_missing(inp):
+        return missing
+    return (f"{inp.when}, your projected bank and cash balance on {inp.value(FORECAST, 'End date')} is "
+            f"{inp.value(FORECAST, 'Projected balance at the end')}, starting from {inp.value(FORECAST, 'Starting balance')} "
+            f"(as of {inp.value(FORECAST, 'Starting balance date')}). The lowest point before then is "
+            f"{inp.value(FORECAST, 'Lowest projected balance')} on {inp.value(FORECAST, 'Lowest on')}.") + _forecast_tail(inp)  # fmt: skip
+
+
 def cash(inp: TemplateInput) -> str:
     result = inp.result(CASH)
     lines = []
@@ -422,6 +469,19 @@ INTENTS = (
         rf"(?:show )?{MY}overdue (?:supplier )?bills",
         r"(?:which|what) suppliers? (?:have i|have we|did i|did we) not paid",
     ), (PAYABLES,), overdue_bills, period=PeriodUse.NONE),
+    Intent("finance.run_short", (
+        r"(?:will|am) (?:i|we)(?: going to)? (?:run|be) (?:short of|out of|low on) (?:cash|money)",
+        r"(?:will|do) (?:i|we) have enough (?:cash|money)",
+        r"(?:is|are) (?:there|we) (?:any )?(?:cash shortfall|shortfall)s? coming",
+    ), (FORECAST,), run_short, period=PeriodUse.NONE),
+    Intent("finance.lowest_balance", (
+        rf"what(?:'s| is| will be) {MY}lowest (?:bank )?balance(?: next month| in the next 30 days| this coming month)?",
+    ), (FORECAST,), lowest_balance, period=PeriodUse.NONE),
+    Intent("finance.cash_in_30_days", (
+        # "in 30 days" is taken out by the matcher as the intent's own period (extra_periods)
+        r"how much (?:cash|money) will (?:i|we) have",
+        rf"what will {MY}(?:cash|bank) balance be",
+    ), (FORECAST,), cash_in_30_days, period=PeriodUse.NONE, extra_periods=("next_30_days",), extra_period_required=True),
     Intent("finance.data_coverage", (
         rf"what data do you have(?: about {MY}business)?",
         r"what (?:records|data) (?:do you have|have i uploaded|have we uploaded|is in forqen)",
@@ -433,7 +493,7 @@ TOPICS = (
     (r"\bloss(?:es)?\b", 3), (r"\bmargins?\b", 3), (r"\binvoices?\b", 3), (r"\bowe[sd]?\b|\bowing\b", 3),
     (r"\boutstanding\b", 3), (r"\boverdue\b", 3), (r"\breceivables?\b", 3), (r"\bcash\b", 3), (r"\bbank\b", 3),
     (r"\btransactions?\b", 3), (r"\btax(?:es)?\b", 3), (r"\badvert|\bads\b|\bmarketing\b|\broas\b", 3), (r"\bincome\b", 3),
-    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
+    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bforecast|\brun (?:short|out) of\b|\blowest balance\b|\bcash outlook\b", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
     (r"\bcustomers?\b", 1), (r"\bsales?\b", 1), (r"\bmoney\b", 1), (r"\bbusiness\b", 1), (r"\bperform", 1),
 )  # fmt: skip
 
