@@ -219,7 +219,8 @@ def finance_only(services):
 
 
 NEW_FINANCE_TOOLS = {"finance__get_billing_status", "finance__get_cash_position", "finance__get_followup_list", "finance__get_payables",
-                     "finance__get_bills_due", "finance__get_payment_behaviour"}  # added after this snapshot (Phases 3.1, 4.5, 5.2, 5.3)
+                     "finance__get_bills_due", "finance__get_payment_behaviour", "finance__get_cash_forecast",
+                     "finance__get_projected_balance"}  # added after this snapshot (Phases 3.1, 4.5, 5.2, 5.3, 5.4)
 
 
 def _without_new_finance_tools(case: dict) -> dict:

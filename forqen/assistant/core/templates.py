@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from .contracts import Intent, ModuleManifest, PeriodUse
 from .periods import (
@@ -69,6 +69,8 @@ _CAUSE = re.compile(r"\b(why|reason|reasons|because|cause|caused|causes|explain 
 _CONDITION = re.compile(r"\b(only|except|excluding|exclude|without|apart from|other than|besides|but not|unless|if|when|where the)\b")
 _WEEK = re.compile(r"\b(?:in |for |during |over )?(?P<which>this|last) week\b")
 _TODAY = re.compile(r"\b(?:for |from )?today\b")
+# "in 30 days", "in the next 30 days", "30 days from now": a forward-looking 30 days from today (opt-in per intent)
+_NEXT_30 = re.compile(r"\b(?:in|over|during|for) (?:the next )?30 days(?: from (?:now|today))?\b|\b30 days from (?:now|today)\b")
 # "in september", "in sep", "in sept"
 _MONTH = re.compile(r"\b(?:in|for|during) (?P<month>" + "|".join(f"{m[:3]}(?:{m[3:]})?" for m in MONTHS) + r"|sept)\b")
 _FOLLOW_UP = re.compile(r"\b(it|that|those|these|them|this one|the same|again|also|instead|more detail|in detail)\b")
@@ -106,9 +108,11 @@ def _take_period(text: str) -> tuple[str, PeriodName | None, bool]:
 
 
 def _take_extra_period(text: str, today: date) -> tuple[str, str, Period] | None:
-    """(text without it, "week" | "month", the dates) when the question names exactly one week or month phrase."""
+    """(text without it, "week" | "month" | "today" | "next_30_days", the dates) when the question names exactly one
+    such phrase."""
     found = [("week", m) for m in _WEEK.finditer(text)] + [("month", m) for m in _MONTH.finditer(text)]
     found += [("today", m) for m in _TODAY.finditer(text)]
+    found += [("next_30_days", m) for m in _NEXT_30.finditer(text)]
     if len(found) != 1:
         return None
     kind, match = found[0]
@@ -116,6 +120,9 @@ def _take_extra_period(text: str, today: date) -> tuple[str, str, Period] | None
         dates = week_period(match.group("which"), today)
     elif kind == "today":
         dates = today_period(today)
+    elif kind == "next_30_days":
+        end = today + timedelta(days=29)
+        dates = Period(today, end, f"The next 30 days ({span_text(today, end)})")
     else:
         name = match.group("month")
         dates = named_month_period(next(i for i, m in enumerate(MONTHS, 1) if m.startswith(name[:3])), today)
@@ -177,7 +184,7 @@ def match_opening(found: IntentMatch, today: date, coverage: tuple[date, date] |
     if found.dates is None:
         return opening(found.period_name, today, coverage)
     d = found.dates
-    if d.label.startswith("Today"):
+    if d.label.startswith(("Today", "The next 30 days")):
         return d.label
     if d.label.startswith(("This week", "Last week")):
         return d.label[:-1] + (", still in progress)" if d.note else ")")
