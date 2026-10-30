@@ -11,7 +11,8 @@ What counts, and on which day:
   payments (salaries, rent, EMIs, utilities...) on each date of their schedule.
 * Estimated everyday sales and spending: the average of the last 8 weeks, by day of the week, of income and expense
   transactions that are NOT linked to an invoice or bill payment (by link, or by the same date and amount as a recorded
-  payment) and NOT matched to a planned payment (same category, amount within 10%). So nothing is counted twice. A
+  payment) and NOT matched to a planned payment (same category, or the payment's name as payee). So nothing is counted
+  twice. A
   separate, labelled line that the owner can switch off.
 
 It is an estimate, not a guarantee; every figure carries the rows it came from (ForecastItem.ref).
@@ -38,7 +39,7 @@ from .models import Transaction, TransactionType
 HORIZONS = (30, 60, 90)
 EVERYDAY_WEEKS = 8
 STALE_DAYS = 7  # a starting balance older than this is flagged
-PLANNED_MATCH = Decimal("0.10")  # a transaction within 10% of a planned payment's amount, same category, is that payment
+PLANNED_MATCH = Decimal("0.10")  # suggestions: payments within 10% of the latest amount count as the same payment
 NAME_MAX = 80
 
 
@@ -167,8 +168,11 @@ class EverydayEstimate:
 
 
 def _matches_planned(t: Transaction, planned: Sequence[PlannedPayment]) -> bool:
-    return any(p.active and p.category and name_key(p.category) == name_key(t.category)
-               and abs(t.amount_paise - p.amount_paise) <= p.amount_paise * PLANNED_MATCH for p in planned)  # fmt: skip
+    """A transaction stands for a planned payment when it has the payment's category (or, for a payment without a
+    category, its name as the payee). Amounts are not compared: an electricity bill that varies month to month is still
+    the electricity payment, so it is never counted again as everyday spending."""
+    return any(p.active and (name_key(p.category) == name_key(t.category) if p.category else name_key(p.name) == name_key(t.counterparty))
+               for p in planned)  # fmt: skip
 
 
 def everyday_estimate(transactions: Iterable[Transaction], today: date, *, linked_ids: set[int],
@@ -323,7 +327,7 @@ class Forecast:
         if self.everyday_included and self.everyday is not None:
             parts.append("estimated everyday sales and spending")
         missing = ["overdue invoices without a promise" + (f" ({format_inr(self.overdue_not_counted_paise)})" if self.not_counted else ""),
-                   "loans, taxes and owner money", "anything not yet recorded in Forqen"]  # fmt: skip
+                   "supplier bills you have not received yet", "loans, taxes and owner money", "anything not yet recorded in Forqen"]  # fmt: skip
         if not self.everyday_included:
             missing.insert(1, "everyday sales and spending")
         return "An estimate, not a guarantee. Includes " + ", ".join(parts) + ". Not included: " + ", ".join(missing) + "."
