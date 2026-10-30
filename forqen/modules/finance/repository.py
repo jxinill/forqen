@@ -499,23 +499,28 @@ class FinanceRepository(TenantScopedRepository):
     def create_invoice(self, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None) -> int:
         """Saves the invoice linked to the shared customer with the same name (ignoring case and extra
         spaces), creating that customer if none exists."""
-        now = utc_now()
         with self._db.transaction() as conn:
-            self._ensure_number_free(conn, draft.invoice_number)
-            customer_id, _ = CustomerRepository(self._db, self.business_id).find_or_create(draft.customer_name, conn,
-                                                                                           is_demo=is_demo)  # fmt: skip
-            cursor = conn.execute(
-                """
-                INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
-                    due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
-                    draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
-                    customer_id, order_id,
-                ),
-            )  # fmt: skip
+            return self.insert_invoice(conn, draft, is_demo=is_demo, order_id=order_id)
+
+    def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None) -> int:
+        """create_invoice inside a transaction the caller holds (an invoice issued in Forqen gets its number and its
+        receivable in one transaction)."""
+        now = utc_now()
+        self._ensure_number_free(conn, draft.invoice_number)
+        customer_id, _ = CustomerRepository(self._db, self.business_id).find_or_create(draft.customer_name, conn,
+                                                                                       is_demo=is_demo)  # fmt: skip
+        cursor = conn.execute(
+            """
+            INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
+                due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
+                draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
+                customer_id, order_id,
+            ),
+        )  # fmt: skip
         return int(cursor.lastrowid)
 
     def _ensure_number_free(self, conn: sqlite3.Connection, number: str, except_id: int | None = None) -> None:

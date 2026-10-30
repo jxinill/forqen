@@ -16,6 +16,8 @@ from forqen.services.question_log import QuestionLogService
 from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
 from forqen.modules.finance.supplier_bills import FinanceSupplierBills
 from forqen.modules.finance.forecast_service import ForecastService
+from forqen.modules.finance.billing_service import BillingService
+from forqen.modules.sales.order_entry import SalesOrderEntry
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
@@ -54,6 +56,7 @@ class AppServices:
     assistant: Assistant
     questions: QuestionLogService
     forecast: ForecastService
+    billing: BillingService
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -106,10 +109,12 @@ def build_services(settings: Settings | None = None) -> AppServices:
         parties=PartiesService(),
         questions=QuestionLogService(db, settings.question_log_days),
         forecast=ForecastService(finance, documents),
+        billing=BillingService(finance),
     )
     services.questions.purge_expired()  # entries past the retention period
     finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code
     inventory.supplier_bills = FinanceSupplierBills(finance)  # a purchase on credit gets its bill through the port
+    services.billing.order_entry = SalesOrderEntry(sales)  # an accepted quotation becomes a sales order through the port
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services
