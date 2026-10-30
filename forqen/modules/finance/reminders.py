@@ -138,4 +138,27 @@ def reminder_text(language: Language, tone: Tone, *, customer: str, business: st
     return "\n".join(lines)
 
 
-__all__ = ["WORDS", "Language", "Tone", "reminder_text"]
+INVOICE_WORDS = {
+    Language.ENGLISH: ("Namaste {name}, here is invoice {number} from {business} for {amount}, due on {due}. The PDF is attached.",
+                       "Thank you for your business!"),
+    Language.HINDI: ("नमस्ते {name} जी, {business} से बिल {number} भेज रहे हैं: {amount}, ड्यू डेट {due}। PDF साथ में है।",
+                     "धन्यवाद!"),
+    Language.HINGLISH: ("Namaste {name} ji, {business} se bill {number} bhej rahe hain: {amount}, due date {due}. PDF saath mein hai.",
+                        "Dhanyavaad!"),
+    Language.GUJARATI: ("નમસ્તે {name}, {business} તરફથી બિલ {number} મોકલીએ છીએ: {amount}, છેલ્લી તારીખ {due}. PDF સાથે છે.",
+                        "આભાર!"),
+}  # fmt: skip
+
+
+def invoice_message(language: Language, *, customer: str, business: str, number: str, amount_paise: int, due, upi_id: str = "") -> str:
+    """The WhatsApp message sent with a new invoice: number, amount, due date and, with a UPI ID, the UPI line."""
+    opening, closing = INVOICE_WORDS[Language(language)]
+    amount = _amount(amount_paise, 2 if amount_paise % 100 else 0)
+    lines = [opening.format(name=customer, business=business, number=number, amount=amount, due=f"{due:%d/%m/%Y}")]
+    if upi_id and amount_paise > 0:
+        lines += ["", WORDS[Language(language)].upi.format(upi=upi_id, amount=amount)]
+    lines += ["", closing, f"- {business}"]
+    return "\n".join(lines)
+
+
+__all__ = ["INVOICE_WORDS", "WORDS", "Language", "Tone", "invoice_message", "reminder_text"]
