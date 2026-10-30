@@ -7,6 +7,8 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
+from forqen.models.gst import STATE_NAMES
+from forqen.models.identity import Permission
 from forqen.models.parties import CustomerDraft, CustomerType
 from forqen.models.payments import normalise_whatsapp
 from forqen.services.auth import BusinessContext
@@ -41,6 +43,30 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                 st.rerun()
 
 
+def _billing_form(services: AppServices, ctx: BusinessContext) -> None:
+    customers = services.parties.customers(ctx)
+    if not customers:
+        return
+    with st.expander("Billing details for invoices", icon=":material/home_work:"):
+        pick = st.selectbox("Customer", range(len(customers)), format_func=lambda n: customers[n].name, key="sales_billing_customer")
+        c = customers[pick]
+        with st.form(f"sales_billing_{c.id}", border=False):
+            address = st.text_area("Billing address", value=c.billing_address, max_chars=300, height=80)
+            left, right = st.columns(2)
+            states = ["", *STATE_NAMES]
+            state = left.selectbox("State", states, index=states.index(c.state) if c.state in states else 0,
+                                   format_func=lambda s: s or "Choose a state")  # fmt: skip
+            gstin = right.text_input("GSTIN (optional)", value=c.gstin, max_chars=15)
+            if st.form_submit_button("Save billing details", type="primary"):
+                try:
+                    services.parties.set_billing(ctx, c.id, address=address, state=state, gstin=gstin)
+                except ForqenError as exc:
+                    st.error(exc.user_message, icon=":material/error:")
+                else:
+                    flash(f"Billing details saved for {c.name}.")
+                    st.rerun()
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header("Customers", "Who buys from you. Shared with Finance invoices. Figures are Sales booked.", eyebrow=sales_eyebrow(ctx))
     if ctx is None:
@@ -48,8 +74,10 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     demo_banner(services, ctx, key="sales_customers")
-    if can_edit(ctx):
-        _add_form(services, ctx)
+    if can_edit(ctx) or ctx.can(Permission.FINANCE_EDIT):
+        if can_edit(ctx):
+            _add_form(services, ctx)
+        _billing_form(services, ctx)
     customers = {c.id: c for c in services.parties.customers(ctx)}
     summary = services.sales.customer_summary(ctx)
     if not customers and services.sales.data_state(ctx).is_empty:

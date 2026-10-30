@@ -9,7 +9,8 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
-from forqen.models.business import BUSINESS_TYPE_CHOICES, MONTH_NAMES, BusinessProfileInput
+from forqen.models.business import BUSINESS_TYPE_CHOICES, MONTH_NAMES, BusinessProfileInput, InvoiceProfile
+from forqen.models.gst import STATE_NAMES
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
 
@@ -118,6 +119,55 @@ def _payments(services: AppServices, ctx: BusinessContext) -> None:
                     _saved("Payment details saved. The change is recorded in the activity log.")
 
 
+def _invoice_details(services: AppServices, ctx: BusinessContext) -> None:
+    """Owner only: what is printed on invoices and quotations."""
+    if not ctx.can(Permission.DATA_CONTROL):
+        return
+    b = ctx.business
+    section_title("Invoice details")
+    with st.container(border=True):
+        st.caption("Printed on your invoices and quotations. A GSTIN switches on GST (CGST and SGST, or IGST) on new invoices.")
+        with st.form("fq_settings_invoice", border=False):
+            left, right = st.columns(2)
+            legal = left.text_input("Legal name (optional)", value=b.legal_name, max_chars=120, placeholder=b.name)
+            states = ["", *STATE_NAMES]
+            state = right.selectbox("State", states, index=states.index(b.state) if b.state in states else 0,
+                                    format_func=lambda s: s or "Choose a state")  # fmt: skip
+            address = st.text_area("Address", value=b.address, max_chars=300, height=80)
+            gstin = left.text_input("GSTIN (optional)", value=b.gstin, max_chars=15, help="Checked for its format, check character and state.")
+            terms = right.number_input("Payment terms (days)", min_value=0, max_value=365, value=int(b.payment_terms_days), step=1)
+            account_name = left.text_input("Bank account name", value=b.bank_account_name, max_chars=120)
+            account = right.text_input("Bank account number", value=b.bank_account_number, max_chars=20)
+            ifsc = left.text_input("IFSC", value=b.bank_ifsc, max_chars=11)
+            bank = right.text_input("Bank name", value=b.bank_name, max_chars=80)
+            inv_prefix = left.text_input("Invoice number prefix", value=b.invoice_prefix, max_chars=12, help="For example JE gives JE/2026-27/0001.")
+            qt_prefix = right.text_input("Quotation number prefix", value=b.quotation_prefix, max_chars=12)
+            notes = st.text_area("Notes printed on invoices (optional)", value=b.invoice_notes, max_chars=500, height=70)
+            if st.form_submit_button("Save invoice details", type="primary"):
+                try:
+                    services.businesses.set_invoice_profile(ctx, InvoiceProfile(legal, address, state, gstin, account_name, account, ifsc, bank,
+                                                                                int(terms), notes, inv_prefix, qt_prefix))  # fmt: skip
+                except ForqenError as exc:
+                    st.error(exc.user_message, icon=":material/error:")
+                else:
+                    _saved("Invoice details saved. The change is recorded in the activity log.")
+        logo = services.businesses.logo(ctx)
+        if logo:
+            st.image(logo, width=160, caption="Current logo")
+        upload = st.file_uploader("Logo (PNG or JPEG, up to 2 MB)", type=["png", "jpg", "jpeg"], key="fq_settings_logo")
+        a, b2 = st.columns(2)
+        if upload is not None and a.button("Save logo", key="fq_settings_logo_save"):
+            try:
+                services.businesses.set_logo(ctx, upload.getvalue())
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                _saved("Logo saved.")
+        if logo and b2.button("Remove logo", key="fq_settings_logo_remove"):
+            services.businesses.set_logo(ctx, None)
+            _saved("Logo removed.")
+
+
 def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
     business = ctx.business
     section_title("AI and privacy")
@@ -201,6 +251,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
     if ctx is not None:
         _business(services, ctx)
         _payments(services, ctx)
+        _invoice_details(services, ctx)
         _ai_and_privacy(services, ctx)
         _assistant_activity(services, ctx)
     _links(ctx)
