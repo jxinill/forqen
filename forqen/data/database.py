@@ -725,6 +725,63 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               for table in ("finance_bills", "finance_bill_payments") for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        18,
+        (  # Cash forecast (Finance): balances the owner entered, planned recurring payments, forecast settings and
+            # dismissed suggestions. A suggestion is never stored as a planned payment until the owner confirms it.
+            """
+            CREATE TABLE finance_balance_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                as_of TEXT NOT NULL,
+                bank_paise INTEGER NOT NULL,
+                cash_paise INTEGER NOT NULL DEFAULT 0 CHECK (cash_paise >= 0),
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX finance_balance_entries_by_date ON finance_balance_entries (business_id, as_of)",
+            """
+            CREATE TABLE finance_planned_payments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT '',
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                frequency TEXT NOT NULL CHECK (frequency IN ('weekly', 'monthly', 'quarterly', 'yearly')),
+                next_date TEXT NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1,
+                source TEXT NOT NULL DEFAULT 'manual',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE finance_forecast_settings (
+                business_id TEXT PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+                safety_buffer_paise INTEGER CHECK (safety_buffer_paise IS NULL OR safety_buffer_paise >= 0),
+                shift_by_history INTEGER NOT NULL DEFAULT 1,
+                include_everyday INTEGER NOT NULL DEFAULT 1,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE finance_forecast_dismissed (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                suggestion_key TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (business_id, suggestion_key)
+            )
+            """,
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("finance_balance_entries", "finance_planned_payments", "finance_forecast_settings",
+                            "finance_forecast_dismissed") for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
