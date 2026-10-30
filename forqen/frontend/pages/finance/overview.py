@@ -65,6 +65,23 @@ def render_calculation_rules() -> None:
         st.caption(DISCLAIMER)
 
 
+def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
+    """The lowest projected balance in the next 30 days (an estimate), linking to the Cash forecast page."""
+    section_title("Cash outlook", badge_html=badge("Estimate · next 30 days", "neutral"))
+    fc = services.forecast.forecast(ctx, 30)
+    with st.container(border=True, key="fq-cash-outlook"):
+        if fc is None:
+            st.markdown("Add your current bank balance to see a forecast.")
+        else:
+            with money_view((fc.lowest.closing_paise, fc.overdue_not_counted_paise)):
+                st.metric("Lowest projected balance", money(fc.lowest.closing_paise), delta=f"on {fc.lowest.day:%d %b %Y}",
+                          delta_color="off", delta_arrow="off")  # fmt: skip
+                warn = ("It may go below zero." if fc.below_zero else
+                        "It may go below your safety buffer." if fc.below_buffer else "")  # fmt: skip
+                st.caption(" ".join(x for x in (warn, f"Overdue invoices not counted: {money(fc.overdue_not_counted_paise)}.") if x))
+        page_link("finance-forecast", "Cash forecast", ":material/query_stats:")
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
         "Finance overview",
@@ -130,6 +147,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not receivables.has_invoices:
         page_link("finance-invoices", "Add invoices to track receivables", ":material/receipt_long:")
     page_link("finance-bills", "Bills to pay", ":material/request_quote:")
+    _cash_outlook(services, ctx)
 
     if totals.transaction_count == 0:
         empty_state("No transactions match these filters", "Widen the date range or clear the category filter.", glyph="⌕")
