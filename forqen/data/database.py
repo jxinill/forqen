@@ -782,6 +782,112 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
                             "finance_forecast_dismissed") for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        19,
+        (  # Invoicing (Finance): the business's invoice details and logo, customers' billing details, invoices and
+            # quotations made in Forqen with their lines, and gap-free number series per financial year. An issued invoice
+            # also becomes an ordinary Finance invoice (finance_invoices), so receivables work exactly as before.
+            "ALTER TABLE businesses ADD COLUMN legal_name TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN gstin TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN bank_account_name TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN bank_account_number TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN bank_ifsc TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN bank_name TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN payment_terms_days INTEGER NOT NULL DEFAULT 15",
+            "ALTER TABLE businesses ADD COLUMN invoice_notes TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN invoice_prefix TEXT NOT NULL DEFAULT 'INV'",
+            "ALTER TABLE businesses ADD COLUMN quotation_prefix TEXT NOT NULL DEFAULT 'QT'",
+            """
+            CREATE TABLE business_logos (
+                business_id TEXT PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+                image BLOB NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "ALTER TABLE customers ADD COLUMN billing_address TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE customers ADD COLUMN state TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE customers ADD COLUMN gstin TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE finance_billing_docs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL CHECK (kind IN ('invoice', 'quotation')),
+                status TEXT NOT NULL CHECK (status IN ('draft', 'issued', 'cancelled', 'sent', 'accepted', 'declined')),
+                number TEXT,
+                number_key TEXT,
+                financial_year TEXT,
+                seq INTEGER,
+                customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+                customer_name TEXT NOT NULL,
+                customer_address TEXT NOT NULL DEFAULT '',
+                customer_state TEXT NOT NULL DEFAULT '',
+                customer_gstin TEXT NOT NULL DEFAULT '',
+                doc_date TEXT NOT NULL,
+                due_date TEXT NOT NULL,
+                gst_mode TEXT NOT NULL CHECK (gst_mode IN ('none', 'intra', 'inter')),
+                subtotal_paise INTEGER NOT NULL,
+                discount_paise INTEGER NOT NULL,
+                taxable_paise INTEGER NOT NULL,
+                cgst_paise INTEGER NOT NULL,
+                sgst_paise INTEGER NOT NULL,
+                igst_paise INTEGER NOT NULL,
+                total_paise INTEGER NOT NULL CHECK (total_paise >= 0),
+                notes TEXT NOT NULL DEFAULT '',
+                terms TEXT NOT NULL DEFAULT '',
+                cancel_reason TEXT NOT NULL DEFAULT '',
+                finance_invoice_id INTEGER REFERENCES finance_invoices(id) ON DELETE SET NULL,
+                order_id INTEGER,
+                quotation_id INTEGER REFERENCES finance_billing_docs(id) ON DELETE SET NULL,
+                converted_kind TEXT NOT NULL DEFAULT '',
+                converted_id INTEGER,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                issued_at TEXT,
+                UNIQUE (business_id, kind, number_key)
+            )
+            """,
+            "CREATE INDEX finance_billing_docs_by_date ON finance_billing_docs (business_id, kind, doc_date)",
+            """
+            CREATE TABLE finance_billing_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                doc_id INTEGER NOT NULL REFERENCES finance_billing_docs(id) ON DELETE CASCADE,
+                line_no INTEGER NOT NULL,
+                product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+                description TEXT NOT NULL,
+                hsn_sac TEXT NOT NULL DEFAULT '',
+                quantity TEXT NOT NULL,
+                unit TEXT NOT NULL DEFAULT '',
+                rate_paise INTEGER NOT NULL CHECK (rate_paise >= 0),
+                discount_paise INTEGER NOT NULL DEFAULT 0 CHECK (discount_paise >= 0),
+                gst_rate TEXT NOT NULL DEFAULT '0',
+                amount_paise INTEGER NOT NULL,
+                taxable_paise INTEGER NOT NULL,
+                cgst_paise INTEGER NOT NULL DEFAULT 0,
+                sgst_paise INTEGER NOT NULL DEFAULT 0,
+                igst_paise INTEGER NOT NULL DEFAULT 0,
+                total_paise INTEGER NOT NULL,
+                UNIQUE (doc_id, line_no)
+            )
+            """,
+            """
+            CREATE TABLE finance_number_series (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,
+                financial_year TEXT NOT NULL,
+                last_seq INTEGER NOT NULL,
+                PRIMARY KEY (business_id, kind, financial_year)
+            )
+            """,
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("finance_billing_docs", "finance_billing_lines", "finance_number_series", "business_logos")
+              for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

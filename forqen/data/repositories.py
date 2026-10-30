@@ -39,7 +39,10 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         checklist_dismissed=bool(row["checklist_dismissed"]),
         upi_id=row["upi_id"] if "upi_id" in row.keys() else "",
         payee_name=row["payee_name"] if "payee_name" in row.keys() else "",
-    )
+        **({k: row[k] for k in ("legal_name", "address", "gstin", "bank_account_name", "bank_account_number", "bank_ifsc", "bank_name",
+                                "payment_terms_days", "invoice_notes", "invoice_prefix", "quotation_prefix")}
+           if "legal_name" in row.keys() else {}),
+    )  # fmt: skip
 
 
 def _to_user(row: sqlite3.Row) -> User:
@@ -102,6 +105,31 @@ class BusinessRepository:
         with self._db.transaction() as conn:
             conn.execute("UPDATE businesses SET ai_enabled = ?, share_names = ?, fy_start_month = ?, updated_at = ? WHERE id = ?",
                          (int(ai_enabled), int(share_names), fy_start_month, utc_now(), business_id))  # fmt: skip
+
+    def set_invoice_profile(self, business_id: str, profile) -> None:
+        """`profile` is a validated forqen.models.business.InvoiceProfile."""
+        with self._db.transaction() as conn:
+            conn.execute(
+                "UPDATE businesses SET legal_name = ?, address = ?, state = ?, gstin = ?, bank_account_name = ?, bank_account_number = ?, "
+                "bank_ifsc = ?, bank_name = ?, payment_terms_days = ?, invoice_notes = ?, invoice_prefix = ?, quotation_prefix = ?, "
+                "updated_at = ? WHERE id = ?",
+                (profile.legal_name, profile.address, profile.state, profile.gstin, profile.bank_account_name, profile.bank_account_number,
+                 profile.bank_ifsc, profile.bank_name, profile.payment_terms_days, profile.invoice_notes, profile.invoice_prefix,
+                 profile.quotation_prefix, utc_now(), business_id),
+            )  # fmt: skip
+
+    def logo(self, business_id: str) -> bytes | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT image FROM business_logos WHERE business_id = ?", (business_id,)).fetchone()
+        return bytes(row["image"]) if row else None
+
+    def set_logo(self, business_id: str, image: bytes | None) -> None:
+        with self._db.transaction() as conn:
+            if image is None:
+                conn.execute("DELETE FROM business_logos WHERE business_id = ?", (business_id,))
+            else:
+                conn.execute("INSERT INTO business_logos (business_id, image, updated_at) VALUES (?, ?, ?) ON CONFLICT (business_id) "
+                             "DO UPDATE SET image = excluded.image, updated_at = excluded.updated_at", (business_id, image, utc_now()))  # fmt: skip
 
     def set_payment_details(self, business_id: str, *, upi_id: str, payee_name: str) -> None:
         with self._db.transaction() as conn:

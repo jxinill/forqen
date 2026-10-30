@@ -42,6 +42,8 @@ from forqen.models.money import change_percent, format_money, format_number, for
 from forqen.modules.finance.service import FinanceService
 from forqen.modules.finance.forecast import HORIZONS
 from forqen.modules.finance.forecast_service import ForecastService
+from forqen.modules.finance.billing import DocKind, DocStatus
+from forqen.modules.finance.billing_service import BillingService
 from forqen.services.auth import BusinessContext
 from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
 
@@ -93,6 +95,7 @@ class FinanceTools:
         self._metrics = metrics
         self._documents = documents
         self._forecast = ForecastService(finance, documents)
+        self._billing = BillingService(finance)
 
     # ------------------------------------------------------------------ helpers
 
@@ -495,6 +498,50 @@ class FinanceTools:
         return ToolResult(_name(tool), "Projected balance (estimate)", f"{day:%d %b %Y}", FORECAST_SOURCE, fc.summary_line, facts, on_day,
                           period_start=day, period_end=day)  # fmt: skip
 
+    def invoices_issued(self, ctx, args, names: Redactor) -> ToolResult:
+        """Invoices dated in a period (made in Forqen or added and imported), with their total; cancelled Forqen
+        invoices are counted separately and not in the total. Invoices are not revenue."""
+        period = self._period(args)
+        tool = _name("get_invoices_issued")
+        source = "Your Forqen invoices" + names.when_redacted("; customer names replaced with labels")
+        views = [v for v in self._finance.invoices(ctx)
+                 if (period.start is None or v.invoice.issue_date >= period.start) and (period.end is None or v.invoice.issue_date <= period.end)]  # fmt: skip
+        cancelled = [d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.status is DocStatus.CANCELLED
+                     and (period.start is None or d.doc_date >= period.start) and (period.end is None or d.doc_date <= period.end)]  # fmt: skip
+        if not views and not cancelled:
+            return ToolResult(tool, "Invoices issued", period.describe(), source, missing=(f"No invoices are dated {period.describe()}.",),
+                              **_dates(period))  # fmt: skip
+        total = sum(v.invoice.amount_paise for v in views)
+        outstanding = sum(v.outstanding_paise for v in views)
+        facts = (Fact("Invoices issued", str(len(views)), amount=len(views)), Fact("Amount invoiced", _money(total), amount=total),
+                 Fact("Still unpaid", _money(outstanding), amount=outstanding),
+                 Fact("Cancelled invoices (not counted)", str(len(cancelled)), amount=len(cancelled)))  # fmt: skip
+        rows = tuple({"invoice": v.invoice.invoice_number, "customer": names(v.invoice.customer_name, "Customer"),
+                      "date": f"{v.invoice.issue_date:%d %b %Y}", "amount": _money(v.invoice.amount_paise), "status": v.status_label}
+                     for v in sorted(views, key=lambda v: (v.invoice.issue_date, v.invoice.invoice_number))[:MAX_ROWS])  # fmt: skip
+        return ToolResult(tool, "Invoices issued", period.describe(), source,
+                          "Invoices dated in the period (cancelled ones left out). Invoices are not revenue until paid.", facts, rows,
+                          **_dates(period))  # fmt: skip
+
+    def open_quotations(self, ctx, args, names: Redactor) -> ToolResult:
+        """Quotations sent and still valid (pending a reply), plus how many drafts and expired ones there are."""
+        today = self._finance.today()
+        tool = _name("get_open_quotations")
+        source = "Your Forqen quotations" + names.when_redacted("; customer names replaced with labels")
+        quotes = self._billing.docs(ctx, DocKind.QUOTATION)
+        if not quotes:
+            return ToolResult(tool, "Pending quotations", f"As of {today:%d %b %Y}", source, missing=("No quotations have been made in Forqen.",))
+        pending = sorted((q for q in quotes if q.status is DocStatus.SENT and q.due_date >= today), key=lambda q: (q.due_date, q.number or ""))
+        expired = [q for q in quotes if q.status is DocStatus.SENT and q.due_date < today]
+        drafts = [q for q in quotes if q.status is DocStatus.DRAFT]
+        value = sum(q.total_paise for q in pending)
+        facts = (Fact("Pending quotations", str(len(pending)), amount=len(pending)), Fact("Pending value", _money(value), amount=value),
+                 Fact("Expired without a reply", str(len(expired)), amount=len(expired)), Fact("Drafts not sent", str(len(drafts)), amount=len(drafts)))  # fmt: skip
+        rows = tuple({"quotation": q.number, "customer": names(q.customer_name, "Customer"), "date": f"{q.doc_date:%d %b %Y}",
+                      "valid_until": f"{q.due_date:%d %b %Y}", "total": _money(q.total_paise)} for q in pending[:MAX_ROWS])  # fmt: skip
+        return ToolResult(tool, "Pending quotations", f"As of {today:%d %b %Y}", source,
+                          "Pending = sent, not yet accepted or declined, and still valid.", facts, rows)  # fmt: skip
+
     def private_texts(self, ctx: BusinessContext) -> list[str]:
         """Follow-up notes and bill notes: free text the business typed, never sent to an AI provider (like Admin's task
         text)."""
@@ -717,6 +764,10 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              "with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.", tools.projected_balance,
              {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"}}, "required": ["date"]},
              takes_period=False),
+        tool("get_invoices_issued", "Invoices dated in a period (made in Forqen or added): how many, the amount invoiced, what is still "
+             "unpaid, and cancelled invoices (not counted). Invoices are not revenue.", tools.invoices_issued, _period_schema()),
+        tool("get_open_quotations", "Quotations sent and still waiting for a reply, their value, and expired or draft quotations.",
+             tools.open_quotations, NO_PARAMS, takes_period=False),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
              "(as reported; not reconciled with transactions).", tools.reported_statements, NO_PARAMS, takes_period=False),
     ]  # fmt: skip

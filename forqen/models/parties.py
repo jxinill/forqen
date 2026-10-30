@@ -86,6 +86,9 @@ class Customer:
     created_at: str
     is_demo: bool
     whatsapp: str = ""  # "+91XXXXXXXXXX" or "" (forqen/models/payments.py)
+    billing_address: str = ""  # for invoices and quotations
+    state: str = ""  # Indian state (forqen/models/gst.py), decides CGST + SGST or IGST
+    gstin: str = ""
 
 
 @dataclass(frozen=True)

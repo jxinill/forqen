@@ -460,8 +460,16 @@ class FinanceService:
         self._audit(ctx, "finance.invoice_created", f"Added invoice {clean.invoice_number} for {format_inr(clean.amount_paise)}.")
         return invoice_id
 
+    def _refuse_made_in_forqen(self, ctx: BusinessContext, invoice_id: int) -> None:
+        from .billing_repository import BillingRepository
+
+        if ctx.repository(BillingRepository).made_in_forqen(invoice_id):
+            raise ValidationError("This invoice was made in Forqen: it cannot be edited or deleted here. Cancel it on the "
+                                  "Create invoices page (it keeps its number).")  # fmt: skip
+
     def update_invoice(self, ctx: BusinessContext, invoice_id: int, draft: InvoiceDraft) -> None:
         ctx.require(Permission.FINANCE_EDIT)
+        self._refuse_made_in_forqen(ctx, invoice_id)
         clean = draft.validated()
         new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         self._repo(ctx).update_invoice(invoice_id, clean)
@@ -471,6 +479,7 @@ class FinanceService:
 
     def delete_invoice(self, ctx: BusinessContext, invoice_id: int) -> None:
         ctx.require(Permission.FINANCE_EDIT)
+        self._refuse_made_in_forqen(ctx, invoice_id)
         repo = self._repo(ctx)
         number = repo.get_invoice(invoice_id).invoice_number
         repo.delete_invoice(invoice_id)
