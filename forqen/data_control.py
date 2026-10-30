@@ -61,7 +61,8 @@ def backups_note(keep_daily: int = KEEP_DAILY, keep_weekly: int = KEEP_WEEKLY) -
 
 
 BACKUPS_NOTE = backups_note()  # with the default rotation
-SKIP_COLUMNS = {"business_id", "code_hash", "fingerprint", "number_key", "name_key"}  # internal keys, no meaning for a reader
+SKIP_COLUMNS = {"business_id", "code_hash", "fingerprint", "number_key", "name_key",  # internal keys, no meaning for a reader
+                "image"}  # the logo's bytes: saved as logo.png in the export instead
 HEADER_NAMES = {"is_demo": "Demo data", "is_sample": "Sample business", "txn_date": "Date", "txn_type": "Type",
                 "ai_enabled": "AI explanations on", "share_names": "Names shared with AI",
                 "fy_start_month": "Financial year starts (month)"}  # fmt: skip
@@ -82,6 +83,10 @@ TABLE_NOTES = {
     "admin_staff": "Staff directory.", "admin_tasks": "Tasks.", "admin_reminders": "Reminders.",
     "audit_log": "The activity log: who did what, and when.", "invites": "Invitations to join the business (codes are not included).",
     "memberships": "Who has access, by user id (see members.csv for names).",
+    "business_logos": "When the logo was last changed (the logo itself is logo.png).",
+    "finance_billing_docs": "Invoices and quotations made in Forqen (numbers, customer details, totals, status).",
+    "finance_billing_lines": "The lines of each invoice and quotation made in Forqen.",
+    "finance_number_series": "The last number used for invoices and quotations in each financial year.",
     "question_log": "Questions asked to the assistant (names replaced by labels), how each was answered, the tools and exact "
                     "dates used, and thumbs up or down. Answer texts are not kept.",
 }  # fmt: skip
@@ -142,6 +147,10 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
         columns, rows = reader.rows(table)
         files[f"{table}.csv"] = _csv(columns, rows)
         counts[table] = len(rows)
+    if (logo := services.businesses.logo(ctx)) is not None:
+        files_logo = logo
+    else:
+        files_logo = None
     documents = _documents_folder(services, ctx.business.id)
     files_on_disk = sorted(p for p in documents.iterdir() if p.is_file()) if documents and documents.is_dir() else []
     now = datetime.now(UTC)
@@ -160,6 +169,8 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
         zf.writestr("README.txt", "\n".join(readme) + "\n")
         for name, text in files.items():
             zf.writestr(name, "﻿" + text)  # a byte-order mark so spreadsheet programs read ₹ and names as UTF-8
+        if files_logo is not None:
+            zf.writestr("logo.png", files_logo)
         for path in files_on_disk:
             zf.write(path, f"documents/{path.name}")
     ctx.audit_log().record("data.exported", user_id=ctx.principal.user.id,

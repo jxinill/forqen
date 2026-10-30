@@ -7,7 +7,7 @@ from dataclasses import fields
 from forqen.data.database import Database
 from forqen.data.repositories import BusinessRepository
 from forqen.models.audit import AuditEntry
-from forqen.models.business import MONTH_NAMES, BusinessProfile, BusinessProfileInput
+from forqen.models.business import MONTH_NAMES, BusinessProfile, BusinessProfileInput, InvoiceProfile
 from forqen.models.identity import Permission
 from forqen.models.payments import clean_payee, normalise_upi
 from forqen.services.auth import BusinessContext
@@ -64,6 +64,24 @@ class BusinessService:
                                details=f"Set up the business; AI explanations {'on' if ai_enabled else 'off'}, financial year "
                                        f"starting in {MONTH_NAMES[fy_start_month - 1]}.")  # fmt: skip
 
+    def set_invoice_profile(self, ctx: BusinessContext, profile: InvoiceProfile) -> None:
+        """Legal name, address, state, GSTIN, bank details, payment terms, notes and number prefixes. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        clean = profile.validated()
+        self._businesses.set_invoice_profile(ctx.business.id, clean)
+        ctx.audit_log().record("business.invoice_details", user_id=ctx.principal.user.id,
+                               details="Invoice details saved" + ("; GSTIN set" if clean.gstin else "; no GSTIN") + ".")  # fmt: skip
+
+    def logo(self, ctx: BusinessContext) -> bytes | None:
+        return self._businesses.logo(ctx.business.id)
+
+    def set_logo(self, ctx: BusinessContext, data: bytes | None) -> None:
+        """A PNG or JPEG logo (up to 2 MB), checked and re-saved as a small PNG; None removes it. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        image = None if data is None else clean_logo(data)
+        self._businesses.set_logo(ctx.business.id, image)
+        ctx.audit_log().record("business.logo", user_id=ctx.principal.user.id, details="Logo " + ("updated." if image else "removed."))
+
     def set_payment_details(self, ctx: BusinessContext, *, upi_id: str, payee_name: str) -> None:
         """The UPI ID and payment display name used in payment reminders. Owner only."""
         ctx.require(Permission.DATA_CONTROL)
@@ -94,3 +112,32 @@ class BusinessService:
     def recent_activity(self, ctx: BusinessContext, limit: int = 8) -> list[AuditEntry]:
         ctx.require(Permission.AUDIT_VIEW)
         return ctx.audit_log().recent(limit)
+
+
+LOGO_MAX_BYTES = 2 * 1024 * 1024
+
+
+def clean_logo(data: bytes) -> bytes:
+    """The uploaded logo, opened and re-saved as a PNG of at most 600 x 300 pixels (nothing else in the file survives)."""
+    import io
+
+    from PIL import Image, UnidentifiedImageError
+
+    from forqen.errors import ValidationError
+
+    if not data or len(data) > LOGO_MAX_BYTES:
+        raise ValidationError("Upload a PNG or JPEG logo of up to 2 MB.")
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            if img.format not in ("PNG", "JPEG"):
+                raise ValidationError("Upload a PNG or JPEG logo.")
+            if img.width * img.height > 25_000_000:
+                raise ValidationError("That image is too large.")
+            img = img.convert("RGBA")
+            img.thumbnail((600, 300))
+            out = io.BytesIO()
+            img.save(out, format="PNG")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ValidationError("That file is not a PNG or JPEG image.") from exc
+    return out.getvalue()
+

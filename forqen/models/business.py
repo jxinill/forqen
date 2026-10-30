@@ -118,6 +118,61 @@ class BusinessProfileInput:
         return BusinessProfileInput(name, country, currency, business_type, state, city)
 
 
+_IFSC = re.compile(r"[A-Z]{4}0[A-Z0-9]{6}")
+_PREFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-]{0,11}")
+
+
+@dataclass(frozen=True)
+class InvoiceProfile:
+    """The details printed on invoices and quotations. Owner only."""
+
+    legal_name: str = ""
+    address: str = ""
+    state: str = ""
+    gstin: str = ""
+    bank_account_name: str = ""
+    bank_account_number: str = ""
+    bank_ifsc: str = ""
+    bank_name: str = ""
+    payment_terms_days: int = 15
+    invoice_notes: str = ""
+    invoice_prefix: str = "INV"
+    quotation_prefix: str = "QT"
+
+    def validated(self) -> InvoiceProfile:
+        from .gst import normalise_gstin, state_name
+
+        def clean(text: str, limit: int, label: str) -> str:
+            value = " ".join((text or "").split())
+            if len(value) > limit:
+                raise ValidationError(f"{label} can be at most {limit} characters.")
+            return value
+
+        address = "\n".join(" ".join(line.split()) for line in (self.address or "").splitlines() if line.strip())
+        if len(address) > 300:
+            raise ValidationError("The address can be at most 300 characters.")
+        state = state_name(self.state)
+        account = "".join((self.bank_account_number or "").split())
+        if account and not (account.isdigit() and 6 <= len(account) <= 20):
+            raise ValidationError("A bank account number has 6 to 20 digits.")
+        ifsc = "".join((self.bank_ifsc or "").split()).upper()
+        if ifsc and not _IFSC.fullmatch(ifsc):
+            raise ValidationError("An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits (for example SBIN0001234).")
+        if not 0 <= int(self.payment_terms_days) <= 365:
+            raise ValidationError("Payment terms must be between 0 and 365 days.")
+        prefixes = []
+        for prefix, label in ((self.invoice_prefix, "Invoice prefix"), (self.quotation_prefix, "Quotation prefix")):
+            prefix = (prefix or "").strip()
+            if not _PREFIX.fullmatch(prefix):
+                raise ValidationError(f"{label}: 1 to 12 letters, digits or dashes, for example JE or INV.")
+            prefixes.append(prefix)
+        if prefixes[0].lower() == prefixes[1].lower():
+            raise ValidationError("Invoices and quotations need different prefixes.")
+        return InvoiceProfile(clean(self.legal_name, 120, "Legal name"), address, state, normalise_gstin(self.gstin, state),
+                              clean(self.bank_account_name, 120, "Account name"), account, ifsc, clean(self.bank_name, 80, "Bank name"),
+                              int(self.payment_terms_days), (self.invoice_notes or "").strip()[:500], prefixes[0], prefixes[1])  # fmt: skip
+
+
 @dataclass(frozen=True)
 class BusinessProfile:
     id: str
@@ -138,6 +193,21 @@ class BusinessProfile:
     checklist_dismissed: bool = False
     upi_id: str = ""  # shown in payment reminders with the amount (optional)
     payee_name: str = ""  # the name shown for payments; the business name when empty
+    legal_name: str = ""  # invoice details (Settings → Invoice details, Owner only)
+    address: str = ""
+    gstin: str = ""
+    bank_account_name: str = ""
+    bank_account_number: str = ""
+    bank_ifsc: str = ""
+    bank_name: str = ""
+    payment_terms_days: int = 15
+    invoice_notes: str = ""
+    invoice_prefix: str = "INV"
+    quotation_prefix: str = "QT"
+
+    @property
+    def invoice_name(self) -> str:
+        return self.legal_name or self.name
 
     @property
     def payment_name(self) -> str:

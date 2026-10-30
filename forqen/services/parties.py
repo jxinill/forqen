@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
+from forqen.models.gst import normalise_gstin, state_name
 from forqen.models.payments import normalise_whatsapp
 from forqen.models.parties import Customer, CustomerDraft, Product, ProductDraft, Supplier, SupplierDraft
 from forqen.services.auth import BusinessContext
@@ -85,6 +86,22 @@ class PartiesService:
         product_id = repo.create(clean)
         self._audit(ctx, "product.created", f"Added product {clean.name} (per {clean.unit.label}).")
         return product_id
+
+    def set_billing(self, ctx: BusinessContext, customer_id: int, *, address: str, state: str, gstin: str) -> None:
+        """A customer's billing address, state and optional GSTIN (checked: format, check character, state code)."""
+        ctx.require_any(Permission.SALES_EDIT, Permission.FINANCE_EDIT,
+                        message="Your role ({role}) does not allow you to change customer details.")  # fmt: skip
+        clean_state = state_name(state)
+        clean_gstin = normalise_gstin(gstin, clean_state)
+        clean_address = "\n".join(" ".join(line.split()) for line in (address or "").splitlines() if line.strip())
+        if len(clean_address) > 300:
+            raise ValidationError("The address can be at most 300 characters.")
+        repo = ctx.repository(CustomerRepository)
+        customer = repo.get(customer_id)
+        if customer is None:
+            raise NotFoundError("Customer not found.")
+        repo.set_billing(customer_id, address=clean_address, state=clean_state, gstin=clean_gstin)
+        self._audit(ctx, "customer.billing", f"Updated the billing details of customer {customer.name}.")
 
     def set_whatsapp(self, ctx: BusinessContext, customer_id: int, number: str) -> str:
         """A customer's WhatsApp number for payment reminders (Sales or Finance edit rights). Returns it normalised."""

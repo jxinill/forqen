@@ -25,7 +25,7 @@ from .repositories import TenantScopedRepository
 
 def _customer(row: sqlite3.Row) -> Customer:
     return Customer(row["id"], row["name"], row["phone"], row["city"], CustomerType(row["customer_type"]), row["created_at"],
-                    bool(row["is_demo"]), row["whatsapp"])  # fmt: skip
+                    bool(row["is_demo"]), row["whatsapp"], row["billing_address"], row["state"], row["gstin"])  # fmt: skip
 
 
 def _product(row: sqlite3.Row) -> Product:
@@ -84,6 +84,12 @@ class CustomerRepository(TenantScopedRepository):
         if existing:
             return existing.id, False
         return self.create(CustomerDraft(name).validated(), is_demo=is_demo, conn=conn), True
+
+    def set_billing(self, customer_id: int, *, address: str, state: str, gstin: str) -> bool:
+        """Already validated (forqen/models/gst.py)."""
+        with self._db.transaction() as conn:
+            return conn.execute("UPDATE customers SET billing_address = ?, state = ?, gstin = ?, updated_at = ? WHERE id = ? AND business_id = ?",
+                                (address, state, gstin, utc_now(), customer_id, self.business_id)).rowcount == 1  # fmt: skip
 
     def set_whatsapp(self, customer_id: int, number: str) -> bool:
         """`number` must already be normalised (forqen/models/payments.py)."""
