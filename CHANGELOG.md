@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.5.0 (2026-10-30) Invoicing
+
+- Finance → Create invoices: invoices and quotations made in Forqen, from scratch or from a sales order. Line items with
+  Decimal quantities, rates in paise, discounts, HSN or SAC codes and GST rates; totals in integer paise, rounded half
+  up. GST only when the business has a GSTIN: CGST and SGST in the same state, IGST otherwise, with a tax breakdown and a
+  note to confirm with a CA (Forqen never claims compliance).
+- Numbers PREFIX/2026-27/0001, in order per financial year with no gaps; drafts get a number only when issued. Invoices
+  are never deleted: cancelling needs a reason and keeps the number. An issued invoice joins receivables, Collections and
+  the cash forecast like any invoice; it is not revenue until paid.
+- Quotations: draft, sent, accepted, declined, expired; an accepted quotation becomes an issued invoice or a sales order
+  in one step (a new port, implemented by Sales), keeping a link.
+- PDFs (ReportLab, Noto Sans for the rupee sign): business details and logo, customer, lines, tax breakdown, totals in
+  words (lakh and crore), bank details, terms and notes, and a UPI QR code for the exact amount due. Download, share on a
+  phone where the browser allows sharing files, and a WhatsApp message in English, Hindi, Hinglish or Gujarati.
+- Settings → Invoice details (Owner only): legal name, address, state, GSTIN (checked), bank details, payment terms,
+  notes, prefixes, logo. Customers get billing address, state and GSTIN. Samples get fictional addresses only.
+- Assistant: invoices issued in a period and open quotations; "Which quotations are pending?", "How much did I invoice
+  last month?".
+
 ## v1.4.0 (2026-10-30) Cash forecast
 
 - Finance → Cash forecast: a projected daily bank-and-cash balance for 30, 60 or 90 days, always labelled as an
