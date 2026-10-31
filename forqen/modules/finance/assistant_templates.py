@@ -343,8 +343,8 @@ def ca_pack(inp: TemplateInput) -> str:
     result = inp.result(CA_PACK)
     if result.missing:
         return f"{inp.when}, {result.missing[0][0].lower()}{result.missing[0][1:]}"
-    return (f"{inp.when}, your CA pack is on the CA pack page: open it with the link below and download it there. Forqen prepares "
-            "the workbook and PDF cover from your records when you download them; nothing is built in this chat.")
+    return (f"{inp.when}, your records can go into a CA pack: open the CA pack page with the link below to download the workbook "
+            "and PDF cover for your accountant. Forqen prepares the files only when you download them, never in this chat.")
 
 
 def invoiced(inp: TemplateInput) -> str:
