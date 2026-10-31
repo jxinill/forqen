@@ -70,6 +70,8 @@ def _summary(fc: Forecast) -> None:
         row.metric(f"On {fc.end:%d %b %Y}", money(fc.closing_paise), border=True, help="Projected balance at the end of the forecast.")
         row.metric("Overdue, not counted", money(fc.overdue_not_counted_paise), border=True,
                    help="Overdue invoices with no promised payment date. Record a promise in Collections to count one.")  # fmt: skip
+        if fc.overdue_not_counted_paise > 0:
+            page_link("finance-collections", f"Chase overdue: {money(fc.overdue_not_counted_paise)} not counted", ":material/payments:")
 
 
 def _forecast(services: AppServices, ctx: BusinessContext, fc: Forecast) -> None:

@@ -17,6 +17,7 @@ from forqen.services.auth import BusinessContext, Principal
 from ..design.components import key_value_list, page_header, section_title
 from ..state import SESSION_TOKEN, flash, page_link, show_flash, switch_business
 from .account import _change_password_form
+from .alerts import settings_section as alerts_settings
 
 AI_SENTENCE = ("When on, Forqen asks an AI service to write explanations from summarised, verified figures. When off, "
                "nothing is ever sent to an AI service, and every page, figure and verified answer still works.")  # fmt: skip
@@ -252,6 +253,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
         _business(services, ctx)
         _payments(services, ctx)
         _invoice_details(services, ctx)
+        alerts_settings(services, ctx)
         _ai_and_privacy(services, ctx)
         _assistant_activity(services, ctx)
     _links(ctx)
