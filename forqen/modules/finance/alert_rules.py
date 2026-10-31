@@ -63,7 +63,8 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                              f"the oldest, {row.oldest.invoice_number}, was due {row.oldest.due_date:%d %b %Y}.",
                              (("Overdue", rupees(row.overdue_paise)), ("Oldest invoice", row.oldest.invoice_number),
                               ("Days overdue", str(oldest)), ("Threshold crossed", f"{level} days")),
-                             ("finance-collections", "Open Collections"), f"{level}:{','.join(past)}", row.overdue_paise))  # fmt: skip
+                             ("finance-collections", "Open Collections"), f"{level}:{','.join(past)}", row.overdue_paise,
+                             parties=((row.customer_name, "Customer"),)))  # fmt: skip
         return out
 
     def broken_promises(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -71,7 +72,8 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       f"{row.customer_name} missed the promised payment date",
                       f"They promised to pay by {row.promised_date:%d %b %Y}; {rupees(row.overdue_paise)} is still overdue.",
                       (("Promised by", f"{row.promised_date:%d %b %Y}"), ("Still overdue", rupees(row.overdue_paise))),
-                      ("finance-collections", "Follow up in Collections"), row.promised_date.isoformat(), row.overdue_paise)
+                      ("finance-collections", "Follow up in Collections"), row.promised_date.isoformat(), row.overdue_paise,
+                      parties=((row.customer_name, "Customer"),))
                 for row in finance.collections(ctx) if row.promise_passed and row.promised_date]  # fmt: skip
 
     def bills_overdue(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -85,7 +87,8 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       f"{rupees(total)} is past its due date; the oldest is {oldest.bill.bill_number} from {oldest.bill.supplier_name}, "
                       f"{oldest.days_overdue} days overdue.",
                       (("Overdue", rupees(total)), ("Bills", str(len(late))), ("Oldest", f"{oldest.days_overdue} days")),
-                      ("finance-bills", "Open Bills to pay"), ",".join(str(v.bill.id) for v in sorted(late, key=lambda v: v.bill.id)), total)]  # fmt: skip
+                      ("finance-bills", "Open Bills to pay"), ",".join(str(v.bill.id) for v in sorted(late, key=lambda v: v.bill.id)), total,
+                      parties=((oldest.bill.supplier_name, "Supplier"),))]  # fmt: skip
 
     def bills_due_soon(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
         today = finance.today()
@@ -99,7 +102,8 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       f"{rupees(total)} falls due by {today + timedelta(days=t['days']):%d %b %Y}; the first is {first.bill.bill_number} from "
                       f"{first.bill.supplier_name} on {first.bill.due_date:%d %b %Y}.",
                       (("Due", rupees(total)), ("Bills", str(len(soon))), ("First due", f"{first.bill.due_date:%d %b %Y}")),
-                      ("finance-bills", "Open Bills to pay"), ",".join(str(v.bill.id) for v in sorted(soon, key=lambda v: v.bill.id)), total)]  # fmt: skip
+                      ("finance-bills", "Open Bills to pay"), ",".join(str(v.bill.id) for v in sorted(soon, key=lambda v: v.bill.id)), total,
+                      parties=((first.bill.supplier_name, "Supplier"),))]  # fmt: skip
 
     def link_suggestions(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
         found = finance.link_suggestions(ctx)
@@ -144,7 +148,8 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       f"{a.transaction.description}. {a.reason}",
                       (("Amount", rupees(a.transaction.amount_paise)), ("Date", f"{a.transaction.date:%d %b %Y}"),
                        ("Category", a.transaction.category)),
-                      ("finance-insights", "Open Financial Insights"), a.rule, a.transaction.amount_paise)
+                      ("finance-insights", "Open Financial Insights"), a.rule, a.transaction.amount_paise,
+                      parties=((a.transaction.counterparty, "Party"),) if a.transaction.counterparty.strip() else ())
                 for a in find_unusual_transactions(recent) if a.transaction.date >= since]  # fmt: skip
 
     view = Permission.FINANCE_VIEW

@@ -24,6 +24,7 @@ from forqen.modules.sales.alert_rules import sales_alerts
 from forqen.modules.inventory.alert_rules import inventory_alerts
 from forqen.modules.admin.alert_rules import admin_alerts
 from forqen.services.alerts import AlertCenter
+from forqen.assistant.alerts_plugin import alerts_manifest
 from forqen.modules.inventory.stock_valuation import InventoryStockReader
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
@@ -128,6 +129,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
     inventory.supplier_bills = FinanceSupplierBills(finance)  # a purchase on credit gets its bill through the port
     services.billing.order_entry = SalesOrderEntry(sales)  # an accepted quotation becomes a sales order through the port
     services.ca_pack.stock = InventoryStockReader(inventory)  # the CA pack reads stock at period end through the port
+    services.assistant.registry.register(alerts_manifest(services.alerts))  # active alerts, across the modules a user may view
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services

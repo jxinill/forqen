@@ -29,7 +29,7 @@ def sales_alerts(sales) -> AlertManifest:
                              f"{len(earlier)} orders in the year before, none since {last:%d %b %Y} ({(as_of - last).days} days).",
                              (("Earlier orders", str(len(earlier))), ("Booked then", format_inr(booked, decimals=2 if booked % 100 else 0)),
                               ("Last order", f"{last:%d %b %Y}")),
-                             ("sales-customers", "Open Customers"), last.isoformat(), 0))  # fmt: skip
+                             ("sales-customers", "Open Customers"), last.isoformat(), 0, parties=((earlier[0].customer_name, "Customer"),)))  # fmt: skip
         return out
 
     return AlertManifest("sales", "Sales", (

@@ -72,6 +72,7 @@ class Alert:
     amount: int = 0  # how big it is (paise or a count); growth by more than 10% brings back a dismissed alert
     private: bool = False  # text the user wrote (task and reminder titles): shown on screen only, never sent to AI
     statement: str = ""  # the rule in plain language, with this business's thresholds (filled in by the AlertCenter)
+    parties: tuple[tuple[str, str], ...] = ()  # (name, "Customer" | "Supplier" | "Party") in the text: replaced for an AI
 
     @property
     def signature(self) -> str:

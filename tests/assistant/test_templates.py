@@ -94,10 +94,21 @@ MATCHES = {
     "Prepare my CA pack for last month": ("finance.ca_pack", "last_month"),
     "Download the accountant's pack for last financial year": ("finance.ca_pack", "last_financial_year"),
     "Where can I get my CA pack?": ("finance.ca_pack", None),
+    "What needs my attention?": ("alerts.needs_attention", None),
+    "Show me my alerts": ("alerts.needs_attention", None),
+    "Anything urgent?": ("alerts.urgent", None),
+    "Is there anything urgent?": ("alerts.urgent", None),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
 NEAR_MISSES = [
+    "What needed my attention last month?",  # a period: alerts are as of now
+    "Anything urgent about Sharma Traders?",  # a name
+    "Anything urgent except the bills?",  # an exclusion
+    "Why is this alert urgent?",  # a question about one alert
+    "What needs my attention in stock only?",  # a condition
+    "Turn off the low stock alerts",  # a request to change settings
+    "Send me an SMS when something is urgent",  # Forqen does not send alerts anywhere
     "Prepare my CA pack for Q2",  # a number
     "Prepare my CA pack for August",  # a month name
     "Prepare my CA pack and email it to my accountant",  # a second request Forqen does not do
