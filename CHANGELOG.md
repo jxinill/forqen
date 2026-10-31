@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.6.0 (2026-10-31) CA pack
+
+- Finance → CA pack (Owner and Accountant only): choose a month, quarter or financial year and download a ZIP with an XLSX
+  workbook and a one-page PDF cover for the business's accountant. Sheets: Summary, Sales register, Purchase register,
+  GST summary, Transactions, Receivables ageing, Payables ageing, Stock summary (weighted average cost), Things to check
+  and Reconciliation, where every headline total sits next to the app's own Finance figure with a difference of zero.
+- Tax is shown only where it was recorded (invoices made in Forqen, supplier bills with GST entered); everything else
+  says "tax not recorded", and the GST summary counts what it leaves out. The pack never works out GST payable. Every
+  sheet and the cover say it is prepared for a CA to review and is not a GST return or audited accounts.
+- Money as real numbers in the Indian number format (negative amounts too), real dates, frozen headers, set column
+  widths, text cells protected against formula injection. Each download is in the activity log; Share opens the phone's
+  share sheet.
+- Supplier bills gain optional supplier GSTIN, taxable value and CGST, SGST or IGST (migration 20), checked so taxable
+  value plus tax equals the bill; the Add bill form and bill import support them. Existing bills keep them empty.
+- Assistant: "Prepare my CA pack for last month" answers with a link to the CA pack page for that period.
+- New permission `finance:pack` (Owner and Accountant) and a read-only stock valuation port implemented by Inventory.
+
 ## v1.5.0 (2026-10-30) Invoicing
 
 - Finance → Create invoices: invoices and quotations made in Forqen, from scratch or from a sales order. Line items with

@@ -88,6 +88,9 @@ class ToolResult:
     # Rows only for template answers, which run locally: free text the user wrote (task and reminder titles) that is
     # never sent to an AI provider. Not part of payload() or as_text().
     local_rows: tuple[dict[str, Any], ...] = ()
+    # A page the answer can link to, as (page url path, link label, ((query parameter, value), ...)). Shown under the
+    # answer as a link that keeps the session; not part of payload() or as_text(), so never sent to an AI provider.
+    link: tuple[str, str, tuple[tuple[str, str], ...]] | tuple[()] = ()
 
     def fact(self, label: str) -> Fact | None:
         return next((f for f in self.facts if f.label == label), None)

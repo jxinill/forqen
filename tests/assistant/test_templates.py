@@ -91,10 +91,19 @@ MATCHES = {
     "Show my open quotations": ("finance.pending_quotations", None),
     "How much did I invoice last month?": ("finance.invoiced", "last_month"),
     "How much have we billed this financial year?": ("finance.invoiced", "this_financial_year"),
+    "Prepare my CA pack for last month": ("finance.ca_pack", "last_month"),
+    "Download the accountant's pack for last financial year": ("finance.ca_pack", "last_financial_year"),
+    "Where can I get my CA pack?": ("finance.ca_pack", None),
 }
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
 NEAR_MISSES = [
+    "Prepare my CA pack for Q2",  # a number
+    "Prepare my CA pack for August",  # a month name
+    "Prepare my CA pack and email it to my accountant",  # a second request Forqen does not do
+    "What is a CA pack?",  # a question about the feature, not a request for it
+    "Why does my CA pack say tax not recorded?",
+    "Prepare my CA pack without the transactions",  # an exclusion
     "Which products sold best on weekends?",  # a condition
     "Which products sold best in August?",  # a month name
     "Which products sold best in 2026?",  # a year

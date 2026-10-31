@@ -43,6 +43,12 @@ FIELDS = (
     BillField("amount", "Amount", ("amount", "bill amount", "total", "amount inr", "value"), True),
     BillField("category", "Category", ("category", "type", "head", "expense head")),
     BillField("notes", "Notes", ("notes", "note", "remarks", "description")),
+    # Optional GST (all empty = tax not recorded; when given, taxable + CGST + SGST + IGST must equal the amount).
+    BillField("supplier_gstin", "Supplier GSTIN", ("supplier gstin", "gstin", "gst number", "gst no", "gstin uin")),
+    BillField("taxable", "Taxable value", ("taxable value", "taxable", "taxable amount", "assessable value")),
+    BillField("cgst", "CGST", ("cgst", "cgst amount", "central tax")),
+    BillField("sgst", "SGST", ("sgst", "sgst amount", "utgst", "state tax")),
+    BillField("igst", "IGST", ("igst", "igst amount", "integrated tax")),
 )  # fmt: skip
 FIELD_BY_KEY = {f.key: f for f in FIELDS}
 
@@ -102,6 +108,16 @@ class BillReport:
         return sum(c.status is status for c in self.checks)
 
 
+def _optional_amount(value: object, label: str) -> int | None:
+    """An empty cell is None (not recorded), never zero."""
+    if not cell_text(value):
+        return None
+    try:
+        return parse_amount(value)
+    except ValueError as exc:
+        raise ValidationError(f"{label}: {exc}") from exc
+
+
 def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existing: set[tuple[str, str]] = frozenset(),
                        credit_days: Mapping[str, int | None] | None = None,
                        date_format: DateFormat = DateFormat.DAY_FIRST) -> BillReport:  # fmt: skip
@@ -138,7 +154,10 @@ def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existi
             if category is None:
                 category = BillCategory.OTHER
                 notes.append(f"Category “{cell_text(raw.get('category'))}” is not one of Forqen's: saved as Other.")
-            draft = BillDraft(supplier, number, bill_date, due, amount, category, cell_text(raw.get("notes"))).validated(today)
+            taxable, cgst, sgst, igst = (_optional_amount(raw.get(k), label) for k, label in
+                                         (("taxable", "Taxable value"), ("cgst", "CGST"), ("sgst", "SGST"), ("igst", "IGST")))  # fmt: skip
+            draft = BillDraft(supplier, number, bill_date, due, amount, category, cell_text(raw.get("notes")),
+                              cell_text(raw.get("supplier_gstin")), taxable, cgst, sgst, igst).validated(today)  # fmt: skip
         except ValidationError as exc:
             checks.append(BillCheck(int(raw.get("row") or 0), BillRowStatus.ERROR, None, (exc.user_message,)))
             continue
@@ -157,8 +176,9 @@ def template_csv() -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow([f.label for f in FIELDS])
-    writer.writerow(["EXAMPLE Om Wholesale", "OW-1043", "01/10/2026", "31/10/2026", "45000", "Stock purchases", "Replace these rows"])
-    writer.writerow(["EXAMPLE Shree Properties", "RENT-OCT", "01/10/2026", "05/10/2026", "25000", "Rent", ""])
+    writer.writerow(["EXAMPLE Om Wholesale", "OW-1043", "01/10/2026", "31/10/2026", "47200", "Stock purchases", "Replace these rows", "",
+                     "40000", "3600", "3600", ""])
+    writer.writerow(["EXAMPLE Shree Properties", "RENT-OCT", "01/10/2026", "05/10/2026", "25000", "Rent", "", "", "", "", "", ""])
     return out.getvalue()
 
 

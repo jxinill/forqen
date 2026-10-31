@@ -4,13 +4,11 @@ forqen/modules/finance/billing.py and billing_service.py."""
 
 from __future__ import annotations
 
-import base64
 from datetime import timedelta
 from decimal import Decimal
 
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
@@ -37,7 +35,7 @@ from forqen.services.auth import BusinessContext
 from ...design.components import empty_state, notice, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
-from .common import can_edit, finance_eyebrow, money
+from .common import can_edit, finance_eyebrow, money, share_file_button
 
 KEY = "fin_billing"
 COLUMNS = ["Description", "HSN/SAC", "Qty", "Unit", "Rate (rupees)", "Discount (rupees)", "GST %"]
@@ -153,20 +151,7 @@ def _share(services: AppServices, ctx: BusinessContext, doc: BillingDoc, pdf: by
     a, b = st.columns(2)
     a.download_button("Download PDF", pdf, file_name=file_name, mime="application/pdf", icon=":material/download:", key=f"{KEY}_dl_{doc.id}")
     with b:
-        encoded = base64.b64encode(pdf).decode()
-        components.html(f"""
-<button id="share" style="font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #4338CA;background:#1B1D3F;color:#E0E7FF;cursor:pointer">
-Share PDF</button><span id="msg" style="font:12px sans-serif;color:#9CA3AF;margin-left:8px"></span>
-<script>
-document.getElementById("share").onclick = async () => {{
-  const bytes = Uint8Array.from(atob("{encoded}"), c => c.charCodeAt(0));
-  const file = new File([bytes], "{file_name}", {{type: "application/pdf"}});
-  if (navigator.canShare && navigator.canShare({{files: [file]}})) {{
-    try {{ await navigator.share({{files: [file], title: "{file_name}"}}); return; }} catch (e) {{ if (e.name === "AbortError") return; }}
-  }}
-  document.getElementById("msg").textContent = "Sharing files is not supported here: use Download PDF.";
-}};
-</script>""", height=48)
+        share_file_button(pdf, file_name, "application/pdf", "Share PDF")
     if doc.kind is not DocKind.INVOICE or doc.status is not DocStatus.ISSUED:
         return
     customer = next((c for c in services.parties.customers(ctx) if c.id == doc.customer_id), None)

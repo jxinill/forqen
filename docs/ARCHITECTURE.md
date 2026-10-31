@@ -36,7 +36,8 @@ sales import clears invoice links through `OrderLinks` (implemented by Finance);
 follow-up tasks through `FollowUpTasks` (implemented by Admin, `forqen/services/followup_tasks.py`); an Inventory
 purchase on credit creates its Finance bill through `SupplierBills` (implemented by Finance,
 `forqen/services/supplier_bills.py`); an accepted quotation becomes a Sales order through `OrderEntry` (implemented by Sales,
-`forqen/services/order_entry.py`). Modules never import each other.
+`forqen/services/order_entry.py`); Finance's CA pack reads stock at a period's end through `StockReader` (implemented by
+Inventory, `forqen/services/stock_valuation.py`). Modules never import each other.
 
 ## Bridges
 

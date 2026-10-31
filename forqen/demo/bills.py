@@ -64,7 +64,7 @@ def demo_bills(profile: DemoProfile, transactions: Sequence[Transaction], today:
             bill_date = t.date - timedelta(days=rng.randint(2, credit))
         bill_date = min(bill_date, t.date)
         bills.append(DemoBill(BillDraft(t.counterparty, number(t.counterparty, bill_date), bill_date, bill_date + timedelta(days=credit),
-                                        t.amount_paise, category), t.id))  # fmt: skip
+                                        t.amount_paise, category, **_stock_gst(category, t.amount_paise)), t.id))  # fmt: skip
 
     # A few recent bills still unpaid: some overdue, the rest due soon. They add only to what is owed.
     stock_suppliers = sorted({t.counterparty for t in paid if CATEGORY[t.category] is BillCategory.STOCK_PURCHASES})
@@ -79,7 +79,8 @@ def demo_bills(profile: DemoProfile, transactions: Sequence[Transaction], today:
             supplier = stock_suppliers[ago % len(stock_suppliers)]
             bill_date = today - timedelta(days=ago)
             bills.append(DemoBill(BillDraft(supplier, number(supplier, bill_date), bill_date, bill_date + timedelta(days=credit),
-                                            rupees * 100, BillCategory.STOCK_PURCHASES), None))  # fmt: skip
+                                            rupees * 100, BillCategory.STOCK_PURCHASES,
+                                            **_stock_gst(BillCategory.STOCK_PURCHASES, rupees * 100)), None))  # fmt: skip
     utilities = sorted({t.counterparty for t in paid if CATEGORY[t.category] is BillCategory.UTILITIES})
     if utilities:
         supplier = utilities[0]
@@ -87,6 +88,16 @@ def demo_bills(profile: DemoProfile, transactions: Sequence[Transaction], today:
         bills.append(DemoBill(BillDraft(supplier, number(supplier, bill_date), bill_date, bill_date + timedelta(days=7),
                                         rng.randint(12_000, 20_000) * 100, BillCategory.UTILITIES), None))  # fmt: skip
     return bills, credit_days
+
+
+def _stock_gst(category: BillCategory, amount_paise: int) -> dict[str, int]:
+    """Stock purchase bills carry GST at 18% in the same state (CGST + SGST), the tax inside the amount; other bills have
+    no tax recorded. No supplier GSTIN in sample data. Integer arithmetic: taxable = amount × 100 ÷ 118, half up."""
+    if category is not BillCategory.STOCK_PURCHASES:
+        return {}
+    taxable = (amount_paise * 100 + 59) // 118
+    tax = amount_paise - taxable
+    return {"taxable_paise": taxable, "cgst_paise": tax // 2, "sgst_paise": tax - tax // 2}
 
 
 __all__ = ["DemoBill", "demo_bills"]

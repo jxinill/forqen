@@ -15,6 +15,8 @@ from datetime import date, timedelta
 from enum import StrEnum
 
 from forqen.errors import ValidationError
+from forqen.models.gst import normalise_gstin
+from forqen.models.money import format_inr
 from forqen.models.parties import clean_name, name_key
 
 NOTES_MAX = 500
@@ -65,6 +67,32 @@ class BillDraft:
     amount_paise: int
     category: BillCategory = BillCategory.OTHER
     notes: str = ""  # free text: never sent to an AI provider
+    # Optional GST (Phase 6.1). Taxable value None = tax not recorded (never read as zero tax); when given, CGST, SGST
+    # and IGST default to zero and taxable + CGST + SGST + IGST must equal the amount.
+    supplier_gstin: str = ""
+    taxable_paise: int | None = None
+    cgst_paise: int | None = None
+    sgst_paise: int | None = None
+    igst_paise: int | None = None
+
+    def _validated_tax(self, errors: list[str]) -> tuple[int | None, int | None, int | None, int | None]:
+        taxes = (self.cgst_paise, self.sgst_paise, self.igst_paise)
+        if self.taxable_paise is None:
+            if any(t for t in taxes):
+                errors.append("Enter the taxable value as well as the tax, or leave all GST amounts empty.")
+            return None, None, None, None
+        values = (self.taxable_paise, *(t or 0 for t in taxes))
+        if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in values):
+            errors.append("Taxable value and GST amounts cannot be negative.")
+            return None, None, None, None
+        taxable, cgst, sgst, igst = values
+        if igst and (cgst or sgst):
+            errors.append("A bill has either CGST and SGST (same state) or IGST (another state), not both.")
+        if isinstance(self.amount_paise, int) and taxable + cgst + sgst + igst != self.amount_paise:
+            difference = self.amount_paise - (taxable + cgst + sgst + igst)
+            errors.append(f"Taxable value plus GST must equal the bill amount ({format_inr(self.amount_paise, decimals=2)}); "
+                          f"they are {format_inr(abs(difference), decimals=2)} {'short' if difference > 0 else 'over'}.")
+        return taxable, cgst, sgst, igst
 
     def validated(self, today: date) -> BillDraft:
         supplier = clean_name(self.supplier_name)
@@ -88,9 +116,16 @@ class BillDraft:
         notes = (self.notes or "").strip()
         if len(notes) > NOTES_MAX:
             errors.append(f"Notes can be at most {NOTES_MAX} characters.")
+        try:
+            gstin = normalise_gstin(self.supplier_gstin)
+        except ValidationError as exc:
+            errors.append(f"Supplier GSTIN: {exc.user_message}")
+            gstin = ""
+        taxable, cgst, sgst, igst = self._validated_tax(errors)
         if errors:
             raise ValidationError(" ".join(errors))
-        return BillDraft(supplier, number, self.bill_date, self.due_date, self.amount_paise, BillCategory(self.category), notes)
+        return BillDraft(supplier, number, self.bill_date, self.due_date, self.amount_paise, BillCategory(self.category), notes,
+                         gstin, taxable, cgst, sgst, igst)
 
 
 @dataclass(frozen=True)
@@ -107,6 +142,15 @@ class Bill:
     purchase_id: int | None
     source: str
     is_demo: bool
+    supplier_gstin: str = ""
+    taxable_paise: int | None = None  # None: tax not recorded
+    cgst_paise: int | None = None
+    sgst_paise: int | None = None
+    igst_paise: int | None = None
+
+    @property
+    def tax_recorded(self) -> bool:
+        return self.taxable_paise is not None
 
 
 @dataclass(frozen=True)

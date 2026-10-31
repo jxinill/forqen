@@ -24,6 +24,7 @@ PAYABLES = "finance.get_payables"
 FORECAST = "finance.get_cash_forecast"
 INVOICED = "finance.get_invoices_issued"
 QUOTES = "finance.get_open_quotations"
+CA_PACK = "finance.get_ca_pack_link"
 BILLS_DUE = "finance.get_bills_due"
 MY = r"(?:my |our |the )?"
 LIST = 5
@@ -338,6 +339,14 @@ def pending_quotations(inp: TemplateInput) -> str:
     return "\n".join(lines) + (f"\n{tail.strip()}" if tail else "")
 
 
+def ca_pack(inp: TemplateInput) -> str:
+    result = inp.result(CA_PACK)
+    if result.missing:
+        return f"{inp.when}, {result.missing[0][0].lower()}{result.missing[0][1:]}"
+    return (f"{inp.when}, your records can go into a CA pack: open the CA pack page with the link below to download the workbook "
+            "and PDF cover for your accountant. Forqen prepares the files only when you download them, never in this chat.")
+
+
 def invoiced(inp: TemplateInput) -> str:
     result = inp.result(INVOICED)
     if not result.facts:
@@ -521,6 +530,11 @@ INTENTS = (
         rf"(?:show )?{MY}(?:pending|open) quotations?",
         r"(?:any|are there any) pending quotations?",
     ), (QUOTES,), pending_quotations, period=PeriodUse.NONE),
+    Intent("finance.ca_pack", (
+        rf"(?:prepare|make|create|build|generate|download|get|give me|send me) {MY}(?:ca|accountant'?s?|chartered accountant'?s?) "
+        r"(?:monthly |quarterly |yearly |annual )?(?:pack|bundle|package)",
+        rf"(?:where is|where can i (?:find|get|download)) {MY}(?:ca|accountant'?s?) (?:monthly |quarterly )?(?:pack|bundle)",
+    ), (CA_PACK,), ca_pack),
     Intent("finance.invoiced", (
         r"how much did (?:i|we) (?:invoice|bill)",
         r"how much have (?:i|we) (?:invoiced|billed)",
@@ -537,7 +551,7 @@ TOPICS = (
     (r"\bloss(?:es)?\b", 3), (r"\bmargins?\b", 3), (r"\binvoices?\b", 3), (r"\bowe[sd]?\b|\bowing\b", 3),
     (r"\boutstanding\b", 3), (r"\boverdue\b", 3), (r"\breceivables?\b", 3), (r"\bcash\b", 3), (r"\bbank\b", 3),
     (r"\btransactions?\b", 3), (r"\btax(?:es)?\b", 3), (r"\badvert|\bads\b|\bmarketing\b|\broas\b", 3), (r"\bincome\b", 3),
-    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bquotations?\b|\bquotes?\b|\binvoiced\b", 3), (r"\bforecast|\brun (?:short|out) of\b|\blowest balance\b|\bcash outlook\b", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
+    (r"\bsalar(?:y|ies)\b", 3), (r"\brent\b", 3), (r"\bpromis", 3), (r"\bca pack\b|\baccountant'?s? (?:pack|bundle)\b", 3), (r"\bquotations?\b|\bquotes?\b|\binvoiced\b", 3), (r"\bforecast|\brun (?:short|out) of\b|\blowest balance\b|\bcash outlook\b", 3), (r"\bpayables?\b|\bbills? (?:to pay|due)\b|\bsupplier bills?\b", 3), (r"\bpa(?:y|ys|id) late\b|\blate payers?\b|\bslow payers?\b", 3), (r"\bfinanc", 3), (r"\bunusual\b", 3), (r"\bprofit and loss\b|\bp ?& ?l\b", 3),
     (r"\bcustomers?\b", 1), (r"\bsales?\b", 1), (r"\bmoney\b", 1), (r"\bbusiness\b", 1), (r"\bperform", 1),
 )  # fmt: skip
 

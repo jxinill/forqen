@@ -77,6 +77,10 @@ def chip(answer: AssistantAnswer) -> str:
 def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(chip(answer))
     st.markdown(safe_markdown(neutral_answer_text(answer.text, answer.error)))  # a rejected AI answer: the verified figures
+    for result in answer.results:
+        if result.link:
+            url_path, label, params = result.link
+            page_link(url_path, label, ":material/arrow_forward:", dict(params))
     if answer.results:
         with st.expander("Show the numbers", icon=":material/table_chart:"):
             for result in answer.results:
