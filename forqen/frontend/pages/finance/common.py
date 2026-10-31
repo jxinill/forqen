@@ -12,6 +12,7 @@ import streamlit.components.v1 as components
 from forqen.demo.loader import load_demo, remove_demo
 
 from forqen.app_factory import AppServices
+from forqen.errors import ForqenError
 from forqen.models.identity import Permission
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.models import FinanceDataState, ProfitEffect, TransactionType
@@ -21,6 +22,7 @@ from forqen.modules.finance.service import DEMO_BLOCK_MESSAGE
 from forqen.services.auth import BusinessContext
 
 from ...design.components import notice
+from ...design.formatting import md
 from ...state import flash
 
 DISCLAIMER = (
@@ -191,3 +193,37 @@ document.getElementById("share").onclick = async () => {{
   document.getElementById("msg").textContent = "Sharing files is not supported here: use the download button.";
 }};
 </script>""", height=48)
+
+
+def link_suggestions_panel(services: AppServices, ctx: BusinessContext, kind: str) -> None:
+    """Suggested payment links for invoices ("invoice") or bills ("bill"): a transaction whose description names one of
+    them. Nothing is linked until someone with edit rights taps Link; "Not this one" hides the suggestion for good."""
+    suggestions = [s for s in services.finance.link_suggestions(ctx) if s.kind == kind]
+    if not suggestions:
+        return
+    what = "invoice" if kind == "invoice" else "bill"
+    with st.container(border=True, key=f"fq-links-{kind}"):
+        st.markdown(f"**Suggested payment links ({len(suggestions)})**")
+        st.caption(f"These transactions name one of your {what}s, for no more than is still due. Forqen never links them on its own.")
+        editable = can_edit(ctx)
+        for s in suggestions[:10]:
+            text, link, skip = st.columns([6, 1, 1.4], vertical_alignment="center")
+            text.markdown(f"{s.transaction.date:%d %b %Y} · {md(s.transaction.description)} · **{format_inr(s.amount_paise, decimals=2)}**  \n"
+                          f"May pay {what} **{md(s.number)}** ({md(s.party)}), "
+                          f"{format_inr(s.outstanding_paise, decimals=2)} still due")  # fmt: skip
+            if not editable:
+                continue
+            if link.button("Link", key=f"fq_link_{s.key}", type="primary"):
+                try:
+                    services.finance.accept_link(ctx, s.kind, s.transaction.id, s.target_id)
+                except ForqenError as exc:
+                    st.error(exc.user_message, icon=":material/error:")
+                else:
+                    flash(f"Linked {format_inr(s.amount_paise, decimals=2)} to {what} {s.number}.")
+                    st.rerun()
+            if skip.button("Not this one", key=f"fq_skip_{s.key}"):
+                services.finance.dismiss_link(ctx, s.kind, s.transaction.id, s.target_id)
+                flash("Suggestion hidden. It will not be shown again.")
+                st.rerun()
+        if len(suggestions) > 10:
+            st.caption(f"{len(suggestions) - 10} more after these.")

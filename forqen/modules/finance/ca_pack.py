@@ -34,6 +34,8 @@ from .billing import DocKind, DocStatus, GstMode, financial_year_label
 from .billing_service import BillingService
 from .calculations import TransactionFilter, compute_totals, filter_transactions
 from .models import DEFAULT_CATEGORY, ProfitEffect, TransactionType
+from .money import format_inr
+from .receipts import is_everyday_sales
 
 NOT_RECORDED = "tax not recorded"
 DISCLAIMER = "Prepared by Forqen from your records for your CA to review. This is not a GST return or audited accounts."
@@ -238,9 +240,10 @@ class BankBalance:
     source: str  # the statement it comes from, or why there is none
 
 
-CHECK_SECTIONS = ("Uncategorised transactions", "Money in not linked to an invoice", "Money out not linked to a bill",
-                  "Invoices without tax data", "Bills without tax data", "Gaps in bank statement coverage",
-                  "Cancelled invoices")  # fmt: skip
+CHECK_SECTIONS = ("Uncategorised transactions", "Money in not linked to an invoice", "Everyday sales not invoiced",
+                  "Money out not linked to a bill", "Payment link suggestions to review", "Invoices without tax data",
+                  "Bills without tax data", "Gaps in bank statement coverage", "Cancelled invoices")  # fmt: skip
+EVERYDAY_NOTE = "normal for cash businesses"
 
 
 @dataclass(frozen=True)
@@ -266,6 +269,7 @@ class CAPack:
     stock: StockValuation | None  # None: the business does not track stock
     checks: dict[str, tuple[CheckItem, ...]] = field(default_factory=dict)
     reconciliation: tuple[ReconRow, ...] = ()
+    everyday_by_day: tuple[tuple[date, int, int], ...] = ()  # everyday sales not invoiced: (day, transactions, total)
 
     @property
     def receivables_paise(self) -> int:
@@ -407,12 +411,22 @@ class CAPackService:
 
         stock = self.stock.stock_at(ctx, as_of)
 
-        checks = self._checks(txns, rows, sales, purchases, gaps, cancelled, payments, bill_payments)
+        invoice_txns = {p.transaction_id for ps in payments.values() for p in ps if p.transaction_id is not None}
+        unlinked_in = [t for t in txns if t.txn_type.effect is ProfitEffect.REVENUE and t.invoice_id is None and not t.invoice_number
+                       and t.id not in invoice_txns]  # fmt: skip
+        everyday = [t for t in unlinked_in if is_everyday_sales(t)]
+        by_day: dict[date, list[int]] = defaultdict(list)
+        for t in everyday:
+            by_day[t.date].append(t.amount_paise)
+        everyday_by_day = tuple((day, len(v), sum(v)) for day, v in sorted(by_day.items()))
+        suggestions = [s for s in fin.link_suggestions(ctx) if in_period(s.transaction.date)]
+        checks = self._checks(txns, sales, purchases, gaps, cancelled, bill_payments,
+                              [t for t in unlinked_in if not is_everyday_sales(t)], everyday_by_day, suggestions)  # fmt: skip
         output_tax, input_tax = tax_summary(sales), tax_summary(purchases)
         receivables, payables = _ageing(owed_by_customers, as_of), _ageing(owed_to_suppliers, as_of)
         pack = CAPack(ctx.business, period, as_of, today, totals.revenue_paise, totals.expenses_paise, totals.net_profit_paise,
                       categories, excluded, opening_balance, closing_balance, tuple(sales), tuple(purchases), output_tax, input_tax,
-                      tuple(rows), receivables, payables, stock, checks)  # fmt: skip
+                      tuple(rows), receivables, payables, stock, checks, everyday_by_day=everyday_by_day)  # fmt: skip
         return CAPack(**{**pack.__dict__, "reconciliation": self._reconcile(ctx, pack)})
 
     def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
@@ -426,25 +440,37 @@ class CAPackService:
         return name, data
 
     @staticmethod
-    def _checks(txns, rows, sales, purchases, gaps, cancelled, payments, bill_payments) -> dict[str, tuple[CheckItem, ...]]:
-        invoice_txns = {p.transaction_id for ps in payments.values() for p in ps if p.transaction_id is not None}
+    def _checks(txns, sales, purchases, gaps, cancelled, bill_payments, unexplained_in, everyday_by_day,
+                suggestions) -> dict[str, tuple[CheckItem, ...]]:  # fmt: skip
         bill_txns = {p.transaction_id for ps in bill_payments.values() for p in ps if p.transaction_id is not None}
         uncategorised = (TransactionType.UNCATEGORISED_IN, TransactionType.UNCATEGORISED_OUT)
-        return {
-            CHECK_SECTIONS[0]: tuple(CheckItem(t.date, t.txn_type.label, t.description, t.amount_paise) for t in txns
-                                     if t.txn_type in uncategorised or (t.category or DEFAULT_CATEGORY) == DEFAULT_CATEGORY),
-            CHECK_SECTIONS[1]: tuple(CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise) for t in txns
-                                     if t.txn_type.effect is ProfitEffect.REVENUE and t.invoice_id is None and not t.invoice_number
-                                     and t.id not in invoice_txns),
-            CHECK_SECTIONS[2]: tuple(CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise) for t in txns
-                                     if t.txn_type.effect is ProfitEffect.EXPENSE and t.id not in bill_txns),
-            CHECK_SECTIONS[3]: tuple(CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in sales if r.tax is None),
-            CHECK_SECTIONS[4]: tuple(CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in purchases if r.tax is None),
-            CHECK_SECTIONS[5]: tuple(CheckItem(a, f"{a:%d %b %Y} to {b:%d %b %Y}", f"{(b - a).days + 1} day{'s' if b != a else ''} "
-                                               "with no bank statement imported") for a, b in gaps),
-            CHECK_SECTIONS[6]: tuple(CheckItem(d.doc_date, d.number or "", f"{d.customer_name}: cancelled. Reason: {d.cancel_reason}",
-                                               d.total_paise) for d in sorted(cancelled, key=lambda d: (d.doc_date, d.number or ""))),
+        months: dict[date, list[tuple[date, int, int]]] = defaultdict(list)
+        for row in everyday_by_day:
+            months[row[0].replace(day=1)].append(row)
+        checks = {
+            "Uncategorised transactions": [CheckItem(t.date, t.txn_type.label, t.description, t.amount_paise) for t in txns
+                                           if t.txn_type in uncategorised or (t.category or DEFAULT_CATEGORY) == DEFAULT_CATEGORY],
+            "Money in not linked to an invoice": [CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise)
+                                                  for t in unexplained_in],
+            "Everyday sales not invoiced": [
+                CheckItem(month, f"{month:%b %Y}", f"Everyday sales not invoiced: {format_inr(sum(r[2] for r in rows), decimals=2)} across "
+                          f"{len(rows)} day{'s' if len(rows) != 1 else ''}, {EVERYDAY_NOTE} (daily totals on the Transactions sheet)",
+                          sum(r[2] for r in rows)) for month, rows in sorted(months.items())],
+            "Money out not linked to a bill": [CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise) for t in txns
+                                               if t.txn_type.effect is ProfitEffect.EXPENSE and t.id not in bill_txns],
+            "Payment link suggestions to review": [
+                CheckItem(s.transaction.date, s.number, f"{s.transaction.description}: may pay {s.kind} {s.number} ({s.party}); "
+                          "review it on the " + ("Invoices" if s.kind == "invoice" else "Bills to pay") + " page", s.amount_paise)
+                for s in sorted(suggestions, key=lambda s: (s.transaction.date, s.number))],
+            "Invoices without tax data": [CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in sales if r.tax is None],
+            "Bills without tax data": [CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in purchases if r.tax is None],
+            "Gaps in bank statement coverage": [CheckItem(a, f"{a:%d %b %Y} to {b:%d %b %Y}", f"{(b - a).days + 1} day{'s' if b != a else ''} "
+                                                          "with no bank statement imported") for a, b in gaps],
+            "Cancelled invoices": [CheckItem(d.doc_date, d.number or "", f"{d.customer_name}: cancelled. Reason: {d.cancel_reason}",
+                                             d.total_paise) for d in sorted(cancelled, key=lambda d: (d.doc_date, d.number or ""))],
         }  # fmt: skip
+        assert tuple(checks) == CHECK_SECTIONS
+        return {name: tuple(items) for name, items in checks.items()}
 
     def _reconcile(self, ctx: BusinessContext, pack: CAPack) -> tuple[ReconRow, ...]:
         """Each headline figure in the pack against the same figure worked out by the app's Finance calculations."""

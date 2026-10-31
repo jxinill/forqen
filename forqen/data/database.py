@@ -899,6 +899,65 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE finance_bills ADD COLUMN igst_paise INTEGER CHECK (igst_paise IS NULL OR igst_paise >= 0)",
         ),
     ),
+    (
+        21,
+        (  # Payment link suggestions the owner rejected ("Not this one"), and alerts (forqen/services/alerts.py): each
+            # rule's on/off and thresholds per business, snoozed or dismissed alerts, and a short history. Alert states and
+            # history are written while pages load, so they do not move the data revision (read fresh, like the audit log).
+            """
+            CREATE TABLE finance_link_dismissals (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL CHECK (kind IN ('invoice', 'bill')),
+                transaction_id INTEGER NOT NULL REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                target_id INTEGER NOT NULL,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (business_id, kind, transaction_id, target_id)
+            )
+            """,
+            *(f"CREATE TRIGGER finance_link_dismissals_{op.lower()}_revision AFTER {op} ON finance_link_dismissals BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+            """
+            CREATE TABLE alert_settings (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                rule_id TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                thresholds_json TEXT NOT NULL DEFAULT '{}',
+                updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (business_id, rule_id)
+            )
+            """,
+            *(f"CREATE TRIGGER alert_settings_{op.lower()}_revision AFTER {op} ON alert_settings BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+            """
+            CREATE TABLE alert_states (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                alert_key TEXT NOT NULL,
+                state TEXT NOT NULL CHECK (state IN ('snoozed', 'dismissed')),
+                until TEXT,
+                signature TEXT NOT NULL DEFAULT '',
+                user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (business_id, alert_key)
+            )
+            """,
+            """
+            CREATE TABLE alert_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                alert_key TEXT NOT NULL,
+                module TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                title TEXT NOT NULL,
+                first_seen TEXT NOT NULL,
+                last_seen TEXT NOT NULL,
+                resolved_at TEXT
+            )
+            """,
+            "CREATE INDEX alert_history_open ON alert_history (business_id, resolved_at)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

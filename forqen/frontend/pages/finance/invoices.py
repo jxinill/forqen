@@ -18,7 +18,7 @@ from ...design.components import empty_state, notice, page_header, section_title
 from ...design.formatting import md
 from ..sample_ui import sample_notice
 from ...state import flash, show_flash
-from .common import finance_eyebrow, can_edit, demo_banner, money
+from .common import link_suggestions_panel, finance_eyebrow, can_edit, demo_banner, money
 
 
 def _table(views: list[InvoiceView]) -> pd.DataFrame:
@@ -209,6 +209,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         title="How invoices are counted",
         tone="info",
     )
+
+    link_suggestions_panel(services, ctx, "invoice")
 
     editable = can_edit(ctx)
     if not editable:

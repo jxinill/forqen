@@ -28,7 +28,7 @@ from forqen.services.importing.tables import read_table
 from ...design.components import empty_state, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
-from .common import can_edit, finance_eyebrow, money
+from .common import link_suggestions_panel, can_edit, finance_eyebrow, money
 
 KEY = "fin_bills"
 
@@ -214,6 +214,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     _summary(services, ctx)
+    link_suggestions_panel(services, ctx, "bill")
     views = services.finance.bills(ctx)
     if can_edit(ctx):
         section_title("Add and pay bills")
