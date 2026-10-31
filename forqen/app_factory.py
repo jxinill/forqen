@@ -19,6 +19,12 @@ from forqen.modules.finance.forecast_service import ForecastService
 from forqen.modules.finance.billing_service import BillingService
 from forqen.modules.sales.order_entry import SalesOrderEntry
 from forqen.modules.finance.ca_pack import CAPackService
+from forqen.modules.finance.alert_rules import finance_alerts
+from forqen.modules.sales.alert_rules import sales_alerts
+from forqen.modules.inventory.alert_rules import inventory_alerts
+from forqen.modules.admin.alert_rules import admin_alerts
+from forqen.services.alerts import AlertCenter
+from forqen.assistant.alerts_plugin import alerts_manifest
 from forqen.modules.inventory.stock_valuation import InventoryStockReader
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
@@ -60,6 +66,7 @@ class AppServices:
     forecast: ForecastService
     billing: BillingService
     ca_pack: CAPackService
+    alerts: AlertCenter
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -111,15 +118,18 @@ def build_services(settings: Settings | None = None) -> AppServices:
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin), clock=finance.today),
         parties=PartiesService(),
         questions=QuestionLogService(db, settings.question_log_days),
-        forecast=ForecastService(finance, documents),
+        forecast=(forecast := ForecastService(finance, documents)),
         billing=BillingService(finance),
         ca_pack=CAPackService(finance, documents),
+        alerts=AlertCenter([finance_alerts(finance, forecast), sales_alerts(sales),
+                            inventory_alerts(inventory), admin_alerts(admin)], db, clock=lambda: finance.today()),
     )
     services.questions.purge_expired()  # entries past the retention period
     finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code
     inventory.supplier_bills = FinanceSupplierBills(finance)  # a purchase on credit gets its bill through the port
     services.billing.order_entry = SalesOrderEntry(sales)  # an accepted quotation becomes a sales order through the port
     services.ca_pack.stock = InventoryStockReader(inventory)  # the CA pack reads stock at period end through the port
+    services.assistant.registry.register(alerts_manifest(services.alerts))  # active alerts, across the modules a user may view
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services

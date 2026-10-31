@@ -99,7 +99,7 @@ def test_signing_in_and_the_activity_log_do_not_count_as_changes(seeded_db):
 
 def test_every_table_of_business_records_moves_the_revision(db):
     """A new table of business records must get the revision triggers (migration 13), or pages could show old records."""
-    not_cached = {"audit_log", "invites", "memberships", "question_log"}  # read fresh every time, never kept between page runs
+    not_cached = {"audit_log", "invites", "memberships", "question_log", "alert_states", "alert_history"}  # read fresh every time
     with db.transaction() as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
         business = {t for t in tables if "business_id" in {c[1] for c in conn.execute(f"PRAGMA table_info({t})")}} | {"businesses"}

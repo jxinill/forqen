@@ -29,6 +29,7 @@ from forqen.services.auth import BusinessContext
 from ..design.brand import logo_img
 from ..design.components import empty_state
 from ..state import page_link, switch_to
+from .alerts import needs_attention_panel
 from .assistant import ask, attach
 from .finance.charts import expense_donut, profit_bars, trend_area_chart
 from .finance.common import money
@@ -402,6 +403,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     _top_bar(ctx)
     period = _greeting_row(services, ctx, bounds)
     _getting_started(services, ctx)
+    needs_attention_panel(services, ctx)
     data = _dashboard(services, ctx, period, bounds) if can_view else None
 
     left, right = st.columns([1.05, 1.35], gap="medium")

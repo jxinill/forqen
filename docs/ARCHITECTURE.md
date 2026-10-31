@@ -39,6 +39,10 @@ purchase on credit creates its Finance bill through `SupplierBills` (implemented
 `forqen/services/order_entry.py`); Finance's CA pack reads stock at a period's end through `StockReader` (implemented by
 Inventory, `forqen/services/stock_valuation.py`). Modules never import each other.
 
+Alerts (`forqen/services/alerts.py`): each module declares an `AlertManifest` of read-only rules in its own
+`alert_rules.py`; the app factory hands them to the `AlertCenter`, which never names a module. Alert settings, states and
+history live in shared tables written only by `forqen/data/alerts.py`.
+
 ## Bridges
 
 Questions that span modules (why Sales booked differs from money received; a loss explained by stock) are answered by

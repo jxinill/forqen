@@ -216,6 +216,23 @@ def _transactions(s: _Sheet, pack: CAPack) -> None:
             s.text(col, value)
         s.money(5, t.amount_paise)
         s.next()
+    if pack.everyday_by_day:  # beside the list (columns L to N): everyday sales not invoiced, summed by day
+        s.row = 3
+        s.text(12, "Everyday sales not invoiced, by day (counter, dine-in, cash, UPI, card, delivery platform takings)", bold=True)
+        s.row = 4
+        for col, label in ((12, "Date"), (13, "Transactions"), (14, "Total (₹)")):
+            cell = s.ws.cell(4, col, label)
+            cell.font, cell.fill = BOLD_FONT, HEADER_FILL
+        for s.row, (day, count, total) in enumerate(pack.everyday_by_day, start=5):
+            s.day(12, day)
+            s.count(13, count)
+            s.money(14, total)
+        s.row += 1
+        s.text(12, "Total", bold=True)
+        s.count(13, sum(c for _, c, _ in pack.everyday_by_day))
+        s.money(14, sum(t for _, _, t in pack.everyday_by_day), bold=True)
+        for col, width in ((11, 3), (12, 14), (13, 13), (14, 16)):
+            s.ws.column_dimensions[get_column_letter(col)].width = width
 
 
 def _ageing(s: _Sheet, pack: CAPack, rows: tuple[AgeingRow, ...], party: str, number: str) -> None:
@@ -327,7 +344,7 @@ def workbook_bytes(pack: CAPack) -> bytes:
         "Receivables ageing": (lambda s: _ageing(s, pack, pack.receivables, "Customer", "Invoice"), (30, 20, 13, 13, 16, 16, 12, 22)),
         "Payables ageing": (lambda s: _ageing(s, pack, pack.payables, "Supplier", "Bill"), (30, 20, 13, 13, 16, 16, 12, 22)),
         "Stock summary": (lambda s: _stock(s, pack), (34, 12, 14, 22, 18)),
-        "Things to check": (lambda s: _checks(s, pack), (13, 30, 60, 16)),
+        "Things to check": (lambda s: _checks(s, pack), (13, 30, 105, 16)),
         "Reconciliation": (lambda s: _reconciliation(s, pack), (34, 20, 18, 22, 14)),
     }  # fmt: skip
     for name in SHEETS:

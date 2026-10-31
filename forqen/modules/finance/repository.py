@@ -35,7 +35,7 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+FINANCE_TABLES = ("finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
                   "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip
@@ -614,11 +614,56 @@ class FinanceRepository(TenantScopedRepository):
                         (self.business_id, row["transaction_id"]),
                     )
 
-    def insert_demo_invoice(self, draft: InvoiceDraft, paid_paise: int, payment_date: date, order_id: int | None = None) -> None:
+    def insert_demo_invoice(self, draft: InvoiceDraft, paid_paise: int, payment_date: date, order_id: int | None = None,
+                            transaction_id: int | None = None) -> None:  # fmt: skip
+        """A DEMO DATA invoice; its payment is linked to the demo receipt that paid it (`transaction_id`), when there is one."""
         invoice_id = self.create_invoice(draft, is_demo=True, order_id=order_id)
         if paid_paise:
             with self._db.transaction() as conn:
-                self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", None)
+                self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", transaction_id)
+                if transaction_id is not None:
+                    conn.execute("UPDATE finance_transactions SET invoice_id = ? WHERE business_id = ? AND id = ?",
+                                 (invoice_id, self.business_id, transaction_id))  # fmt: skip
+
+    # ------------------------------------------------------------------ payment links
+
+    def invoice_linked_transactions(self) -> set[int]:
+        """Transactions already recorded as paying an invoice."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT transaction_id FROM finance_invoice_payments WHERE business_id = ? AND transaction_id IS NOT NULL "
+                                "UNION SELECT id FROM finance_transactions WHERE business_id = ? AND invoice_id IS NOT NULL",
+                                (self.business_id, self.business_id)).fetchall()  # fmt: skip
+        return {r[0] for r in rows}
+
+    def link_receipt(self, invoice_id: int, transaction_id: int) -> int:
+        """Record an imported receipt as a payment on an invoice: its date and full amount, never more than is still due,
+        and only once per transaction (checked inside the write). Revenue is unchanged: the receipt already counts."""
+        with self._db.transaction() as conn:
+            txn = conn.execute("SELECT * FROM finance_transactions WHERE business_id = ? AND id = ?",
+                               (self.business_id, transaction_id)).fetchone()  # fmt: skip
+            if txn is None:
+                raise NotFoundError("Transaction not found.")
+            if TransactionType(txn["txn_type"]).cash_direction != "in":
+                raise ValidationError("Only money received can pay an invoice.")
+            taken = conn.execute("SELECT 1 FROM finance_invoice_payments WHERE business_id = ? AND transaction_id = ?",
+                                 (self.business_id, transaction_id)).fetchone()  # fmt: skip
+            if taken or txn["invoice_id"] is not None:
+                raise ValidationError("This transaction is already linked to an invoice.")
+            payment_id = self._insert_payment(conn, invoice_id, date.fromisoformat(txn["txn_date"]), txn["amount_paise"],
+                                              f"Linked: {txn['description']}"[:200], transaction_id)  # fmt: skip
+            conn.execute("UPDATE finance_transactions SET invoice_id = ? WHERE business_id = ? AND id = ?",
+                         (invoice_id, self.business_id, transaction_id))  # fmt: skip
+        return payment_id
+
+    def link_dismissals(self) -> set[tuple[str, int, int]]:
+        with self._db.transaction() as conn:
+            return {(r[0], r[1], r[2]) for r in conn.execute(
+                "SELECT kind, transaction_id, target_id FROM finance_link_dismissals WHERE business_id = ?", (self.business_id,))}
+
+    def dismiss_link(self, kind: str, transaction_id: int, target_id: int, user_id: str | None) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("INSERT OR IGNORE INTO finance_link_dismissals (business_id, kind, transaction_id, target_id, created_by, "
+                         "created_at) VALUES (?, ?, ?, ?, ?, ?)", (self.business_id, kind, transaction_id, target_id, user_id, utc_now()))
 
     def clear_order_links(self, order_ids: Collection[int]) -> int:
         """Invoices stop pointing at these sales orders (they are being deleted). Returns how many changed."""

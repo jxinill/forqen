@@ -36,6 +36,7 @@ from .followups import (CollectionRow, FollowUp, FollowUpDraft, PaymentBehaviour
 from .importer import (ExistingRecords, ImportPlan, ParseOptions, PlannedRow, RowStatus, ValidationReport, build_plan,
                        validate_rows)
 from .insights import Insight, InsightEngine, InsightInput, RuleBasedInsightEngine
+from .receipts import LinkSuggestion, suggest_links
 from .models import (
     CATEGORY_MAX_LENGTH,
     DEFAULT_CATEGORY,
@@ -256,6 +257,39 @@ class FinanceService:
                 suppliers.set_credit_days(supplier.id, days)
         return len(ids)
 
+    # ------------------------------------------------------------------ suggested payment links
+
+    def link_suggestions(self, ctx: BusinessContext) -> list[LinkSuggestion]:
+        """Transactions whose description names an open invoice or bill of this business, for no more than is still due
+        (receipts.py). Suggestions only: nothing is linked until the owner says so."""
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        return suggest_links(self._all_transactions(ctx), self.invoices(ctx), self.bills(ctx),
+                             invoice_linked=repo.invoice_linked_transactions(), bill_linked=repo.linked_by_transaction(),
+                             dismissed=repo.link_dismissals())  # fmt: skip
+
+    def accept_link(self, ctx: BusinessContext, kind: str, transaction_id: int, target_id: int) -> None:
+        """Link a suggested transaction to its invoice or bill, with the usual checks (never more than is due, the same
+        money never counted twice)."""
+        ctx.require(Permission.FINANCE_EDIT)
+        suggestion = next((s for s in self.link_suggestions(ctx) if (s.kind, s.transaction.id, s.target_id) == (kind, transaction_id, target_id)), None)
+        if suggestion is None:
+            raise ValidationError("That suggestion no longer applies: the invoice or bill may be paid, or the transaction linked.")
+        if kind == "invoice":
+            self._repo(ctx).link_receipt(target_id, transaction_id)
+            self._audit(ctx, "finance.receipt_linked", f"Linked {format_inr(suggestion.amount_paise, decimals=2)} received on "
+                        f"{suggestion.transaction.date:%d %b %Y} to invoice {suggestion.number} ({suggestion.party}).")  # fmt: skip
+        else:
+            self.link_bill_transaction(ctx, target_id, transaction_id, suggestion.amount_paise)
+
+    def dismiss_link(self, ctx: BusinessContext, kind: str, transaction_id: int, target_id: int) -> None:
+        """"Not this one": the suggestion is not shown again."""
+        ctx.require(Permission.FINANCE_EDIT)
+        if kind not in ("invoice", "bill"):
+            raise ValidationError("Unknown kind of link.")
+        self._repo(ctx).dismiss_link(kind, transaction_id, target_id, ctx.principal.user.id)
+        self._audit(ctx, "finance.link_dismissed", f"Rejected a suggested link of a transaction to {kind} #{target_id}.")
+
     def delete_bill_payment(self, ctx: BusinessContext, payment_id: int) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         if not self._repo(ctx).delete_bill_payment(payment_id):
@@ -445,8 +479,12 @@ class FinanceService:
             rows.append(PlannedRow(draft, transaction_fingerprint(draft, counts[base])))
         plan = ImportPlan("DEMO DATA (synthetic)", "", len(rows), tuple(rows))
         result = repo.insert_import(plan, user_id=ctx.principal.user.id, is_demo=True, source=TransactionSource.DEMO)
+        # Each paid demo invoice is linked to the receipt that names it (same day and amount), as an owner would link it.
+        receipts = {(t.date, t.amount_paise, t.description.rsplit("– ", 1)[-1]): t.id for t in repo.list_transactions()
+                    if t.txn_type.cash_direction == "in" and "– " in t.description}  # fmt: skip
         for invoice in dataset.invoices:
-            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on, order_ids.get(invoice.draft.invoice_number))
+            paid = receipts.pop((invoice.paid_on, invoice.paid_paise, invoice.draft.invoice_number), None) if invoice.paid_paise else None
+            repo.insert_demo_invoice(invoice.draft, invoice.paid_paise, invoice.paid_on, order_ids.get(invoice.draft.invoice_number), paid)
         self._audit(ctx, "finance.demo_loaded", f"Loaded DEMO DATA ({dataset.profile.value} profile): "
                     f"{result.imported} transactions and {len(dataset.invoices)} invoices.")  # fmt: skip
         return result.imported

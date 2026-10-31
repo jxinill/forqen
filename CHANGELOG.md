@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.7.0 (2026-10-31) Alerts
+
+- Proactive alerts, in the app only (nothing is sent by email, SMS, WhatsApp or notification). Each module declares its
+  rules through a shared core; every alert states its rule, shows the figures it is based on and links to where to act.
+  Finance: cash forecast below zero (urgent) or below the safety buffer within 30 days, a customer's oldest invoice 30, 60
+  or 90 days overdue, a promised payment date passed (urgent), supplier bills overdue (urgent) or due within 3 days,
+  payment links to review, a category's expenses this month at least 50% and ₹10,000 above its 3-month average, unusual
+  transactions. Sales: customers who stopped buying. Inventory: at or below a set reorder level; under 7 days of stock
+  left (estimate). Admin: overdue tasks and reminders due today (titles never sent to AI).
+- Home: a Needs attention panel with the top three alerts. A new Alerts page: by severity, filter by module, snooze for
+  a day or a week, dismiss until the alert changes materially, and alerts resolved in the last 30 days. Settings → Alerts:
+  each rule on or off and its thresholds, defaults shown. A user sees only alerts of modules they may view. Alerts are
+  kept until the records change, so pages do not slow down.
+- Suggested payment links: a transaction naming an open invoice or bill, for no more than is still due, can be linked
+  with one tap on the Invoices or Bills to pay page, or rejected. Never linked automatically.
+- CA pack: everyday sales (counter, dine-in, cash, UPI, card, delivery platform payouts) are summed in one line per month
+  instead of listed one by one, with daily totals beside the Transactions sheet; suggestions waiting are counted.
+- Sample businesses: receipts that name an invoice are linked to it (no figure changes).
+- Assistant: "What needs my attention?" and "Anything urgent?".
+- Cash forecast: a "Chase overdue: ₹X not counted" link to Collections.
+
 ## v1.6.0 (2026-10-31) CA pack
 
 - Finance → CA pack (Owner and Accountant only): choose a month, quarter or financial year and download a ZIP with an XLSX
