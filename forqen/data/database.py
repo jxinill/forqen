@@ -888,6 +888,17 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        20,
+        (  # Supplier bill GST (Finance, optional): the supplier's GSTIN and the bill's taxable value and tax. NULL means
+            # "not recorded" (every existing bill), never zero tax; when recorded, taxable + CGST + SGST + IGST = amount.
+            "ALTER TABLE finance_bills ADD COLUMN supplier_gstin TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE finance_bills ADD COLUMN taxable_paise INTEGER CHECK (taxable_paise IS NULL OR taxable_paise >= 0)",
+            "ALTER TABLE finance_bills ADD COLUMN cgst_paise INTEGER CHECK (cgst_paise IS NULL OR cgst_paise >= 0)",
+            "ALTER TABLE finance_bills ADD COLUMN sgst_paise INTEGER CHECK (sgst_paise IS NULL OR sgst_paise >= 0)",
+            "ALTER TABLE finance_bills ADD COLUMN igst_paise INTEGER CHECK (igst_paise IS NULL OR igst_paise >= 0)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

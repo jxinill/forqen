@@ -177,7 +177,8 @@ class FinanceRepository(TenantScopedRepository):
             rows = conn.execute("SELECT * FROM finance_bills WHERE business_id = ? ORDER BY due_date, id", (self.business_id,)).fetchall()
         return [Bill(r["id"], r["supplier_id"], r["supplier_name"], r["bill_number"], date.fromisoformat(r["bill_date"]),
                      date.fromisoformat(r["due_date"]), r["amount_paise"], BillCategory(r["category"]), r["notes"],
-                     r["purchase_id"], r["source"], bool(r["is_demo"])) for r in rows]  # fmt: skip
+                     r["purchase_id"], r["source"], bool(r["is_demo"]), r["supplier_gstin"], r["taxable_paise"], r["cgst_paise"],
+                     r["sgst_paise"], r["igst_paise"]) for r in rows]  # fmt: skip
 
     def list_bill_payments(self) -> dict[int, list[BillPayment]]:
         with self._db.transaction() as conn:
@@ -208,10 +209,12 @@ class FinanceRepository(TenantScopedRepository):
                     ids.append(int(conn.execute(
                         "INSERT INTO finance_bills (business_id, supplier_id, supplier_name, supplier_key, bill_number, number_key, "
                         "bill_date, due_date, amount_paise, category, notes, purchase_id, source, is_demo, created_by, created_at, "
-                        "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (self.business_id, supplier_id, d.supplier_name, name_key(d.supplier_name), d.bill_number,
                          name_key(d.bill_number), d.bill_date.isoformat(), d.due_date.isoformat(), d.amount_paise, str(d.category),
-                         d.notes, purchase_id, source, int(is_demo), user_id, now, now),
+                         d.notes, purchase_id, source, int(is_demo), user_id, now, now, d.supplier_gstin, d.taxable_paise,
+                         d.cgst_paise, d.sgst_paise, d.igst_paise),
                     ).lastrowid))  # fmt: skip
                 except sqlite3.IntegrityError as exc:
                     raise ValidationError(f"Bill {d.bill_number} from {d.supplier_name} is already saved.") from exc
