@@ -26,27 +26,29 @@ Done:
 - **5.4 Cash forecast** (v1.4.0). A projected daily balance for 30, 60 or 90 days; overdue invoices without a promise shown as not counted.
 - **6.0 Invoices and quotations with UPI QR** (v1.5.0). Invoices and quotations made in Forqen with GST when the business has a GSTIN, gap-free numbering per financial year, cancellation that keeps the number, quotation conversion, PDFs with a UPI QR code, WhatsApp sharing.
 - **6.1 CA monthly pack** (v1.6.0). A workbook and PDF cover for a month, quarter or financial year: summary, sales and purchase registers, GST as recorded (never GST payable), transactions, ageing, stock, things to check and a reconciliation against the app's figures; optional GST on supplier bills.
+- **6.2 Proactive alerts** (v1.7.0). Fixed alert rules declared by each module (cash shortfall, overdue customers, broken promises, bills overdue or due soon, payment links to review, expense jumps, unusual transactions, lapsed customers, low stock, running out, overdue tasks, reminders today), a Needs attention panel on Home, an Alerts page with snooze, dismiss and history, settings per rule; payment link suggestions; CA pack everyday sales summed per month.
 
 Next:
 
-1. **6.2 Proactive alerts.** Low stock, overdue invoices, bills falling due, a cash dip in the forecast and unusual expenses, without being asked.
-2. **6.3 Supplier price changes and expiry tracking.** What each supplier charged over time, and stock expiry dates with reminders.
-3. **6.4 Staff attendance, salaries and advances.**
-4. **6.5 A photo of a bill turned into a purchase entry.**
-5. **6.6 Import from Tally.**
-6. **6.7 Hindi and Gujarati.** Questions and the interface.
-7. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
+1. **6.3 Supplier price changes and expiry tracking.** What each supplier charged over time, and stock expiry dates with reminders.
+2. **6.4 Staff attendance, salaries and advances.**
+3. **6.5 A photo of a bill turned into a purchase entry.**
+4. **6.6 Import from Tally.**
+5. **6.7 Hindi and Gujarati.** Questions and the interface.
+6. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
    - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
    - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).
    - CA pack: the activity behind changed figures (edits and deletions after a period was sent to the CA) is not in the pack yet; consider an "Activity" sheet from the audit log.
    - CA pack: for businesses whose sales are mostly cash (restaurants), "Money in not linked to an invoice" lists every day's takings; consider leaving out counter sales.
+   - Alerts page: the Snooze buttons wrap onto two lines at desktop width; the Home panel could show one line per alert on phones.
+   - Alerts: a resolved alert's history entry is written the next time Home or the Alerts page loads, not at the moment the condition clears.
    - Settings → Assistant activity shows internal tool names (for example `finance.get_financial_summary`); show plain names.
    - On the Assistant page, "New conversation" wraps onto two lines.
    - The cash forecast cannot include supplier bills not yet received; learn regular supplier spending from bill history.
    - Create invoices: the Share PDF button sits lower than Download PDF; the document picker shows ₹5,310.00 while the table shows ₹5,310.
    - Create invoices: line totals update only on Update totals or Save draft (the grid is in a form so Tab works); consider live totals that keep keyboard focus.
-8. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
+7. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
 
 ## Version 1.1
 
