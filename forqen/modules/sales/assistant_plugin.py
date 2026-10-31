@@ -315,20 +315,12 @@ class SalesTools:
         if not orders:
             return ToolResult(_name("get_lapsed_customers"), title, period_text, SOURCE, rule,
                               missing=("No orders from named customers are recorded, so lapsed customers cannot be identified.",))  # fmt: skip
-        earlier: dict[int, list[Order]] = {}
-        recent: set[int] = set()
-        for o in orders:
-            if earlier_from <= o.order_date <= earlier_to:
-                earlier.setdefault(o.customer_id, []).append(o)
-            elif quiet_from <= o.order_date <= as_of:
-                recent.add(o.customer_id)
-        lapsed = sorted(((cid, os_) for cid, os_ in earlier.items() if len(os_) >= LAPSED_MIN_EARLIER_ORDERS and cid not in recent),
-                        key=lambda item: -sum(o.total_paise for o in item[1]))  # fmt: skip
+        lapsed, regulars = calc.lapsed_customers(orders, as_of, min_orders=LAPSED_MIN_EARLIER_ORDERS,
+                                                 earlier_from_days=LAPSED_EARLIER_FROM_DAYS, quiet_days=LAPSED_QUIET_DAYS)  # fmt: skip
         rows = tuple({"customer": names(os_[0].customer_name, "Customer"), "orders_in_earlier_window": len(os_),
                       "sales_booked_in_earlier_window": _money(sum(o.total_paise for o in os_)),
                       "last_order": max(o.order_date for o in os_).isoformat(),
                       "days_since_last_order": (as_of - max(o.order_date for o in os_)).days} for cid, os_ in lapsed[:MAX_ROWS])  # fmt: skip
-        regulars = sum(1 for os_ in earlier.values() if len(os_) >= LAPSED_MIN_EARLIER_ORDERS)
         source = SOURCE + names.when_redacted("; customer names replaced with labels")
         return ToolResult(_name("get_lapsed_customers"), title, period_text, source, rule,
                           (Fact("Lapsed customers", str(len(lapsed)), amount=len(lapsed), unit="count"),

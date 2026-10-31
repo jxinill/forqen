@@ -139,3 +139,22 @@ __all__ = [
     "ChannelSales", "CustomerSales", "MonthlySales", "ProductSales", "SalesTotals", "booked", "by_channel", "change_pct",
     "customer_sales", "in_period", "monthly", "previous_period", "product_sales", "totals",
 ]  # fmt: skip
+
+
+def lapsed_customers(orders, as_of: date, *, min_orders: int = 3, earlier_from_days: int = 365,
+                     quiet_days: int = 60) -> tuple[list[tuple[int, list]], int]:  # fmt: skip
+    """Lapsed customers: at least `min_orders` booked orders between `earlier_from_days` and `quiet_days` + 1 days before
+    `as_of`, and none in the last `quiet_days` days. Returns ([(customer id, their earlier orders)], how many regular
+    customers there were in the earlier window), largest earlier sales first. `orders`: booked, named, up to as_of."""
+    earlier_from, earlier_to = as_of - timedelta(days=earlier_from_days), as_of - timedelta(days=quiet_days + 1)
+    quiet_from = as_of - timedelta(days=quiet_days)
+    earlier: dict[int, list] = {}
+    recent: set[int] = set()
+    for o in orders:
+        if earlier_from <= o.order_date <= earlier_to:
+            earlier.setdefault(o.customer_id, []).append(o)
+        elif quiet_from <= o.order_date <= as_of:
+            recent.add(o.customer_id)
+    lapsed = sorted(((cid, os_) for cid, os_ in earlier.items() if len(os_) >= min_orders and cid not in recent),
+                    key=lambda item: -sum(o.total_paise for o in item[1]))  # fmt: skip
+    return lapsed, sum(1 for os_ in earlier.values() if len(os_) >= min_orders)
