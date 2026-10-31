@@ -344,7 +344,7 @@ def workbook_bytes(pack: CAPack) -> bytes:
         "Receivables ageing": (lambda s: _ageing(s, pack, pack.receivables, "Customer", "Invoice"), (30, 20, 13, 13, 16, 16, 12, 22)),
         "Payables ageing": (lambda s: _ageing(s, pack, pack.payables, "Supplier", "Bill"), (30, 20, 13, 13, 16, 16, 12, 22)),
         "Stock summary": (lambda s: _stock(s, pack), (34, 12, 14, 22, 18)),
-        "Things to check": (lambda s: _checks(s, pack), (13, 30, 60, 16)),
+        "Things to check": (lambda s: _checks(s, pack), (13, 30, 105, 16)),
         "Reconciliation": (lambda s: _reconciliation(s, pack), (34, 20, 18, 22, 14)),
     }  # fmt: skip
     for name in SHEETS:
