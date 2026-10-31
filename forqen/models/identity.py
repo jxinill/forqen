@@ -28,6 +28,7 @@ class Permission(StrEnum):
     AUDIT_VIEW = "audit:view"
     FINANCE_VIEW = "finance:view"
     FINANCE_EDIT = "finance:edit"
+    FINANCE_PACK = "finance:pack"  # Owner and Accountant: download the CA pack (every finance record of a period)
     SALES_VIEW = "sales:view"
     SALES_EDIT = "sales:edit"
     INVENTORY_VIEW = "inventory:view"
@@ -53,6 +54,7 @@ _PERMISSION_LABELS = {
     Permission.AUDIT_VIEW: "view the activity log",
     Permission.FINANCE_VIEW: "view finance data",
     Permission.FINANCE_EDIT: "edit finance data",
+    Permission.FINANCE_PACK: "download the CA pack",
     Permission.SALES_VIEW: "view sales data",
     Permission.SALES_EDIT: "edit sales data",
     Permission.INVENTORY_VIEW: "view inventory data",
@@ -83,6 +85,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.AUDIT_VIEW,
             Permission.FINANCE_VIEW,
             Permission.FINANCE_EDIT,
+            Permission.FINANCE_PACK,
             Permission.SALES_VIEW,
             Permission.SALES_EDIT,
             Permission.INVENTORY_VIEW,

@@ -138,6 +138,24 @@ class FinanceService:
         """What the business owes suppliers as of today (bills.py: payables_summary)."""
         return payables_summary(self.bills(ctx), self.today())
 
+    def payables_at(self, ctx: BusinessContext, day: date) -> PayablesSummary:
+        """What was owed to suppliers at the end of `day`: bills dated up to that day, payments dated up to that day."""
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        payments = repo.list_bill_payments()
+        views = [bill_view(b, [p for p in payments.get(b.id, []) if p.payment_date <= day], day) for b in repo.list_bills()
+                 if b.bill_date <= day]  # fmt: skip
+        return payables_summary(views, day)
+
+    def receivables_at(self, ctx: BusinessContext, day: date) -> ReceivablesSummary:
+        """What customers owed at the end of `day`: invoices issued up to that day, payments dated up to that day."""
+        ctx.require(Permission.FINANCE_VIEW)
+        repo = self._repo(ctx)
+        payments = repo.list_all_payments()
+        return receivables_summary([invoice_view(replace(i, paid_paise=sum(p.amount_paise for p in payments.get(i.id, [])
+                                                                          if p.payment_date <= day)), day)
+                                    for i in repo.list_invoices() if i.issue_date <= day])  # fmt: skip
+
     def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
         ctx.require(Permission.FINANCE_VIEW)
         supplier = ctx.repository(SupplierRepository).find(supplier_name) if supplier_name.strip() else None

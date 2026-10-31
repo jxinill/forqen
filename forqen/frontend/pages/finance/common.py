@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
+import json
 from datetime import date
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from forqen.demo.loader import load_demo, remove_demo
 
@@ -168,3 +171,23 @@ EFFECT_SHORT = {
     ProfitEffect.EXPENSE_REDUCTION: "− Expenses",
     ProfitEffect.EXCLUDED: "Not in profit",
 }
+
+
+def share_file_button(data: bytes, file_name: str, mime: str, label: str = "Share") -> None:
+    """A button that opens the phone's share sheet with the file (Web Share API). Where the browser cannot share files
+    (most desktop browsers), it says so and the user downloads instead."""
+    encoded = base64.b64encode(data).decode()
+    name, kind = json.dumps(file_name), json.dumps(mime)
+    components.html(f"""
+<button id="share" style="font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #4338CA;background:#1B1D3F;color:#E0E7FF;cursor:pointer">
+{label}</button><span id="msg" style="font:12px sans-serif;color:#9CA3AF;margin-left:8px"></span>
+<script>
+document.getElementById("share").onclick = async () => {{
+  const bytes = Uint8Array.from(atob("{encoded}"), c => c.charCodeAt(0));
+  const file = new File([bytes], {name}, {{type: {kind}}});
+  if (navigator.canShare && navigator.canShare({{files: [file]}})) {{
+    try {{ await navigator.share({{files: [file], title: {name}}}); return; }} catch (e) {{ if (e.name === "AbortError") return; }}
+  }}
+  document.getElementById("msg").textContent = "Sharing files is not supported here: use the download button.";
+}};
+</script>""", height=48)

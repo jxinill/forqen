@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import csv
 import io
-import re
 import shutil
 import zipfile
 from datetime import UTC, datetime
@@ -38,6 +37,7 @@ from forqen.data.repositories import (
     UserPreferenceRepository,
 )
 from forqen.errors import PermissionDeniedError, ValidationError
+from forqen.models.cells import FORMULA_STARTS, NUMBER, safe_cell  # noqa: F401 (re-exported for callers)
 from forqen.models.identity import Permission, Role
 from forqen.models.money import rupees_text
 from forqen.modules.admin.repository import AdminRepository
@@ -49,8 +49,7 @@ if TYPE_CHECKING:
     from forqen.app_factory import AppServices
     from forqen.services.auth import BusinessContext, Principal
 
-FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
-NUMBER = re.compile(r"-?\d+(\.\d+)?")  # a plain number (no exponent, no sign other than minus)
+
 def backups_note(keep_daily: int = KEEP_DAILY, keep_weekly: int = KEEP_WEEKLY) -> str:
     """What happens to deleted data in backups, with this copy of Forqen's rotation settings."""
     return (f"Backup copies of the database (in the data/backups folder on the computer running Forqen) can still contain "
@@ -93,20 +92,6 @@ TABLE_NOTES = {
 
 
 # ---------------------------------------------------------------------------------------------------- export
-
-
-def safe_cell(value: object) -> str:
-    """A cell value that a spreadsheet will not run as a formula. Numbers (amounts, quantities, percentages) stay plain
-    numbers, including negative ones, so sums work; only text starting with =, +, -, @, a tab or a carriage return gets
-    a leading apostrophe."""
-    if value is None:
-        return ""
-    if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
-        return format(value, "f") if isinstance(value, Decimal) else str(value)
-    text = str(value)
-    if NUMBER.fullmatch(text):  # a number stored as text, e.g. a quantity of "-2.5": a number, never a formula
-        return text
-    return "'" + text if text.startswith(FORMULA_STARTS) else text
 
 
 def _header(column: str) -> str:

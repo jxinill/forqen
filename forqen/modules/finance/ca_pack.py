@@ -1,0 +1,481 @@
+"""The CA pack: every finance record of a month, quarter or financial year, gathered for the business's accountant.
+
+Read only. Finance owns it; stock comes through the stock valuation port (forqen/services/stock_valuation.py). The
+files themselves (workbook, PDF cover, ZIP) are written in ca_pack_files.py.
+
+Rules:
+* Figures for the period use the app's own Finance rules (calculations.py): revenue, expenses and profit come from
+  transactions dated in the period; invoices and bills are not revenue or expenses.
+* "At period end" means at the end of the period's last day, or today for the current period: invoices and bills
+  dated up to that day, payments dated up to that day.
+* Tax is shown only where it was recorded: invoices made in Forqen (their billing document) and supplier bills with
+  GST entered. Anything else shows "tax not recorded", never zero, and the GST summary counts what it leaves out.
+  The pack never works out GST payable: that is the CA's job.
+* Every headline figure is set against the same figure worked out by the app's Finance calculations
+  (Reconciliation sheet); every difference must be zero.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from enum import StrEnum
+
+from forqen.data.parties import CustomerRepository
+from forqen.errors import ValidationError
+from forqen.models.business import BusinessProfile
+from forqen.models.identity import Permission
+from forqen.services.auth import BusinessContext
+from forqen.services.stock_valuation import NoStockReader, StockReader, StockValuation
+
+from .billing import DocKind, DocStatus, GstMode, financial_year_label
+from .billing_service import BillingService
+from .calculations import TransactionFilter, compute_totals, filter_transactions
+from .models import DEFAULT_CATEGORY, ProfitEffect, TransactionType
+
+NOT_RECORDED = "tax not recorded"
+DISCLAIMER = "Prepared by Forqen from your records for your CA to review. This is not a GST return or audited accounts."
+AGE_BUCKETS = ("Not yet due", "1–30 days overdue", "31–60 days overdue", "61–90 days overdue", "Over 90 days overdue")
+RECONCILED_STATEMENT = "matched"  # a bank statement whose movements matched the imported transactions
+
+
+# ---------------------------------------------------------------------------------------------------- periods
+
+
+class PeriodKind(StrEnum):
+    MONTH = "month"
+    QUARTER = "quarter"
+    YEAR = "year"
+
+    @property
+    def label(self) -> str:
+        return {"month": "Month", "quarter": "Quarter", "year": "Financial year"}[self.value]
+
+
+def _add_months(day: date, months: int) -> date:
+    index = day.year * 12 + day.month - 1 + months
+    return date(index // 12, index % 12 + 1, 1)
+
+
+@dataclass(frozen=True)
+class PackPeriod:
+    kind: PeriodKind
+    start: date
+    end: date
+    fy_start_month: int = 4
+
+    @property
+    def financial_year(self) -> str:
+        return financial_year_label(self.start, self.fy_start_month)
+
+    @property
+    def quarter(self) -> int:
+        return (self.start.month - self.fy_start_month) % 12 // 3 + 1
+
+    @property
+    def label(self) -> str:
+        if self.kind is PeriodKind.MONTH:
+            return f"{self.start:%B %Y}"
+        if self.kind is PeriodKind.QUARTER:
+            return f"Q{self.quarter} {self.financial_year} ({self.start:%b}–{self.end:%b %Y})"
+        return f"Financial year {self.financial_year} ({self.start:%b %Y}–{self.end:%b %Y})"
+
+    @property
+    def file_label(self) -> str:
+        if self.kind is PeriodKind.MONTH:
+            return f"{self.start:%Y-%m}"
+        if self.kind is PeriodKind.QUARTER:
+            return f"FY{self.financial_year}-Q{self.quarter}"
+        return f"FY{self.financial_year}"
+
+
+def period_containing(kind: PeriodKind, day: date, fy_start_month: int = 4) -> PackPeriod:
+    if kind is PeriodKind.MONTH:
+        start, months = day.replace(day=1), 1
+    else:
+        fy_start = date(day.year if day.month >= fy_start_month else day.year - 1, fy_start_month, 1)
+        if kind is PeriodKind.YEAR:
+            start, months = fy_start, 12
+        else:
+            start, months = _add_months(fy_start, (day.month - fy_start_month) % 12 // 3 * 3), 3
+    return PackPeriod(kind, start, _add_months(start, months) - timedelta(days=1), fy_start_month)
+
+
+def recent_periods(kind: PeriodKind, today: date, fy_start_month: int = 4, count: int = 0) -> list[PackPeriod]:
+    """The period containing today and the ones before it, newest first (24 months, 12 quarters or 5 years)."""
+    count = count or {PeriodKind.MONTH: 24, PeriodKind.QUARTER: 12, PeriodKind.YEAR: 5}[kind]
+    out = [period_containing(kind, today, fy_start_month)]
+    while len(out) < count:
+        out.append(period_containing(kind, out[-1].start - timedelta(days=1), fy_start_month))
+    return out
+
+
+def period_from(kind: object, start: object, fy_start_month: int = 4) -> PackPeriod | None:
+    """A period from a link's query parameters (kind and start date), or None when they do not name one exactly."""
+    try:
+        period = period_containing(PeriodKind(str(kind)), date.fromisoformat(str(start)), fy_start_month)
+    except ValueError:
+        return None
+    return period if period.start.isoformat() == str(start) else None
+
+
+def period_matching(start: date | None, end: date | None, fy_start_month: int = 4) -> PackPeriod | None:
+    """The month, quarter or financial year that runs exactly from `start` to `end`, if there is one."""
+    if start is None or end is None:
+        return None
+    for kind in PeriodKind:
+        period = period_containing(kind, start, fy_start_month)
+        if (period.start, period.end) == (start, end):
+            return period
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------- the pack
+
+
+@dataclass(frozen=True)
+class Tax:
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+
+    @property
+    def total_tax_paise(self) -> int:
+        return self.cgst_paise + self.sgst_paise + self.igst_paise
+
+
+@dataclass(frozen=True)
+class RegisterRow:
+    number: str
+    day: date
+    party: str
+    gstin: str
+    tax: Tax | None  # None: tax not recorded
+    total_paise: int
+    paid_paise: int  # at period end
+    outstanding_paise: int  # at period end
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class AgeingRow:
+    party: str
+    number: str
+    day: date
+    due: date
+    total_paise: int
+    outstanding_paise: int
+    days_overdue: int
+
+    @property
+    def bucket(self) -> str:
+        if self.days_overdue <= 0:
+            return AGE_BUCKETS[0]
+        return AGE_BUCKETS[min((self.days_overdue - 1) // 30 + 1, 4)]
+
+
+@dataclass(frozen=True)
+class TransactionRow:
+    day: date
+    type_label: str
+    description: str
+    category: str
+    amount_paise: int
+    direction: str  # "In", "Out" or "" (a transfer between own accounts)
+    counterparty: str
+    invoice: str
+    bills: str
+    profit_effect: str
+
+
+@dataclass(frozen=True)
+class TaxSummary:
+    taxable_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    included: int  # invoices or bills with tax recorded
+    excluded: int  # left out: tax not recorded
+
+    @property
+    def total_tax_paise(self) -> int:
+        return self.cgst_paise + self.sgst_paise + self.igst_paise
+
+
+def tax_summary(rows: list[RegisterRow]) -> TaxSummary:
+    taxed = [r.tax for r in rows if r.tax is not None]
+    return TaxSummary(sum(t.taxable_paise for t in taxed), sum(t.cgst_paise for t in taxed), sum(t.sgst_paise for t in taxed),
+                      sum(t.igst_paise for t in taxed), len(taxed), len(rows) - len(taxed))  # fmt: skip
+
+
+@dataclass(frozen=True)
+class CheckItem:
+    day: date | None
+    reference: str
+    detail: str
+    amount_paise: int | None = None
+
+
+@dataclass(frozen=True)
+class ReconRow:
+    figure: str
+    sheet: str
+    pack_value: int
+    app_value: int
+    is_count: bool = False
+
+    @property
+    def difference(self) -> int:
+        return self.pack_value - self.app_value
+
+
+@dataclass(frozen=True)
+class BankBalance:
+    paise: int | None
+    source: str  # the statement it comes from, or why there is none
+
+
+CHECK_SECTIONS = ("Uncategorised transactions", "Money in not linked to an invoice", "Money out not linked to a bill",
+                  "Invoices without tax data", "Bills without tax data", "Days without bank statement coverage",
+                  "Cancelled invoices")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class CAPack:
+    business: BusinessProfile
+    period: PackPeriod
+    as_of: date  # "at period end": the period's last day, or today for the current period
+    prepared_on: date
+    revenue_paise: int
+    expenses_paise: int
+    net_profit_paise: int
+    expenses_by_category: tuple[tuple[str, int], ...]  # net of refunds from suppliers, largest first
+    excluded_from_profit: tuple[tuple[str, int], ...]  # owner money, loans, assets, tax, transfers: (type, amount)
+    opening_balance: BankBalance
+    closing_balance: BankBalance
+    sales: tuple[RegisterRow, ...]
+    purchases: tuple[RegisterRow, ...]
+    output_tax: TaxSummary
+    input_tax: TaxSummary
+    transactions: tuple[TransactionRow, ...]
+    receivables: tuple[AgeingRow, ...]
+    payables: tuple[AgeingRow, ...]
+    stock: StockValuation | None  # None: the business does not track stock
+    checks: dict[str, tuple[CheckItem, ...]] = field(default_factory=dict)
+    reconciliation: tuple[ReconRow, ...] = ()
+
+    @property
+    def receivables_paise(self) -> int:
+        return sum(r.outstanding_paise for r in self.receivables)
+
+    @property
+    def payables_paise(self) -> int:
+        return sum(r.outstanding_paise for r in self.payables)
+
+    @property
+    def is_partial(self) -> bool:
+        return self.as_of < self.period.end
+
+
+def _ageing(rows: list[tuple[str, str, date, date, int, int]], as_of: date) -> tuple[AgeingRow, ...]:
+    """(party, number, date, due, total, outstanding) with something outstanding, oldest due date first."""
+    return tuple(AgeingRow(party, number, day, due, total, left, max((as_of - due).days, 0))
+                 for party, number, day, due, total, left in sorted(rows, key=lambda r: (r[3], r[1])) if left > 0)  # fmt: skip
+
+
+def _gaps(start: date, end: date, covered: list[tuple[date, date]]) -> list[tuple[date, date]]:
+    """Runs of days from start to end that no (from, to) range covers."""
+    gaps, day = [], start
+    for a, b in sorted(covered):
+        if b < day:
+            continue
+        if a > end:
+            break
+        if a > day:
+            gaps.append((day, min(a - timedelta(days=1), end)))
+        day = max(day, b + timedelta(days=1))
+    if day <= end:
+        gaps.append((day, end))
+    return gaps
+
+
+class CAPackService:
+    """Builds the pack for a period. Owner and Accountant only (Permission.FINANCE_PACK)."""
+
+    def __init__(self, finance, documents=None, stock: StockReader | None = None) -> None:
+        self._finance = finance
+        self._documents = documents
+        self._billing = BillingService(finance)
+        self.stock: StockReader = stock or NoStockReader()  # Inventory's, plugged in by the app factory
+
+    def today(self) -> date:
+        return self._finance.today()
+
+    def periods(self, ctx: BusinessContext, kind: PeriodKind) -> list[PackPeriod]:
+        return recent_periods(kind, self.today(), ctx.business.fy_start_month)
+
+    def build(self, ctx: BusinessContext, period: PackPeriod) -> CAPack:
+        ctx.require(Permission.FINANCE_PACK)
+        today = self.today()
+        if period.start > today:
+            raise ValidationError("That period has not started yet.")
+        start, as_of = period.start, min(period.end, today)
+        fin = self._finance
+        in_period: Callable[[date], bool] = lambda day: start <= day <= period.end  # noqa: E731
+
+        # Profit and loss (transactions dated in the period)
+        all_txns = fin.transactions(ctx)
+        txns = sorted(filter_transactions(all_txns, TransactionFilter(start, period.end)), key=lambda t: (t.date, t.id))
+        totals = compute_totals(txns)
+        by_category: dict[str, int] = defaultdict(int)
+        for t in txns:
+            if t.txn_type.effect is ProfitEffect.EXPENSE:
+                by_category[t.category or DEFAULT_CATEGORY] += t.amount_paise
+            elif t.txn_type.effect is ProfitEffect.EXPENSE_REDUCTION:
+                by_category[t.category or DEFAULT_CATEGORY] -= t.amount_paise
+        categories = tuple(sorted(((c, v) for c, v in by_category.items() if v), key=lambda cv: (-cv[1], cv[0])))
+        excluded = tuple((kind.label, v) for kind, v in sorted(totals.excluded_paise.items(), key=lambda kv: kv[0].label) if v)
+
+        # Invoices: register (issued in the period) and receivables (at period end)
+        payments = fin.payments_by_invoice(ctx)
+        billing = {d.finance_invoice_id: d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.finance_invoice_id is not None}
+        customer_gstin = {c.id: c.gstin for c in ctx.repository(CustomerRepository).list()}
+        sales, owed_by_customers, invoice_numbers = [], [], {}
+        for view in fin.invoices(ctx):
+            inv = view.invoice
+            invoice_numbers[inv.id] = inv.invoice_number
+            if inv.issue_date > as_of:
+                continue
+            paid = sum(p.amount_paise for p in payments.get(inv.id, []) if p.payment_date <= as_of)
+            left = max(inv.amount_paise - paid, 0)
+            owed_by_customers.append((inv.customer_name, inv.invoice_number, inv.issue_date, inv.due_date, inv.amount_paise, left))
+            if in_period(inv.issue_date):
+                doc = billing.get(inv.id)
+                tax = Tax(doc.taxable_paise, doc.cgst_paise, doc.sgst_paise, doc.igst_paise) if doc else None
+                gstin = (doc.customer_gstin if doc else customer_gstin.get(inv.customer_id, "")) or ""
+                note = ("Made in Forqen" + (" (no GST: the business has no GSTIN)" if doc.gst_mode is GstMode.NONE else "")) if doc else "Added or imported"
+                sales.append(RegisterRow(inv.invoice_number, inv.issue_date, inv.customer_name, gstin, tax, inv.amount_paise,
+                                         min(paid, inv.amount_paise), left, note))  # fmt: skip
+        sales.sort(key=lambda r: (r.day, r.number))
+        cancelled = [d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.status is DocStatus.CANCELLED and in_period(d.doc_date)]
+
+        # Supplier bills: register (dated in the period) and payables (at period end)
+        bill_payments = fin.bill_payments(ctx)
+        purchases, owed_to_suppliers, bills_by_txn = [], [], defaultdict(list)
+        for view in fin.bills(ctx):
+            bill = view.bill
+            for p in bill_payments.get(bill.id, []):
+                if p.transaction_id is not None:
+                    bills_by_txn[p.transaction_id].append(bill.bill_number)
+            if bill.bill_date > as_of:
+                continue
+            paid = sum(p.amount_paise for p in bill_payments.get(bill.id, []) if p.payment_date <= as_of)
+            left = max(bill.amount_paise - paid, 0)
+            owed_to_suppliers.append((bill.supplier_name, bill.bill_number, bill.bill_date, bill.due_date, bill.amount_paise, left))
+            if in_period(bill.bill_date):
+                tax = (Tax(bill.taxable_paise, bill.cgst_paise or 0, bill.sgst_paise or 0, bill.igst_paise or 0)
+                       if bill.tax_recorded else None)  # fmt: skip
+                purchases.append(RegisterRow(bill.bill_number, bill.bill_date, bill.supplier_name, bill.supplier_gstin, tax,
+                                             bill.amount_paise, min(paid, bill.amount_paise), left, bill.category.label))  # fmt: skip
+        purchases.sort(key=lambda r: (r.day, r.party.lower(), r.number))
+
+        # Transactions, with what each is linked to
+        paid_invoices = {p.transaction_id: invoice_numbers.get(p.invoice_id, "") for ps in payments.values() for p in ps
+                         if p.transaction_id is not None}  # fmt: skip
+        rows = []
+        for t in txns:
+            invoice = t.invoice_number or invoice_numbers.get(t.invoice_id or -1, "") or paid_invoices.get(t.id, "")
+            direction = {"in": "In", "out": "Out"}.get(t.txn_type.cash_direction or "", "")
+            rows.append(TransactionRow(t.date, t.txn_type.label, t.description, t.category or DEFAULT_CATEGORY, t.amount_paise,
+                                       direction, t.counterparty, invoice, ", ".join(sorted(set(bills_by_txn.get(t.id, [])))),
+                                       t.txn_type.effect.label))  # fmt: skip
+
+        # Bank statements: balances on the period's first and last day, and days not covered
+        statements = [d for d in (self._documents.documents(ctx) if self._documents is not None else [])
+                      if d.doc_type.value == "bank_statement" and d.period_start and d.period_end and d.records_imported > 0]  # fmt: skip
+        reconciled = [d for d in statements if d.reconciliation == RECONCILED_STATEMENT]
+        opening = next((d for d in sorted(reconciled, key=lambda d: -d.id) if d.period_start == start and d.opening_balance_paise is not None), None)
+        closing = next((d for d in sorted(reconciled, key=lambda d: -d.id) if d.period_end == as_of and d.closing_balance_paise is not None), None)
+        opening_balance = (BankBalance(opening.opening_balance_paise, f"Opening balance of {opening.file_name}") if opening
+                           else BankBalance(None, f"No reconciled bank statement starts on this day ({start:%d %b %Y})."))  # fmt: skip
+        closing_balance = (BankBalance(closing.closing_balance_paise, f"Closing balance of {closing.file_name}") if closing
+                           else BankBalance(None, f"No reconciled bank statement ends on this day ({as_of:%d %b %Y})."))  # fmt: skip
+        gaps = _gaps(start, as_of, [(d.period_start, d.period_end) for d in statements])
+
+        stock = self.stock.stock_at(ctx, as_of)
+
+        checks = self._checks(txns, rows, sales, purchases, gaps, cancelled, payments, bill_payments)
+        output_tax, input_tax = tax_summary(sales), tax_summary(purchases)
+        receivables, payables = _ageing(owed_by_customers, as_of), _ageing(owed_to_suppliers, as_of)
+        pack = CAPack(ctx.business, period, as_of, today, totals.revenue_paise, totals.expenses_paise, totals.net_profit_paise,
+                      categories, excluded, opening_balance, closing_balance, tuple(sales), tuple(purchases), output_tax, input_tax,
+                      tuple(rows), receivables, payables, stock, checks)  # fmt: skip
+        return CAPack(**{**pack.__dict__, "reconciliation": self._reconcile(ctx, pack)})
+
+    def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
+        """The pack as a ZIP (workbook and PDF cover): (file name, bytes). Every download is in the activity log."""
+        from .ca_pack_files import pack_zip  # the files need the pack's types, so they are imported here
+
+        pack = self.build(ctx, period)
+        name, data = pack_zip(pack)
+        ctx.audit_log().record("finance.ca_pack_downloaded", user_id=ctx.principal.user.id,
+                               details=f"Downloaded the CA pack for {period.label} ({name}).")  # fmt: skip
+        return name, data
+
+    @staticmethod
+    def _checks(txns, rows, sales, purchases, gaps, cancelled, payments, bill_payments) -> dict[str, tuple[CheckItem, ...]]:
+        invoice_txns = {p.transaction_id for ps in payments.values() for p in ps if p.transaction_id is not None}
+        bill_txns = {p.transaction_id for ps in bill_payments.values() for p in ps if p.transaction_id is not None}
+        uncategorised = (TransactionType.UNCATEGORISED_IN, TransactionType.UNCATEGORISED_OUT)
+        return {
+            CHECK_SECTIONS[0]: tuple(CheckItem(t.date, t.txn_type.label, t.description, t.amount_paise) for t in txns
+                                     if t.txn_type in uncategorised or (t.category or DEFAULT_CATEGORY) == DEFAULT_CATEGORY),
+            CHECK_SECTIONS[1]: tuple(CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise) for t in txns
+                                     if t.txn_type.effect is ProfitEffect.REVENUE and t.invoice_id is None and not t.invoice_number
+                                     and t.id not in invoice_txns),
+            CHECK_SECTIONS[2]: tuple(CheckItem(t.date, t.counterparty or t.category, t.description, t.amount_paise) for t in txns
+                                     if t.txn_type.effect is ProfitEffect.EXPENSE and t.id not in bill_txns),
+            CHECK_SECTIONS[3]: tuple(CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in sales if r.tax is None),
+            CHECK_SECTIONS[4]: tuple(CheckItem(r.day, r.number, f"{r.party}: {NOT_RECORDED}", r.total_paise) for r in purchases if r.tax is None),
+            CHECK_SECTIONS[5]: tuple(CheckItem(a, f"{a:%d %b %Y} to {b:%d %b %Y}", f"{(b - a).days + 1} day{'s' if b != a else ''} "
+                                               "with no bank statement imported") for a, b in gaps),
+            CHECK_SECTIONS[6]: tuple(CheckItem(d.doc_date, d.number or "", f"{d.customer_name}: cancelled. Reason: {d.cancel_reason}",
+                                               d.total_paise) for d in sorted(cancelled, key=lambda d: (d.doc_date, d.number or ""))),
+        }  # fmt: skip
+
+    def _reconcile(self, ctx: BusinessContext, pack: CAPack) -> tuple[ReconRow, ...]:
+        """Each headline figure in the pack against the same figure worked out by the app's Finance calculations."""
+        fin, period = self._finance, pack.period
+        totals = fin.overview(ctx, TransactionFilter(period.start, period.end)).totals
+        in_period = lambda day: period.start <= day <= period.end  # noqa: E731
+        invoiced = sum(v.invoice.amount_paise for v in fin.invoices(ctx) if in_period(v.invoice.issue_date) and v.invoice.issue_date <= pack.as_of)
+        billed = [v.bill for v in fin.bills(ctx) if in_period(v.bill.bill_date) and v.bill.bill_date <= pack.as_of]
+        forqen_invoices = [d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.status is DocStatus.ISSUED and in_period(d.doc_date)
+                           and d.finance_invoice_id is not None]  # fmt: skip
+        rows = [
+            ReconRow("Revenue received", "Summary", pack.revenue_paise, totals.revenue_paise),
+            ReconRow("Expenses (sum of categories)", "Summary", sum(v for _, v in pack.expenses_by_category), totals.expenses_paise),
+            ReconRow("Net profit", "Summary", pack.net_profit_paise, totals.net_profit_paise),
+            ReconRow("Transactions in the period", "Transactions", len(pack.transactions), totals.transaction_count, is_count=True),
+            ReconRow("Invoiced in the period", "Sales register", sum(r.total_paise for r in pack.sales), invoiced),
+            ReconRow("Supplier bills in the period", "Purchase register", sum(r.total_paise for r in pack.purchases),
+                     sum(b.amount_paise for b in billed)),
+            ReconRow("Receivables at period end", "Receivables ageing", pack.receivables_paise, fin.receivables_at(ctx, pack.as_of).outstanding_paise),
+            ReconRow("Payables at period end", "Payables ageing", pack.payables_paise, fin.payables_at(ctx, pack.as_of).owed_paise),
+            ReconRow("Output tax recorded", "GST summary", pack.output_tax.total_tax_paise,
+                     sum(d.cgst_paise + d.sgst_paise + d.igst_paise for d in forqen_invoices)),
+            ReconRow("Input tax recorded", "GST summary", pack.input_tax.total_tax_paise,
+                     sum((b.cgst_paise or 0) + (b.sgst_paise or 0) + (b.igst_paise or 0) for b in billed if b.tax_recorded)),
+        ]  # fmt: skip
+        if pack.stock is not None:
+            rows.append(ReconRow("Stock value at period end", "Stock summary", sum(line.value_paise or 0 for line in pack.stock.lines),
+                                 pack.stock.total_value_paise))  # fmt: skip
+        return tuple(rows)
+
+
+__all__ = ["AGE_BUCKETS", "CHECK_SECTIONS", "DISCLAIMER", "NOT_RECORDED", "AgeingRow", "BankBalance", "CAPack", "CAPackService",
+           "CheckItem", "PackPeriod", "PeriodKind", "ReconRow", "RegisterRow", "Tax", "TaxSummary", "TransactionRow",
+           "period_containing", "period_from", "period_matching", "recent_periods", "tax_summary"]  # fmt: skip
