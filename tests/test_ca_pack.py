@@ -32,7 +32,7 @@ from forqen.modules.finance.ca_pack import (
     period_matching,
     recent_periods,
 )
-from forqen.modules.finance.ca_pack_files import DATE_FORMAT, INR_FORMAT, SHEETS, cover_pdf, workbook_bytes
+from forqen.modules.finance.ca_pack_files import DATE_FORMAT, INR_FORMAT, INR_NEGATIVE_FORMAT, SHEETS, cover_pdf, workbook_bytes
 from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 
@@ -181,7 +181,7 @@ def test_a_period_with_no_data_is_a_complete_empty_pack(app):
     assert wb.sheetnames == list(SHEETS)
     assert wb["Sales register"]["A5"].value == "No invoices dated in the period."
     assert wb["Transactions"]["A5"].value == "No transactions in the period."
-    assert pack.checks["Days without bank statement coverage"][0].reference == "01 May 2023 to 31 May 2023"
+    assert pack.checks["Gaps in bank statement coverage"][0].reference == "01 May 2023 to 31 May 2023"
 
 
 # ---------------------------------------------------------------------------------------------------- tax
@@ -247,8 +247,13 @@ def test_money_dates_headers_widths_and_the_disclaimer(app):
     summary = wb["Summary"]
     revenue = next(c for row in summary.iter_rows() for c in row if c.column == 2 and summary.cell(c.row, 1).value == "Revenue received")
     assert revenue.data_type == "n" and revenue.number_format == INR_FORMAT
-    # the Indian format groups lakhs and crores: 1,23,45,678.90
+    loss = next(c for row in summary.iter_rows() for c in row if c.column == 2 and summary.cell(c.row, 1).value == "Net profit")
+    assert loss.value < 0 and loss.number_format == INR_NEGATIVE_FORMAT  # the trader made a loss in September
+    # The Indian format groups lakhs and crores. Checked in Excel: 2,99,406.00, -2,99,406.00, 1,23,45,678.90, -999.50.
     assert INR_FORMAT == "[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00"
+    assert INR_NEGATIVE_FORMAT == "[<=-10000000]-##\\,##\\,##\\,##0.00;[<=-100000]-##\\,##\\,##0.00;##,##0.00"
+    address = next(c.value for row in summary.iter_rows() for c in row if c.column == 2 and summary.cell(c.row, 1).value == "Address")
+    assert address == "Unit 7, Sample Trade Centre, Example Industrial Road, Bhosari, Pune"
     text = _pdf_text(cover_pdf(pack))
     assert " ".join(DISCLAIMER.split()) in " ".join(text.split())
     for section in CHECK_SECTIONS:

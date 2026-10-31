@@ -57,12 +57,13 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     if pack.is_partial:
         st.caption(f"This {period.kind.label.lower()} is not over: figures at period end are as of today, {pack.as_of:%d %b %Y}.")
-    with money_view((pack.revenue_paise, pack.expenses_paise, pack.net_profit_paise, pack.receivables_paise, pack.payables_paise)):
-        cols = st.columns(5)
-        for col, (label, value) in zip(cols, (("Revenue received", pack.revenue_paise), ("Expenses", pack.expenses_paise),
-                                               ("Net profit", pack.net_profit_paise), ("Receivables at end", pack.receivables_paise),
-                                               ("Payables at end", pack.payables_paise)), strict=True):  # fmt: skip
-            col.metric(label, money(value), border=True)
+    tiles = [("Revenue received", pack.revenue_paise), ("Expenses", pack.expenses_paise), ("Net profit", pack.net_profit_paise),
+             ("Receivables at period end", pack.receivables_paise), ("Payables at period end", pack.payables_paise),
+             ("Stock value at cost", pack.stock.total_value_paise if pack.stock else None)]  # fmt: skip
+    with money_view(v for _, v in tiles if v is not None):
+        for row in (tiles[:3], tiles[3:]):  # two rows of three: lakh and crore amounts need the width
+            for col, (label, value) in zip(st.columns(3), row, strict=True):
+                col.metric(label, "Not tracked" if value is None else money(value), border=True)
     st.caption(f"{len(pack.transactions)} transactions · {len(pack.sales)} invoices · {len(pack.purchases)} supplier bills in the period. "
                f"Tax is shown only where it was recorded; the rest says “{NOT_RECORDED}”.")  # fmt: skip
 
@@ -88,7 +89,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
                 return
-            st.session_state[ready_key] = ready = ((ctx.business.id, period), name, data)
+            st.session_state[ready_key] = ((ctx.business.id, period), name, data)
+            st.rerun()  # show the download in place of the Prepare button
     if ready is not None:
         _, name, data = ready
         a, b = st.columns(2)

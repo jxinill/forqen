@@ -31,8 +31,9 @@ from .ca_pack import AGE_BUCKETS, CHECK_SECTIONS, DISCLAIMER, NOT_RECORDED, Agei
 from .pdf import ACCENT, BOLD, LINE, MUTED, _fonts, _p
 
 # Indian grouping: 1,23,45,678.90. Excel and LibreOffice allow two conditions, so amounts of a crore or more and of a
-# lakh or more get their own sections; everything else (smaller amounts and negative ones) uses the plain section.
+# lakh or more get their own sections, and a negative amount gets the mirror format (checked in Excel: -2,99,406.00).
 INR_FORMAT = "[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00"
+INR_NEGATIVE_FORMAT = "[<=-10000000]-##\\,##\\,##\\,##0.00;[<=-100000]-##\\,##\\,##0.00;##,##0.00"
 DATE_FORMAT = "dd mmm yyyy"
 COUNT_FORMAT = "0"
 QUANTITY_FORMAT = "#,##0.###"
@@ -45,6 +46,10 @@ SHEETS = ("Summary", "Sales register", "Purchase register", "GST summary", "Tran
 def rupees(paise: int) -> Decimal:
     """Paise as an exact number of rupees with two decimals, for a numeric cell."""
     return Decimal(int(paise)).scaleb(-2)
+
+
+def inr_format(value: Decimal | int) -> str:
+    return INR_NEGATIVE_FORMAT if value < 0 else INR_FORMAT
 
 
 class _Sheet:
@@ -69,7 +74,7 @@ class _Sheet:
         if paise is None:
             return
         cell = self.ws.cell(self.row, col, rupees(paise))
-        cell.number_format = INR_FORMAT
+        cell.number_format = inr_format(paise)
         if bold:
             cell.font = BOLD_FONT
 
@@ -97,7 +102,7 @@ def _summary(s: _Sheet, pack: CAPack) -> None:
     b = pack.business
     s.header(["Item", "Value", "Notes"])
     lines: list[tuple[str, object, str]] = [
-        ("Business", b.invoice_name, ""), ("Address", " ".join((b.address or "").split()) or "Not entered", ""),
+        ("Business", b.invoice_name, ""), ("Address", ", ".join(" ".join(line.split()) for line in (b.address or "").splitlines() if line.strip()) or "Not entered", ""),
         ("State", b.state or "Not entered", ""), ("GSTIN", b.gstin or "Not entered in Forqen", ""),
         ("Period", pack.period.label, ""), ("From", pack.period.start, ""), ("To", pack.period.end, ""),
         ("Figures at period end are as of", pack.as_of, "Today: the period is not over yet." if pack.is_partial else ""),
@@ -257,7 +262,7 @@ def _stock(s: _Sheet, pack: CAPack) -> None:
             s.ws.cell(s.row, 3, line.quantity).number_format = QUANTITY_FORMAT
         if line.unit_cost_paise is not None:
             cell = s.ws.cell(s.row, 4, round_half_up(line.unit_cost_paise / 100, 2))  # average cost: exact to the paisa, half up
-            cell.number_format = INR_FORMAT
+            cell.number_format = inr_format(cell.value)
         if line.value_paise is None and line.quantity:
             s.text(5, "cost unknown")
         else:
@@ -401,4 +406,4 @@ def _slug(text: str) -> str:
     return "-".join("".join(c if c.isalnum() else " " for c in text).split())[:40] or "business"
 
 
-__all__ = ["DATE_FORMAT", "INR_FORMAT", "SHEETS", "cover_pdf", "pack_zip", "rupees", "workbook_bytes"]
+__all__ = ["DATE_FORMAT", "INR_FORMAT", "INR_NEGATIVE_FORMAT", "SHEETS", "cover_pdf", "pack_zip", "rupees", "workbook_bytes"]

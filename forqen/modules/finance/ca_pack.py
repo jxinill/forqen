@@ -239,7 +239,7 @@ class BankBalance:
 
 
 CHECK_SECTIONS = ("Uncategorised transactions", "Money in not linked to an invoice", "Money out not linked to a bill",
-                  "Invoices without tax data", "Bills without tax data", "Days without bank statement coverage",
+                  "Invoices without tax data", "Bills without tax data", "Gaps in bank statement coverage",
                   "Cancelled invoices")  # fmt: skip
 
 
