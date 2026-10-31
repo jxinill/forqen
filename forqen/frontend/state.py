@@ -34,11 +34,11 @@ def register_pages(pages: dict[str, st.Page]) -> None:
     st.session_state[SESSION_PAGES] = pages
 
 
-def page_link(url_path: str, label: str, icon: str | None = None) -> None:
+def page_link(url_path: str, label: str, icon: str | None = None, query_params: dict[str, str] | None = None) -> None:
     """Link to another page, keeping the session (demo user, business) intact."""
     page = st.session_state.get(SESSION_PAGES, {}).get(url_path)
     if page is not None:
-        st.page_link(page, label=label, icon=icon)
+        st.page_link(page, label=label, icon=icon, query_params=query_params)
 
 
 def switch_to(url_path: str) -> None:

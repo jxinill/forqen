@@ -44,6 +44,7 @@ from forqen.modules.finance.forecast import HORIZONS
 from forqen.modules.finance.forecast_service import ForecastService
 from forqen.modules.finance.billing import DocKind, DocStatus
 from forqen.modules.finance.billing_service import BillingService
+from forqen.modules.finance.ca_pack import PeriodKind, period_containing, period_matching
 from forqen.services.auth import BusinessContext
 from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
 
@@ -523,6 +524,31 @@ class FinanceTools:
                           "Invoices dated in the period (cancelled ones left out). Invoices are not revenue until paid.", facts, rows,
                           **_dates(period))  # fmt: skip
 
+    def ca_pack_link(self, ctx, args, names: Redactor) -> ToolResult:
+        """Where to download the CA pack for a period: a link to the CA pack page. The pack itself is built only when the
+        user downloads it there, never in the chat."""
+        period = self._period(args)
+        tool = _name("get_ca_pack_link")
+        source = "The CA pack page (Finance → CA pack)"
+        if not ctx.can(Permission.FINANCE_PACK):
+            return ToolResult(tool, "CA pack", period.describe(), source, missing=(
+                f"Only the Owner and Accountants can download the CA pack; your role here is {ctx.role.label}.",), **_dates(period))
+        fy = ctx.business.fy_start_month
+        pack = period_matching(period.start, period.end, fy)
+        today = self._finance.today()
+        if pack is None and period.start is not None and period.end == today:  # a month, quarter or year still in progress
+            pack = next((p for kind in PeriodKind if (p := period_containing(kind, period.start, fy)).start == period.start
+                         and p.end >= today), None)  # fmt: skip
+        if pack is None:
+            return ToolResult(tool, "CA pack", period.describe(), source, missing=(
+                f"The CA pack covers a month, a quarter or a financial year; {period.describe()} is none of these. Choose one "
+                "on the CA pack page.",), link=("finance-ca-pack", "Open the CA pack page", ()), **_dates(period))  # fmt: skip
+        return ToolResult(tool, "CA pack", pack.label, source, "The workbook and PDF cover are prepared when you download them.",
+                          (Fact("CA pack period", pack.label),),
+                          link=("finance-ca-pack", f"Open the CA pack for {pack.label}", (("kind", str(pack.kind)),
+                                                                                          ("start", pack.start.isoformat()))),
+                          **_dates(period))  # fmt: skip
+
     def open_quotations(self, ctx, args, names: Redactor) -> ToolResult:
         """Quotations sent and still valid (pending a reply), plus how many drafts and expired ones there are."""
         today = self._finance.today()
@@ -766,6 +792,8 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              takes_period=False),
         tool("get_invoices_issued", "Invoices dated in a period (made in Forqen or added): how many, the amount invoiced, what is still "
              "unpaid, and cancelled invoices (not counted). Invoices are not revenue.", tools.invoices_issued, _period_schema()),
+        tool("get_ca_pack_link", "A link to the CA pack page for a month, quarter or financial year, where the user downloads the "
+             "workbook and PDF for their accountant. It does not build the pack or give figures.", tools.ca_pack_link, _period_schema()),
         tool("get_open_quotations", "Quotations sent and still waiting for a reply, their value, and expired or draft quotations.",
              tools.open_quotations, NO_PARAMS, takes_period=False),
         tool("get_reported_statements", "Totals reported in uploaded profit and loss or summary documents "
