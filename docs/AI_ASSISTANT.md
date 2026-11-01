@@ -225,3 +225,10 @@ The SDK is called through `forqen/ai/providers.py` (`GeminiProvider`). The same 
 - Conversations are kept for the browser session only, not saved.
 - The grounding check matches numbers, not meaning. A correct number in a wrong sentence is not caught, so read the "Verified data used" section for anything important.
 - Answers depend on how well your records are classified. Unclassified bank movements are excluded from profit until you classify them.
+
+## Template questions naming one thing
+
+`Intent.subject_phrasings` match the whole lower-cased question with a `(?P<subject>...)` group ("who is cheapest for
+<product>"), keeping digits and dots ("1.5 sq mm") that would stop an ordinary template. The subject reaches the tool as
+`subject`: the tool accepts only an exact name, and the render declines otherwise, so the question takes the normal path.
+

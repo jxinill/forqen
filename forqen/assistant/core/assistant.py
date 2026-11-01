@@ -244,7 +244,7 @@ class Assistant:
             return None
         intent = found.intent
         dates = {} if found.dates is None else {"start_date": found.dates.start.isoformat(), "end_date": found.dates.end.isoformat()}
-        calls = [ToolCall(tool, self._template_args(tool, found.period_name, intent.tool_args.get(tool, {}), dates))
+        calls = [ToolCall(tool, self._template_args(tool, found.period_name, {**intent.tool_args.get(tool, {}), **({"subject": found.subject} if found.subject else {})}, dates))
                  for tool in intent.tools]  # fmt: skip
         results = self._run(ctx, calls, share_names=True)
         by_tool = {r.tool: r for r in results}

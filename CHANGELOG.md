@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.8.0 (2026-11-01) Prices and expiry
+
+- Inventory → Supplier prices: recent price rises (5% or more against the previous purchase from that supplier or that
+  supplier's average over the 90 days before it; the 5% is a default, editable in Settings → Alerts), a product's cost
+  history chart, and the latest price and date from each supplier for products bought from more than one in the last 180
+  days. Costs are compared only for the same product and unit: a line in another unit is listed separately. "Cheapest" is
+  said only in the same unit, always with the dates. The gross margin at the old and new cost is shown when the product
+  has a selling price, and says it assumes the selling price stays the same.
+- Expiry, optional per product and off by default. Purchases (form and import) take an optional batch and expiry date, and
+  a stock count can be recorded per batch. Inventory → Expiry shows expired and expiring stock by batch, quantity and value
+  at cost, within a window per product (the default is 30 days). Quantities are "estimated, first expiry first out", a
+  count of a batch replaces the estimate from that date, and any difference from expected stock is shown. "Write off
+  expired" makes a stock adjustment with reason "expired" for the quantity the owner confirms.
+- The product stock page shows its cost history and batches. Inventory Overview shows "Expiring in 30 days" only when the
+  business has products tracking expiry.
+- Alerts: Supplier price up (important), Stock expired (urgent from ₹1,000 at cost, otherwise important) and Stock expiring
+  soon (important), one per product.
+- Assistant: "Which supplier prices went up?", "Who is cheapest for <product>?" (only for an exact product name, otherwise
+  the normal path), "What is expiring soon?" and "Do I have expired stock?". Three read only Inventory tools, with supplier
+  names through the shared redactor.
+- Sample businesses: the trader shows copper cable and LED panel price rises and products from two suppliers; the
+  restaurant tracks expiry on paneer, milk, curd, spices, sauce and oil, with one expired sauce batch, items expiring
+  within 30 days and a cooking oil price rise. No headline figure changes.
+- Database schema 22: a backup is made before the update.
+
 ## v1.7.0 (2026-10-31) Alerts
 
 - Proactive alerts, in the app only (nothing is sent by email, SMS, WhatsApp or notification). Each module declares its

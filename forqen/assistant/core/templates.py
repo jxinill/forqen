@@ -83,6 +83,7 @@ class IntentMatch:
     period_name: str | None  # a PeriodName value, or None for an as-of-today intent
     stated_period: bool
     dates: Period | None = None  # a week or named month (period_name is then "custom")
+    subject: str = ""  # what a subject phrasing named, passed to the intent's tools as `subject`
 
 
 def normalise(question: str) -> str:
@@ -134,6 +135,8 @@ def match_intent(question: str, modules, default_period: str | None = None, toda
     `today` resolves weeks and named months (only intents that accept them); without it they never match."""
     if not question or any(q in question for q in ('"', "“", "”")):
         return None
+    if (named := _match_subject(question, modules)) is not None:
+        return named
     text = normalise(question)
     extra = _take_extra_period(text, today) if today is not None else None
     if extra is not None:
@@ -164,6 +167,20 @@ def match_intent(question: str, modules, default_period: str | None = None, toda
                 name = PeriodName.LAST_MONTH.value
             found.append(IntentMatch(intent, module, name, period is not None))
     return found[0] if len(found) == 1 else None
+
+
+def _match_subject(question: str, modules) -> IntentMatch | None:
+    """An intent's subject phrasing. A period or a condition in the subject stops the match, as for any other question."""
+    text = " ".join(question.lower().split()).rstrip("?!. ")
+    for module in modules:
+        for intent in module.intents:
+            for pattern in intent.subject_phrasings:
+                if match := re.fullmatch(pattern, text):
+                    words = normalise(match["subject"])
+                    if _take_period(words)[1] is not None or not _take_period(words)[2] or _CONDITION.search(words) or _FOLLOW_UP.search(words):
+                        return None
+                    return IntentMatch(intent, module, None, False, subject=match["subject"])
+    return None
 
 
 def _match_extra(extra: tuple[str, str, Period], modules) -> IntentMatch | None:

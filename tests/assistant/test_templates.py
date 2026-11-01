@@ -40,6 +40,10 @@ def modules(app):
 # ------------------------------------------------------------------ what matches
 
 MATCHES = {
+    # supplier prices and expiry
+    "Which supplier prices went up?": ("inventory.price_rises", None),
+    "What is expiring soon?": ("inventory.expiring", None),
+    "Do I have expired stock?": ("inventory.expired", None),
     # every Home suggested prompt
     "Analyse my financial performance.": ("finance.performance", None),
     "Explain my revenue and expenses.": ("finance.revenue_and_expenses", None),
@@ -102,6 +106,18 @@ MATCHES = {
 
 # Questions a template cannot answer faithfully: none may match (they go to the AI, or to the router without AI).
 NEAR_MISSES = [
+    "Which supplier prices went up last month?",  # a period: this is as of today
+    "Which supplier prices went up the most?",  # a ranking the template does not state
+    "Why did supplier prices go up?",  # a cause
+    "Did Rajhans raise prices?",  # a name
+    "Who is cheapest?",  # for what
+    "Who is cheapest for cables except copper?",  # an exclusion
+    "Who is cheapest for cables last month?",  # a period
+    "What is expiring next year?",  # another time
+    "What is expiring at the Pune branch?",  # a condition
+    "Do I have expired stock in the godown?",  # a condition
+    "Is this milk expired?",  # one thing
+    "Should I write off the expired stock?",  # advice
     "What needed my attention last month?",  # a period: alerts are as of now
     "Anything urgent about Sharma Traders?",  # a name
     "Anything urgent except the bills?",  # an exclusion

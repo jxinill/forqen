@@ -11,6 +11,9 @@ from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
 from forqen.models.wording import count_noun
 
 STOCK = "inventory.get_stock_summary"
+PRICES = "inventory.get_price_changes"
+COMPARE = "inventory.get_supplier_comparison"
+EXPIRY = "inventory.get_expiring_stock"
 LOW = "inventory.get_low_stock"
 SLOW = "inventory.get_slow_moving"
 VARIANCES = "inventory.get_count_variances"
@@ -134,7 +137,79 @@ def variances(inp: TemplateInput) -> str:
     return "\n".join(lines + _notes(inp, VARIANCES))
 
 
+def price_rises(inp: TemplateInput) -> str:
+    if empty := _empty(inp, PRICES):
+        return empty
+    n = inp.amount(PRICES, "Price rises")
+    if not n:
+        return " ".join([f"{inp.when}, no supplier has raised a price by {inp.value(PRICES, 'Counts as a rise from')} or more in the last 90 days."]
+                        + _notes(inp, PRICES))  # fmt: skip
+    lines = [f"{inp.when}, {_plural(n, 'supplier price has', 'supplier prices have')} gone up by {inp.value(PRICES, 'Counts as a rise from')} or more:"]
+    for r in inp.result(PRICES).rows[:LIST]:
+        margin = "" if r["gross_margin_old"] == "no selling price" else f"; gross margin {r['gross_margin_old']} to {r['gross_margin_new']}"
+        lines.append(f"- {r['product']} from {r['supplier']}: {r['old_cost']} to {r['new_cost']} per {r['unit']}, up {r['rise']} since {r['rose_on']}{margin}")
+    if any(r["gross_margin_old"] != "no selling price" for r in inp.result(PRICES).rows[:LIST]):
+        lines.append("Gross margin assumes your selling price stays the same.")
+    return "\n".join(lines + _notes(inp, PRICES))
+
+
+def cheapest(inp: TemplateInput) -> str | None:
+    """Only for a product matched exactly and bought from several suppliers; otherwise the normal path answers it."""
+    rows = inp.result(COMPARE).rows
+    if not rows:
+        return None
+    product = rows[0]["product"]
+    best = [r for r in rows if r["cheapest_for_this_unit"] == "yes"]
+    lines = [f"{inp.when}, for {product}:"] if best else [f"{inp.when}, for {product} no supplier is clearly cheapest in the same unit:"]
+    lines += [f"- {r['supplier']}: {r['latest_price']} per {r['unit']} on {r['date']}" + (" (cheapest)" if r["cheapest_for_this_unit"] == "yes" else "") for r in rows]
+    return "\n".join(lines)
+
+
+def _batches(rows) -> list[str]:
+    return [f"- {r['product']}, batch {r['batch']}: {r['quantity']}, {r['value_at_cost']}, expiry {r['expiry']}" for r in rows]
+
+
+def expiring(inp: TemplateInput) -> str:
+    if empty := _empty(inp, EXPIRY):
+        return empty
+    rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expiring soon"]
+    if not rows:
+        return " ".join([f"{inp.when}, nothing is expiring soon among the products that track expiry."] + _notes(inp, EXPIRY))
+    return "\n".join([f"{inp.when}, {inp.value(EXPIRY, 'Expiring soon value at cost')} of stock at cost is expiring soon (quantities estimated, "
+                      "first expiry first out):", *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+
+
+def expired(inp: TemplateInput) -> str:
+    if empty := _empty(inp, EXPIRY):
+        return empty
+    rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expired"]
+    if not rows:
+        return " ".join([f"{inp.when}, no stock has expired among the products that track expiry."] + _notes(inp, EXPIRY))
+    return "\n".join([f"{inp.when}, you have {inp.value(EXPIRY, 'Expired value at cost')} of expired stock at cost (quantities estimated, first "
+                      "expiry first out):", *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+
+
 INTENTS = (
+    Intent("inventory.price_rises", (
+        r"which supplier prices? (?:went|have gone|has gone) up",
+        r"(?:have|did) (?:any )?supplier prices? (?:gone|go) up",
+        r"which suppliers? (?:raised|increased|has raised|have raised) (?:their |its )?prices?",
+        rf"(?:show )?{MY}supplier price (?:rises|increases)",
+    ), (PRICES,), price_rises, period=PeriodUse.NONE),
+    Intent("inventory.cheapest", (), (COMPARE,), cheapest, period=PeriodUse.NONE, subject_phrasings=(
+        r"(?:please )?who is (?:the )?cheapest(?: supplier)? for (?P<subject>[a-z0-9].*)",
+        r"(?:please )?which supplier is (?:the )?cheapest for (?P<subject>[a-z0-9].*)",
+    )),
+    Intent("inventory.expiring", (
+        r"what is expiring(?: soon)?",
+        r"what (?:stock|items|products) (?:is|are) expiring(?: soon)?",
+        rf"(?:show )?{MY}expiring stock",
+    ), (EXPIRY,), expiring, period=PeriodUse.NONE),
+    Intent("inventory.expired", (
+        r"do (?:i|we) have (?:any )?expired stock",
+        r"(?:is|are) (?:there )?any(?:thing)? expired",
+        r"what (?:stock )?has expired",
+    ), (EXPIRY,), expired, period=PeriodUse.NONE),
     Intent("inventory.low_stock", (
         r"what is (?:running|getting) low(?: on stock)?",
         r"what (?:am i|are we) (?:running|getting) low on",
@@ -178,7 +253,7 @@ INTENTS = (
 # 1, so "how much did I spend on stock purchases" brings in Finance (spend) and Inventory (stock) together, and "which
 # products sold best" stays with Sales.
 TOPICS = (
-    (r"\bstock\b", 3), (r"\binventory\b", 3), (r"\bre-?order", 3), (r"\brunning low\b|\blow on\b|\bgetting low\b", 3),
+    (r"\bsupplier prices?\b|\bcheapest\b|\bprices? (?:went|gone) up\b", 3), (r"\bexpir", 3), (r"\bstock\b", 3), (r"\binventory\b", 3), (r"\bre-?order", 3), (r"\brunning low\b|\blow on\b|\bgetting low\b", 3),
     (r"\bslow[- ]moving\b", 3), (r"\bingredients?\b", 3), (r"\busage\b|\bused up\b|\buse[ds]? (?:the )?most\b", 3),
     (r"\bwastage\b|\bspoil", 3), (r"\bshortages?\b|\bshrinkage\b", 3), (r"\bwarehouse\b|\bgodown\b", 3),
     (r"\bon hand\b|\bunits? left\b", 3),
