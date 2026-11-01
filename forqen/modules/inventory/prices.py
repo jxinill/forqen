@@ -3,8 +3,8 @@ Pure functions over purchase lines. Costs are compared only for the same product
 unit is listed separately, never converted or mixed.
 
 A price rise: a purchase in the last 90 days whose unit cost is at least the threshold above the previous purchase from
-the same supplier, or above that supplier's weighted average over the 90 days before it, with the latest cost from that
-supplier still that far above the old cost. When several qualify, the earliest is shown: the rise since it began.
+the same supplier, or above that supplier's weighted average over the 90 days before it, with every cost from that
+supplier since then still that far above the old cost. When several qualify, the earliest is shown: the rise since it began.
 
 "Cheaper" is said only between two prices in the same unit, each at most 180 days old, and always with the dates.
 
@@ -102,9 +102,11 @@ def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int
     for series in _series(points).values():
         latest = series[-1]
         found = None
+        lowest_since = latest.unit_cost_paise
         for point in reversed(series):
             if point.day < today - timedelta(days=RECENT_RISE_DAYS):
                 break
+            lowest_since = min(lowest_since, point.unit_cost_paise)
             previous, average = _comparisons(series, point)
             old, basis = None, ""
             if previous is not None and change_percent(point.unit_cost_paise, previous.unit_cost_paise) >= threshold:
@@ -113,9 +115,8 @@ def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int
                 old, basis = average, "90-day average"
             if old is None:
                 continue
-            rise = change_percent(latest.unit_cost_paise, old)
-            if rise is not None and rise >= threshold:  # otherwise the price has come back down since
-                found = (point.day, old, basis, rise)
+            if change_percent(lowest_since, old) >= threshold:  # otherwise the price has come back down since
+                found = (point.day, old, basis, change_percent(latest.unit_cost_paise, old))
         if found is None:
             continue
         risen_on, old, basis, rise = found

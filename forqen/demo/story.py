@@ -87,11 +87,14 @@ def _price_rises(purchases: list[DemoPurchase], rises, start: date) -> list[Demo
             if d.supplier_name != supplier or d.purchase_date < start:
                 continue
             for n, line in enumerate(d.lines):
-                if line.product_name != product or (parts := _split(line, high)) is None:
+                if line.product_name != product:
                     continue
-                first, other = parts
+                first, other = _split(line, high) or (None, line)  # too small to split: all from the second supplier, so the rise holds
                 number += 1
-                lines = (*d.lines[:n], first, *d.lines[n + 1:])
+                lines = (*d.lines[:n], *((first,) if first else ()), *d.lines[n + 1:])
+                if not lines:
+                    purchases[index] = DemoPurchase(replace(d, supplier_name=second).validated())
+                    break
                 purchases[index] = DemoPurchase(replace(d, total_paise=sum(x.line_total_paise for x in lines), lines=lines).validated())
                 purchases.append(DemoPurchase(PurchaseDraft(d.purchase_date, other.line_total_paise, (other,), second,
                                                             f"{''.join(w[0] for w in second.split())}-{d.purchase_date:%y%m%d}-{number}").validated()))  # fmt: skip

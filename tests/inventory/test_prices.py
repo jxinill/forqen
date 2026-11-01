@@ -76,6 +76,11 @@ def test_the_rise_is_shown_from_where_it_began():
     assert rise.old_basis == "previous purchase"
 
 
+def test_a_dip_after_a_rise_starts_the_rise_again():
+    rise = price_rises([point(80, 143_00), point(70, 155_00), point(60, 139_00), point(30, 148_00), point(5, 157_00)], TODAY)[0]
+    assert rise.risen_on == TODAY - timedelta(days=30) and rise.old_cost_paise == 139_00
+
+
 def test_a_free_line_or_a_purchase_with_no_supplier_is_left_out():
     assert price_rises([point(30, 0), point(5, 100_00)], TODAY) == []
     assert price_rises([point(30, 100_00, supplier=""), point(5, 200_00, supplier="")], TODAY) == []
