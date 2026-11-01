@@ -222,7 +222,8 @@ NEW_FINANCE_TOOLS = {"finance__get_billing_status", "finance__get_cash_position"
                      "finance__get_bills_due", "finance__get_payment_behaviour", "finance__get_cash_forecast",
                      "finance__get_projected_balance", "finance__get_invoices_issued",
                      "finance__get_open_quotations", "finance__get_ca_pack_link",
-                     "alerts__get_active_alerts"}  # added after this snapshot (Phases 3.1, 4.5, 5.2, 5.3, 5.4, 6.0, 6.1, 6.2)
+                     "alerts__get_active_alerts", "inventory__get_price_changes", "inventory__get_supplier_comparison",
+                     "inventory__get_expiring_stock"}  # added after this snapshot (Phases 3.1, 4.5, 5.2, 5.3, 5.4, 6.0, 6.1, 6.2, 6.3)
 
 
 def _without_new_finance_tools(case: dict) -> dict:

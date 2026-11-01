@@ -21,7 +21,8 @@ from forqen.modules.sales.repository import PlannedOrder
 
 DEMO_TODAY = date(2026, 10, 9)
 TRADERS, KITCHEN, NEW_SHOP = "biz_demo_traders", "biz_demo_kitchen", "biz_demo_newshop"
-TOOLS = ("get_stock_summary", "get_low_stock", "get_slow_moving", "get_count_variances", "get_usage", "get_purchases_summary")
+TOOLS = ("get_stock_summary", "get_low_stock", "get_slow_moving", "get_count_variances", "get_usage", "get_purchases_summary", "get_price_changes",
+         "get_supplier_comparison", "get_expiring_stock")
 D = Decimal
 
 

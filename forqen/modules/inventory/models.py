@@ -65,9 +65,17 @@ class PurchaseLineDraft:
     unit_cost_paise: int
     line_total_paise: int
     unit: Unit = Unit.PIECE
+    stated_unit: Unit | None = None  # the unit the file or form states for this line (None: the product's own unit)
+    batch_ref: str = ""  # optional, for products that track expiry
+    expiry_date: date | None = None
 
     def validated(self) -> PurchaseLineDraft:
         name = clean_name(self.product_name)
+        batch = clean_name(self.batch_ref)
+        if len(batch) > MAX_REFERENCE:
+            raise ValidationError(f"{name}: batch reference must be at most {MAX_REFERENCE} characters.")
+        if self.expiry_date is not None and not isinstance(self.expiry_date, date):
+            raise ValidationError(f"{name}: expiry date is not a date.")
         if not name:
             raise ValidationError("Each purchase line needs a product.")
         quantity = parse_quantity(self.quantity)
@@ -77,7 +85,7 @@ class PurchaseLineDraft:
         if self.line_total_paise != expected:
             raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit cost "
                                   f"({rupees_text(expected)}).")  # fmt: skip
-        return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit))
+        return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit), batch_ref=batch)
 
 
 @dataclass(frozen=True)
@@ -102,6 +110,9 @@ class PurchaseDraft:
         if not self.lines:
             raise ValidationError("A purchase needs at least one line (product, quantity and cost).")
         lines = tuple(line.validated() for line in self.lines)
+        for line in lines:
+            if line.expiry_date is not None and line.expiry_date < self.purchase_date:
+                raise ValidationError(f"{line.product_name}: the expiry date {line.expiry_date:%d %b %Y} is before the purchase date.")
         lines_sum = sum(line.line_total_paise for line in lines)
         if lines_sum != self.total_paise:
             raise ValidationError(f"Purchase total {rupees_text(self.total_paise)} does not equal the sum of its lines "
@@ -113,6 +124,8 @@ class PurchaseDraft:
         parts = [self.purchase_date.isoformat(), name_key(self.supplier_name), clean_name(self.reference).casefold(),
                  str(self.total_paise)]  # fmt: skip
         parts += [f"{name_key(line.product_name)}|{line.quantity}|{line.unit_cost_paise}" for line in self.lines]
+        # Batches only when given, so purchases without them keep the fingerprint they always had.
+        parts += [f"{line.batch_ref.casefold()}|{line.expiry_date}" for line in self.lines if line.batch_ref or line.expiry_date]
         return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -125,6 +138,8 @@ class PurchaseLine:
     quantity: Decimal
     unit_cost_paise: int
     line_total_paise: int
+    batch_ref: str = ""
+    expiry_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +229,7 @@ class AdjustmentDraft:
     quantity_change: Decimal  # negative takes stock away, positive adds it
     reason: AdjustmentReason | None
     note: str = ""
+    batch_ref: str = ""  # the batch it came from, when known (a write-off of expired stock)
 
     def validated(self) -> AdjustmentDraft:
         if self.reason is None or not str(self.reason):
@@ -244,6 +260,20 @@ class Adjustment:
     reason: AdjustmentReason
     note: str
     created_by_name: str
+    is_demo: bool
+    batch_ref: str = ""
+
+
+@dataclass(frozen=True)
+class BatchCount:
+    """A stock count of one batch: it replaces the estimate for that batch from that date."""
+
+    id: int
+    product_id: int
+    batch_ref: str
+    count_date: date
+    counted_quantity: Decimal
+    counted_by_name: str
     is_demo: bool
 
 
@@ -276,7 +306,7 @@ class InventoryImportBatch:
 
 
 __all__ = [
-    "Adjustment", "AdjustmentDraft", "AdjustmentReason", "CountDraft", "CountSource", "InventoryDataState",
+    "Adjustment", "AdjustmentDraft", "AdjustmentReason", "BatchCount", "CountDraft", "CountSource", "InventoryDataState",
     "InventoryImportBatch", "Purchase", "PurchaseDraft", "PurchaseLine", "PurchaseLineDraft", "StockCount", "line_total",
     "parse_quantity",
 ]  # fmt: skip

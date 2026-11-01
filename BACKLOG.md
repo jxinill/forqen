@@ -27,15 +27,15 @@ Done:
 - **6.0 Invoices and quotations with UPI QR** (v1.5.0). Invoices and quotations made in Forqen with GST when the business has a GSTIN, gap-free numbering per financial year, cancellation that keeps the number, quotation conversion, PDFs with a UPI QR code, WhatsApp sharing.
 - **6.1 CA monthly pack** (v1.6.0). A workbook and PDF cover for a month, quarter or financial year: summary, sales and purchase registers, GST as recorded (never GST payable), transactions, ageing, stock, things to check and a reconciliation against the app's figures; optional GST on supplier bills.
 - **6.2 Proactive alerts** (v1.7.0). Fixed alert rules declared by each module (cash shortfall, overdue customers, broken promises, bills overdue or due soon, payment links to review, expense jumps, unusual transactions, lapsed customers, low stock, running out, overdue tasks, reminders today), a Needs attention panel on Home, an Alerts page with snooze, dismiss and history, settings per rule; payment link suggestions; CA pack everyday sales summed per month.
+- **6.3 Supplier price changes and expiry tracking** (v1.8.0). Cost history by supplier and unit, price rises with the margin effect, supplier comparison; optional expiry per product with batches, first expiry first out estimates, write off and alerts.
 
 Next:
 
-1. **6.3 Supplier price changes and expiry tracking.** What each supplier charged over time, and stock expiry dates with reminders.
-2. **6.4 Staff attendance, salaries and advances.**
-3. **6.5 A photo of a bill turned into a purchase entry.**
-4. **6.6 Import from Tally.**
-5. **6.7 Hindi and Gujarati.** Questions and the interface.
-6. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
+1. **6.4 Staff attendance, salaries and advances.**
+2. **6.5 A photo of a bill turned into a purchase entry.**
+3. **6.6 Import from Tally.**
+4. **6.7 Hindi and Gujarati.** Questions and the interface.
+5. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
    - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
    - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).
@@ -63,6 +63,7 @@ Next:
 
 ## Later
 
+- Possibly bad debt label for invoices overdue more than a year, with the owner deciding whether to write off
 - **Purchases on credit.** Every demo purchase is paid on its date (cash basis). Supplier bills with due dates belong with Finance payables.
 - **Recipes.** Selling a dish does not reduce ingredient stock, because Forqen does not know recipes; the difference at each count is shown as "Used between counts". Recipes would let Forqen estimate expected usage and show real wastage.
 - **Known limits of the AI payload leak check** (`forqen/assistant/core/registry.py`): names shorter than 3 characters are not scanned (they would match ordinary words); a name identical to a category or transaction-type word is not scanned; each result's fixed `calculation` text is not scanned.

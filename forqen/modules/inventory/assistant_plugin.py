@@ -20,12 +20,13 @@ from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, 
 from forqen.assistant.core.periods import Period, PeriodName, resolve_period
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
-from forqen.models.money import format_money, format_number, record_exact, round_half_up
+from forqen.models.money import format_money, format_number, format_percent, record_exact, round_half_up
 from forqen.models.parties import Product, ProductKind, name_key
 from forqen.models.wording import agree, count_noun
 from forqen.services.auth import BusinessContext
 
 from .assistant_templates import INTENTS, TOPICS
+from .expiry import ESTIMATE_LABEL
 from .service import InventoryService
 
 MODULE_ID = "inventory"
@@ -148,6 +149,78 @@ class InventoryTools:
         return self._inventory.supplier_names(ctx)
 
     # ------------------------------------------------------------------ tools
+
+    def price_changes(self, ctx, args, names: Redactor) -> ToolResult:
+        tool = _name("get_price_changes")
+        today = self._inventory.today()
+        if empty := self._empty(ctx, "get_price_changes", "Supplier price rises", f"As of {today:%d %b %Y}"):
+            return empty
+        threshold = self._inventory.rise_threshold(ctx)
+        rises = self._inventory.price_rises(ctx)
+        effects = self._inventory.margin_effects(ctx, rises)
+        source = "Your purchase records" + names.when_redacted("; supplier names replaced with labels")
+        how = (f"A rise of {threshold}% or more against the previous purchase from the same supplier or that supplier's average over the "
+               "90 days before it, in the same unit, in the last 90 days and still in force. Gross margin assumes the selling price stays the same.")  # fmt: skip
+        rows = []
+        for r in rises[:MAX_ROWS]:
+            effect = effects.get((r.product_id, r.supplier))
+            rows.append({"product": r.product_name, "supplier": names(r.supplier, "Supplier"), "unit": r.unit.label,
+                         "old_cost": _money(int(round_half_up(r.old_cost_paise))), "compared_with": r.old_basis,
+                         "new_cost": _money(r.new_cost_paise), "rise": format_percent(r.rise_percent), "rose_on": f"{r.risen_on:%d %b %Y}",
+                         "gross_margin_old": format_percent(effect.old_margin_percent) if effect else "no selling price",
+                         "gross_margin_new": format_percent(effect.new_margin_percent) if effect else "no selling price"})  # fmt: skip
+        return ToolResult(tool, "Supplier price rises", f"As of {today:%d %b %Y}", source, how,
+                          (Fact("Price rises", str(len(rises)), amount=len(rises), unit="count"),
+                           Fact("Counts as a rise from", f"{threshold}%", amount=threshold, unit="percent")), tuple(rows), missing=tuple(self._demo(ctx)))  # fmt: skip
+
+    def supplier_comparison(self, ctx, args, names: Redactor) -> ToolResult:
+        """Each supplier's latest price for products bought from more than one in the last 180 days. "Cheapest" only between
+        prices in the same unit. `subject` (from a template): the product must match by name exactly, otherwise nothing is found."""
+        tool = _name("get_supplier_comparison")
+        today = self._inventory.today()
+        when = f"As of {today:%d %b %Y}"
+        if empty := self._empty(ctx, "get_supplier_comparison", "Supplier comparison", when):
+            return empty
+        wanted = str(args.get("subject") or args.get("product") or "").strip()
+        source = "Your purchase records" + names.when_redacted("; supplier names replaced with labels")
+        how = "Each supplier's latest price in the last 180 days. Cheapest is said only between prices in the same unit."
+        comparisons = self._inventory.supplier_comparison(ctx)
+        if wanted:
+            exact = [c for c in comparisons if name_key(c.product_name) == name_key(wanted)]
+            partial = [c for c in comparisons if name_key(wanted) in name_key(c.product_name)]
+            comparisons = exact or ([] if args.get("subject") or len(partial) != 1 else partial)
+            if not comparisons:
+                return ToolResult(tool, "Supplier comparison", when, source, how,
+                                  missing=(f"No product called “{wanted}” was bought from more than one supplier in the last 180 days.",))  # fmt: skip
+        rows = tuple({"product": c.product_name, "supplier": names(x.supplier, "Supplier"), "unit": x.unit.label, "latest_price": _money(x.unit_cost_paise),
+                      "date": f"{x.day:%d %b %Y}", "cheapest_for_this_unit": "yes" if c.cheapest.get(x.unit) is x else "no"}
+                     for c in comparisons[:MAX_ROWS] for x in c.prices)  # fmt: skip
+        return ToolResult(tool, "Supplier comparison", when, source, how,
+                          (Fact("Products compared", str(len(comparisons)), amount=len(comparisons), unit="count"),), rows, missing=tuple(self._demo(ctx)))  # fmt: skip
+
+    def expiring_stock(self, ctx, args, names: Redactor) -> ToolResult:
+        tool = _name("get_expiring_stock")
+        today = self._inventory.today()
+        if empty := self._empty(ctx, "get_expiring_stock", "Expired and expiring stock", f"As of {today:%d %b %Y}"):
+            return empty
+        products = self._inventory.expiry_overview(ctx)
+        how = (f"Quantities are {ESTIMATE_LABEL}. Value at the batch's own purchase cost. Expiring soon: within each product's window "
+               "(the default is 30 days).")  # fmt: skip
+        rows = []
+        for status, pick in (("expired", lambda p: p.expired), ("expiring soon", lambda p: p.expiring)):
+            for p in products:
+                for b in pick(p):
+                    rows.append({"status": status, "product": p.product_name, "batch": b.label, "expiry": f"{b.expiry_date:%d %b %Y}",
+                                 "quantity": f"{format(b.remaining.normalize(), 'f')} {p.unit}",
+                                 "value_at_cost": _value(b.value_paise)})  # fmt: skip
+        expired, expiring = sum(p.expired_value for p in products), sum(p.expiring_value for p in products)
+        count = (sum(len(p.expired) for p in products), sum(len(p.expiring) for p in products))
+        return ToolResult(tool, "Expired and expiring stock", f"As of {today:%d %b %Y}", SOURCE, how,
+                          (Fact("Products tracking expiry", str(len(products)), amount=len(products), unit="count"),
+                           Fact("Expired batches", str(count[0]), amount=count[0], unit="count"), Fact("Expired value at cost", _money(expired), amount=expired, unit="paise"),
+                           Fact("Batches expiring soon", str(count[1]), amount=count[1], unit="count"),
+                           Fact("Expiring soon value at cost", _money(expiring), amount=expiring, unit="paise")), tuple(rows[:MAX_ROWS]),
+                          missing=(*(() if products else ("No product tracks expiry.",)), *self._demo(ctx)))  # fmt: skip
 
     def stock_summary(self, ctx, args, names: Redactor) -> ToolResult:
         tool, title = _name("get_stock_summary"), "Stock summary"
@@ -414,6 +487,13 @@ def inventory_manifest(inventory: InventoryService) -> ModuleManifest:
              "with value at cost, for counts in a period.", tools.usage, _period_schema()),
         tool("get_purchases_summary", "Stock purchases recorded in Inventory for a period: total, by product and by supplier.",
              tools.purchases_summary, _period_schema()),
+        tool("get_price_changes", "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming "
+             "the selling price stays the same.", tools.price_changes, none, takes_period=False),
+        tool("get_supplier_comparison", "For products bought from more than one supplier in the last 180 days: each supplier's latest "
+             "price and date, and which is cheapest in the same unit. Optionally for one product.", tools.supplier_comparison,
+             {"type": "object", "properties": {"product": {"type": "string"}}}, takes_period=False),
+        tool("get_expiring_stock", "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first "
+             "expiry first out) and value at cost.", tools.expiring_stock, none, takes_period=False),
     )  # fmt: skip
     return ModuleManifest(
         id=MODULE_ID,

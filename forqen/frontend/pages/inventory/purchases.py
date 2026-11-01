@@ -36,7 +36,8 @@ def _purchases(services: AppServices, ctx: BusinessContext) -> None:
     with st.expander("Purchase lines", icon=":material/list_alt:"):
         rows = [{"Date": p.purchase_date, "Reference": p.reference or "—", "Product": line.product_name,
                  "Quantity": qty(line.quantity) + f" {line.unit.label}", "Unit cost": money(line.unit_cost_paise),
-                 "Line total": money(line.line_total_paise)} for p in purchases[:300] for line in p.lines]  # fmt: skip
+                 "Line total": money(line.line_total_paise), "Batch": line.batch_ref or "—",
+                 "Expiry": f"{line.expiry_date:%d %b %Y}" if line.expiry_date else "—"} for p in purchases[:300] for line in p.lines]  # fmt: skip
         with money_view(r for p in purchases[:300] for line in p.lines for r in (line.unit_cost_paise, line.line_total_paise)):
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
@@ -58,8 +59,8 @@ def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:
 def _import(services: AppServices, ctx: BusinessContext) -> None:
     section_title("Import purchases")
     st.markdown("One row per purchase line: **purchase reference**, **date**, **supplier**, **product**, **quantity** and "
-                "**unit cost** (optional line total and unit). Rows with the same reference form one purchase, whose total is "
-                "the sum of its lines.")  # fmt: skip
+                "**unit cost** (optional line total, unit, batch reference and expiry date). Rows with the same reference form one "
+                "purchase, whose total is the sum of its lines.")  # fmt: skip
     staged = upload_and_map(ImportKind.PURCHASES, key=KEY)
     if staged is None:
         return
@@ -135,12 +136,15 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             reference = left.text_input("Bill number (optional)", max_chars=60)
             due = right.date_input("Due date (optional)", value=None, format="DD/MM/YYYY",
                                    help="Empty: suggested from the supplier's credit days (30 days when none are set).") if credit else None  # fmt: skip
-            lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost in rupees": [0.0]}), num_rows="dynamic",
+            lines = st.data_editor(pd.DataFrame({"Product": [""], "Quantity": [1.0], "Unit cost in rupees": [0.0], "Batch (optional)": [""],
+                                                 "Expiry date, DD/MM/YYYY (optional)": [""]}), num_rows="dynamic",
                                    hide_index=True, width="stretch", key="inv_add_lines")  # fmt: skip
+            st.caption("Batch and expiry date are for products that track expiry (turn it on in the product's stock settings).")
             saved = st.form_submit_button("Save purchase", type="primary")
         if saved:
             rows = [{"date": when, "supplier": supplier, "reference": reference, "product": _cell(r["Product"]),
-                     "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost in rupees"])}
+                     "quantity": _cell(r["Quantity"]), "unit_cost": _cell(r["Unit cost in rupees"]),
+                     "batch": _cell(r["Batch (optional)"]), "expiry": _cell(r["Expiry date, DD/MM/YYYY (optional)"])}
                     for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
             try:
                 result = services.inventory.add_purchase(ctx, rows, on_credit=credit, due_date=due)

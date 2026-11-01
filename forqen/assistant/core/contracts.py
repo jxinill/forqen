@@ -249,6 +249,11 @@ class Intent:
     extra_periods: tuple[str, ...] = ()  # also "today"
     # Only with one of its extra periods: "what is due" alone is not "what is due today" (the phrasings leave the period out).
     extra_period_required: bool = False
+    # The whole question, lower-cased, with a (?P<subject>...) group naming one thing ("who is cheapest for <product>").
+    # The subject keeps its digits and dots ("1.5 sq mm"), so its tools must accept only an exact name and its render
+    # must decline otherwise; the question then takes the normal path.
+    subject_phrasings: tuple[str, ...] = ()
+
 
 @dataclass(frozen=True)
 class ModuleManifest:

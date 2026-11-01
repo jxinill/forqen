@@ -160,6 +160,8 @@ class Product:
     kind: ProductKind = ProductKind.SOLD
     tracks_stock: bool = False
     reorder_level: Decimal | None = None
+    tracks_expiry: bool = False  # off by default: purchases of this product may carry a batch and expiry date
+    expiry_window_days: int | None = None  # "expiring soon" within this many days (None: the default, 30)
 
     @property
     def sales_reduce_stock(self) -> bool:
@@ -177,6 +179,8 @@ class ProductDraft:
     kind: ProductKind = ProductKind.SOLD
     tracks_stock: bool = False
     reorder_level: Decimal | None = None
+    tracks_expiry: bool = False
+    expiry_window_days: int | None = None
 
     def validated(self) -> ProductDraft:
         errors = []

@@ -18,6 +18,7 @@ from forqen.models.parties import CustomerDraft
 from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.inventory.models import AdjustmentDraft
 from forqen.modules.inventory.repository import InventoryRepository, PlannedPurchase
+from .story import sample_story
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
 
@@ -61,6 +62,8 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
             or not services.inventory.data_state(ctx).is_empty):  # fmt: skip
         raise ValidationError("Demo data can only be loaded into a business with no finance, sales or inventory records.")
     data = demo_dataset(services, ctx, include_sentinels=include_sentinels, months=months)
+    if ctx.business.is_sample:
+        data = sample_story(data)  # supplier price rises and expiry dates, without changing a headline figure
 
     customers = ctx.repository(CustomerRepository)
     products = ctx.repository(ProductRepository)

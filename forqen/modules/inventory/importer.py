@@ -58,6 +58,8 @@ PURCHASE_FIELDS: tuple[InventoryField, ...] = (
     InventoryField("unit_cost", "Unit cost", ("unit cost", "cost", "rate", "purchase price", "price", "cost per unit"), True),
     InventoryField("line_total", "Line total", ("line total", "amount", "line amount", "value", "item total")),
     InventoryField("unit", "Unit", ("unit", "uom", "unit of measure")),
+    InventoryField("batch", "Batch reference", ("batch", "batch reference", "batch no", "batch number", "lot", "lot no")),
+    InventoryField("expiry", "Expiry date", ("expiry", "expiry date", "exp date", "best before", "use by")),
 )  # fmt: skip
 
 COUNT_FIELDS: tuple[InventoryField, ...] = (
@@ -213,7 +215,7 @@ def _unit(row: dict[str, Any]) -> Unit:
     return unit
 
 
-def _purchase_line(row: dict[str, Any]) -> PurchaseLineDraft:
+def _purchase_line(row: dict[str, Any], date_format: DateFormat = DateFormat.DAY_FIRST) -> PurchaseLineDraft:
     product = _text(row.get("product"))
     if not product:
         raise ValidationError("Product is missing.")
@@ -224,7 +226,14 @@ def _purchase_line(row: dict[str, Any]) -> PurchaseLineDraft:
         given = _money(row.get("line_total"), "Line total")
         if given != expected:
             raise ValidationError(f"Line total {rupees_text(given)} does not equal quantity × unit cost ({rupees_text(expected)}).")
-    return PurchaseLineDraft(product, quantity, cost, expected, _unit(row))
+    expiry = None
+    if _text(row.get("expiry")):
+        try:
+            expiry = parse_date(row.get("expiry"), date_format)
+        except ValueError as exc:
+            raise ValidationError(f"Expiry date: {exc}") from exc
+    unit = _unit(row)
+    return PurchaseLineDraft(product, quantity, cost, expected, unit, unit if _text(row.get("unit")) else None, _text(row.get("batch")), expiry)
 
 
 def validate_purchase_rows(
@@ -258,7 +267,7 @@ def validate_purchase_rows(
             for other in group[1:]:
                 if _date(other.get("date"), options, "Purchase date") != when or name_key(_text(other.get("supplier"))) != name_key(supplier):
                     raise ValidationError("Rows of this purchase disagree on date or supplier.")
-            lines = tuple(_purchase_line(r) for r in group)
+            lines = tuple(_purchase_line(r, options.date_format) for r in group)
             draft = PurchaseDraft(when, sum(line.line_total_paise for line in lines), lines, supplier,
                                   _text(group[0].get("reference"))).validated()  # fmt: skip
         except ValidationError as exc:

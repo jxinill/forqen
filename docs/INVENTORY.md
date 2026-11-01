@@ -96,3 +96,21 @@ Generated in `forqen/demo/stock.py`, consistent with the demo Finance and Sales 
 - **Demo New Shop** stays empty.
 
 `tools/reset_demo_data.py` replaces inventory together with Finance and Sales, for demo businesses only.
+
+## Supplier prices and expiry (Phase 6.3)
+
+`prices.py` and `expiry.py` are pure functions over purchase lines and stock movements.
+
+- **Units.** Each purchase line stores the unit it states (NULL: the product's unit). Costs are compared only for the same
+  product, supplier and unit, and are never converted.
+- **Price rise.** A purchase in the last 90 days at least the threshold above the previous purchase from that supplier or
+  that supplier's weighted average over the 90 days before it, with the latest cost still that far above the old one. When
+  several qualify the earliest is shown: the rise since it began.
+- **Batches.** What is left of a batch is an estimate: sales, usage at a count and write-offs come from the earliest
+  expiring batch, after stock with no expiry date. An adjustment naming a batch comes from that batch first. A count of a
+  batch replaces the estimate from that date without changing expected stock, so the two can differ; the difference is shown.
+- **Expiry day.** A batch can be used through its expiry date and is expired from the next day. Value is at the batch's own
+  purchase cost.
+- **Samples.** `forqen/demo/story.py` runs only for `Sample:` businesses, after generation: lines are split between two
+  suppliers on the same date with the same total quantity and cost, so every headline figure stays exact. A second supplier
+  appears in Inventory only: Finance's bills still name the usual supplier.

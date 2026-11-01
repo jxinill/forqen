@@ -75,7 +75,7 @@ TABLE_NOTES = {
     "finance_saved_metrics": "Calculations saved in the Metrics Center.",
     "sales_orders": "Sales orders (Sales booked).", "sales_order_lines": "The items of each sales order.",
     "sales_import_batches": "Each file imported into Sales.",
-    "inventory_purchases": "Stock purchases.", "inventory_purchase_lines": "The items of each stock purchase.",
+    "inventory_batch_counts": "Stock counts of one batch.", "inventory_purchases": "Stock purchases.", "inventory_purchase_lines": "The items of each stock purchase.",
     "inventory_counts": "Stock counts.", "inventory_adjustments": "Stock adjustments with their reasons.",
     "inventory_import_batches": "Each file imported into Inventory.",
     "customers": "Customers.", "products": "Products and their stock settings.", "suppliers": "Suppliers.",

@@ -10,11 +10,14 @@ from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
 from forqen.models.parties import ProductKind, parse_reorder_level
 from forqen.modules.inventory.calculations import MovementKind, counts_as_usage
+from forqen.modules.inventory.expiry import DEFAULT_WINDOW_DAYS, ESTIMATE_LABEL
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, key_value_list, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
+from .expiry_page import by_batch
+from .supplier_prices import show_history
 from .common import (
     COSTING_METHOD,
     EXPECTED_HELP,
@@ -56,6 +59,20 @@ def _settings(services: AppServices, ctx: BusinessContext, product) -> None:
             else:
                 flash(f"Saved the stock settings for {md(product.name)}.")
                 st.rerun()
+        with st.form(f"inv_expiry_{product.id}", border=False):
+            track = st.checkbox("Track expiry", value=product.tracks_expiry,
+                                help="Purchases of it can then carry a batch and an expiry date, and it appears on the Expiry page.")  # fmt: skip
+            window = st.number_input(f"Expiring soon within (days). The default is {DEFAULT_WINDOW_DAYS}", min_value=1, max_value=365,
+                                     value=product.expiry_window_days or DEFAULT_WINDOW_DAYS, step=1)  # fmt: skip
+            saved_expiry = st.form_submit_button("Save expiry settings")
+        if saved_expiry:
+            try:
+                services.inventory.update_expiry_settings(ctx, product.id, track, None if window == DEFAULT_WINDOW_DAYS else int(window))
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Saved the expiry settings for {md(product.name)}.")
+                st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -96,6 +113,15 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not product.tracks_stock:
         st.info("This product does not track stock, so it has no expected stock. Turn on stock tracking in the settings "
                 "above to follow it.", icon=":material/info:")  # fmt: skip
+
+    section_title("Cost history")
+    show_history(services, ctx, product, chart=False)
+    if product.tracks_expiry:
+        section_title("Batches")
+        st.caption(f"What is left of each batch is {ESTIMATE_LABEL}.")
+        batches = services.inventory.product_batches(ctx, product.id)
+        if batches is not None:
+            by_batch(batches)
 
     section_title("Movements")
     if not detail.timeline:

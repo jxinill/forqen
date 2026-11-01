@@ -160,6 +160,34 @@
        ],
        "type": "object"
       }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
      }
     ]
    },
@@ -352,6 +380,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      }
@@ -1578,6 +1634,34 @@
       }
      },
      {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
       "description": "For a period with a net loss: net loss (Finance), stock purchases and the change in stock value at cost (Inventory), showing how much of the spending is still held as stock and how much of the loss that does not explain. A management view, not accounting.",
       "name": "profitstock__explain_loss_with_stock",
       "parameters": {
@@ -1975,6 +2059,34 @@
        ],
        "type": "object"
       }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
      }
     ]
    },
@@ -2214,6 +2326,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      }
@@ -2509,6 +2649,34 @@
        ],
        "type": "object"
       }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
      }
     ]
    },
@@ -2800,6 +2968,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      }
@@ -3690,6 +3886,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      },
@@ -5503,6 +5727,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      },
@@ -7497,6 +7749,34 @@
        "required": [
         "period"
        ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "Recent supplier price rises: old and new unit cost, the rise and the gross margin effect, assuming the selling price stays the same.",
+      "name": "inventory__get_price_changes",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "For products bought from more than one supplier in the last 180 days: each supplier's latest price and date, and which is cheapest in the same unit. Optionally for one product.",
+      "name": "inventory__get_supplier_comparison",
+      "parameters": {
+       "properties": {
+        "product": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     {
+      "description": "Expired and expiring stock by batch for products that track expiry: quantity (an estimate, first expiry first out) and value at cost.",
+      "name": "inventory__get_expiring_stock",
+      "parameters": {
+       "properties": {},
        "type": "object"
       }
      },
