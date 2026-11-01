@@ -11,7 +11,6 @@ from streamlit.testing.v1 import AppTest
 
 from forqen.frontend.pages.admin import payroll as payroll_page
 from forqen.models.identity import Permission
-from forqen.modules.admin.payroll import STATUTORY_NOTE
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +72,7 @@ def text(at: AppTest) -> str:
 def test_the_payroll_page_shows_the_note_and_the_month_to_the_owner():
     at = run("payroll")
     assert "notice(STATUTORY_NOTE" in inspect.getsource(payroll_page)  # a notice is raw HTML, which AppTest does not expose
-    assert "Days not marked" in text(at) and [m for m in at.metric if m.label == "Net payable"]
+    assert "count these days as paid" in text(at) and [m for m in at.metric if m.label == "Net payable"]
 
 
 @pytest.mark.parametrize("role", ["admin", "viewer"])
