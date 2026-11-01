@@ -112,7 +112,8 @@ def inventory_alerts(inventory) -> AlertManifest:
         AlertRule("inventory.running_out", "Running out (estimate)", "When a product's estimated days of stock left, at the last 30 "
                   "days' rate of sale, is under {days}.", view, running_out, (Threshold("days", "Days left under", 7, "days", 1, 90),)),
         AlertRule("inventory.price_up", "Supplier price up", "When a supplier's price for a product rises at least {percent}% above the "
-                  "previous purchase or that supplier's 90-day average, in the same unit (one alert per product).", view, price_up,
+                  "last purchase from them, or their 90 day average for a product that tracks expiry or chooses it, in the same unit (one alert per "
+                  "product; a product can set its own comparison and threshold, or mute it).", view, price_up,
                   (Threshold("percent", "Price rise of at least (%)", DEFAULT_RISE_PERCENT, "percent", 1, 1000),)),
         AlertRule("inventory.expired", "Stock expired", "When a batch of a product that tracks expiry is past its expiry date, by the "
                   "first expiry first out estimate. Urgent when it is worth at least ₹{urgent_rupees} at cost.", view, expired,

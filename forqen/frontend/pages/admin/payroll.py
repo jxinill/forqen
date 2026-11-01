@@ -92,7 +92,8 @@ def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMon
         row.metric("Gross", money(view.gross_paise), border=True)
         row.metric("Net payable", money(view.net_paise), border=True)
         row.metric("Left to pay" if view.finalised else "People", money(view.unpaid_paise) if view.finalised else len(view.lines), border=True)
-        st.dataframe(pd.DataFrame(_rows(view)), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(_rows(view)), hide_index=True, width="stretch",
+                     column_config={c: st.column_config.TextColumn(c, width="medium") for c in ("Name", "Gross", "Net", "Paid")})  # fmt: skip
     if view.not_set_up:
         st.caption(f"No pay set up, so not in this month: {md(', '.join(view.not_set_up))}.")
     if view.assumption:
@@ -191,7 +192,8 @@ def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -
     with b:
         share_file_button(pdf, name, "application/pdf", "Share payslip")
     language = st.radio("Message language", list(Language), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_lang_{pick}")
-    text = st.text_area("WhatsApp message", payslip_message(language, line, view.month, ctx.business.name), key=f"{KEY}_msg_{pick}_{language.value}", height=90)
+    message = payslip_message(language, line, view.month, ctx.business.name)
+    text = st.text_area("WhatsApp message", message, key=f"{KEY}_msg_{pick}_{language.value}_{line.paid_paise}", height=90)  # a payment refreshes it
     st.link_button("Open in WhatsApp", whatsapp_link("", text), icon=":material/chat:", key=f"{KEY}_wa_{pick}")
     st.caption("WhatsApp opens with the message filled in; you choose the contact and attach the payslip. Forqen sends nothing.")
 
