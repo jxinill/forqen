@@ -13,4 +13,12 @@ def agree(n: int, singular: str, plural: str) -> str:
     return singular if n == 1 else plural
 
 
-__all__ = ["agree", "count_noun"]
+_UNIT_PLURALS = {"kg": "kg", "g": "g", "ml": "ml", "dozen": "dozen", "box": "boxes"}
+
+
+def quantity_noun(quantity: str, unit: str) -> str:
+    """A quantity as shown, with its unit agreeing: '1 piece', '5 pieces', '2.5 litres', '6.2 kg', '2 boxes'."""
+    return f"{quantity} {unit if quantity in ('1', '-1') else _UNIT_PLURALS.get(unit, unit + 's')}"
+
+
+__all__ = ["agree", "count_noun", "quantity_noun"]

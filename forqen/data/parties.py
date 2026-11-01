@@ -32,7 +32,8 @@ def _product(row: sqlite3.Row) -> Product:
     level = row["reorder_level"]
     return Product(row["id"], row["name"], row["sku"], Unit(row["unit"]), row["category"], row["default_price_paise"],
                    row["created_at"], bool(row["is_demo"]), ProductKind(row["kind"]), bool(row["tracks_stock"]),
-                   Decimal(level) if level is not None else None, bool(row["tracks_expiry"]), row["expiry_window_days"])  # fmt: skip
+                   Decimal(level) if level is not None else None, bool(row["tracks_expiry"]), row["expiry_window_days"],
+                   row["price_compare"], row["price_threshold"], bool(row["price_alerts_muted"]))  # fmt: skip
 
 
 def _supplier(row: sqlite3.Row) -> Supplier:
@@ -181,6 +182,11 @@ class ProductRepository(TenantScopedRepository):
         with self._db.transaction() as conn:
             conn.execute("UPDATE products SET tracks_expiry = ?, expiry_window_days = ?, updated_at = ? WHERE business_id = ? AND id = ?",
                          (int(tracks_expiry), window_days, utc_now(), self.business_id, product_id))  # fmt: skip
+
+    def set_price_alert_settings(self, product_id: int, compare: str | None, threshold: int | None, muted: bool) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE products SET price_compare = ?, price_threshold = ?, price_alerts_muted = ?, updated_at = ? "
+                         "WHERE business_id = ? AND id = ?", (compare, threshold, int(muted), utc_now(), self.business_id, product_id))  # fmt: skip
 
     def delete_all(self, conn: sqlite3.Connection, *, demo_only: bool = True) -> int:
         where = "business_id = ?" + (" AND is_demo = 1" if demo_only else "")

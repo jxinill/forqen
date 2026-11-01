@@ -989,6 +989,15 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        23,
+        (  # Supplier price alerts per product: what a price is compared with (NULL: the default, by whether it tracks expiry),
+            # its own threshold (NULL: the alert rule's) and a switch that mutes the alert.
+            "ALTER TABLE products ADD COLUMN price_compare TEXT CHECK (price_compare IS NULL OR price_compare IN ('last', 'average'))",
+            "ALTER TABLE products ADD COLUMN price_threshold INTEGER CHECK (price_threshold IS NULL OR price_threshold BETWEEN 1 AND 100)",
+            "ALTER TABLE products ADD COLUMN price_alerts_muted INTEGER NOT NULL DEFAULT 0",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

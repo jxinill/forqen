@@ -162,7 +162,9 @@ class InventoryService:
     def price_rises(self, ctx: BusinessContext, threshold_percent: int | None = None) -> list[prices.PriceRise]:
         """Recent supplier price rises still in force, largest first."""
         threshold = self.rise_threshold(ctx) if threshold_percent is None else threshold_percent
-        return prices.price_rises(self.cost_history(ctx), self.today(), threshold)
+        rules = {p.id: prices.RiseRule(p.price_compare or prices.default_compare(p.tracks_expiry), p.price_threshold)
+                 for p in ctx.repository(ProductRepository).list()}  # fmt: skip
+        return prices.price_rises(self.cost_history(ctx), self.today(), threshold, rules)
 
     def supplier_comparison(self, ctx: BusinessContext) -> list[prices.SupplierComparison]:
         return prices.supplier_comparison(self.cost_history(ctx), self.today())
@@ -414,11 +416,24 @@ class InventoryService:
                     f"{clean.adjustment_date:%d %b %Y}: {clean.reason.label}" + (f" ({clean.note})" if clean.note else "") + ".")  # fmt: skip
         return adjustment_id
 
-    def write_off_expired(self, ctx: BusinessContext, product_id: int, batch_ref: str, quantity: Decimal | str, *, when: date | None = None) -> int:
+    def write_off_excess(self, ctx: BusinessContext, product_id: int, quantity: Decimal | str) -> tuple[Decimal, Decimal] | None:
+        """(the quantity entered, total expected stock) when the quantity is more than the product's expected stock, else None."""
+        ctx.require(Permission.INVENTORY_VIEW)
+        amount = parse_quantity(quantity, label="Quantity to write off")
+        batches = self.product_batches(ctx, product_id)
+        expected = (batches.expected if batches is not None else None) or Decimal(0)
+        return (amount, expected) if amount > expected else None
+
+    def write_off_expired(self, ctx: BusinessContext, product_id: int, batch_ref: str, quantity: Decimal | str, *, when: date | None = None,
+                          over_expected_confirmed: bool = False) -> int:  # fmt: skip
         """Take a quantity the owner confirmed out of stock as expired: a stock adjustment with reason "expired", through the
-        adjustment rules and activity log. It comes from the named batch first."""
+        adjustment rules and activity log. It comes from the named batch first. More than the product's total expected stock
+        needs `over_expected_confirmed`: the owner has seen both quantities."""
         ctx.require(Permission.INVENTORY_EDIT)
         amount = parse_quantity(quantity, label="Quantity to write off")
+        if not over_expected_confirmed and (excess := self.write_off_excess(ctx, product_id, amount)):
+            raise ValidationError(f"{format(excess[0].normalize(), 'f')} is more than the total expected stock of {format(excess[1].normalize(), 'f')}. "
+                                  "Confirm it to write it off.")  # fmt: skip
         note = f"Batch {batch_ref}" if batch_ref else "No batch recorded"
         return self.adjust(ctx, AdjustmentDraft(product_id, when or self.today(), -amount, AdjustmentReason.EXPIRED, note, batch_ref))
 
@@ -454,6 +469,22 @@ class InventoryService:
         repo.set_expiry_settings(product_id, tracks_expiry, window_days)
         self._audit(ctx, "product.expiry_settings", f"{product.name}: {'tracks expiry' if tracks_expiry else 'does not track expiry'}"
                     + (f", expiring soon within {window_days} days." if tracks_expiry and window_days else "."))  # fmt: skip
+
+    def update_price_alert_settings(self, ctx: BusinessContext, product_id: int, *, compare: str | None, threshold: int | None, muted: bool) -> None:
+        """A product's supplier price alert: what to compare with (None: the default), its threshold (None: the rule's) and mute."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        repo = ctx.repository(ProductRepository)
+        product = repo.get(product_id)
+        if product is None:
+            raise NotFoundError("Product not found.")
+        if compare is not None and compare not in prices.COMPARE_LABELS:
+            raise ValidationError("Compare with the last purchase or the 90 day average.")
+        if threshold is not None and not 1 <= threshold <= 100:
+            raise ValidationError("The price alert threshold must be between 1% and 100%.")
+        repo.set_price_alert_settings(product_id, compare, threshold, muted)
+        self._audit(ctx, "product.price_alert_settings", f"{product.name}: price alerts {'muted' if muted else 'on'}, compared with "
+                    f"{prices.COMPARE_LABELS[compare or prices.default_compare(product.tracks_expiry)]}"
+                    f"{' (the default)' if compare is None else ''}, threshold {f'{threshold}%' if threshold else 'from the alert rule'}.")  # fmt: skip
 
     def update_stock_settings(self, ctx: BusinessContext, product_id: int, kind: ProductKind, tracks_stock: bool,
                               reorder_level: Decimal | None) -> None:  # fmt: skip

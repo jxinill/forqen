@@ -10,14 +10,17 @@ from __future__ import annotations
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.data.parties import ProductRepository
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
+from forqen.modules.inventory.service import PRICE_RULE
 from forqen.services.alerts import SNOOZE_DAYS, Alert, Severity
 from forqen.services.auth import BusinessContext
 
 from ..design.components import empty_state, page_header, section_title
 from ..design.formatting import md
 from ..state import flash, page_link, show_flash
+from .inventory.common import price_alert_form
 
 KEY = "fq_alerts"
 BADGE = {Severity.URGENT: ":red-badge[Urgent]", Severity.IMPORTANT: ":orange-badge[Important]",
@@ -44,6 +47,7 @@ def _card(services: AppServices, ctx: BusinessContext, alert: Alert, *, compact:
         act, a, b, c = st.columns([2.2, 1, 1, 1.4], vertical_alignment="center")
         with act:
             page_link(url_path, label, ":material/arrow_forward:")
+            _price_settings(services, ctx, alert)
         for col, (text, days) in zip((a, b), SNOOZE_DAYS.items(), strict=True):
             if col.button(f"Snooze {text}", key=f"{KEY}_snooze{days}_{alert.key}", icon=":material/snooze:"):
                 _act(lambda d=days: services.alerts.snooze(ctx, alert.key, d), f"Snoozed for {text}.")
@@ -51,6 +55,16 @@ def _card(services: AppServices, ctx: BusinessContext, alert: Alert, *, compact:
                     help="Hidden until it gets worse: another invoice crosses a threshold, the shortfall deepens, or the amount "
                          "grows by more than 10%."):  # fmt: skip
             _act(lambda: services.alerts.dismiss(ctx, alert.key), "Dismissed until it changes.")
+
+
+def _price_settings(services: AppServices, ctx: BusinessContext, alert: Alert) -> None:
+    """A supplier price alert can be changed or muted for its product right here."""
+    if alert.rule_id != PRICE_RULE or not ctx.can(Permission.INVENTORY_EDIT):
+        return
+    product = ctx.repository(ProductRepository).get(int(alert.key.split(":", 1)[1]))
+    if product is not None:
+        with st.popover("This product's price alert", icon=":material/tune:"):
+            price_alert_form(services, ctx, product, f"{KEY}_price")
 
 
 def _act(action, message: str) -> None:

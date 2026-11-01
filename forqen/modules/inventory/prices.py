@@ -2,9 +2,10 @@
 Pure functions over purchase lines. Costs are compared only for the same product and the same unit: a line in another
 unit is listed separately, never converted or mixed.
 
-A price rise: a purchase in the last 90 days whose unit cost is at least the threshold above the previous purchase from
-the same supplier, or above that supplier's weighted average over the 90 days before it, with every cost from that
-supplier since then still that far above the old cost. When several qualify, the earliest is shown: the rise since it began.
+A price rise: a purchase in the last 90 days whose unit cost is at least the threshold above what the product compares
+with: the previous purchase from the same supplier ("last purchase"), or that supplier's weighted average over the 90 days
+before it ("90 day average"). Every cost from that supplier since then must still be that far above the old cost. When
+several qualify, the earliest is shown: the rise since it began. Each product can choose its comparison and threshold.
 
 "Cheaper" is said only between two prices in the same unit, each at most 180 days old, and always with the dates.
 
@@ -15,7 +16,7 @@ the wording says so.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -30,6 +31,19 @@ AVERAGE_DAYS = 90
 RECENT_RISE_DAYS = 90
 COMPARISON_DAYS = 180
 MARGIN_ASSUMPTION = "This assumes your selling price stays the same."
+COMPARE_LAST, COMPARE_AVERAGE = "last", "average"
+COMPARE_LABELS = {COMPARE_LAST: "last purchase", COMPARE_AVERAGE: "90 day average"}
+
+
+def default_compare(tracks_expiry: bool) -> str:
+    """Perishable prices move with every delivery, so products that track expiry compare with their 90 day average."""
+    return COMPARE_AVERAGE if tracks_expiry else COMPARE_LAST
+
+
+@dataclass(frozen=True)
+class RiseRule:
+    compare: str = COMPARE_LAST
+    threshold_percent: int | None = None  # None: the threshold passed to price_rises
 
 
 @dataclass(frozen=True)
@@ -95,12 +109,15 @@ def _comparisons(series: Sequence[CostPoint], point: CostPoint) -> tuple[CostPoi
     return (earlier[-1] if earlier else None), weighted_average(window)
 
 
-def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int = DEFAULT_RISE_PERCENT) -> list[PriceRise]:
-    """Recent rises still in force, one per product, supplier and unit, largest first."""
-    threshold = Decimal(threshold_percent)
+def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int = DEFAULT_RISE_PERCENT,
+                rules: Mapping[int, RiseRule] | None = None) -> list[PriceRise]:  # fmt: skip
+    """Recent rises still in force, one per product, supplier and unit, largest first. `rules`: per product id; a product
+    without one compares with the last purchase at `threshold_percent`."""
     rises = []
     for series in _series(points).values():
         latest = series[-1]
+        rule = (rules or {}).get(latest.product_id, RiseRule())
+        threshold = Decimal(threshold_percent if rule.threshold_percent is None else rule.threshold_percent)
         found = None
         lowest_since = latest.unit_cost_paise
         for point in reversed(series):
@@ -109,9 +126,9 @@ def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int
             lowest_since = min(lowest_since, point.unit_cost_paise)
             previous, average = _comparisons(series, point)
             old, basis = None, ""
-            if previous is not None and change_percent(point.unit_cost_paise, previous.unit_cost_paise) >= threshold:
+            if rule.compare == COMPARE_LAST and previous is not None and change_percent(point.unit_cost_paise, previous.unit_cost_paise) >= threshold:
                 old, basis = Decimal(previous.unit_cost_paise), "previous purchase"
-            elif average is not None and change_percent(point.unit_cost_paise, average) >= threshold:
+            elif rule.compare == COMPARE_AVERAGE and average is not None and change_percent(point.unit_cost_paise, average) >= threshold:
                 old, basis = average, "90-day average"
             if old is None:
                 continue
@@ -185,6 +202,6 @@ def margin_effect(selling_price_paise: Decimal | int | None, price_source: str, 
     return MarginEffect(price, price_source, percent(price - Decimal(old_cost_paise), price), percent(price - Decimal(new_cost_paise), price))
 
 
-__all__ = ["AVERAGE_DAYS", "COMPARISON_DAYS", "DEFAULT_RISE_PERCENT", "MARGIN_ASSUMPTION", "RECENT_RISE_DAYS", "CostPoint", "MarginEffect",
-           "PriceRise", "SupplierComparison", "SupplierPrice", "cost_history", "margin_effect", "price_rises", "supplier_comparison",
-           "weighted_average"]  # fmt: skip
+__all__ = ["AVERAGE_DAYS", "COMPARE_AVERAGE", "COMPARE_LABELS", "COMPARE_LAST", "COMPARISON_DAYS", "DEFAULT_RISE_PERCENT", "MARGIN_ASSUMPTION",
+           "RECENT_RISE_DAYS", "CostPoint", "MarginEffect", "PriceRise", "RiseRule", "SupplierComparison", "SupplierPrice", "cost_history",
+           "default_compare", "margin_effect", "price_rises", "supplier_comparison", "weighted_average"]  # fmt: skip

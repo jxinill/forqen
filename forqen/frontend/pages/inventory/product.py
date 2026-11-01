@@ -30,6 +30,7 @@ from .common import (
     inventory_eyebrow,
     kind_label,
     money,
+    price_alert_form,
     qty,
     status_text,
 )
@@ -59,6 +60,7 @@ def _settings(services: AppServices, ctx: BusinessContext, product) -> None:
             else:
                 flash(f"Saved the stock settings for {md(product.name)}.")
                 st.rerun()
+        price_alert_form(services, ctx, product, "inv_price_alert")
         with st.form(f"inv_expiry_{product.id}", border=False):
             track = st.checkbox("Track expiry", value=product.tracks_expiry,
                                 help="Purchases of it can then carry a batch and an expiry date, and it appears on the Expiry page.")  # fmt: skip
