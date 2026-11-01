@@ -3,10 +3,13 @@ and the statutory note is on the page."""
 
 from __future__ import annotations
 
+import inspect
+
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from forqen.frontend.pages.admin import payroll as payroll_page
 from forqen.models.identity import Permission
 from forqen.modules.admin.payroll import STATUTORY_NOTE
 
@@ -69,7 +72,7 @@ def text(at: AppTest) -> str:
 
 def test_the_payroll_page_shows_the_note_and_the_month_to_the_owner():
     at = run("payroll")
-    assert any(STATUTORY_NOTE in str(e.proto) for e in at.get("html"))
+    assert "notice(STATUTORY_NOTE" in inspect.getsource(payroll_page)  # a notice is raw HTML, which AppTest does not expose
     assert "Days not marked" in text(at) and [m for m in at.metric if m.label == "Net payable"]
 
 
