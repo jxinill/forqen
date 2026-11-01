@@ -52,6 +52,36 @@ def _entry(services: AppServices, ctx: BusinessContext) -> None:
         st.rerun()
 
 
+def _batch_entry(services: AppServices, ctx: BusinessContext) -> None:
+    """Optional, for products that track expiry: a count of one batch replaces the estimate for that batch."""
+    products = services.inventory.expiry_overview(ctx)
+    if not products:
+        return
+    with st.expander("Count by batch (products that track expiry)", icon=":material/inventory:"):
+        by_id = {p.product_id: p for p in products}
+        pick = st.selectbox("Product", list(by_id), format_func=lambda i: by_id[i].product_name, key=f"{KEY}_batch_product")
+        batches = [b for b in by_id[pick].batches if b.batch_ref]
+        with st.form(f"{KEY}_batch_form_{pick}", border=False, clear_on_submit=True):
+            when = st.date_input("Count date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
+            values = {b.batch_ref: st.text_input(f"{md(b.batch_ref)}, estimated {qty(b.remaining)} {by_id[pick].unit}", key=f"{KEY}_b_{pick}_{b.batch_ref}")
+                      for b in batches}  # fmt: skip
+            other_ref = st.text_input("Another batch reference (optional)", key=f"{KEY}_b_ref_{pick}")
+            other_qty = st.text_input("Its counted quantity", key=f"{KEY}_b_qty_{pick}")
+            st.caption("Each count replaces the estimate for that batch from that date. Expected stock is not changed; any difference is shown on the Expiry page.")
+            submitted = st.form_submit_button("Save batch counts", type="primary")
+        if submitted:
+            counts = [(ref, v.strip()) for ref, v in values.items() if v.strip()]
+            if other_ref.strip() and other_qty.strip():
+                counts.append((other_ref, other_qty.strip()))
+            try:
+                services.inventory.record_batch_count(ctx, pick, counts, when)
+            except ForqenError as exc:
+                st.error(exc.user_message, icon=":material/error:")
+            else:
+                flash(f"Saved {len(counts)} batch count(s).")
+                st.rerun()
+
+
 def _import(services: AppServices, ctx: BusinessContext) -> None:
     section_title("Import a count sheet")
     st.markdown("One row per product: **product**, **counted quantity**, and optionally the **count date** (today if blank) "
@@ -126,5 +156,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         notice("This business has DEMO DATA. Remove it before recording your own counts.", title="DEMO DATA loaded", tone="warning")
     else:
         _entry(services, ctx)
+        _batch_entry(services, ctx)
         _import(services, ctx)
     _recent(services, ctx)

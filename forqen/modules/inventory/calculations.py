@@ -54,6 +54,7 @@ class Movement:
     seq: int = 0  # record id, to order records of the same kind on the same day
     detail: str = ""
     cost_paise: int = 0  # purchases: the line total
+    batch_ref: str = ""  # adjustments: the batch it came from, when known
 
 
 @dataclass(frozen=True)

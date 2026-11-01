@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from forqen.models.money import format_inr
+from forqen.data.alerts import AlertRepository
 from forqen.data.parties import ProductRepository, SupplierRepository
 from forqen.errors import ForqenError, NotFoundError, PossibleDuplicate, ValidationError
 from forqen.models.identity import Permission
@@ -21,11 +22,14 @@ from forqen.services.sold_quantities import NoSalesSource, SoldQuantitiesReader
 from forqen.services.supplier_bills import NoSupplierBills, SupplierBills
 
 from . import calculations as calc
+from . import prices
+from .expiry import ProductBatches, product_batches
 from .importer import (CountValidationReport, InventoryParseOptions, PurchaseValidationReport, RecordStatus,
                        validate_purchase_rows)
 from .models import (
     Adjustment,
     AdjustmentDraft,
+    AdjustmentReason,
     CountSource,
     InventoryDataState,
     InventoryImportBatch,
@@ -35,6 +39,8 @@ from .models import (
 )
 from .repository import CountInsertResult, InventoryRepository, PlannedCount, PlannedPurchase, PurchaseInsertResult
 
+PRICE_RULE = "inventory.price_up"  # the alert rule whose threshold says what counts as a price rise
+SELLING_PRICE_DAYS = 90
 
 @dataclass(frozen=True)
 class InventoryOverview:
@@ -141,6 +147,69 @@ class InventoryService:
     def purchases(self, ctx: BusinessContext, start: date | None = None, end: date | None = None) -> list[Purchase]:
         ctx.require(Permission.INVENTORY_VIEW)
         return self._repo(ctx).purchases(start, end)
+
+    # ------------------------------------------------------------------ supplier prices (read only)
+
+    def rise_threshold(self, ctx: BusinessContext) -> int:
+        """The percentage that counts as a price rise: the alert rule's setting (Settings → Alerts), default 5."""
+        stored = ctx.repository(AlertRepository).settings().get(PRICE_RULE)
+        return stored.thresholds.get("percent", prices.DEFAULT_RISE_PERCENT) if stored else prices.DEFAULT_RISE_PERCENT
+
+    def cost_history(self, ctx: BusinessContext, product_id: int | None = None) -> list[prices.CostPoint]:
+        ctx.require(Permission.INVENTORY_VIEW)
+        return prices.cost_history(self._repo(ctx).purchases(), product_id)
+
+    def price_rises(self, ctx: BusinessContext, threshold_percent: int | None = None) -> list[prices.PriceRise]:
+        """Recent supplier price rises still in force, largest first."""
+        threshold = self.rise_threshold(ctx) if threshold_percent is None else threshold_percent
+        return prices.price_rises(self.cost_history(ctx), self.today(), threshold)
+
+    def supplier_comparison(self, ctx: BusinessContext) -> list[prices.SupplierComparison]:
+        return prices.supplier_comparison(self.cost_history(ctx), self.today())
+
+    def margin_effect(self, ctx: BusinessContext, rise: prices.PriceRise) -> prices.MarginEffect | None:
+        """Gross margin at the old and new cost, the selling price unchanged: from recent sales, else the default price.
+        Only when the cost is in the product's own unit, the one it is sold in."""
+        return self.margin_effects(ctx, [rise]).get((rise.product_id, rise.supplier))
+
+    def margin_effects(self, ctx: BusinessContext, rises: Sequence[prices.PriceRise]) -> dict[tuple[int, str], prices.MarginEffect]:
+        ctx.require(Permission.INVENTORY_VIEW)
+        products = {p.id: p for p in ctx.repository(ProductRepository).list()}
+        today = self.today()
+        sold = self._sales.average_selling_prices(ctx, {r.product_id for r in rises}, start=today - timedelta(days=SELLING_PRICE_DAYS), end=today)
+        out = {}
+        for r in rises:
+            product = products.get(r.product_id)
+            if product is None or r.unit is not product.unit:
+                continue
+            price, source = sold.get(r.product_id), f"average selling price, last {SELLING_PRICE_DAYS} days"
+            if price is None:
+                price, source = product.default_price_paise, "default selling price"
+            effect = prices.margin_effect(price, source, r.old_cost_paise, r.new_cost_paise)
+            if effect is not None:
+                out[(r.product_id, r.supplier)] = effect
+        return out
+
+    # ------------------------------------------------------------------ expiry (estimates, read only)
+
+    def expiry_overview(self, ctx: BusinessContext, as_of: date | None = None) -> list[ProductBatches]:
+        """Stock by batch for the products that track expiry: estimated, first expiry first out. Others are never here."""
+        ctx.require(Permission.INVENTORY_VIEW)
+        as_of = as_of or self.today()
+        products = [p for p in ctx.repository(ProductRepository).list() if p.tracks_expiry and p.tracks_stock]
+        if not products:
+            return []
+        repo = self._repo(ctx)
+        movements = self._movements(ctx, products, as_of)
+        lots = repo.purchase_lots([p.id for p in products])
+        counts: dict[int, list[tuple[str, date, Decimal]]] = {}
+        for c in repo.batch_counts():
+            counts.setdefault(c.product_id, []).append((c.batch_ref, c.count_date, c.counted_quantity))
+        return [product_batches(p, lots.get(p.id, []), movements.get(p.id, []), counts.get(p.id, []), as_of,
+                                calc.average_cost(movements.get(p.id, []), as_of)) for p in products]  # fmt: skip
+
+    def product_batches(self, ctx: BusinessContext, product_id: int) -> ProductBatches | None:
+        return next((b for b in self.expiry_overview(ctx) if b.product_id == product_id), None)
 
     def count_differences(self, ctx: BusinessContext, start: date | None, end: date | None
                           ) -> list[tuple[calc.ProductStock, calc.CountDifference]]:  # fmt: skip
@@ -344,6 +413,47 @@ class InventoryService:
         self._audit(ctx, "inventory.adjusted", f"Adjusted {product.name} by {clean.quantity_change:+} {product.unit.label} on "
                     f"{clean.adjustment_date:%d %b %Y}: {clean.reason.label}" + (f" ({clean.note})" if clean.note else "") + ".")  # fmt: skip
         return adjustment_id
+
+    def write_off_expired(self, ctx: BusinessContext, product_id: int, batch_ref: str, quantity: Decimal | str, *, when: date | None = None) -> int:
+        """Take a quantity the owner confirmed out of stock as expired: a stock adjustment with reason "expired", through the
+        adjustment rules and activity log. It comes from the named batch first."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        amount = parse_quantity(quantity, label="Quantity to write off")
+        note = f"Batch {batch_ref}" if batch_ref else "No batch recorded"
+        return self.adjust(ctx, AdjustmentDraft(product_id, when or self.today(), -amount, AdjustmentReason.EXPIRED, note, batch_ref))
+
+    def record_batch_count(self, ctx: BusinessContext, product_id: int, counts: Sequence[tuple[str, Decimal | str]], count_date: date | None = None) -> None:
+        """Counts of individual batches. Each replaces the estimate for that batch from that date; expected stock is
+        unchanged, and any difference between the two is shown. Every count is kept."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        when = count_date or self.today()
+        if when > self.today():
+            raise ValidationError("A count cannot be dated in the future.")
+        self._refuse_over_demo(ctx)
+        product = ctx.repository(ProductRepository).get(product_id)
+        if product is None:
+            raise NotFoundError("Product not found.")
+        if not product.tracks_expiry:
+            raise ValidationError(f"{product.name} does not track expiry, so it has no batches to count.")
+        clean = [(" ".join(ref.split()), parse_quantity(q, allow_zero=True, label="Counted quantity")) for ref, q in counts]
+        if not clean or any(not ref for ref, _ in clean):
+            raise ValidationError("Enter a batch reference and a quantity for each batch counted.")
+        self._repo(ctx).insert_batch_counts(product_id, clean, when, user_id=ctx.principal.user.id, user_name=ctx.principal.user.display_name)
+        self._audit(ctx, "inventory.batch_counted", f"Counted {product.name} by batch on {when:%d %b %Y}: "
+                    + ", ".join(f"{ref} {q}" for ref, q in clean) + ".")  # fmt: skip
+
+    def update_expiry_settings(self, ctx: BusinessContext, product_id: int, tracks_expiry: bool, window_days: int | None) -> None:
+        """Turn expiry tracking on or off for a product. `window_days`: "expiring soon" for it (None: the default, 30)."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        repo = ctx.repository(ProductRepository)
+        product = repo.get(product_id)
+        if product is None:
+            raise NotFoundError("Product not found.")
+        if window_days is not None and not 1 <= window_days <= 365:
+            raise ValidationError("The expiry window must be between 1 and 365 days.")
+        repo.set_expiry_settings(product_id, tracks_expiry, window_days)
+        self._audit(ctx, "product.expiry_settings", f"{product.name}: {'tracks expiry' if tracks_expiry else 'does not track expiry'}"
+                    + (f", expiring soon within {window_days} days." if tracks_expiry and window_days else "."))  # fmt: skip
 
     def update_stock_settings(self, ctx: BusinessContext, product_id: int, kind: ProductKind, tracks_stock: bool,
                               reorder_level: Decimal | None) -> None:  # fmt: skip

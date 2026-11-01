@@ -32,7 +32,7 @@ def _product(row: sqlite3.Row) -> Product:
     level = row["reorder_level"]
     return Product(row["id"], row["name"], row["sku"], Unit(row["unit"]), row["category"], row["default_price_paise"],
                    row["created_at"], bool(row["is_demo"]), ProductKind(row["kind"]), bool(row["tracks_stock"]),
-                   Decimal(level) if level is not None else None)  # fmt: skip
+                   Decimal(level) if level is not None else None, bool(row["tracks_expiry"]), row["expiry_window_days"])  # fmt: skip
 
 
 def _supplier(row: sqlite3.Row) -> Supplier:
@@ -147,10 +147,12 @@ class ProductRepository(TenantScopedRepository):
     def create(self, draft: ProductDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
         now = utc_now()
         sql = ("INSERT INTO products (business_id, name, name_key, sku, unit, category, default_price_paise, kind, "
-               "tracks_stock, reorder_level, is_demo, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
+               "tracks_stock, reorder_level, is_demo, created_at, updated_at, tracks_expiry, expiry_window_days) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
         level = None if draft.reorder_level is None else str(draft.reorder_level)
         values = (self.business_id, draft.name, name_key(draft.name), draft.sku, str(draft.unit), draft.category,
-                  draft.default_price_paise, str(draft.kind), int(draft.tracks_stock), level, int(is_demo), now, now)  # fmt: skip
+                  draft.default_price_paise, str(draft.kind), int(draft.tracks_stock), level, int(is_demo), now, now,
+                  int(draft.tracks_expiry), draft.expiry_window_days)  # fmt: skip
         if conn is not None:
             return int(conn.execute(sql, values).lastrowid)
         with self._db.transaction() as c:
@@ -174,6 +176,11 @@ class ProductRepository(TenantScopedRepository):
             return
         with self._db.transaction() as c:
             c.execute(sql, values)
+
+    def set_expiry_settings(self, product_id: int, tracks_expiry: bool, window_days: int | None) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE products SET tracks_expiry = ?, expiry_window_days = ?, updated_at = ? WHERE business_id = ? AND id = ?",
+                         (int(tracks_expiry), window_days, utc_now(), self.business_id, product_id))  # fmt: skip
 
     def delete_all(self, conn: sqlite3.Connection, *, demo_only: bool = True) -> int:
         where = "business_id = ?" + (" AND is_demo = 1" if demo_only else "")

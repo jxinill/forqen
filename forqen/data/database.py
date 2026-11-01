@@ -958,6 +958,37 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX alert_history_open ON alert_history (business_id, resolved_at)",
         ),
     ),
+    (
+        22,
+        (  # Supplier prices and expiry (Inventory). A purchase line keeps the unit it was bought in when one was stated (NULL:
+            # the product's unit), so costs are compared only unit for unit; and an optional batch and expiry date. Products
+            # choose to track expiry (off by default). Batch counts replace the estimate for one batch; an adjustment can
+            # name the batch it came from.
+            "ALTER TABLE products ADD COLUMN tracks_expiry INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE products ADD COLUMN expiry_window_days INTEGER CHECK (expiry_window_days IS NULL OR expiry_window_days BETWEEN 1 AND 365)",
+            "ALTER TABLE inventory_purchase_lines ADD COLUMN unit TEXT",
+            "ALTER TABLE inventory_purchase_lines ADD COLUMN batch_ref TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE inventory_purchase_lines ADD COLUMN expiry_date TEXT",
+            "ALTER TABLE inventory_adjustments ADD COLUMN batch_ref TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE inventory_batch_counts (  -- rows are only ever added: a recount is a new row, the latest one counts
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+                batch_ref TEXT NOT NULL,
+                count_date TEXT NOT NULL,
+                counted_quantity TEXT NOT NULL,
+                counted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                counted_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX inventory_batch_counts_by_product ON inventory_batch_counts (business_id, product_id, count_date)",
+            *(f"CREATE TRIGGER inventory_batch_counts_{op.lower()}_revision AFTER {op} ON inventory_batch_counts BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

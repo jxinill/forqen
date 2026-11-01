@@ -168,7 +168,8 @@ def test_low_stock_needs_a_reorder_level_and_running_out_is_under_7_days():
 
     stocks = [stock(1, "10", "10"), stock(2, "11", "10"), stock(3, "0", None), stock(4, "50", None, "6.99"), stock(5, "50", None, "7")]
     manifest = inventory_alerts(SimpleNamespace(overview=lambda ctx: SimpleNamespace(stocks=stocks)))
-    low, running = (rule.evaluate(None, {t.key: t.default for t in rule.thresholds}) for rule in manifest.rules)
+    low, running = (rule.evaluate(None, {t.key: t.default for t in rule.thresholds}) for rule in manifest.rules
+                    if rule.id in ("inventory.low_stock", "inventory.running_out"))
     assert [a.key for a in low] == ["inventory.low_stock:1"]  # at the level: yes; above it, or no level set: never
     assert [a.key for a in running] == ["inventory.running_out:4"]  # 6.99 days: yes; 7 days: no
     assert "(estimate)" in running[0].title
