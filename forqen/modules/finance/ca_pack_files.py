@@ -35,6 +35,7 @@ from .pdf import ACCENT, BOLD, LINE, MUTED, _fonts, _p
 INR_FORMAT = "[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00"
 INR_NEGATIVE_FORMAT = "[<=-10000000]-##\\,##\\,##\\,##0.00;[<=-100000]-##\\,##\\,##0.00;##,##0.00"
 DATE_FORMAT = "dd mmm yyyy"
+SALARY_SHEET = "Salary register"
 COUNT_FORMAT = "0"
 QUANTITY_FORMAT = "#,##0.###"
 HEADER_FILL = PatternFill("solid", fgColor="E0E7FF")
@@ -310,6 +311,26 @@ def _checks(s: _Sheet, pack: CAPack) -> None:
         s.next()
 
 
+def _salary_register(s: _Sheet, pack: CAPack) -> None:
+    s.text(1, "Finalised payroll of the months in this period. Forqen does not calculate PF, ESI, professional tax or TDS.")
+    s.next(2)
+    s.header(["Month", "Staff name", "Paid days", "Gross (₹)", "Additions (₹)", "Deductions (₹)", "Advance recovered (₹)", "Net (₹)", "Paid date"])
+    for x in pack.salary_register or ():
+        s.text(1, x.month)
+        s.text(2, x.staff_name)
+        s.text(3, format(x.paid_days.normalize(), "f"))
+        s.money(4, x.gross_paise)
+        s.money(5, x.additions_paise)
+        s.money(6, x.deductions_paise)
+        s.money(7, x.advance_recovered_paise)
+        s.money(8, x.net_paise)
+        s.day(9, x.paid_on)
+        s.next()
+    if not pack.salary_register:
+        s.text(1, "No payroll was finalised for the months in this period.")
+        s.next()
+
+
 def _reconciliation(s: _Sheet, pack: CAPack) -> None:
     s.header(["Figure", "Sheet", "In this pack", "App's Finance figure", "Difference"])
     for r in pack.reconciliation:
@@ -326,6 +347,10 @@ def _reconciliation(s: _Sheet, pack: CAPack) -> None:
         s.next()
     s.next()
     s.text(1, "Every difference must be zero. The app's figure is worked out separately by Forqen's Finance calculations.")
+    if pack.salary_register is not None:
+        s.next()
+        s.text(1, "Net salaries can differ from Finance salary expenses when a month has no finalised payroll, or a salary was paid in "
+                  "another period or recorded in another category. The difference is shown for your CA to check.")  # fmt: skip
 
 
 def workbook_bytes(pack: CAPack) -> bytes:
@@ -347,7 +372,11 @@ def workbook_bytes(pack: CAPack) -> bytes:
         "Things to check": (lambda s: _checks(s, pack), (13, 30, 105, 16)),
         "Reconciliation": (lambda s: _reconciliation(s, pack), (34, 20, 18, 22, 14)),
     }  # fmt: skip
-    for name in SHEETS:
+    names = list(SHEETS)
+    if pack.salary_register is not None:  # only for members who may see pay, and only with payroll in use
+        names.insert(names.index("Things to check"), SALARY_SHEET)
+        writers[SALARY_SHEET] = (lambda s: _salary_register(s, pack), (11, 28, 10, 15, 15, 15, 18, 15, 13))
+    for name in names:
         write, widths = writers[name]
         write(_Sheet(wb.create_sheet(name), pack, name, widths))
     wb.properties.title = f"CA pack {pack.period.label}"

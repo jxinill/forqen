@@ -36,6 +36,8 @@ logger = logging.getLogger(__name__)
 # The per-business Finance, Sales and Inventory tables and the shared customers, products and suppliers whose rows the
 # dry run counts. Applying deletes them through each module's repository and the shared data layer, never directly.
 RESET_TABLES = (
+    "admin_payroll_payments", "admin_payroll_dismissed", "admin_payroll_lines", "admin_payroll_months", "admin_payroll_items",
+    "admin_advances", "admin_attendance", "admin_pay_setups", "admin_payroll_settings",
     "admin_tasks", "admin_reminders", "admin_staff",
     "inventory_batch_counts", "inventory_purchase_lines", "inventory_counts", "inventory_adjustments", "inventory_purchases", "inventory_import_batches",
     "sales_order_lines", "finance_invoice_payments", "finance_transactions", "finance_import_batches", "finance_invoices",

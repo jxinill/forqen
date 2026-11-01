@@ -300,7 +300,15 @@ class ToolRegistry:
     def scrub_private(self, ctx: BusinessContext, text: str) -> str:
         """`text` with every private free text replaced by a placeholder. Raises if the texts cannot be read."""
         pattern = self._private_pattern(ctx)
-        return pattern.sub(self.PRIVATE_PLACEHOLDER, text) if pattern and text else text
+        text = pattern.sub(self.PRIVATE_PLACEHOLDER, text) if pattern and text else text
+        amounts = self._amounts_pattern(ctx)
+        return amounts.sub(self.PRIVATE_PLACEHOLDER, text) if amounts and text else text
+
+    def _amounts_pattern(self, ctx: BusinessContext) -> re.Pattern[str] | None:
+        amounts = {a for m in self.modules() if m.private_amounts is not None for a in m.private_amounts(ctx)}
+        if not amounts:
+            return None
+        return re.compile("|".join(rf"(?<![\w,]){re.escape(a)}(?![\w,])" for a in sorted(amounts, key=len, reverse=True)))
 
     def private_leaks(self, ctx: BusinessContext, texts: Sequence[str]) -> bool:
         """Whether any of `texts` contains private free text. Fails closed: True if the texts cannot be read."""
@@ -315,7 +323,21 @@ class ToolRegistry:
         """Results of modules that declare private texts whose payload (what the model would receive) contains one."""
         owners = {m.id for m in self.modules() if m.private_texts is not None}
         own = [r for r in results if r.tool.split(".", 1)[0] in owners]
-        return [r.tool for r in own if self.private_leaks(ctx, [r.as_text()])]
+        leaking = [r.tool for r in own if self.private_leaks(ctx, [r.as_text()])]
+        return leaking + [t for t in self._totals_only_leaks(ctx, results) if t not in leaking]
+
+    def _totals_only_leaks(self, ctx: BusinessContext, results: Sequence[ToolResult]) -> list[str]:
+        """Totals-only tools whose payload has rows or an individual's amount. Fails closed if the amounts cannot be read."""
+        wanted = {t for m in self.modules() for t in m.totals_only_tools}
+        own = [r for r in results if r.tool in wanted]
+        if not own:
+            return []
+        try:
+            amounts = self._amounts_pattern(ctx)
+        except Exception:  # noqa: BLE001 - fail closed on any error
+            logger.warning("Could not read individual amounts for the privacy check; withholding data from the AI.")
+            return [r.tool for r in own]
+        return [r.tool for r in own if r.rows or (amounts is not None and amounts.search(_scan_text(r, None)))]
 
     def _party_names(self, ctx: BusinessContext) -> set[str]:
         names: set[str] = set(_scannable(self._shared_party_names(ctx))) if self._shared_party_names else set()

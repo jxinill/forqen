@@ -21,6 +21,7 @@ It is an estimate, not a guarantee; every figure carries the rows it came from (
 from __future__ import annotations
 
 import calendar
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -30,6 +31,8 @@ from enum import StrEnum
 from forqen.errors import ValidationError
 from forqen.models.money import divide_paise, format_money, round_half_up
 from forqen.models.parties import name_key
+from forqen.services.payroll_reader import PayrollOutlook
+from forqen.services.salary_payments import is_salary_category
 
 from .bills import BillView
 from .calculations import InvoiceView
@@ -54,18 +57,23 @@ class Frequency(StrEnum):
         return {"weekly": "Every week", "monthly": "Every month", "quarterly": "Every 3 months", "yearly": "Every year"}[self.value]
 
 
+PAYROLL_SOURCE = {"finalised": "finalised payroll", "projected": "projected from pay setup"}
+_SALARY_NAME = re.compile(r"\b(?:salar(?:y|ies)|wages?|payroll)\b", re.IGNORECASE)
+
+
 class ItemKind(StrEnum):
     INVOICE = "invoice"
     PROMISE = "promise"
     BILL = "bill"
     PLANNED = "planned"
+    PAYROLL = "payroll"
     EVERYDAY_IN = "everyday_in"
     EVERYDAY_OUT = "everyday_out"
 
     @property
     def label(self) -> str:
         return {"invoice": "Invoices due", "promise": "Promised payments", "bill": "Supplier bills", "planned": "Planned payments",
-                "everyday_in": "Estimated everyday sales", "everyday_out": "Estimated everyday spending"}[self.value]  # fmt: skip
+                "payroll": "Salaries (from payroll)", "everyday_in": "Estimated everyday sales", "everyday_out": "Estimated everyday spending"}[self.value]  # fmt: skip
 
     @property
     def is_in(self) -> bool:
@@ -165,6 +173,11 @@ class EverydayEstimate:
     excluded_linked: int  # linked to an invoice or bill payment
     excluded_planned: int  # matched to a planned payment
     used_ids: frozenset[int] = field(default_factory=frozenset)
+
+
+def is_salary_payment(p: PlannedPayment) -> bool:
+    """A planned payment for salaries: its category says so, or with no category, its name."""
+    return is_salary_category(p.category) if p.category else bool(_SALARY_NAME.search(p.name))
 
 
 def _matches_planned(t: Transaction, planned: Sequence[PlannedPayment]) -> bool:
@@ -336,7 +349,8 @@ class Forecast:
 
 def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour: dict[str, PaymentBehaviour],
            promises: dict[str, FollowUp], bills: Sequence[BillView], planned: Sequence[PlannedPayment],
-           everyday: EverydayEstimate | None, include_everyday: bool, shift_by_history: bool) -> tuple[list[ForecastItem], list[NotCounted]]:  # fmt: skip
+           everyday: EverydayEstimate | None, include_everyday: bool, shift_by_history: bool,
+           payroll: PayrollOutlook | None = None) -> tuple[list[ForecastItem], list[NotCounted]]:  # fmt: skip
     items: list[ForecastItem] = []
     overdue: dict[str, list[InvoiceView]] = {}
     for v in invoices:
@@ -378,7 +392,12 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
                                       v.bill.supplier_name, f"overdue since {v.bill.due_date:%d %b %Y}" if v.bill.due_date < today else ""))  # fmt: skip
     for p in planned:
         for day in occurrences(p, today, end):
+            if payroll is not None and payroll.set_up and is_salary_payment(p) and f"{day:%Y-%m}" in payroll.months:
+                continue  # payroll speaks for this month's salaries: never both
             items.append(ForecastItem(day, p.amount_paise, ItemKind.PLANNED, p.name, f"planned:{p.id}", note=p.frequency.label))
+    for due in (payroll.due if payroll is not None else ()):
+        if today <= due.day <= end:
+            items.append(ForecastItem(due.day, due.amount_paise, ItemKind.PAYROLL, f"Salaries, {PAYROLL_SOURCE[due.source]}", f"payroll:{due.month}"))
     if include_everyday and everyday is not None:
         day = today + timedelta(days=1)
         while day <= end:
@@ -395,13 +414,14 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
 def build_forecast(start: StartingBalance, today: date, horizon: int, *, invoices: Sequence[InvoiceView] = (),
                    behaviour: dict[str, PaymentBehaviour] | None = None, promises: dict[str, FollowUp] | None = None,
                    bills: Sequence[BillView] = (), planned: Sequence[PlannedPayment] = (), everyday: EverydayEstimate | None = None,
-                   include_everyday: bool = True, shift_by_history: bool = True, safety_buffer_paise: int | None = None) -> Forecast:  # fmt: skip
+                   include_everyday: bool = True, shift_by_history: bool = True, safety_buffer_paise: int | None = None,
+                   payroll: PayrollOutlook | None = None) -> Forecast:  # fmt: skip
     if horizon not in HORIZONS:
         raise ValidationError("Choose a forecast of 30, 60 or 90 days.")
     end = today + timedelta(days=horizon - 1)
     items, not_counted = _items(today, end, invoices=invoices, behaviour=behaviour or {}, promises=promises or {}, bills=bills,
                                 planned=planned, everyday=everyday, include_everyday=include_everyday,
-                                shift_by_history=shift_by_history)  # fmt: skip
+                                shift_by_history=shift_by_history, payroll=payroll)  # fmt: skip
     by_day: dict[date, list[ForecastItem]] = {}
     for i in items:
         by_day.setdefault(i.day, []).append(i)

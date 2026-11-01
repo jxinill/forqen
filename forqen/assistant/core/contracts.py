@@ -281,6 +281,11 @@ class ModuleManifest:
     # Free text the user wrote in this module's records (task and reminder titles and notes) that must never reach an
     # AI provider: removed from conversation history, and any request that would still contain it is withheld.
     private_texts: Callable[[BusinessContext], Iterable[str]] | None = None
+    # Individual amounts as written in answers (pay, advance balances): a template answer may show them on screen, so they
+    # are removed from conversation history before an AI provider sees it.
+    private_amounts: Callable[[BusinessContext], Iterable[str]] | None = None
+    # Tools whose results may carry only totals for the AI path: any row, or any of `private_amounts`, withholds the result.
+    totals_only_tools: frozenset[str] = frozenset()
     # Product or platform names in the module's own fixed wording (e.g. "Meta Ads") that the leak check
     # ignores, so a supplier called "Meta" does not block every answer that mentions the platform.
     fixed_phrases: tuple[str, ...] = ()

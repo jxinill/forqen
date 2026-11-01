@@ -1,4 +1,4 @@
-"""Staff directory: the people who work in the business (most never sign in). No salary or payment data."""
+"""Staff directory: the people who work in the business (most never sign in). Pay is on the Payroll page, for those allowed to see it."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     staff = services.admin.staff(ctx)
     if not staff:
         empty_state("No staff yet", "Add the people who work in your business (cooks, cashiers, delivery, accounts) so tasks can "
-                    "be assigned to them. No salary or payment data is kept here.", glyph="☺")  # fmt: skip
+                    "be assigned to them. Pay is kept on the Payroll page, for those allowed to see it.", glyph="☺")  # fmt: skip
         return
     choice = st.segmented_control("Show", FILTERS, default="Active", key="adm_staff_filter") or "Active"
     shown = [s for s in staff if choice == "All" or s.active == (choice == "Active")]

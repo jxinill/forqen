@@ -10,7 +10,6 @@ from __future__ import annotations
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.data.parties import ProductRepository
 from forqen.errors import ForqenError
 from forqen.models.identity import Permission
 from forqen.modules.inventory.service import PRICE_RULE
@@ -61,7 +60,8 @@ def _price_settings(services: AppServices, ctx: BusinessContext, alert: Alert) -
     """A supplier price alert can be changed or muted for its product right here."""
     if alert.rule_id != PRICE_RULE or not ctx.can(Permission.INVENTORY_EDIT):
         return
-    product = ctx.repository(ProductRepository).get(int(alert.key.split(":", 1)[1]))
+    product_id = int(alert.key.split(":", 1)[1])
+    product = next((p for p in services.parties.products(ctx) if p.id == product_id), None)
     if product is not None:
         with st.popover("This product's price alert", icon=":material/tune:"):
             price_alert_form(services, ctx, product, f"{KEY}_price")

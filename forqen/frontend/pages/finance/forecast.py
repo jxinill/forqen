@@ -32,7 +32,7 @@ from .charts import forecast_chart
 from .common import can_edit, finance_eyebrow, money
 
 KEY = "fin_forecast"
-WEEK_COLUMNS = (ItemKind.INVOICE, ItemKind.PROMISE, ItemKind.EVERYDAY_IN, ItemKind.BILL, ItemKind.PLANNED, ItemKind.EVERYDAY_OUT)
+WEEK_COLUMNS = (ItemKind.INVOICE, ItemKind.PROMISE, ItemKind.EVERYDAY_IN, ItemKind.BILL, ItemKind.PLANNED, ItemKind.PAYROLL, ItemKind.EVERYDAY_OUT)
 DIP_TITLES = {"lowest": "Lowest point", "below_zero": "First day below zero", "below_buffer": "First day below your safety buffer"}
 
 

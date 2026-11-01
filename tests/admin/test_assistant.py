@@ -170,7 +170,7 @@ def test_a_title_that_reached_a_tool_payload_would_be_withheld(app, monkeypatch)
     from forqen.modules.admin.assistant_plugin import admin_manifest
 
     registry = app.assistant.registry
-    admin = admin_manifest(app.admin)
+    admin = admin_manifest(app.admin, app.payroll)
     monkeypatch.setattr(registry, "_tools", {**registry._tools, **{t.name: (admin, t) for t in admin.tools}})
     provider = ScriptedProvider([AIReply(tool_calls=(ToolCall("admin__get_overdue_tasks", {}),)), AIReply("never sent")])
     answer = Assistant(provider, registry, clock=app.finance.today, templates=False).answer(ctx(app), "Which tasks are late?",

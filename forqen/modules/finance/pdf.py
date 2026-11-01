@@ -16,31 +16,19 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from xml.sax.saxutils import escape
 
-from forqen.config import PROJECT_ROOT
 from forqen.models.business import BusinessProfile
+from forqen.models.pdf_fonts import BOLD, FONT, register_fonts
 from forqen.models.money import format_inr
 from forqen.models.payments import upi_link
 from forqen.models.words import rupees_in_words
 
 from .billing import BillingDoc, DocKind, DocStatus, GstMode
 
-FONT, BOLD = "NotoSans", "NotoSans-Bold"
 INK, MUTED, LINE, ACCENT = colors.HexColor("#111827"), colors.HexColor("#4B5563"), colors.HexColor("#D1D5DB"), colors.HexColor("#4338CA")
-_registered = False
-
-
-def _fonts() -> None:
-    global _registered
-    if not _registered:
-        folder = PROJECT_ROOT / "static" / "fonts"
-        pdfmetrics.registerFont(TTFont(FONT, str(folder / "NotoSans-Regular.ttf")))
-        pdfmetrics.registerFont(TTFont(BOLD, str(folder / "NotoSans-Bold.ttf")))
-        _registered = True
+_fonts = register_fonts
 
 
 def _style(size: float = 9, *, bold: bool = False, color=INK, align=0, leading: float | None = None) -> ParagraphStyle:

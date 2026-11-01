@@ -4,8 +4,10 @@ needs FINANCE_EDIT and is written to the activity log."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
+from forqen.services.payroll_reader import NoPayroll, PayrollReader
+from forqen.services.salary_payments import is_salary_category
 from forqen.errors import NotFoundError, ValidationError
 from forqen.models.identity import Permission
 from forqen.models.money import format_inr
@@ -34,6 +36,7 @@ RECONCILED = "matched"
 class ForecastService:
     def __init__(self, finance: FinanceService, documents: DocumentService | None = None) -> None:
         self._finance = finance
+        self.payroll: PayrollReader = NoPayroll()  # Admin's, plugged in by the app factory
         self._documents = documents
 
     def today(self) -> date:
@@ -172,13 +175,17 @@ class ForecastService:
         settings = self._repo(ctx).settings()
         planned = self._repo(ctx).planned()
         linked, invoice_paid, bill_paid = self._linked_ids(ctx)
-        everyday = everyday_estimate(self._finance.transactions(ctx), today, linked_ids=linked, invoice_payments=invoice_paid,
+        payroll = self.payroll.outlook(ctx, today, today + timedelta(days=horizon - 1))
+        transactions = self._finance.transactions(ctx)
+        if payroll.set_up:  # salaries come from payroll: past salaries are not everyday spending either
+            transactions = [t for t in transactions if t.id not in payroll.linked_transactions and not is_salary_category(t.category)]
+        everyday = everyday_estimate(transactions, today, linked_ids=linked, invoice_payments=invoice_paid,
                                      bill_payments=bill_paid, planned=planned)  # fmt: skip
         behaviour = {customer_key(b.customer_id, b.customer_name): b for b in self._finance.payment_behaviour(ctx)}
         return build_forecast(start, today, horizon, invoices=self._finance.invoices(ctx), behaviour=behaviour,
                               promises=self._promises(self._finance.followups(ctx)), bills=self._finance.bills(ctx), planned=planned,
                               everyday=everyday, include_everyday=settings.include_everyday if include_everyday is None else include_everyday,
-                              shift_by_history=settings.shift_by_history, safety_buffer_paise=settings.safety_buffer_paise)  # fmt: skip
+                              shift_by_history=settings.shift_by_history, safety_buffer_paise=settings.safety_buffer_paise, payroll=payroll)  # fmt: skip
 
     def insert_demo(self, ctx: BusinessContext, *, balance_paise: int, as_of: date, planned: list[PlannedPaymentDraft],
                     safety_buffer_paise: int | None) -> None:  # fmt: skip

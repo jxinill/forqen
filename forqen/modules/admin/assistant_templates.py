@@ -11,9 +11,14 @@ from datetime import date, timedelta
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
 from forqen.models.wording import agree, count_noun
 
+from .payroll import STATUTORY_NOTE
+
 SUMMARY = "admin.get_tasks_summary"
 OVERDUE = "admin.get_overdue_tasks"
 REMINDERS = "admin.get_upcoming_reminders"
+BILL = "admin.get_salary_bill"
+ADVANCES = "admin.get_advances_total"
+ABSENCES = "admin.get_absences"
 LIST = 12
 MY = r"(?:my |our |the )?"
 
@@ -146,7 +151,39 @@ def most_open(inp: TemplateInput) -> str:
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
+def salary_bill(inp: TemplateInput) -> str:
+    rows = inp.result(BILL).local_rows
+    if not rows:
+        return f"{inp.when}, there is nothing to show: {inp.result(BILL).missing[0]}"
+    total = rows[0]
+    lines = [f"{inp.when}, the salary bill is {total['net']} net payable ({total['gross']} gross) for {count_noun(total['people'], 'person', 'people')}, {total['status']}:"]
+    lines += [f"- {r['name']}: {r['net']}" for r in rows[1:]]
+    return "\n".join([*lines, "", STATUTORY_NOTE])
+
+
+def advances(inp: TemplateInput) -> str:
+    rows = inp.result(ADVANCES).local_rows
+    if len(rows) < 2:
+        return f"{inp.when}, no staff member has an advance outstanding."
+    lines = [f"{inp.when}, {count_noun(rows[0]['people'], 'person has', 'people have')} advances outstanding, {rows[0]['total']} in all:"]
+    return "\n".join(lines + [f"- {r['name']}: {r['balance']} left of {r['given']} given" for r in rows[1:]])
+
+
+def absent(inp: TemplateInput) -> str:
+    rows = inp.result(ABSENCES).local_rows
+    if not rows:
+        return f"{inp.when}, nobody is marked absent, on a half day or on unpaid leave."
+    return "\n".join([f"{inp.when}, as marked:", *(f"- {r['name']}: {r['status'].lower()}, {_day(r['date'])}" for r in rows[:LIST])])
+
+
 INTENTS = (
+    Intent("admin.salary_bill", (
+        rf"(?:what is|what's|how much is) {MY}salary bill", rf"(?:show )?{MY}salary bill",
+    ), (BILL,), salary_bill, period=PeriodUse.SPECIFIC),
+    Intent("admin.advances", (
+        r"who has (?:an? |any )?advances? outstanding", r"who (?:has|have) taken (?:an? )?advances?", r"which staff have advances? outstanding",
+    ), (ADVANCES,), advances, period=PeriodUse.NONE),
+    Intent("admin.absent", (r"who (?:was|is|has been) absent",), (ABSENCES,), absent, extra_periods=("week",), extra_period_required=True),
     # The phrasings leave out "today": the matcher takes it out as the intent's period (extra_periods).
     Intent("admin.due_today", (
         r"what is due", r"(?:is )?anything due", r"what (?:do (?:i|we) have|have (?:i|we) got)(?: due| to do)?",
@@ -173,6 +210,7 @@ INTENTS = (
 # Task and reminder words are Admin's own. "staff", "due today" and "deadline" are shared (1): Finance has staff wages and
 # invoices due, so "How much did staff wages cost?" stays with Finance.
 TOPICS = (
+    (r"\bsalary bill\b|\bpayroll\b", 3), (r"\bstaff advances?\b|\badvances? outstanding\b", 3), (r"\battendance\b", 3), (r"\babsent\b|\babsences?\b", 3),
     (r"\btasks?\b", 3), (r"\bto-?dos?\b", 3), (r"\breminders?\b", 3), (r"\bassigned\b|\bassignees?\b", 3),
     (r"\bstaff (?:directory|list|members?)\b|\bemployees?\b|\bwho works\b", 3), (r"\brenewals?\b|\blicen[cs]es?\b", 3),
     (r"\b(?:my|our) staff\b", 3), (r"\bstaff\b", 1), (r"\bdue (?:today|tomorrow|this week)\b", 1), (r"\bdeadlines?\b", 1), (r"\bteam\b", 1),

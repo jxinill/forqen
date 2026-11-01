@@ -40,6 +40,7 @@ from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.models.cells import FORMULA_STARTS, NUMBER, safe_cell  # noqa: F401 (re-exported for callers)
 from forqen.models.identity import Permission, Role
 from forqen.models.money import rupees_text
+from forqen.modules.admin.payroll_repository import PAYROLL_TABLES, PayrollRepository
 from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.finance.repository import FinanceRepository
 from forqen.modules.inventory.repository import InventoryRepository
@@ -80,6 +81,11 @@ TABLE_NOTES = {
     "inventory_import_batches": "Each file imported into Inventory.",
     "customers": "Customers.", "products": "Products and their stock settings.", "suppliers": "Suppliers.",
     "admin_staff": "Staff directory.", "admin_tasks": "Tasks.", "admin_reminders": "Reminders.",
+    "admin_payroll_settings": "How monthly salary is prorated, and the pay day.", "admin_pay_setups": "Pay of each staff member, with its history.",
+    "admin_attendance": "Attendance per staff member per day.", "admin_advances": "Advances given to staff.",
+    "admin_payroll_items": "Additions and deductions in payroll.", "admin_payroll_months": "Payroll months and their status.",
+    "admin_payroll_lines": "Finalised payroll, one line per staff member per month.", "admin_payroll_payments": "Payments of finalised payroll.",
+    "admin_payroll_dismissed": "Finance transactions rejected as a month's salaries.",
     "audit_log": "The activity log: who did what, and when.", "invites": "Invitations to join the business (codes are not included).",
     "memberships": "Who has access, by user id (see members.csv for names).",
     "business_logos": "When the logo was last changed (the logo itself is logo.png).",
@@ -129,6 +135,8 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
     files: dict[str, str] = {"business.csv": _csv(*reader.business()), "members.csv": _csv(*reader.members())}
     counts = {}
     for table in reader.tables():
+        if table in PAYROLL_TABLES and not ctx.can(Permission.PAYROLL_VIEW):
+            continue
         columns, rows = reader.rows(table)
         files[f"{table}.csv"] = _csv(columns, rows)
         counts[table] = len(rows)
@@ -183,6 +191,7 @@ def delete_business(services: AppServices, ctx: BusinessContext, typed_name: str
         raise ValidationError("Type the business name exactly as shown to confirm.")
     db, bid = services.db, business.id
     with db.transaction() as conn:  # each owner deletes its own records, in one transaction
+        PayrollRepository(db, bid).delete_business_records(conn)  # payroll points at staff and at Finance transactions
         AdminRepository(db, bid).delete_business_records(conn)  # tasks link to customers, suppliers and products
         InventoryRepository(db, bid).delete_business_records(conn)
         SalesRepository(db, bid).delete_business_records(conn)

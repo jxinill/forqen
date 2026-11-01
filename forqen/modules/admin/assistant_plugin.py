@@ -5,6 +5,11 @@ provider: the tools put them only in `local_rows`, which template answers (run l
 what the model receives, and the core removes them from conversation history (`private_texts`). What the model gets is
 counts, dates, priorities, statuses, job titles and assignee labels: staff and member names go through the redactor and
 are known to the leak check.
+
+Payroll. The AI path gets totals only: the salary bill, total advances outstanding and the attendance rate, and even those
+are held back when they would give one person's figure. Individual pay, advances, reasons and bank details are only in
+`local_rows`, for template answers, and the leak check blocks any request that would contain them (`private_texts`,
+`private_amounts`, `totals_only_tools`).
 """
 
 from __future__ import annotations
@@ -14,14 +19,18 @@ from datetime import date, timedelta
 from typing import Any
 
 from forqen.assistant.core.contracts import Fact, ModuleManifest, ModuleStatus, Redactor, RouteRule, ToolResult, ToolSpec
+from forqen.assistant.core.periods import Period, resolve_period
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
+from forqen.models.money import format_money, format_percent
 from forqen.models.wording import count_noun
 from forqen.services.auth import BusinessContext
 
 from . import calculations as calc
 from .assistant_templates import INTENTS, TOPICS
 from .models import LinkKind, Reminder, Task
+from .payroll import STATUTORY_NOTE, month_key, next_month
+from .payroll_service import PayrollService
 from .service import AdminService
 
 MODULE_ID = "admin"
@@ -35,11 +44,23 @@ def _name(tool: str) -> str:
     return f"{MODULE_ID}.{tool}"
 
 
+def _money(paise: int) -> str:
+    return format_money(paise)
+
+
+def _period_schema() -> dict[str, Any]:
+    return {"type": "object", "properties": {
+        "period": {"type": "string", "enum": ["last_month", "this_month", "last_3_months", "this_financial_year", "custom"]},
+        "start_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"},
+        "end_date": {"type": "string", "description": "YYYY-MM-DD, only with period=custom"}}, "required": ["period"]}  # fmt: skip
+
+
 class AdminTools:
     """The handlers behind the Admin tools. Every handler only reads data."""
 
-    def __init__(self, admin: AdminService) -> None:
+    def __init__(self, admin: AdminService, payroll: PayrollService) -> None:
         self._admin = admin
+        self._payroll = payroll
 
     # ------------------------------------------------------------------ helpers
 
@@ -70,12 +91,91 @@ class AdminTools:
     def _when(today: date) -> str:
         return f"As of {today:%d %b %Y}"
 
+    # ------------------------------------------------------------------ payroll: totals for the AI, names only in local rows
+
+    def _period(self, args: dict[str, Any]) -> Period:
+        period = resolve_period(args.get("period"), self._payroll.today(), args.get("start_date"), args.get("end_date"))
+        if period.start is None or period.end is None:
+            raise ValidationError("Choose a period with dates for payroll figures.")
+        return period
+
+    def salary_bill(self, ctx, args, names: Redactor) -> ToolResult:
+        tool, title = _name("get_salary_bill"), "Salary bill"
+        period = self._period(args)
+        dates = {"period_start": period.start, "period_end": period.end}
+        lines, statuses, month = [], set(), month_key(period.start)
+        while month <= month_key(period.end):
+            view = self._payroll.month(ctx, month)
+            lines += [(month, x) for x in view.lines]
+            if view.lines:
+                statuses.add("finalised" if view.finalised else "draft")
+            month = next_month(month)
+        source = "Your Forqen payroll"
+        how = "Net payable = gross pay + additions − deductions − advance recovered. A draft month counts days not marked as paid."
+        if not lines:
+            return ToolResult(tool, title, period.label, source, how, missing=("No pay is set up for this period.",), **dates)
+        net, gross = sum(x.net_paise for _, x in lines), sum(x.gross_paise for _, x in lines)
+        people = {x.staff_name for _, x in lines}
+        local = ({"kind": "total", "net": _money(net), "gross": _money(gross), "people": len(people), "status": " and ".join(sorted(statuses))},
+                 *({"kind": "person", "name": x.staff_name, "month": m, "net": _money(x.net_paise)} for m, x in lines[:MAX_ROWS]))  # fmt: skip
+        notes = (*self._alone(people), STATUTORY_NOTE)
+        if len(people) < 2:  # a total of one person is that person's pay: it stays in Forqen
+            return ToolResult(tool, title, period.label, source, how, missing=notes, local_rows=local, **dates)
+        return ToolResult(tool, title, period.label, source, how,
+                          (Fact("Salary bill (net payable)", _money(net), amount=net, unit="paise", headline=True), Fact("Gross pay", _money(gross), amount=gross, unit="paise"),
+                           Fact("People", str(len(people)), amount=len(people), unit="count"), Fact("Status", " and ".join(sorted(statuses)))),
+                          missing=notes, local_rows=local, **dates)  # fmt: skip
+
+    @staticmethod
+    def _alone(people: Sequence[str] | set[str]) -> tuple[str, ...]:
+        return ("Only one person is included, so the figure stays in Forqen.",) if len(people) == 1 else ()
+
+    def advances_total(self, ctx, args, names: Redactor) -> ToolResult:
+        tool, title = _name("get_advances_total"), "Advances outstanding"
+        when = f"As of {self._payroll.today():%d %b %Y}"
+        source, how = "Your Forqen payroll", "Balance = advances given − recovered through finalised payroll."
+        open_ = [b for b in self._payroll.advance_balances(ctx) if b.balance_paise > 0]
+        total = sum(b.balance_paise for b in open_)
+        local = ({"kind": "total", "total": _money(total), "people": len(open_)},
+                 *({"kind": "person", "name": b.name, "balance": _money(b.balance_paise), "given": _money(b.given_paise)} for b in open_[:MAX_ROWS]))  # fmt: skip
+        if len(open_) < 2:
+            note = self._alone({open_[0].name}) if open_ else ("No staff member has an advance outstanding.",)
+            return ToolResult(tool, title, when, source, how, missing=note, local_rows=local)
+        return ToolResult(tool, title, when, source, how, (Fact("Total advances outstanding", _money(total), amount=total, unit="paise", headline=True),
+                                                           Fact("People with a balance", str(len(open_)), amount=len(open_), unit="count")), local_rows=local)  # fmt: skip
+
+    def attendance_rate(self, ctx, args, names: Redactor) -> ToolResult:
+        tool, title = _name("get_attendance_rate"), "Attendance rate"
+        period = self._period(args)
+        dates = {"period_start": period.start, "period_end": period.end}
+        rate, days = self._payroll.attendance_rate(ctx, period.start, period.end)
+        source, how = "Your Forqen attendance", "Days present (a half day counts half) ÷ marked working days. Weekly offs and holidays are not working days."
+        if rate is None:
+            return ToolResult(tool, title, period.label, source, how, missing=("No attendance is marked for this period.",), **dates)
+        return ToolResult(tool, title, period.label, source, how, (Fact("Attendance rate", format_percent(rate), amount=rate, unit="percent", headline=True),
+                                                                   Fact("Marked working days", str(days), amount=days, unit="count")), **dates)  # fmt: skip
+
+    def absences(self, ctx, args, names: Redactor) -> ToolResult:
+        tool, title = _name("get_absences"), "Absences"
+        period = self._period(args)
+        dates = {"period_start": period.start, "period_end": period.end}
+        rows = self._payroll.absences(ctx, period.start, period.end)
+        local = tuple({"name": n, "date": d.isoformat(), "status": a.label} for n, d, a in rows)
+        return ToolResult(tool, title, period.label, "Your Forqen attendance", "Absent, half day and unpaid leave, as marked.",
+                          (Fact("Absences", str(len(rows)), amount=len(rows), unit="count"),), local_rows=local, **dates)  # fmt: skip
+
     def party_names(self, ctx: BusinessContext) -> list[str]:
         """Staff names and app members' names, for the core's leak check."""
         staff, members = self._admin.assignee_names(ctx)
         return [*staff.values(), *members.values()]
 
+    def private_amounts(self, ctx: BusinessContext) -> list[str]:
+        return self._payroll.private_amounts(ctx)
+
     def private_texts(self, ctx: BusinessContext) -> list[str]:
+        return self._admin_private_texts(ctx) + self._payroll.private_values(ctx)
+
+    def _admin_private_texts(self, ctx: BusinessContext) -> list[str]:
         """Every task and reminder title and note: never sent to an AI provider."""
         texts = [t for task in self._admin.tasks(ctx) for t in (task.title, task.notes) if t]
         return texts + [t for r in self._admin.reminders(ctx) for t in (r.title, r.notes) if t]
@@ -202,12 +302,12 @@ def _routes(*pairs: tuple[str, Sequence[str]]) -> tuple[RouteRule, ...]:
     return tuple(RouteRule(pattern, tuple(_name(n) for n in tools)) for pattern, tools in pairs)
 
 
-def admin_manifest(admin: AdminService) -> ModuleManifest:
-    tools = AdminTools(admin)
+def admin_manifest(admin: AdminService, payroll: PayrollService) -> ModuleManifest:
+    tools = AdminTools(admin, payroll)
     view = Permission.ADMIN_VIEW
 
-    def tool(name: str, description: str, handler, parameters: dict[str, Any]) -> ToolSpec:
-        return ToolSpec(_name(name), description, handler, view, read_only=True, parameters=parameters, takes_period=False)
+    def tool(name: str, description: str, handler, parameters: dict[str, Any], permission: Permission = view, period: bool = False) -> ToolSpec:
+        return ToolSpec(_name(name), description, handler, permission, read_only=True, parameters=parameters, takes_period=period)
 
     none: dict[str, Any] = {"type": "object", "properties": {}}
     specs = (
@@ -219,6 +319,12 @@ def admin_manifest(admin: AdminService) -> ModuleManifest:
              tools.upcoming_reminders, {"type": "object", "properties": {"days": {"type": "integer", "description": "0 to 90; 0 = today only"}}}),
         tool("get_staff_summary", "The staff directory: active and inactive staff, job titles, joining dates and open tasks.",
              tools.staff_summary, none),
+        tool("get_salary_bill", "The total salary bill for a period from payroll, for all staff together. Totals only: individual pay is never available.",
+             tools.salary_bill, _period_schema(), Permission.PAYROLL_VIEW, True),
+        tool("get_advances_total", "The total of staff advances outstanding, for all staff together. Totals only.",
+             tools.advances_total, none, Permission.PAYROLL_VIEW),
+        tool("get_attendance_rate", "The attendance rate of all staff together for a period.", tools.attendance_rate, _period_schema(), view, True),
+        tool("get_absences", "How many absences, half days and unpaid leave were marked in a period. A count only.", tools.absences, _period_schema(), view, True),
     )  # fmt: skip
     return ModuleManifest(
         id=MODULE_ID,
@@ -240,9 +346,15 @@ def admin_manifest(admin: AdminService) -> ModuleManifest:
             (r"\btasks?\b|to-?dos?\b|\bassigned\b", ("get_tasks_summary",)),
             (r"\breminders?\b|\brenewals?\b", ("get_upcoming_reminders",)),
             (r"staff (list|directory|members?)|\b(my|our) staff\b|\bemployees?\b|who works", ("get_staff_summary",)),
+            (r"\bsalary bill\b|\bpayroll\b", ("get_salary_bill",)),
+            (r"\bstaff advances?\b|\badvances? (?:outstanding|to staff)\b", ("get_advances_total",)),
+            (r"\battendance\b", ("get_attendance_rate",)),
+            (r"\babsent\b|\babsences?\b", ("get_absences",)),
         ),  # fmt: skip
         party_names=tools.party_names,
         private_texts=tools.private_texts,
+        private_amounts=tools.private_amounts,
+        totals_only_tools=frozenset(_name(t) for t in ("get_salary_bill", "get_advances_total", "get_attendance_rate", "get_absences")),
     )
 
 
