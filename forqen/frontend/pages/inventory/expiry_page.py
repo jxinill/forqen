@@ -11,6 +11,7 @@ import streamlit as st
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
 from forqen.models.money import money_view
+from forqen.models.wording import quantity_noun
 from forqen.modules.inventory.expiry import DEFAULT_WINDOW_DAYS, ESTIMATE_LABEL, BatchStock, ProductBatches
 from forqen.services.auth import BusinessContext
 
@@ -26,7 +27,7 @@ KEY = "inv_expiry"
 def batch_rows(p: ProductBatches, batches: tuple[BatchStock, ...]) -> list[dict]:
     today = p.today
     return [{"Product": p.product_name, "Batch": b.label, "Expiry": b.expiry_date, "Days left": b.days_left(today),
-             f"Left ({ESTIMATE_LABEL})": f"{qty(b.remaining)} {p.unit}" + (f" (counted {b.counted_on:%d %b})" if b.counted_on else ""),
+             f"Left ({ESTIMATE_LABEL})": quantity_noun(qty(b.remaining), p.unit) + (f" (counted {b.counted_on:%d %b})" if b.counted_on else ""),
              "Value at cost": money(b.value_paise) if b.value_paise is not None else "cost unknown"} for b in batches]  # fmt: skip
 
 
@@ -48,17 +49,31 @@ def _write_off(services: AppServices, ctx: BusinessContext, products: list[Produ
         pick = st.selectbox("Batch", range(len(expired)), key=f"{KEY}_off_pick",
                             format_func=lambda n: f"{expired[n][0].product_name} · {expired[n][1].label} · expired {expired[n][1].expiry_date:%d %b %Y}")  # fmt: skip
         p, b = expired[pick]
-        with st.form(f"{KEY}_off_{p.product_id}_{pick}", border=False):
-            quantity = st.text_input(f"Quantity to write off ({p.unit})", value=qty(b.remaining), help=f"Estimated left: {qty(b.remaining)}.")
-            confirmed = st.form_submit_button("Write off", type="primary")
-        if confirmed:
+        quantity = st.text_input(f"Quantity to write off ({p.unit})", value=qty(b.remaining), help=f"Estimated left: {qty(b.remaining)}.",
+                                 key=f"{KEY}_off_qty_{p.product_id}_{pick}").strip()  # fmt: skip
+        over, confirmed = _over_expected(services, ctx, p, quantity, pick)
+        if st.button("Write off", type="primary", key=f"{KEY}_off_go_{p.product_id}_{pick}", disabled=over and not confirmed):
             try:
-                services.inventory.write_off_expired(ctx, p.product_id, b.batch_ref, quantity.strip())
+                services.inventory.write_off_expired(ctx, p.product_id, b.batch_ref, quantity, over_expected_confirmed=confirmed)
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                flash(f"Wrote off {quantity.strip()} {p.unit} of {p.product_name}, batch {b.label}.")
+                flash(f"Wrote off {quantity_noun(quantity, p.unit)} of {p.product_name}, batch {b.label}.")
                 st.rerun()
+
+
+def _over_expected(services: AppServices, ctx: BusinessContext, p: ProductBatches, quantity: str, pick: int) -> tuple[bool, bool]:
+    """(the quantity is more than the product's total expected stock, the owner ticked that it is right). A warning with both
+    quantities and the tick appear as soon as it is more."""
+    try:
+        excess = services.inventory.write_off_excess(ctx, p.product_id, quantity)
+    except ForqenError:
+        return False, False  # not a quantity: the service says why when the button is pressed
+    if excess is None:
+        return False, False
+    st.warning(f"You entered {quantity_noun(qty(excess[0]), p.unit)}, but {p.product_name}'s total expected stock is "
+               f"{quantity_noun(qty(excess[1]), p.unit)}.", icon=":material/warning:")  # fmt: skip
+    return True, st.checkbox("I have checked: write off this quantity anyway", key=f"{KEY}_off_over_{p.product_id}_{pick}")
 
 
 def by_batch(p: ProductBatches) -> None:
@@ -68,8 +83,8 @@ def by_batch(p: ProductBatches) -> None:
     else:
         st.caption("No stock left in any batch.")
     if p.difference != 0:
-        st.warning(f"The batches add up to {qty(p.estimated)} {p.unit}, but expected stock is {qty(p.expected or Decimal(0))} {p.unit}: a "
-                   f"difference of {qty(p.difference)} {p.unit}. Count the product or its batches to settle it.", icon=":material/rule:")  # fmt: skip
+        st.warning(f"The batches add up to {quantity_noun(qty(p.estimated), p.unit)}, but expected stock is "
+                   f"{quantity_noun(qty(p.expected or Decimal(0)), p.unit)}: a difference of {quantity_noun(qty(p.difference), p.unit)}. Count the product or its batches to settle it.", icon=":material/rule:")  # fmt: skip
     window = f"{p.window_days} days" + (" (the default)" if p.window_is_default else f" (the default is {DEFAULT_WINDOW_DAYS})")
     st.caption(f"Expiring soon means within {window}. Change it in the stock settings on the Product stock page.")
 
@@ -113,7 +128,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
         section_title("By batch")
         for p in products:
-            with st.expander(f"{p.product_name} · {qty(p.estimated)} {p.unit} in {len(p.batches)} batch{'es' if len(p.batches) != 1 else ''}"):
+            with st.expander(f"{p.product_name} · {quantity_noun(qty(p.estimated), p.unit)} in {len(p.batches)} batch{'es' if len(p.batches) != 1 else ''}"):
                 by_batch(p)
     st.caption(md("Products without expiry dates are never shown as expiring."))
 

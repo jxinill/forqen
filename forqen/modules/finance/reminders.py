@@ -15,18 +15,9 @@ from enum import StrEnum
 
 from forqen.models.money import format_inr
 
+from forqen.models.languages import Language
+
 from .followups import OverdueInvoice
-
-
-class Language(StrEnum):
-    ENGLISH = "en"
-    HINDI = "hi"
-    HINGLISH = "hi_latn"
-    GUJARATI = "gu"
-
-    @property
-    def label(self) -> str:
-        return {"en": "English", "hi": "हिन्दी (Hindi)", "hi_latn": "Hinglish", "gu": "ગુજરાતી (Gujarati)"}[self.value]
 
 
 class Tone(StrEnum):

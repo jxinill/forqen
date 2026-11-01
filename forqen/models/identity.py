@@ -35,6 +35,8 @@ class Permission(StrEnum):
     INVENTORY_EDIT = "inventory:edit"
     ADMIN_VIEW = "admin:view"  # staff directory, tasks and reminders
     ADMIN_EDIT = "admin:edit"
+    PAYROLL_VIEW = "payroll:view"  # Owner and Accountant: pay, advances and payslips
+    PAYROLL_EDIT = "payroll:edit"
     DATA_CONTROL = "data:control"  # Owner only: export or delete the business, choose its AI and name-sharing settings
 
     @property
@@ -61,6 +63,8 @@ _PERMISSION_LABELS = {
     Permission.INVENTORY_EDIT: "edit inventory data",
     Permission.ADMIN_VIEW: "view staff, tasks and reminders",
     Permission.ADMIN_EDIT: "edit staff, tasks and reminders",
+    Permission.PAYROLL_VIEW: "view pay, advances and payslips",
+    Permission.PAYROLL_EDIT: "change pay, advances and payroll",
     Permission.DATA_CONTROL: "export or delete the business and choose its AI settings",
 }
 
@@ -91,6 +95,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.INVENTORY_VIEW,
             Permission.INVENTORY_EDIT,
             Permission.ADMIN_VIEW,
+            Permission.PAYROLL_VIEW,
+            Permission.PAYROLL_EDIT,
         }
     ),
     Role.VIEWER: frozenset({Permission.BUSINESS_VIEW, Permission.FINANCE_VIEW, Permission.SALES_VIEW, Permission.INVENTORY_VIEW,

@@ -72,7 +72,8 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
     planned: list[st.Page] = []
     for spec in list_modules():
         if spec.key in MODULE_PAGES:
-            sections[spec.section_title] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]]
+            sections[spec.section_title] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]
+                                            if p.permission is None or ctx is None or ctx.can(p.permission)]  # fmt: skip
         elif spec.status is ModuleStatus.PLANNED:
             planned.append(overview_page(spec))
         else:

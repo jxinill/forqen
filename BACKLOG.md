@@ -28,14 +28,14 @@ Done:
 - **6.1 CA monthly pack** (v1.6.0). A workbook and PDF cover for a month, quarter or financial year: summary, sales and purchase registers, GST as recorded (never GST payable), transactions, ageing, stock, things to check and a reconciliation against the app's figures; optional GST on supplier bills.
 - **6.2 Proactive alerts** (v1.7.0). Fixed alert rules declared by each module (cash shortfall, overdue customers, broken promises, bills overdue or due soon, payment links to review, expense jumps, unusual transactions, lapsed customers, low stock, running out, overdue tasks, reminders today), a Needs attention panel on Home, an Alerts page with snooze, dismiss and history, settings per rule; payment link suggestions; CA pack everyday sales summed per month.
 - **6.3 Supplier price changes and expiry tracking** (v1.8.0). Cost history by supplier and unit, price rises with the margin effect, supplier comparison; optional expiry per product with batches, first expiry first out estimates, write off and alerts.
+- **6.4 Payroll, attendance, advances, price alert fixes** (v1.9.0). Pay setup with history, one-tap attendance, advances, a monthly run that finalises and locks, payments through a port to Finance, payslips with a WhatsApp message in four languages, the cash forecast, a CA pack salary register, alerts, and totals only for the AI path. Statutory deductions are not calculated.
 
 Next:
 
-1. **6.4 Staff attendance, salaries and advances.**
-2. **6.5 A photo of a bill turned into a purchase entry.**
-3. **6.6 Import from Tally.**
-4. **6.7 Hindi and Gujarati.** Questions and the interface.
-5. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
+1. **6.5 A photo of a bill turned into a purchase entry.**
+2. **6.6 Import from Tally.**
+3. **6.7 Hindi and Gujarati.** Questions and the interface.
+4. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
    - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
    - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).

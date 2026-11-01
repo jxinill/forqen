@@ -14,6 +14,7 @@ from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
 from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
+from forqen.modules.finance.salary_payments import FinanceSalaryPayments
 from forqen.modules.finance.supplier_bills import FinanceSupplierBills
 from forqen.modules.finance.forecast_service import ForecastService
 from forqen.modules.finance.billing_service import BillingService
@@ -30,6 +31,7 @@ from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
 from forqen.data.repositories import BusinessRepository, MembershipRepository
 from forqen.data.seed import DEMO_FINANCE_BUSINESSES, DEMO_OWNER, seed_demo_data
+from forqen.modules.admin.payroll_service import PayrollService
 from forqen.modules.admin.service import AdminService
 from forqen.modules.finance.documents.service import DocumentService
 from forqen.modules.finance.documents.storage import DocumentStore
@@ -61,6 +63,7 @@ class AppServices:
     sales: SalesService
     inventory: InventoryService
     admin: AdminService
+    payroll: PayrollService
     assistant: Assistant
     questions: QuestionLogService
     forecast: ForecastService
@@ -115,20 +118,23 @@ def build_services(settings: Settings | None = None) -> AppServices:
         inventory=(inventory := InventoryService(SalesSoldQuantities(), clock=finance.today,
                                                  slow_moving_days=settings.inventory_slow_moving_days)),
         admin=(admin := AdminService(clock=finance.today)),
-        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin), clock=finance.today),
+        payroll=(payroll := PayrollService(clock=finance.today, salaries=FinanceSalaryPayments(finance))),
+        assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin, payroll), clock=finance.today),
         parties=PartiesService(),
         questions=QuestionLogService(db, settings.question_log_days),
         forecast=(forecast := ForecastService(finance, documents)),
         billing=BillingService(finance),
         ca_pack=CAPackService(finance, documents),
         alerts=AlertCenter([finance_alerts(finance, forecast), sales_alerts(sales),
-                            inventory_alerts(inventory), admin_alerts(admin)], db, clock=lambda: finance.today()),
+                            inventory_alerts(inventory), admin_alerts(admin, payroll)], db, clock=lambda: finance.today()),
     )
     services.questions.purge_expired()  # entries past the retention period
     finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code
     inventory.supplier_bills = FinanceSupplierBills(finance)  # a purchase on credit gets its bill through the port
     services.billing.order_entry = SalesOrderEntry(sales)  # an accepted quotation becomes a sales order through the port
     services.ca_pack.stock = InventoryStockReader(inventory)  # the CA pack reads stock at period end through the port
+    services.ca_pack.payroll = payroll  # the CA pack's salary register, through the port
+    services.forecast.payroll = payroll  # upcoming salaries in the cash forecast, through the port
     services.assistant.registry.register(alerts_manifest(services.alerts))  # active alerts, across the modules a user may view
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)

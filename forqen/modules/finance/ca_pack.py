@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
 
+from forqen.services.payroll_reader import NoPayroll, PayrollReader, RegisterLine
+from forqen.services.salary_payments import is_salary_category
 from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
 from forqen.models.business import BusinessProfile
@@ -270,6 +272,7 @@ class CAPack:
     checks: dict[str, tuple[CheckItem, ...]] = field(default_factory=dict)
     reconciliation: tuple[ReconRow, ...] = ()
     everyday_by_day: tuple[tuple[date, int, int], ...] = ()  # everyday sales not invoiced: (day, transactions, total)
+    salary_register: tuple[RegisterLine, ...] | None = None  # None: no payroll, or the user may not see pay: no sheet
 
     @property
     def receivables_paise(self) -> int:
@@ -314,6 +317,7 @@ class CAPackService:
         self._documents = documents
         self._billing = BillingService(finance)
         self.stock: StockReader = stock or NoStockReader()  # Inventory's, plugged in by the app factory
+        self.payroll: PayrollReader = NoPayroll()  # Admin's, plugged in by the app factory
 
     def today(self) -> date:
         return self._finance.today()
@@ -427,6 +431,7 @@ class CAPackService:
         pack = CAPack(ctx.business, period, as_of, today, totals.revenue_paise, totals.expenses_paise, totals.net_profit_paise,
                       categories, excluded, opening_balance, closing_balance, tuple(sales), tuple(purchases), output_tax, input_tax,
                       tuple(rows), receivables, payables, stock, checks, everyday_by_day=everyday_by_day)  # fmt: skip
+        pack = CAPack(**{**pack.__dict__, "salary_register": self.payroll.register(ctx, period.start, period.end)})
         return CAPack(**{**pack.__dict__, "reconciliation": self._reconcile(ctx, pack)})
 
     def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
@@ -499,6 +504,9 @@ class CAPackService:
         if pack.stock is not None:
             rows.append(ReconRow("Stock value at period end", "Stock summary", sum(line.value_paise or 0 for line in pack.stock.lines),
                                  pack.stock.total_value_paise))  # fmt: skip
+        if pack.salary_register is not None:
+            salaries = sum(amount for category, amount in pack.expenses_by_category if is_salary_category(category))
+            rows.append(ReconRow("Net salaries against Finance salary expenses", "Salary register", sum(x.net_paise for x in pack.salary_register), salaries))
         return tuple(rows)
 
 

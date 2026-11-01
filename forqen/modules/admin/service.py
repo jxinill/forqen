@@ -19,6 +19,7 @@ from forqen.services.auth import BusinessContext
 
 from . import calculations as calc
 from .models import AdminDataState, LinkKind, Reminder, ReminderDraft, Repeat, Staff, StaffDraft, Status, Task, TaskDraft
+from .payroll_repository import PayrollRepository
 from .repository import AdminRepository
 
 
@@ -182,6 +183,8 @@ class AdminService:
     def delete_staff(self, ctx: BusinessContext, staff_id: int) -> None:
         ctx.require(Permission.ADMIN_EDIT)
         found = next((s for s in self._repo(ctx).staff() if s.id == staff_id), None)
+        if found is not None and ctx.repository(PayrollRepository).has_records_for_staff(staff_id):
+            raise ValidationError(f"{found.name} has attendance or payroll records, so the record stays. Mark them inactive instead.")
         if found is None or not self._repo(ctx).delete_staff(staff_id):
             raise NotFoundError("Staff member not found.")
         self._audit(ctx, "admin.staff_deleted", f"Deleted staff record of {found.name}; their tasks are now unassigned.")

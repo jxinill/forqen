@@ -1878,6 +1878,104 @@
       }
      },
      {
+      "description": "The total salary bill for a period from payroll, for all staff together. Totals only: individual pay is never available.",
+      "name": "admin__get_salary_bill",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "enum": [
+          "last_month",
+          "this_month",
+          "last_3_months",
+          "this_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "The total of staff advances outstanding, for all staff together. Totals only.",
+      "name": "admin__get_advances_total",
+      "parameters": {
+       "properties": {},
+       "type": "object"
+      }
+     },
+     {
+      "description": "The attendance rate of all staff together for a period.",
+      "name": "admin__get_attendance_rate",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "enum": [
+          "last_month",
+          "this_month",
+          "last_3_months",
+          "this_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
+      "description": "How many absences, half days and unpaid leave were marked in a period. A count only.",
+      "name": "admin__get_absences",
+      "parameters": {
+       "properties": {
+        "end_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        },
+        "period": {
+         "enum": [
+          "last_month",
+          "this_month",
+          "last_3_months",
+          "this_financial_year",
+          "custom"
+         ],
+         "type": "string"
+        },
+        "start_date": {
+         "description": "YYYY-MM-DD, only with period=custom",
+         "type": "string"
+        }
+       },
+       "required": [
+        "period"
+       ],
+       "type": "object"
+      }
+     },
+     {
       "description": "The active alerts: what needs attention now (cash shortfall, overdue customers and bills, low stock, lapsed customers, overdue tasks), by severity, with the figures behind each. Snoozed and dismissed alerts are left out.",
       "name": "alerts__get_active_alerts",
       "parameters": {

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from forqen.models.identity import Permission
+
 from . import billing_page, bills, ca_pack_page, collections, documents, forecast, insights, invoices, metrics_center, overview, transactions
 
 if TYPE_CHECKING:
@@ -17,6 +19,7 @@ class SubPage:
     icon: str  # Material icon name
     url_path: str
     render: Callable
+    permission: Permission | None = None  # left out of the navigation for members without it
 
 
 FINANCE_PAGES: tuple[SubPage, ...] = (

@@ -18,7 +18,7 @@ from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.models.identity import ROLE_PERMISSIONS, Permission, Role
 from forqen.models.parties import Unit
 from forqen.modules.inventory.importer import InventoryParseOptions, validate_purchase_rows
-from forqen.modules.inventory.prices import CostPoint, cost_history, margin_effect, price_rises, supplier_comparison, weighted_average
+from forqen.modules.inventory.prices import COMPARE_AVERAGE, CostPoint, RiseRule, cost_history, margin_effect, price_rises, supplier_comparison, weighted_average
 from forqen.modules.sales.models import Channel, OrderDraft, OrderLineDraft, OrderStatus
 from forqen.modules.sales.models import line_total as sales_line_total
 from forqen.modules.sales.repository import PlannedOrder
@@ -60,7 +60,7 @@ def test_a_rise_is_only_against_the_same_supplier():
 
 def test_the_90_day_weighted_average_shows_a_rise_the_previous_purchase_does_not():
     points = [point(80, 100_00, quantity="90"), point(30, 110_00, quantity="10"), point(5, 112_00, quantity="10")]
-    rise = price_rises(points, TODAY)[0]
+    rise = price_rises(points, TODAY, rules={1: RiseRule(COMPARE_AVERAGE)})[0]
     assert rise.vs_previous_percent < 5 and rise.vs_average_percent >= 5
     assert weighted_average(points[:2]) == D(101_00)
 

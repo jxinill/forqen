@@ -29,8 +29,9 @@ def _rises(services: AppServices, ctx: BusinessContext) -> None:
     threshold = services.inventory.rise_threshold(ctx)
     section_title("Recent price rises")
     default = " (the default)" if threshold == DEFAULT_RISE_PERCENT else f" (the default is {DEFAULT_RISE_PERCENT}%)"
-    st.caption(f"A rise of {threshold}% or more{default}: against the previous purchase from the same supplier, or that supplier's "
-               "average over the 90 days before it, in the same unit. Change it in Settings → Alerts.")  # fmt: skip
+    st.caption(f"A rise of {threshold}% or more{default}, in the same unit. Change it in Settings → Alerts. By default a product compares "
+               "with the last purchase from the same supplier, and a product that tracks expiry with that supplier's 90 day average; "
+               "a product can set its own comparison and threshold, or mute its price alert, on its Product stock page or from the alert.")  # fmt: skip
     rises = services.inventory.price_rises(ctx)
     if not rises:
         empty_state("No recent price rises", "No supplier has raised a price by this much in the last 90 days.", glyph="✓")

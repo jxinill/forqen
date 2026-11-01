@@ -162,6 +162,9 @@ class Product:
     reorder_level: Decimal | None = None
     tracks_expiry: bool = False  # off by default: purchases of this product may carry a batch and expiry date
     expiry_window_days: int | None = None  # "expiring soon" within this many days (None: the default, 30)
+    price_compare: str | None = None  # supplier price alerts: "last" | "average"; None: the default, by whether it tracks expiry
+    price_threshold: int | None = None  # None: the alert rule's threshold
+    price_alerts_muted: bool = False
 
     @property
     def sales_reduce_stock(self) -> bool:

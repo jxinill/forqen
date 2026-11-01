@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.9.0 (2026-11-01) Payroll
+
+- Admin → Attendance: every active staff member for a chosen date, one tap per status, built for a phone. A day nobody marked stays "not marked", never "present". No amounts, so anyone who may view Admin sees it.
+- Admin → Payroll (Owner and Accountant only, with new payroll permissions): pay setup with history (monthly salary or daily wage, weekly offs, optional bank or UPI details), advances with a recovery plan, and a monthly run: paid days, gross, manual additions and deductions, advance recovery and net, in whole paise. Monthly salary is prorated by calendar days (the default), a fixed 30 or a fixed 26 day month, chosen by the Owner and stated on every payslip.
+- Days not marked block finalising until marked, or until the Owner accepts them as a stated assumption. Finalising locks the figures; reopening is explicit and logged. "Record payment" adds a Salaries expense in Finance whose description never names the person, or links a matching transaction when you accept the suggestion. A salary is never counted twice.
+- Payslip PDF, by download or the phone's share sheet, with a WhatsApp message in English, Hindi, Hinglish and Gujarati.
+- Forqen does not calculate PF, ESI, professional tax or TDS, or check minimum wages; the page and every payslip say so.
+- Cash forecast: with payroll set up, salaries come from it (finalised, or projected from pay setup) and replace a planned salaries payment; the source is shown. CA pack: a Salary register sheet for those who may see pay, reconciled to Finance salary expenses with any difference shown. Alerts: Salaries due in 3 days, Attendance not marked for yesterday, Advance balance unrecovered for 3 months.
+- Assistant: "What is the salary bill this month?", "Who has advances outstanding?" and "Who was absent this week?" answered locally. The AI path gets totals only, held back when a total would be one person's figure, and the leak check blocks individual pay, advances, reasons and bank details.
+- Supplier price alerts: each product can compare with the last purchase or the 90 day average (by default the average for products that track expiry), set its own threshold or mute the alert, on its stock page or from the alert. Writing off more than the expected stock needs a tick. The Expiry page says "5 pieces".
+- Sample businesses: payroll for the last three months that comes to exactly their salary transactions, linked to them, with two advances being recovered. Sample staff no longer have phone numbers. No headline figure changes.
+- Database schema 24: a backup is made before the update.
+
 ## v1.8.0 (2026-11-01) Prices and expiry
 
 - Inventory → Supplier prices: recent price rises (5% or more against the previous purchase from that supplier or that

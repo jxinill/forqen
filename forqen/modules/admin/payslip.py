@@ -1,0 +1,102 @@
+"""Payslip PDF (ReportLab, Noto Sans) and the WhatsApp message that goes with it. Forqen never sends anything: the owner
+downloads or shares the file, and a wa.me link opens WhatsApp with the text filled in."""
+
+from __future__ import annotations
+
+import io
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from forqen.models.business import BusinessProfile
+from forqen.models.languages import Language
+from forqen.models.money import format_inr
+from forqen.models.pdf_fonts import BOLD, FONT, register_fonts
+
+from .payroll import STATUTORY_NOTE, ItemKind, PayLine, PayType, Proration, days_text, month_label
+
+INK, MUTED, LINE = colors.HexColor("#111827"), colors.HexColor("#4B5563"), colors.HexColor("#D1D5DB")
+
+
+def _p(text: str, size: float = 9, *, bold: bool = False, color=INK, align: int = 0) -> Paragraph:
+    style = ParagraphStyle("s", fontName=BOLD if bold else FONT, fontSize=size, leading=size * 1.35, textColor=color, alignment=align)
+    return Paragraph(escape(text), style)
+
+
+def _money(paise: int, decimals: int) -> str:
+    return format_inr(paise, decimals=decimals)
+
+
+def _decimals(line: PayLine) -> int:
+    values = [line.rate_paise, line.gross_paise, line.net_paise, line.advance_recovered_paise, line.advance_balance_paise, *(i.amount_paise for i in line.items)]
+    return 2 if any(v % 100 for v in values) else 0
+
+
+def rule_text(line: PayLine, proration: Proration) -> str:
+    if line.pay_type is PayType.DAILY:
+        return "Daily wage: paid per day worked; a half day is half a day's wage."
+    return f"Monthly salary, prorated by {proration.label.lower()}."
+
+
+def payment_text(line: PayLine) -> tuple[str, str]:
+    """(date, method) of the payment, as written on the payslip."""
+    if not line.payments:
+        return "Not paid yet", ""
+    days = sorted({p.paid_on for p in line.payments})
+    return ", ".join(f"{d:%d %b %Y}" for d in days), ", ".join(sorted({p.method for p in line.payments if p.method}))
+
+
+def payslip_pdf(line: PayLine, month: str, business: BusinessProfile, proration: Proration, assumption: str = "") -> bytes:
+    register_fonts()
+    d = _decimals(line)
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=16 * mm,
+                            title=f"Payslip {line.staff_name} {month_label(month)}", author="Forqen")  # fmt: skip
+    width = A4[0] - 36 * mm
+    story = [_p(business.name, 15, bold=True), _p(f"Payslip for {month_label(month)}", 11, color=MUTED), Spacer(1, 6 * mm)]
+    paid_on, method = payment_text(line)
+    details = [["Name", line.staff_name], ["Job title", line.job_title or "Not recorded"], ["Pay", f"{line.pay_type.label}, {_money(line.rate_paise, d)}"],
+               ["Paid days", days_text(line.paid_days)], ["How days are counted", rule_text(line, proration)],
+               ["Payment date", paid_on], ["Payment method", method or "Not recorded"]]  # fmt: skip
+    table = Table([[_p(a, color=MUTED), _p(b)] for a, b in details], colWidths=[width * 0.3, width * 0.7])
+    table.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    story += [table, Spacer(1, 6 * mm)]
+    rows = [("Gross pay", line.gross_paise, False)]
+    rows += [(f"Addition: {i.label}", i.amount_paise, False) for i in line.items if i.kind is ItemKind.ADDITION]
+    rows += [(f"Deduction: {i.label}", -i.amount_paise, False) for i in line.items if i.kind is ItemKind.DEDUCTION]
+    rows += [("Advance recovered", -line.advance_recovered_paise, False), ("Net pay", line.net_paise, True)]
+    figures = Table([[_p(label, bold=strong), _p(("−" if v < 0 else "") + _money(abs(v), d), bold=strong, align=TA_RIGHT)] for label, v, strong in rows],
+                    colWidths=[width * 0.7, width * 0.3])  # fmt: skip
+    figures.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE), ("LINEABOVE", (0, -1), (-1, -1), 1, INK), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    story += [figures, Spacer(1, 3 * mm), _p(f"Advance balance remaining: {_money(line.advance_balance_paise, d)}"), Spacer(1, 6 * mm)]
+    if assumption:
+        story += [_p(assumption, 8.5, color=MUTED), Spacer(1, 2 * mm)]
+    story += [_p(STATUTORY_NOTE, 8.5, color=MUTED), Spacer(1, 2 * mm), _p("Prepared by Forqen from the business's own records.", 8, color=MUTED)]
+    doc.build(story)
+    return buffer.getvalue()
+
+
+def file_name(line: PayLine, month: str) -> str:
+    safe = "".join(c if c.isalnum() else "-" for c in line.staff_name).strip("-")
+    return f"payslip-{safe}-{month}.pdf"
+
+
+_MESSAGES = {
+    Language.ENGLISH: "Namaste {name}, here is your payslip from {business} for {month}. Net pay: {net}. Paid on: {paid}.",
+    Language.HINDI: "नमस्ते {name} जी, {business} की ओर से {month} की आपकी सैलरी स्लिप भेज रहे हैं। नेट पे: {net}। पेमेंट की तारीख: {paid}।",
+    Language.HINGLISH: "Namaste {name} ji, {business} ki taraf se {month} ki aapki salary slip bhej rahe hain. Net pay: {net}. Payment ki date: {paid}.",
+    Language.GUJARATI: "નમસ્તે {name}, {business} તરફથી {month} ની તમારી સેલરી સ્લિપ મોકલીએ છીએ. નેટ પે: {net}. પેમેન્ટની તારીખ: {paid}.",
+}
+
+
+def payslip_message(language: Language, line: PayLine, month: str, business: str) -> str:
+    return _MESSAGES[Language(language)].format(name=line.staff_name, business=business, month=month_label(month),
+                                                net=format_inr(line.net_paise, decimals=_decimals(line)), paid=payment_text(line)[0])  # fmt: skip
+
+
+__all__ = ["file_name", "payslip_message", "payslip_pdf", "rule_text"]

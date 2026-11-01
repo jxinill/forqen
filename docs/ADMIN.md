@@ -36,3 +36,16 @@ Demo Traders: 7 staff and invoice follow-ups, Diwali deliveries and supplier cal
 monthly rent, electricity, salary day and GSTR-3B reminders. Demo Spice Kitchen: 9 staff, gas booking, deep cleaning
 and menu changes, a weekly vegetable order, rent, salary on the 31st (each month's last day) and a yearly FSSAI renewal.
 Demo New Shop has none. `tools/reset_demo_data.py` replaces Admin records for the demo businesses only.
+
+## Payroll (Phase 6.4)
+
+`payroll.py` is pure calculation, `payroll_repository.py` the admin_* payroll tables, `payroll_service.py` the use cases, `payslip.py` the PDF and message.
+
+- **Permissions.** PAYROLL_VIEW and PAYROLL_EDIT: Owner and Accountant. Attendance has no amounts and follows ADMIN_VIEW; ADMIN_EDIT or PAYROLL_EDIT may mark it. The activity log can be read without payroll permission, so its entries carry no amounts or reasons.
+- **Proration.** A day that is not paid takes one day off the rule's month, so a fully paid month is exactly the salary under every rule. Under the 26 day rule only working days count. A pay change mid month is worked out day by day.
+- **Daily wage.** Present and paid leave earn the wage, a half day half of it. Holidays and weekly offs earn nothing.
+- **Unmarked days** count as paid in a draft, are listed and block finalising. A configured weekly off is not unmarked.
+- **Finance.** Through ports only: `services/salary_payments.py` (Finance implements it) and `services/payroll_reader.py` (Admin implements it). A payment's description never names the person. Advances are not posted to Finance by themselves.
+- **AI.** Tools give totals, held back below two people. Individual figures stay in `local_rows`. `private_texts`, `private_amounts` and `totals_only_tools` block the rest, and individual amounts are removed from conversation history.
+- **Samples.** `forqen/demo/payroll.py`, sample businesses only. A day's pay lost to an absence is made up by an "Extra shifts covered" addition so each month equals its transactions. The trader's ₹42,000 pays three people, as its transactions say, so its other staff have no pay set up.
+

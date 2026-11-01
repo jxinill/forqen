@@ -8,15 +8,18 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.demo.loader import load_demo, remove_demo
+from forqen.errors import ForqenError
 
 from ..sample_ui import SAMPLE_KEEPS, demo_or_sample
 from forqen.models.identity import Permission
 from forqen.models.money import format_money
 from forqen.models.parties import Product, ProductKind
 from forqen.modules.inventory.calculations import ProductStock, StockStatus, counts_as_usage
+from forqen.modules.inventory.prices import COMPARE_LABELS, default_compare
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice
+from ...design.formatting import md
 from ...state import flash, page_link, switch_to
 
 PRODUCT_KEY = "fq_inventory_product"  # the product open on the Product stock page
@@ -125,3 +128,29 @@ __all__ = [
     "COSTING_METHOD", "EXPECTED_HELP", "NO_RECIPES", "PRODUCT_KEY", "StockStatus", "can_edit", "demo_banner", "difference_label",
     "difference_text", "empty_inventory", "inventory_eyebrow", "kind_label", "money", "open_product", "qty", "status_text",
 ]  # fmt: skip
+
+
+def price_alert_form(services: AppServices, ctx: BusinessContext, product: Product, key: str) -> None:
+    """A product's supplier price alert: what its price is compared with, its own threshold and a mute switch. The defaults
+    are labelled as defaults. Used on the Product stock page and on the alert itself."""
+    default = default_compare(product.tracks_expiry)
+    labels = {"": f"{COMPARE_LABELS[default].capitalize()} (the default{' for products that track expiry' if product.tracks_expiry else ''})",
+              **{k: v.capitalize() for k, v in COMPARE_LABELS.items()}}  # fmt: skip
+    rule = services.inventory.rise_threshold(ctx)
+    with st.form(f"{key}_{product.id}", border=False):
+        choices = list(labels)
+        compare = st.selectbox("Compare price with", choices, index=choices.index(product.price_compare or ""), format_func=labels.get)
+        threshold = st.number_input(f"Alert at a rise of (%). Blank uses the rule's {rule}%, the default", min_value=1, max_value=100,
+                                    value=product.price_threshold, step=1, placeholder=f"{rule}")  # fmt: skip
+        muted = st.toggle("Mute price alerts", value=product.price_alerts_muted)
+        saved = st.form_submit_button("Save price alert settings")
+    if saved:
+        try:
+            services.inventory.update_price_alert_settings(ctx, product.id, compare=compare or None, threshold=None if threshold is None else int(threshold),
+                                                           muted=muted)  # fmt: skip
+        except ForqenError as exc:
+            st.error(exc.user_message, icon=":material/error:")
+        else:
+            flash(f"Saved the price alert settings for {md(product.name)}.")
+            st.rerun()
+

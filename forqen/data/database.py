@@ -989,6 +989,158 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        23,
+        (  # Supplier price alerts per product: what a price is compared with (NULL: the default, by whether it tracks expiry),
+            # its own threshold (NULL: the alert rule's) and a switch that mutes the alert.
+            "ALTER TABLE products ADD COLUMN price_compare TEXT CHECK (price_compare IS NULL OR price_compare IN ('last', 'average'))",
+            "ALTER TABLE products ADD COLUMN price_threshold INTEGER CHECK (price_threshold IS NULL OR price_threshold BETWEEN 1 AND 100)",
+            "ALTER TABLE products ADD COLUMN price_alerts_muted INTEGER NOT NULL DEFAULT 0",
+        ),
+    ),
+    (
+        24,
+        (  # Payroll (Admin). Pay, advances and payslips need PAYROLL_VIEW; attendance carries no amounts. Finalised months keep a
+            # snapshot of their figures in admin_payroll_lines. A payment points at the Finance transaction that stands for it.
+            """
+            CREATE TABLE admin_payroll_settings (
+                business_id TEXT PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+                proration TEXT CHECK (proration IS NULL OR proration IN ('calendar', 'fixed_30', 'fixed_26')),  -- NULL: the default
+                pay_day INTEGER CHECK (pay_day IS NULL OR pay_day BETWEEN 1 AND 31),  -- NULL: the month's last day
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE admin_pay_setups (  -- one row per person and effective date: a pay change keeps the history
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                staff_id INTEGER NOT NULL REFERENCES admin_staff(id) ON DELETE RESTRICT,
+                pay_type TEXT NOT NULL CHECK (pay_type IN ('monthly', 'daily')),
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                weekly_off TEXT NOT NULL DEFAULT '',  -- weekday numbers, Monday = 0
+                effective_from TEXT NOT NULL,
+                payment_details TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE (staff_id, effective_from)
+            )
+            """,
+            "CREATE INDEX admin_pay_setups_by_business ON admin_pay_setups (business_id, staff_id)",
+            """
+            CREATE TABLE admin_attendance (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                staff_id INTEGER NOT NULL REFERENCES admin_staff(id) ON DELETE RESTRICT,
+                day TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('present', 'absent', 'half_day', 'paid_leave', 'unpaid_leave', 'holiday', 'weekly_off')),
+                marked_by_name TEXT NOT NULL DEFAULT '',
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                UNIQUE (staff_id, day)
+            )
+            """,
+            "CREATE INDEX admin_attendance_by_day ON admin_attendance (business_id, day)",
+            """
+            CREATE TABLE admin_advances (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                staff_id INTEGER NOT NULL REFERENCES admin_staff(id) ON DELETE RESTRICT,
+                given_on TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                reason TEXT NOT NULL DEFAULT '',
+                plan TEXT NOT NULL CHECK (plan IN ('monthly', 'one_time')),
+                monthly_paise INTEGER,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_advances_by_business ON admin_advances (business_id, staff_id)",
+            """
+            CREATE TABLE admin_payroll_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                month TEXT NOT NULL,
+                staff_id INTEGER NOT NULL REFERENCES admin_staff(id) ON DELETE RESTRICT,
+                kind TEXT NOT NULL CHECK (kind IN ('addition', 'deduction')),
+                label TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_payroll_items_by_month ON admin_payroll_items (business_id, month)",
+            """
+            CREATE TABLE admin_payroll_months (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                month TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('draft', 'finalised')),
+                proration TEXT,
+                assumption TEXT NOT NULL DEFAULT '',
+                accepted_days TEXT NOT NULL DEFAULT '[]',
+                finalised_by_name TEXT NOT NULL DEFAULT '',
+                finalised_at TEXT,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, month)
+            )
+            """,
+            """
+            CREATE TABLE admin_payroll_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                month TEXT NOT NULL,
+                staff_id INTEGER REFERENCES admin_staff(id) ON DELETE SET NULL,
+                staff_name TEXT NOT NULL,
+                job_title TEXT NOT NULL DEFAULT '',
+                pay_type TEXT NOT NULL,
+                rate_paise INTEGER NOT NULL,
+                paid_days TEXT NOT NULL,
+                gross_paise INTEGER NOT NULL,
+                additions_paise INTEGER NOT NULL,
+                deductions_paise INTEGER NOT NULL,
+                advance_recovered_paise INTEGER NOT NULL,
+                advance_balance_paise INTEGER NOT NULL,
+                net_paise INTEGER NOT NULL,
+                items TEXT NOT NULL DEFAULT '[]',
+                unmarked_days INTEGER NOT NULL DEFAULT 0,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_payroll_lines_by_month ON admin_payroll_lines (business_id, month)",
+            """
+            CREATE TABLE admin_payroll_payments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                line_id INTEGER NOT NULL REFERENCES admin_payroll_lines(id) ON DELETE CASCADE,
+                txn_id INTEGER NOT NULL REFERENCES finance_transactions(id) ON DELETE CASCADE,  -- deleted in Finance: unpaid again
+                amount_paise INTEGER NOT NULL,
+                paid_on TEXT NOT NULL,
+                method TEXT NOT NULL DEFAULT '',
+                created_txn INTEGER NOT NULL DEFAULT 0,  -- 1: payroll created the transaction; 0: an existing one was linked
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX admin_payroll_payments_by_txn ON admin_payroll_payments (business_id, txn_id)",
+            """
+            CREATE TABLE admin_payroll_dismissed (  -- "this transaction is not this month's salaries"
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                month TEXT NOT NULL,
+                txn_id INTEGER NOT NULL REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                is_demo INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, month, txn_id)
+            )
+            """,
+            *(f"CREATE TRIGGER {table}_{op.lower()}_revision AFTER {op} ON {table} BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for table in ("admin_payroll_settings", "admin_pay_setups", "admin_attendance", "admin_advances", "admin_payroll_items", "admin_payroll_months", "admin_payroll_lines", "admin_payroll_payments", "admin_payroll_dismissed")
+              for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

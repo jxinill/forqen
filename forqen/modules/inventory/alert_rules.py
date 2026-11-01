@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from forqen.data.parties import ProductRepository
 from forqen.models.identity import Permission
 from forqen.models.money import format_inr, format_percent, round_half_up
+from forqen.models.wording import quantity_noun
 from forqen.services.alerts import Alert, AlertManifest, AlertRule, Severity, Threshold
 from forqen.services.auth import BusinessContext
 
@@ -51,7 +53,8 @@ def inventory_alerts(inventory) -> AlertManifest:
     def price_up(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
         rises = inventory.price_rises(ctx, t["percent"])
         effects = inventory.margin_effects(ctx, rises)
-        seen, out = set(), []
+        seen = {p.id for p in ctx.repository(ProductRepository).list() if p.price_alerts_muted}
+        out = []
         for r in rises:  # largest first: one alert per product
             if r.product_id in seen:
                 continue
@@ -79,7 +82,7 @@ def inventory_alerts(inventory) -> AlertManifest:
             out.append(Alert(f"inventory.expired:{p.product_id}", "inventory.expired", "inventory",
                              Severity.URGENT if value >= t["urgent_rupees"] * 100 else Severity.IMPORTANT,
                              f"{p.product_name}: stock has expired",
-                             f"{_qty(quantity)} {p.unit} past its expiry date ({ESTIMATE_LABEL}).",
+                             f"{quantity_noun(_qty(quantity), p.unit)} past the expiry date ({ESTIMATE_LABEL}).",
                              (("Value at cost", _rupees(value)), (f"Quantity ({p.unit})", _qty(quantity)),
                               ("Batches", ", ".join(b.label for b in p.expired)),
                               ("Expired on", f"{p.expired[0].expiry_date:%d %b %Y}")),
@@ -96,7 +99,7 @@ def inventory_alerts(inventory) -> AlertManifest:
             first = p.expiring[0]
             out.append(Alert(f"inventory.expiring:{p.product_id}", "inventory.expiring", "inventory", Severity.IMPORTANT,
                              f"{p.product_name}: stock expiring by {first.expiry_date:%d %b}",
-                             f"{_qty(quantity)} {p.unit} expires within {p.window_days} days ({ESTIMATE_LABEL}).",
+                             f"{quantity_noun(_qty(quantity), p.unit)} expiring within {p.window_days} days ({ESTIMATE_LABEL}).",
                              (("Value at cost", _rupees(value)), (f"Quantity ({p.unit})", _qty(quantity)),
                               ("Batches", ", ".join(b.label for b in p.expiring)), ("First expiry", f"{first.expiry_date:%d %b %Y}")),
                              ("inventory-expiry", "Open Expiry"), ",".join(sorted(b.label for b in p.expiring)), value))  # fmt: skip
@@ -109,7 +112,8 @@ def inventory_alerts(inventory) -> AlertManifest:
         AlertRule("inventory.running_out", "Running out (estimate)", "When a product's estimated days of stock left, at the last 30 "
                   "days' rate of sale, is under {days}.", view, running_out, (Threshold("days", "Days left under", 7, "days", 1, 90),)),
         AlertRule("inventory.price_up", "Supplier price up", "When a supplier's price for a product rises at least {percent}% above the "
-                  "previous purchase or that supplier's 90-day average, in the same unit (one alert per product).", view, price_up,
+                  "last purchase from them, or their 90 day average for a product that tracks expiry or chooses it, in the same unit (one alert per "
+                  "product; a product can set its own comparison and threshold, or mute it).", view, price_up,
                   (Threshold("percent", "Price rise of at least (%)", DEFAULT_RISE_PERCENT, "percent", 1, 1000),)),
         AlertRule("inventory.expired", "Stock expired", "When a batch of a product that tracks expiry is past its expiry date, by the "
                   "first expiry first out estimate. Urgent when it is worth at least ₹{urgent_rupees} at cost.", view, expired,

@@ -22,7 +22,7 @@ from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.money import format_money, format_number, format_percent, record_exact, round_half_up
 from forqen.models.parties import Product, ProductKind, name_key
-from forqen.models.wording import agree, count_noun
+from forqen.models.wording import agree, count_noun, quantity_noun
 from forqen.services.auth import BusinessContext
 
 from .assistant_templates import INTENTS, TOPICS
@@ -159,8 +159,9 @@ class InventoryTools:
         rises = self._inventory.price_rises(ctx)
         effects = self._inventory.margin_effects(ctx, rises)
         source = "Your purchase records" + names.when_redacted("; supplier names replaced with labels")
-        how = (f"A rise of {threshold}% or more against the previous purchase from the same supplier or that supplier's average over the "
-               "90 days before it, in the same unit, in the last 90 days and still in force. Gross margin assumes the selling price stays the same.")  # fmt: skip
+        how = (f"A rise of {threshold}% or more (a product may set its own) against the previous purchase from the same supplier or that "
+               "supplier's average over the 90 days before it, as set per product, in the same unit, in the last 90 days and still in force. "
+               "Gross margin assumes the selling price stays the same.")  # fmt: skip
         rows = []
         for r in rises[:MAX_ROWS]:
             effect = effects.get((r.product_id, r.supplier))
@@ -211,7 +212,7 @@ class InventoryTools:
             for p in products:
                 for b in pick(p):
                     rows.append({"status": status, "product": p.product_name, "batch": b.label, "expiry": f"{b.expiry_date:%d %b %Y}",
-                                 "quantity": f"{format(b.remaining.normalize(), 'f')} {p.unit}",
+                                 "quantity": quantity_noun(format(b.remaining.normalize(), 'f'), p.unit),
                                  "value_at_cost": _value(b.value_paise)})  # fmt: skip
         expired, expiring = sum(p.expired_value for p in products), sum(p.expiring_value for p in products)
         count = (sum(len(p.expired) for p in products), sum(len(p.expiring) for p in products))

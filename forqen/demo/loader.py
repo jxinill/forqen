@@ -8,16 +8,19 @@ expected stock, which needs the orders). Everything is stored with the DEMO DATA
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from datetime import date
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
 from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.parties import CustomerDraft
+from forqen.modules.admin.payroll_repository import PayrollRepository
 from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.inventory.models import AdjustmentDraft
 from forqen.modules.inventory.repository import InventoryRepository, PlannedPurchase
+from .payroll import payroll_demo
 from .story import sample_story
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
@@ -104,7 +107,11 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     admin = 0
     if ctx.can(Permission.ADMIN_EDIT) and services.admin.data_state(ctx).is_empty:
         extra = admin_demo(data.profile, services.finance.today(), include_sentinels=include_sentinels)
-        admin = services.admin.insert_demo(ctx, extra.staff, extra.tasks, extra.reminders)
+        staff = tuple(replace(s, phone="") for s in extra.staff) if ctx.business.is_sample else extra.staff  # samples carry no phone numbers
+        admin = services.admin.insert_demo(ctx, staff, extra.tasks, extra.reminders)
+        if ctx.business.is_sample and (pay := payroll_demo(data.profile, services.admin.staff(ctx), services.payroll.salaries.candidates(
+                ctx, date.min, services.finance.today()), services.finance.today())):  # fmt: skip
+            services.payroll.insert_demo(ctx, pay.setups, pay.attendance, pay.advances, pay.months, pay.pay_day)
     ctx.audit_log().record("demo.loaded", user_id=ctx.principal.user.id,
                            details=f"Loaded DEMO DATA ({data.profile.value}): {transactions} transactions, {len(data.invoices)} invoices, "
                                    f"{len(planned)} orders, {new_customers} customers, {new_products} products, "
@@ -120,6 +127,7 @@ def remove_demo(services: AppServices, ctx: BusinessContext) -> int:
     removed = services.finance.remove_demo_data(ctx)
     with services.db.transaction() as conn:
         removed += ctx.repository(InventoryRepository).delete_demo_data(conn)  # before products: lines and counts point at them
+        removed += ctx.repository(PayrollRepository).delete_demo_data(conn)  # payroll points at staff
         removed += ctx.repository(AdminRepository).delete_demo_data(conn)  # tasks link to customers, suppliers and products
         removed += ctx.repository(SalesRepository).delete_demo_data(conn)
         ctx.repository(CustomerRepository).delete_all(conn, demo_only=True)
