@@ -58,6 +58,9 @@ def _money_ok(value: object) -> bool:
 # ---------------------------------------------------------------------------------------------------- purchases
 
 
+PAYMENT_METHODS = ("", "cash", "bank")
+
+
 @dataclass(frozen=True)
 class PurchaseLineDraft:
     product_name: str
@@ -68,6 +71,7 @@ class PurchaseLineDraft:
     stated_unit: Unit | None = None  # the unit the file or form states for this line (None: the product's own unit)
     batch_ref: str = ""  # optional, for products that track expiry
     expiry_date: date | None = None
+    total_is_given: bool = False  # the line's cost was given as a total (GST included), so its unit cost is only that total's nearest paisa
 
     def validated(self) -> PurchaseLineDraft:
         name = clean_name(self.product_name)
@@ -82,7 +86,7 @@ class PurchaseLineDraft:
         if not (_money_ok(self.unit_cost_paise) and _money_ok(self.line_total_paise)):
             raise ValidationError("Costs must be zero or more, in whole paise.")
         expected = line_total(quantity, self.unit_cost_paise)
-        if self.line_total_paise != expected:
+        if self.line_total_paise != expected and not self.total_is_given:
             raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit cost "
                                   f"({rupees_text(expected)}).")  # fmt: skip
         return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit), batch_ref=batch)
@@ -95,8 +99,11 @@ class PurchaseDraft:
     lines: tuple[PurchaseLineDraft, ...]
     supplier_name: str = ""  # optional
     reference: str = ""
+    payment_method: str = ""  # paid now: "cash" or "bank"; "" when not said (and always for a purchase on credit)
 
     def validated(self) -> PurchaseDraft:
+        if self.payment_method not in PAYMENT_METHODS:
+            raise ValidationError("Say whether it was paid in cash or by bank.")
         if not isinstance(self.purchase_date, date):
             raise ValidationError("A purchase needs a date.")
         if not _money_ok(self.total_paise):
@@ -155,6 +162,13 @@ class Purchase:
     lines: tuple[PurchaseLine, ...]
     on_credit: bool = False  # bought on credit: Finance holds a supplier bill for it (paid now otherwise)
     bill_total_paise: int | None = None  # what the printed bill totalled, tax included, when added from a photo
+    payment_method: str = ""
+    txn_id: int | None = None  # the Finance transaction that paid it
+    created_txn: bool = False  # Forqen created that transaction (a bank line was linked otherwise)
+
+    @property
+    def amount_paid_paise(self) -> int:
+        return self.total_paise if self.bill_total_paise is None else self.bill_total_paise
 
 
 # ---------------------------------------------------------------------------------------------------- counts

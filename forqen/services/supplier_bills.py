@@ -25,6 +25,17 @@ class BillAmounts:
     cgst_paise: int | None = None
     sgst_paise: int | None = None
     igst_paise: int | None = None
+    round_off_paise: int = 0
+
+
+@dataclass(frozen=True)
+class ExpenseLine:
+    """A money-out transaction in Finance, as a purchase's payment sees it."""
+
+    id: int
+    day: date
+    amount_paise: int
+    description: str
 
 
 class SupplierBills(Protocol):
@@ -37,6 +48,18 @@ class SupplierBills(Protocol):
 
     def has_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, amount_paise: int) -> bool:
         """Whether a bill with this supplier, number and amount is already recorded."""
+        ...
+
+    def record_purchase_expense(self, ctx: BusinessContext, *, day: date, amount_paise: int, supplier_name: str, reference: str) -> int:
+        """A Finance expense for a purchase paid in cash; returns its transaction id. The supplier's name goes through the redactor for AI like any other."""
+        ...
+
+    def remove_expense(self, ctx: BusinessContext, transaction_id: int) -> None:
+        """Deletes a transaction that record_purchase_expense created."""
+        ...
+
+    def payment_candidates(self, ctx: BusinessContext, start: date, end: date) -> list[ExpenseLine]:
+        """Money-out transactions in this range not already paying a bill or a salary."""
         ...
 
     def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
@@ -57,5 +80,14 @@ class NoSupplierBills:
     def has_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, amount_paise: int) -> bool:
         return False
 
+    def record_purchase_expense(self, ctx: BusinessContext, *, day: date, amount_paise: int, supplier_name: str, reference: str) -> int:
+        raise ValidationError("Finance is not available in this copy of Forqen, so the expense cannot be recorded.")
 
-__all__ = ["BillAmounts", "NoSupplierBills", "SupplierBills"]
+    def remove_expense(self, ctx: BusinessContext, transaction_id: int) -> None:
+        return None
+
+    def payment_candidates(self, ctx: BusinessContext, start: date, end: date) -> list[ExpenseLine]:
+        return []
+
+
+__all__ = ["BillAmounts", "ExpenseLine", "NoSupplierBills", "SupplierBills"]

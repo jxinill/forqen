@@ -22,12 +22,13 @@ from forqen.ai.resilience import CircuitBreaker, ResilientProvider, RetryPolicy
 from forqen.app_factory import build_services
 from forqen.config import AIProviderName, AISettings, Environment, Settings
 from forqen.data.repositories import MembershipRepository
-from forqen.errors import AIProviderError, PermissionDeniedError, PossibleDuplicate, ValidationError
-from forqen.models.business import BusinessProfileInput, BusinessType
+from forqen.errors import AIProviderError, NotFoundError, PermissionDeniedError, PossibleDuplicate, ValidationError
+from forqen.models.business import BusinessProfileInput, BusinessType, InvoiceProfile
 from forqen.models.identity import Role
 from forqen.models.parties import ProductDraft, ProductKind, Unit
-from forqen.modules.inventory.bill_photo import READ_PROMPT, BillFields, BillLine, check_bill, count_edits, count_fields, parse_extraction
+from forqen.modules.inventory.bill_photo import READ_PROMPT, BillFields, BillLine, check_bill, count_edits, count_fields, parse_extraction, stock_line_totals
 from forqen.modules.inventory.bill_photo_service import AI_OFF, FREE_TIER_NOTICE, SEND_NOTICE
+from forqen.modules.inventory.importer import InventoryParseOptions, validate_purchase_rows
 from forqen.services.importing.uploads import MAX_BYTES, MAX_PDF_PAGES, clean_bill_image, validate_bill_upload
 
 TODAY = date(2026, 10, 15)
@@ -204,9 +205,35 @@ def test_fractional_quantity_rounds_half_up():
     assert "line 1" not in issues(f)
 
 
-@pytest.mark.parametrize("total, flagged", [(4130_00, False), (4131_00, False), (4129_00, False), (4131_01, True), (4128_99, True)])
-def test_taxable_plus_tax_equals_the_bill_total_within_round_off(total, flagged):
-    assert ("bill_total" in issues(fields(bill_total_paise=total))) is flagged
+def test_a_difference_of_up_to_a_rupee_asks_for_the_round_off_so_the_tax_is_kept():
+    for total in (4131_00, 4129_00):
+        assert "If this is round off, enter it" in issues(fields(bill_total_paise=total))["bill_total"]
+    for total in (4131_01, 4128_99):
+        assert "round off" not in issues(fields(bill_total_paise=total))["bill_total"]
+    assert "bill_total" not in issues(fields(bill_total_paise=4130_00))
+
+
+@pytest.mark.parametrize("total, printed, flagged", [(4130_00, -34, True), (4129_66, -34, False), (4130_40, 40, False), (4130_41, 40, True), (4130_00, 0, False)])
+def test_taxable_plus_tax_plus_the_printed_round_off_must_equal_the_total_exactly(total, printed, flagged):
+    assert ("bill_total" in issues(fields(bill_total_paise=total, round_off_paise=printed))) is flagged
+
+
+def test_a_round_off_above_a_rupee_is_flagged():
+    assert "more than ₹1" in issues(fields(bill_total_paise=4131_50, round_off_paise=150))["round_off"]
+
+
+@pytest.mark.parametrize("printed, paise", [("-0.34", -34), ("0.40", 40), ("+0.40", 40), ("−0.34", -34), (None, None), ("", None)])
+def test_the_extraction_reads_a_signed_round_off(printed, paise):
+    assert parse_extraction(bill_json(round_off=printed)).round_off_paise == paise
+
+
+def test_an_unreadable_round_off_stays_empty_and_is_reported():
+    f = parse_extraction(bill_json(round_off="about 1"))
+    assert f.round_off_paise is None and any("Round off" in x for x in f.unreadable)
+
+
+def test_the_prompt_asks_for_a_printed_round_off_only():
+    assert '"round_off"' in READ_PROMPT and "round_off only if a round off line is printed" in READ_PROMPT
 
 
 def test_the_total_is_checked_from_line_tax_when_the_foot_has_none():
@@ -272,7 +299,7 @@ def test_a_check_changes_nothing():
 def test_counts_of_fields_and_edits():
     f = fields()
     read, empty = count_fields(f)
-    assert read + empty == 10 + 2 * 10 and empty == 3  # IGST total and each line's IGST
+    assert read + empty == 11 + 2 * 10 and empty == 4  # IGST total, round off and each line's IGST
     assert count_edits(f, f) == 0
     assert count_edits(f, replace(f, bill_number="X")) == 1
     changed = replace(f, lines=(replace(f.lines[0], quantity=D(3), rate_paise=1), f.lines[1]))
@@ -393,7 +420,7 @@ def test_a_reviewed_bill_becomes_a_purchase_through_the_rules(app, fake):
     purchase_id = app.bill_photos.save(ctx, photo, photo.fields, reviewed=True)
     [p] = app.inventory.purchases(ctx)
     assert p.id == purchase_id and p.supplier_name == "Om Traders" and p.reference == "OM-101" and p.purchase_date == date(2026, 10, 5)
-    assert p.total_paise == 3500_00 and p.bill_total_paise == 4130_00  # stock at cost before GST; the bill's own total kept beside it
+    assert p.total_paise == 4130_00 and p.bill_total_paise == 4130_00  # no GSTIN in this business: the tax is part of the stock's cost
     assert {x.product_name for x in p.lines} == {"Copper wire", "LED panel"} and p.lines[0].unit is Unit.ROLL
     assert not p.on_credit and app.finance.bills(ctx) == []
     assert {x.name for x in app.parties.suppliers(ctx)} == {"Om Traders"}
@@ -412,13 +439,23 @@ def test_on_credit_also_creates_the_finance_bill_with_its_tax(app, fake):
     assert app.inventory.purchases(ctx)[0].on_credit
 
 
-def test_a_rounded_off_bill_keeps_its_total_and_leaves_the_tax_unrecorded(app, monkeypatch):
+def test_a_difference_with_no_round_off_keeps_its_total_and_leaves_the_tax_unrecorded(app, monkeypatch):
     ctx = business(app)
     monkeypatch.setattr(app.bill_photos, "_provider", FakeProvider([bill_json(bill_total="4130.40")]))
     photo = read(app, ctx)
-    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True)
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True, checks_confirmed=True)
     bill = app.finance.bills(ctx)[0].bill
     assert bill.amount_paise == 4130_40 and bill.taxable_paise is None
+
+
+def test_a_rounded_bill_keeps_its_tax(app, monkeypatch):
+    ctx = business(app)
+    monkeypatch.setattr(app.bill_photos, "_provider", FakeProvider([bill_json(bill_total="4130.40", round_off="0.40")]))
+    photo = read(app, ctx)
+    assert app.bill_photos.review(ctx, photo.fields).issues == ()
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True)
+    bill = app.finance.bills(ctx)[0].bill
+    assert (bill.amount_paise, bill.taxable_paise, bill.cgst_paise, bill.sgst_paise, bill.round_off_paise) == (4130_40, 3500_00, 315_00, 315_00, 40)
 
 
 def test_a_credit_purchase_needs_a_supplier(app, monkeypatch):
@@ -483,7 +520,7 @@ def test_the_owners_edits_are_what_is_saved(app, fake):
     ctx = business(app)
     photo = read(app, ctx)
     edited = replace(photo.fields, supplier_name="Om Traders Pvt", lines=(replace(photo.fields.lines[0], product="Cable 2.5", quantity=D(3), taxable_paise=3000_00), photo.fields.lines[1]))
-    app.bill_photos.save(ctx, photo, edited, reviewed=True)
+    app.bill_photos.save(ctx, photo, edited, reviewed=True, checks_confirmed=True)
     [p] = app.inventory.purchases(ctx)
     assert p.supplier_name == "Om Traders Pvt" and p.lines[0].product_name == "Cable 2.5" and p.lines[0].quantity == 3
 
@@ -493,7 +530,10 @@ def test_a_failed_check_is_shown_and_not_corrected_on_saving(app, monkeypatch):
     monkeypatch.setattr(app.bill_photos, "_provider", FakeProvider([bill_json(bill_total="9999.00")]))
     photo = read(app, ctx)
     assert "bill_total" in {i.field for i in app.bill_photos.review(ctx, photo.fields).issues}
-    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True)
+    with pytest.raises(ValidationError, match="highlighted"):  # a failed check needs the tick, like a duplicate
+        app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True)
+    assert app.inventory.purchases(ctx) == []
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, on_credit=True, checks_confirmed=True)
     assert app.finance.bills(ctx)[0].bill.amount_paise == 9999_00
 
 
@@ -593,9 +633,9 @@ def test_the_activity_holds_counts_only(app, monkeypatch):
     monkeypatch.setattr(app.bill_photos, "_provider", FakeProvider([bill_json()]))
     photo = read(app, ctx)
     edited = replace(photo.fields, bill_number="OM-999", supplier_name="Secret Supplier")
-    app.bill_photos.save(ctx, photo, edited, reviewed=True)
+    app.bill_photos.save(ctx, photo, edited, reviewed=True, checks_confirmed=True)
     read_row, saved_row = app.bill_photos.activity(ctx)
-    assert read_row["path"] == "read" and read_row["fields_read"] == 27 and read_row["fields_empty"] == 3 and read_row["lines"] == 2 and read_row["model"] == "fake-model"
+    assert read_row["path"] == "read" and read_row["fields_read"] == 27 and read_row["fields_empty"] == 4 and read_row["lines"] == 2 and read_row["model"] == "fake-model"
     assert saved_row["path"] == "saved" and saved_row["fields_edited"] == 2
     text = json.dumps([read_row, saved_row])
     for secret in ("Om Traders", "OM-101", "OM-999", "Secret", "4130", "Copper", GSTIN):
@@ -671,3 +711,219 @@ def test_reply_model_is_recorded(app, monkeypatch):
     ctx = business(app)
     monkeypatch.setattr(app.bill_photos, "_provider", FakeProvider([AIReply(bill_json(), model="other-model")]))
     assert read(app, ctx).model == "other-model"
+
+
+# ------------------------------------------------------------------ what stock is worth: with a GSTIN, before GST; without, including it
+
+
+def registered(app):
+    ctx = business(app)
+    app.businesses.set_invoice_profile(ctx, InvoiceProfile("Photo Legal", "1 Market Road", "Maharashtra", GSTIN))
+    return app.access.open_business(ctx.principal, ctx.business.id)
+
+
+def test_with_a_gstin_stock_is_valued_before_gst(app, fake):
+    ctx = registered(app)
+    photo = read(app, ctx)
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True)
+    [p] = app.inventory.purchases(ctx)
+    assert p.total_paise == 3500_00 and p.bill_total_paise == 4130_00 and {x.unit_cost_paise for x in p.lines} == {1000_00, 300_00}
+    assert "before GST" in app.inventory.stock_cost_rule(ctx)
+
+
+def test_without_a_gstin_stock_is_valued_including_gst(app, fake):
+    ctx = business(app)
+    photo = read(app, ctx)
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True)
+    [p] = app.inventory.purchases(ctx)
+    lines = {x.product_name: x for x in p.lines}
+    assert lines["Copper wire"].line_total_paise == 2360_00 and lines["Copper wire"].unit_cost_paise == 1180_00
+    assert lines["LED panel"].line_total_paise == 1770_00 and lines["LED panel"].unit_cost_paise == 354_00
+    assert app.inventory.overview(ctx, TODAY).summary.stock_value_paise == 4130_00
+    assert "including GST" in app.inventory.stock_cost_rule(ctx)
+
+
+def test_tax_printed_only_at_the_foot_is_shared_across_the_lines_to_the_paisa():
+    f = BillFields(lines=(line(taxable_paise=100_00), line(taxable_paise=200_00)), cgst_total_paise=5_00, sgst_total_paise=5_01)
+    with_tax = stock_line_totals(f, tax_claimable=False)
+    assert sum(with_tax) == 300_00 + 10_01 and with_tax[0] == 103_33
+
+
+def test_a_claimable_tax_leaves_the_line_cost_alone():
+    assert stock_line_totals(fields(), tax_claimable=True) == (None, None)
+
+
+def test_purchases_already_saved_keep_their_cost(app, fake):
+    ctx = registered(app)
+    photo = read(app, ctx)
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True)
+    app.businesses.set_invoice_profile(ctx, InvoiceProfile("Photo Legal", "1 Market Road", "Maharashtra", ""))
+    assert app.inventory.purchases(ctx)[0].total_paise == 3500_00
+
+
+# ------------------------------------------------------------------ paid in cash or by bank: never counted twice
+
+
+def expenses(app, ctx):
+    return list(app.finance.transactions(ctx))
+
+
+def hand_row(**kw):
+    return {"date": "05/10/2026", "supplier": "Om Traders", "reference": "CB-1", "product": "Copper wire", "quantity": "2", "unit_cost": "100", **kw}
+
+
+def bank_line(app, ctx, amount="200", day="06/10/2026"):
+    app.finance.add_transaction(ctx, {"date": day, "type": "Expense", "amount": amount, "category": "Purchases", "description": "NEFT"}, save_anyway=True)
+
+
+def test_paid_in_cash_can_record_the_expense_once(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash", record_expense=True)
+    [p] = app.inventory.purchases(ctx)
+    [t] = expenses(app, ctx)
+    assert p.payment_method == "cash" and p.txn_id == t.id and p.created_txn
+    assert t.amount_paise == 200_00 and t.counterparty == "Om Traders" and t.category == "Stock purchases"
+    assert app.inventory.cash_without_expense(ctx) == []
+    with pytest.raises(ValidationError, match="already has"):
+        app.inventory.record_cash_expense(ctx, p.id)
+    assert len(expenses(app, ctx)) == 1 and app.finance.bills(ctx) == []
+
+
+def test_cash_without_the_expense_waits_and_can_be_recorded_later(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash")
+    assert expenses(app, ctx) == []
+    [p] = app.inventory.cash_without_expense(ctx)
+    app.inventory.record_cash_expense(ctx, p.id)
+    assert len(expenses(app, ctx)) == 1 and app.inventory.cash_without_expense(ctx) == []
+
+
+def test_cash_from_a_photo_records_what_the_bill_says(app, fake):
+    ctx = registered(app)
+    photo = read(app, ctx)
+    app.bill_photos.save(ctx, photo, photo.fields, reviewed=True, payment_method="cash", record_expense=True)
+    [t] = expenses(app, ctx)
+    p = app.inventory.purchases(ctx)[0]
+    assert t.amount_paise == 4130_00 and p.total_paise == 3500_00 and p.bill_total_paise == 4130_00
+
+
+def test_paid_by_bank_creates_nothing_and_becomes_a_suggestion(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="bank")
+    [p] = app.inventory.purchases(ctx)
+    assert expenses(app, ctx) == [] and app.inventory.payment_suggestions(ctx) == []
+    bank_line(app, ctx)
+    [(found, line_)] = app.inventory.payment_suggestions(ctx)
+    assert found.id == p.id and line_.amount_paise == 200_00
+    assert app.inventory.purchases(ctx)[0].txn_id is None  # nothing links by itself
+    app.inventory.link_payment(ctx, p.id, line_.id)
+    assert app.inventory.payment_suggestions(ctx) == [] and app.inventory.purchases(ctx)[0].txn_id == line_.id
+    assert len(expenses(app, ctx)) == 1 and not app.inventory.purchases(ctx)[0].created_txn
+
+
+def test_a_bank_suggestion_needs_the_same_amount_in_the_window(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="bank")
+    bank_line(app, ctx, amount="201")
+    bank_line(app, ctx, day="01/10/2026")  # four days before
+    assert app.inventory.payment_suggestions(ctx) == []
+
+
+def test_one_bank_line_cannot_pay_two_purchases(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row(reference="A")], payment_method="bank")
+    app.inventory.add_purchase(ctx, [hand_row(reference="B", supplier="Other Co")], payment_method="bank")
+    bank_line(app, ctx)
+    first, second = app.inventory.purchases(ctx)
+    txn = expenses(app, ctx)[0].id
+    assert len(app.inventory.payment_suggestions(ctx)) == 2
+    app.inventory.link_payment(ctx, first.id, txn)
+    assert app.inventory.payment_suggestions(ctx) == []
+    with pytest.raises(ValidationError, match="another purchase"):
+        app.inventory.link_payment(ctx, second.id, txn)
+
+
+def test_a_rejected_suggestion_stays_rejected(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="bank")
+    bank_line(app, ctx)
+    [(p, t)] = app.inventory.payment_suggestions(ctx)
+    app.inventory.reject_payment(ctx, p.id, t.id)
+    assert app.inventory.payment_suggestions(ctx) == []
+
+
+def test_a_bank_line_paying_a_bill_is_not_offered(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="bank")
+    app.inventory.add_purchase(ctx, [hand_row(reference="CR-1", date="01/10/2026")], on_credit=True, due_date=date(2026, 10, 30))
+    bank_line(app, ctx)
+    bill = app.finance.bills(ctx)[0].bill
+    app.finance.link_bill_transaction(ctx, bill.id, expenses(app, ctx)[0].id)
+    assert app.inventory.payment_suggestions(ctx) == []
+
+
+def test_a_purchase_on_credit_has_no_payment_method_and_no_expense(app):
+    ctx = business(app)
+    with pytest.raises(ValidationError, match="on credit"):
+        app.inventory.add_purchase(ctx, [hand_row()], on_credit=True, due_date=date(2026, 10, 30), payment_method="cash")
+    app.inventory.add_purchase(ctx, [hand_row()], on_credit=True, due_date=date(2026, 10, 30))
+    [p] = app.inventory.purchases(ctx)
+    with pytest.raises(ValidationError, match="on credit"):
+        app.inventory.record_cash_expense(ctx, p.id)
+    with pytest.raises(ValidationError):
+        app.inventory.link_payment(ctx, p.id, 1)
+    assert expenses(app, ctx) == [] and app.inventory.payment_suggestions(ctx) == []
+
+
+def test_only_cash_records_an_expense(app):
+    ctx = business(app)
+    with pytest.raises(ValidationError, match="paid in cash"):
+        app.inventory.add_purchase(ctx, [hand_row()], payment_method="bank", record_expense=True)
+    assert app.inventory.purchases(ctx) == []
+
+
+def test_deleting_the_purchase_removes_the_expense_it_created_and_not_a_linked_bank_line(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash", record_expense=True)
+    app.inventory.add_purchase(ctx, [hand_row(reference="B2", supplier="Other Co")], payment_method="bank")
+    bank_line(app, ctx, day="07/10/2026")
+    by_ref = {p.reference: p for p in app.inventory.purchases(ctx)}
+    line_ = next(t for t in expenses(app, ctx) if t.description == "NEFT")
+    app.inventory.link_payment(ctx, by_ref["B2"].id, line_.id)
+    app.inventory.delete_import(ctx, by_ref["CB-1"].batch_id)
+    app.inventory.delete_import(ctx, by_ref["B2"].batch_id)
+    assert [t.id for t in expenses(app, ctx)] == [line_.id]
+
+
+def test_deleting_the_expense_in_finance_offers_it_again(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash", record_expense=True)
+    app.finance.delete_import(ctx, expenses(app, ctx)[0].batch_id)
+    assert len(app.inventory.cash_without_expense(ctx)) == 1
+
+
+def test_a_file_can_say_how_it_was_paid(app):
+    rows = [hand_row(row=1, payment="Cash"), hand_row(row=2, reference="BB", payment="NEFT"), hand_row(row=3, reference="CC", payment="barter")]
+    drafts = [c.draft for c in validate_purchase_rows(rows, InventoryParseOptions(today=TODAY)).purchases]
+    assert drafts[0].payment_method == "cash" and drafts[1].payment_method == "bank" and drafts[2] is None
+
+
+def test_the_viewer_cannot_record_or_link(app):
+    ctx = business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash")
+    viewer = member(app, ctx, Role.VIEWER)
+    [p] = app.inventory.purchases(ctx)
+    with pytest.raises(PermissionDeniedError):
+        app.inventory.record_cash_expense(viewer, p.id)
+    with pytest.raises(PermissionDeniedError):
+        app.inventory.link_payment(viewer, p.id, 1)
+
+
+def test_another_business_cannot_see_or_settle_a_purchase(app):
+    ctx, other = business(app), business(app)
+    app.inventory.add_purchase(ctx, [hand_row()], payment_method="cash")
+    [p] = app.inventory.purchases(ctx)
+    assert app.inventory.cash_without_expense(other) == []
+    with pytest.raises(NotFoundError):
+        app.inventory.record_cash_expense(other, p.id)
+

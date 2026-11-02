@@ -19,7 +19,7 @@ from forqen.models.identity import Permission
 from forqen.models.parties import Product, ProductKind, Unit, stock_settings_errors
 from forqen.services.auth import BusinessContext
 from forqen.services.sold_quantities import NoSalesSource, SoldQuantitiesReader
-from forqen.services.supplier_bills import BillAmounts, NoSupplierBills, SupplierBills
+from forqen.services.supplier_bills import BillAmounts, ExpenseLine, NoSupplierBills, SupplierBills
 
 from . import calculations as calc
 from . import prices
@@ -40,6 +40,7 @@ from .models import (
 from .repository import CountInsertResult, InventoryRepository, PlannedCount, PlannedPurchase, PurchaseInsertResult
 
 PRICE_RULE = "inventory.price_up"  # the alert rule whose threshold says what counts as a price rise
+PAYMENT_DAYS_BEFORE, PAYMENT_DAYS_AFTER = 3, 15  # how far a bank line and its purchase may be apart
 SELLING_PRICE_DAYS = 90
 
 @dataclass(frozen=True)
@@ -284,17 +285,22 @@ class InventoryService:
         return result
 
     def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict], *, on_credit: bool = False, due_date: date | None = None,
-                     source_name: str = "Added by hand", bill_amounts: BillAmounts | None = None) -> PurchaseInsertResult:  # fmt: skip
+                     source_name: str = "Added by hand", bill_amounts: BillAmounts | None = None, payment_method: str = "", record_expense: bool = False) -> PurchaseInsertResult:  # fmt: skip
         """Save one purchase typed in by hand, through the purchase import's own checks, duplicate check, permission
         check and activity log. `rows` use the import's field keys, one per product line (date, supplier, reference,
         product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock.
 
         `on_credit`: bought on credit, so Finance gets a matching supplier bill (through the supplier bill port) due on
         `due_date` (the supplier's credit days suggest one). Paid now otherwise, as every purchase was before.
-        `bill_amounts`: what a printed bill says, tax included, for that bill; the purchase itself is the stock's cost."""
+        `bill_amounts`: what a printed bill says, tax included, for that bill; the purchase itself is the stock's cost.
+        `payment_method`, paid now only: "cash" (`record_expense` also adds the Finance expense) or "bank" (the bank line becomes a suggestion when it arrives)."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not rows:
             raise ValidationError("Add at least one product line.")
+        if on_credit and payment_method:
+            raise ValidationError("A purchase on credit is not paid yet, so it has no payment method: its bill is paid in Finance.")
+        if record_expense and payment_method != "cash":
+            raise ValidationError("Only a purchase paid in cash can record its expense here.")
         if on_credit:
             ctx.require_any(Permission.FINANCE_EDIT, message="Your role ({role}) cannot add the supplier bill that a purchase on "
                         "credit needs. Record it as paid now, or ask an Owner or Accountant.")  # fmt: skip
@@ -306,7 +312,7 @@ class InventoryService:
         [check] = report.purchases
         if check.draft is None:
             raise ValidationError(" ".join(check.messages))
-        draft = replace(check.draft, reference=rows[0].get("reference") or "")
+        draft = replace(check.draft, reference=rows[0].get("reference") or "", payment_method=payment_method or check.draft.payment_method)
         if draft.fingerprint() in self.purchase_fingerprints(ctx):
             raise PossibleDuplicate("An identical purchase is already saved (same date, supplier, reference and lines). "
                                     "If this is a separate purchase, add its bill number as the reference.")  # fmt: skip
@@ -326,7 +332,80 @@ class InventoryService:
             self._repo(ctx).mark_on_credit(purchase_id)
             self._audit(ctx, "inventory.purchase_on_credit", f"Purchase from {draft.supplier_name} recorded on credit, due "
                         f"{due:%d %b %Y}; Finance holds the bill.")  # fmt: skip
+        if record_expense:
+            [purchase_id] = result.purchase_ids
+            if bill_amounts is not None:  # what was paid is the bill's total, with its tax, not the stock's cost
+                self._repo(ctx).set_bill_details(purchase_id, bill_total_paise=bill_amounts.total_paise, document_id=None)
+            self.record_cash_expense(ctx, purchase_id)
         return result
+
+    # ------------------------------------------------------------------ stock cost and how a purchase was paid
+
+    @staticmethod
+    def tax_claimable(ctx: BusinessContext) -> bool:
+        return bool(ctx.business.gstin)
+
+    def stock_cost_rule(self, ctx: BusinessContext) -> str:
+        if self.tax_claimable(ctx):
+            return "Your business has a GSTIN, so stock is valued before GST: the tax can be claimed back."
+        return "Your business has no GSTIN, so stock is valued including GST: the tax is part of its cost. Purchases already saved keep their cost."
+
+    def _purchase(self, ctx: BusinessContext, purchase_id: int) -> Purchase:
+        found = next((p for p in self._repo(ctx).purchases() if p.id == purchase_id), None)
+        if found is None:
+            raise NotFoundError("Purchase not found.")
+        return found
+
+    def record_cash_expense(self, ctx: BusinessContext, purchase_id: int) -> int:
+        """A Finance expense for a purchase paid in cash, through the port. Never a second one."""
+        ctx.require(Permission.INVENTORY_EDIT)
+        p = self._purchase(ctx, purchase_id)
+        if p.on_credit:
+            raise ValidationError("This purchase is on credit: its bill is paid in Finance, so it needs no expense here.")
+        if p.payment_method != "cash":
+            raise ValidationError("Only a purchase paid in cash can record its expense here.")
+        if p.txn_id is not None:
+            raise ValidationError("This purchase already has its transaction in Finance.")
+        txn = self.supplier_bills.record_purchase_expense(ctx, day=p.purchase_date, amount_paise=p.amount_paid_paise, supplier_name=p.supplier_name, reference=p.reference)
+        self._repo(ctx).set_purchase_payment(purchase_id, txn, created=True)
+        self._audit(ctx, "inventory.cash_expense", f"Recorded the cash paid for a purchase from {p.supplier_name or 'no supplier named'} in Finance.")
+        return txn
+
+    def cash_without_expense(self, ctx: BusinessContext) -> list[Purchase]:
+        ctx.require(Permission.INVENTORY_VIEW)
+        return [p for p in self._repo(ctx).purchases() if p.payment_method == "cash" and p.txn_id is None and not p.is_demo]
+
+    def payment_suggestions(self, ctx: BusinessContext) -> list[tuple[Purchase, ExpenseLine]]:
+        """Bank lines already in Finance that may be a purchase paid by bank: the same amount, within the window. Never linked by itself."""
+        ctx.require(Permission.INVENTORY_VIEW)
+        repo = self._repo(ctx)
+        taken, rejected = repo.linked_payment_transactions(), repo.dismissed_payments()
+        out = []
+        for p in repo.purchases():
+            if p.payment_method == "bank" and p.txn_id is None and not p.on_credit:
+                out += [(p, t) for t in self.supplier_bills.payment_candidates(ctx, p.purchase_date - timedelta(days=PAYMENT_DAYS_BEFORE), p.purchase_date + timedelta(days=PAYMENT_DAYS_AFTER))
+                        if t.amount_paise == p.amount_paid_paise and t.id not in taken and (p.id, t.id) not in rejected]  # fmt: skip
+        return out
+
+    def link_payment(self, ctx: BusinessContext, purchase_id: int, transaction_id: int) -> None:
+        ctx.require(Permission.INVENTORY_EDIT)
+        p, repo = self._purchase(ctx, purchase_id), self._repo(ctx)
+        if p.txn_id is not None or p.on_credit:
+            raise ValidationError("This purchase already has its payment.")
+        if transaction_id in repo.linked_payment_transactions():
+            raise ValidationError("That transaction already pays another purchase.")
+        found = next((t for t in self.supplier_bills.payment_candidates(ctx, date.min, self.today()) if t.id == transaction_id), None)
+        if found is None:
+            raise NotFoundError("That transaction was not found, or it already pays a bill.")
+        if found.amount_paise != p.amount_paid_paise:
+            raise ValidationError("That transaction's amount is not this purchase's.")
+        repo.set_purchase_payment(purchase_id, transaction_id, created=False)
+        self._audit(ctx, "inventory.payment_linked", f"Linked a Finance transaction to a purchase from {p.supplier_name or 'no supplier named'}.")
+
+    def reject_payment(self, ctx: BusinessContext, purchase_id: int, transaction_id: int) -> None:
+        ctx.require(Permission.INVENTORY_EDIT)
+        self._purchase(ctx, purchase_id)
+        self._repo(ctx).dismiss_payment(purchase_id, transaction_id)
 
     def _plan_counts(self, ctx: BusinessContext, rows: Sequence[_NewCount]) -> list[PlannedCount]:
         """Expected stock and variance for each new count, worked out from everything recorded before it (including
@@ -532,6 +611,8 @@ class InventoryService:
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.INVENTORY_EDIT)
+        for txn in self._repo(ctx).created_payment_transactions(batch_id):  # the expense it created goes with it: nothing is left counted
+            self.supplier_bills.remove_expense(ctx, txn)
         kind, removed = self._repo(ctx).delete_batch(batch_id)
         self._audit(ctx, "inventory.import_deleted", f"Deleted an inventory import ({removed} {kind}).")
         return removed

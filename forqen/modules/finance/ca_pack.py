@@ -162,6 +162,7 @@ class RegisterRow:
     paid_paise: int  # at period end
     outstanding_paise: int  # at period end
     note: str = ""
+    round_off_paise: int = 0
 
 
 @dataclass(frozen=True)
@@ -388,7 +389,7 @@ class CAPackService:
                 tax = (Tax(bill.taxable_paise, bill.cgst_paise or 0, bill.sgst_paise or 0, bill.igst_paise or 0)
                        if bill.tax_recorded else None)  # fmt: skip
                 purchases.append(RegisterRow(bill.bill_number, bill.bill_date, bill.supplier_name, bill.supplier_gstin, tax,
-                                             bill.amount_paise, min(paid, bill.amount_paise), left, bill.category.label))  # fmt: skip
+                                             bill.amount_paise, min(paid, bill.amount_paise), left, bill.category.label, bill.round_off_paise))  # fmt: skip
         purchases.sort(key=lambda r: (r.day, r.party.lower(), r.number))
 
         # Transactions, with what each is linked to

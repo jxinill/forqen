@@ -1177,6 +1177,28 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        27,
+        (  # Bills keep their round off, so a rounded bill keeps its tax. A purchase paid now says how, and may point at its Finance transaction.
+            "ALTER TABLE finance_bills ADD COLUMN round_off_paise INTEGER NOT NULL DEFAULT 0 CHECK (round_off_paise BETWEEN -100 AND 100)",
+            "ALTER TABLE inventory_purchases ADD COLUMN payment_method TEXT NOT NULL DEFAULT '' CHECK (payment_method IN ('', 'cash', 'bank'))",
+            "ALTER TABLE inventory_purchases ADD COLUMN txn_id INTEGER REFERENCES finance_transactions(id) ON DELETE SET NULL",
+            "ALTER TABLE inventory_purchases ADD COLUMN created_txn INTEGER NOT NULL DEFAULT 0",
+            "CREATE UNIQUE INDEX inventory_purchases_one_txn ON inventory_purchases (business_id, txn_id) WHERE txn_id IS NOT NULL",
+            """
+            CREATE TABLE inventory_purchase_dismissed (  -- "this bank line is not this purchase"
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                purchase_id INTEGER NOT NULL REFERENCES inventory_purchases(id) ON DELETE CASCADE,
+                txn_id INTEGER NOT NULL REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, purchase_id, txn_id)
+            )
+            """,
+            *(f"CREATE TRIGGER inventory_purchase_dismissed_{op.lower()}_revision AFTER {op} ON inventory_purchase_dismissed BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

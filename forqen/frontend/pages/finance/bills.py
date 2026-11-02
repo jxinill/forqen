@@ -20,7 +20,7 @@ from forqen.modules.finance.bill_importer import (
     validate_bill_rows,
 )
 from forqen.modules.finance.bill_importer import FIELDS as BILL_FIELDS
-from forqen.modules.finance.bills import BillCategory, BillDraft, BillStatus, BillView
+from forqen.modules.finance.bills import BillCategory, BillDraft, BillStatus, BillView, signed_paise
 from forqen.modules.finance.money import parse_amount
 from forqen.services.auth import BusinessContext
 from forqen.services.importing.tables import read_table
@@ -82,18 +82,19 @@ def _add_bill(services: AppServices, ctx: BusinessContext) -> None:
             notes = st.text_area("Notes (optional)", max_chars=500, height=70, help="Kept for your business only. Never sent to an AI service.")
             st.caption("GST (optional). Leave empty if the bill shows no GST or you do not want to record it: the CA pack then "
                        "marks it “tax not recorded”. When filled, taxable value + CGST + SGST (same state) or + IGST (other "
-                       "state) must equal the amount.")  # fmt: skip
+                       "state) + round off must equal the amount.")  # fmt: skip
             gstin = left.text_input("Supplier GSTIN", max_chars=20)
             taxable = right.number_input("Taxable value (₹)", min_value=0.0, step=1.0, format="%.2f", value=None)
-            a, b, c = st.columns(3)
+            a, b, c, d = st.columns(4)
             cgst = a.number_input("CGST (₹)", min_value=0.0, step=1.0, format="%.2f", value=None)
             sgst = b.number_input("SGST (₹)", min_value=0.0, step=1.0, format="%.2f", value=None)
             igst = c.number_input("IGST (₹)", min_value=0.0, step=1.0, format="%.2f", value=None)
+            round_off = d.number_input("Round off (₹)", min_value=-1.0, max_value=1.0, step=0.01, format="%.2f", value=None, help="As printed on the bill, between −₹1 and +₹1.")
             if st.form_submit_button("Save bill", type="primary"):
                 try:
                     tax = [None if v is None else parse_amount(str(v)) for v in (taxable, cgst, sgst, igst)]
                     services.finance.add_bill(ctx, BillDraft(supplier or "", number, bill_date, due, parse_amount(str(amount)),
-                                                             category, notes, gstin, *tax))  # fmt: skip
+                                                             category, notes, gstin, *tax, signed_paise(round_off) or 0))  # fmt: skip
                 except (ForqenError, ValueError) as exc:
                     st.error(getattr(exc, "user_message", str(exc)), icon=":material/error:")
                 else:

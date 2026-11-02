@@ -177,7 +177,7 @@ class InventoryRepository(TenantScopedRepository):
                                                                        r["batch_ref"],
                                                                        date.fromisoformat(r["expiry_date"]) if r["expiry_date"] else None))  # fmt: skip
         return [Purchase(r["id"], date.fromisoformat(r["purchase_date"]), r["supplier_id"], r["supplier_name"] or "", r["reference"],
-                         r["total_paise"], bool(r["is_demo"]), r["batch_id"], tuple(lines.get(r["id"], ())), bool(r["on_credit"]), r["bill_total_paise"])
+                         r["total_paise"], bool(r["is_demo"]), r["batch_id"], tuple(lines.get(r["id"], ())), bool(r["on_credit"]), r["bill_total_paise"], r["payment_method"], r["txn_id"], bool(r["created_txn"]))
                 for r in rows]  # fmt: skip
 
     def counts(self, product_id: int | None = None) -> list[StockCount]:
@@ -257,9 +257,9 @@ class InventoryRepository(TenantScopedRepository):
                     supplier_id = supplier_ids[key]
                 purchase_id = int(conn.execute(
                     "INSERT INTO inventory_purchases (business_id, purchase_date, supplier_id, reference, total_paise, fingerprint, "
-                    "batch_id, is_demo, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "batch_id, is_demo, created_by, created_at, payment_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (self.business_id, d.purchase_date.isoformat(), supplier_id, d.reference, d.total_paise, item.fingerprint,
-                     batch_id, int(is_demo), user_id, utc_now()),
+                     batch_id, int(is_demo), user_id, utc_now(), d.payment_method),
                 ).lastrowid)  # fmt: skip
                 purchase_ids.append(purchase_id)
                 rows = []
@@ -367,6 +367,28 @@ class InventoryRepository(TenantScopedRepository):
             return [dict(r) for r in conn.execute("SELECT path, model, latency_ms, fields_read, fields_empty, fields_edited, lines, checks_failed, provider_error, created_at "
                                                   "FROM inventory_photo_log WHERE business_id = ? ORDER BY id", (self.business_id,))]  # fmt: skip
 
+    def set_purchase_payment(self, purchase_id: int, txn_id: int | None, *, created: bool) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE inventory_purchases SET txn_id = ?, created_txn = ? WHERE business_id = ? AND id = ?", (txn_id, int(created), self.business_id, purchase_id))
+
+    def linked_payment_transactions(self) -> set[int]:
+        with self._db.transaction() as conn:
+            return {r[0] for r in conn.execute("SELECT txn_id FROM inventory_purchases WHERE business_id = ? AND txn_id IS NOT NULL", (self.business_id,))}
+
+    def dismissed_payments(self) -> set[tuple[int, int]]:
+        with self._db.transaction() as conn:
+            return {(r[0], r[1]) for r in conn.execute("SELECT purchase_id, txn_id FROM inventory_purchase_dismissed WHERE business_id = ?", (self.business_id,))}
+
+    def dismiss_payment(self, purchase_id: int, txn_id: int) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("INSERT OR IGNORE INTO inventory_purchase_dismissed (business_id, purchase_id, txn_id, created_at) VALUES (?, ?, ?, ?)",
+                         (self.business_id, purchase_id, txn_id, utc_now()))  # fmt: skip
+
+    def created_payment_transactions(self, batch_id: int) -> list[int]:
+        with self._db.transaction() as conn:
+            return [r[0] for r in conn.execute("SELECT txn_id FROM inventory_purchases WHERE business_id = ? AND batch_id = ? AND created_txn = 1 AND txn_id IS NOT NULL",
+                                               (self.business_id, batch_id))]  # fmt: skip
+
     def set_bill_details(self, purchase_id: int, *, bill_total_paise: int | None, document_id: int | None) -> None:
         with self._db.transaction() as conn:
             conn.execute("UPDATE inventory_purchases SET bill_total_paise = ?, document_id = ? WHERE business_id = ? AND id = ?",
@@ -374,7 +396,7 @@ class InventoryRepository(TenantScopedRepository):
 
     def delete_business_records(self, conn: sqlite3.Connection) -> None:
         """Every Inventory record of this business, demo or not (used only by the guarded demo reset)."""
-        for table in ("inventory_photo_log", "inventory_batch_counts", "inventory_purchase_lines", "inventory_counts", "inventory_adjustments",
+        for table in ("inventory_photo_log", "inventory_purchase_dismissed", "inventory_batch_counts", "inventory_purchase_lines", "inventory_counts", "inventory_adjustments",
                       "inventory_purchases", "inventory_import_batches"):  # fmt: skip
             conn.execute(f"DELETE FROM {table} WHERE business_id = ?", (self.business_id,))  # noqa: S608
 

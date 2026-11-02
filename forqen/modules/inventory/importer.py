@@ -17,10 +17,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from forqen.models.money import rupees_text
+from forqen.models.money import round_half_up, rupees_text
 from forqen.errors import ValidationError
 from forqen.models.parties import Unit, clean_name, name_key
 from forqen.services.importing import DateFormat, SourceTable, cell_text, parse_amount, parse_date, read_table
@@ -60,6 +61,7 @@ PURCHASE_FIELDS: tuple[InventoryField, ...] = (
     InventoryField("unit", "Unit", ("unit", "uom", "unit of measure")),
     InventoryField("batch", "Batch reference", ("batch", "batch reference", "batch no", "batch number", "lot", "lot no")),
     InventoryField("expiry", "Expiry date", ("expiry", "expiry date", "exp date", "best before", "use by")),
+    InventoryField("payment", "Paid in cash or by bank", ("payment", "paid by", "paid in", "payment mode", "mode of payment")),
 )  # fmt: skip
 
 COUNT_FIELDS: tuple[InventoryField, ...] = (
@@ -220,8 +222,9 @@ def _purchase_line(row: dict[str, Any], date_format: DateFormat = DateFormat.DAY
     if not product:
         raise ValidationError("Product is missing.")
     quantity = parse_quantity(cell_text(row.get("quantity")))
-    cost = _money(row.get("unit_cost"), "Unit cost")
-    expected = line_total(quantity, cost)
+    given_total = row.get("cost_total")  # never from a file: a photo's line with its GST in the cost
+    cost = int(round_half_up(Decimal(given_total) / quantity)) if given_total is not None else _money(row.get("unit_cost"), "Unit cost")
+    expected = given_total if given_total is not None else line_total(quantity, cost)
     if _text(row.get("line_total")):
         given = _money(row.get("line_total"), "Line total")
         if given != expected:
@@ -233,7 +236,18 @@ def _purchase_line(row: dict[str, Any], date_format: DateFormat = DateFormat.DAY
         except ValueError as exc:
             raise ValidationError(f"Expiry date: {exc}") from exc
     unit = _unit(row)
-    return PurchaseLineDraft(product, quantity, cost, expected, unit, unit if _text(row.get("unit")) else None, _text(row.get("batch")), expiry)
+    return PurchaseLineDraft(product, quantity, cost, expected, unit, unit if _text(row.get("unit")) else None, _text(row.get("batch")), expiry, given_total is not None)
+
+
+def _payment(value: Any) -> str:
+    text = name_key(_text(value))
+    if not text:
+        return ""
+    if text in ("cash", "paid in cash", "in cash"):
+        return "cash"
+    if text in ("bank", "by bank", "paid by bank", "upi", "neft", "rtgs", "imps", "cheque", "card"):
+        return "bank"
+    raise ValidationError(f"Payment “{_text(value)}” is not cash or bank.")
 
 
 def validate_purchase_rows(
@@ -269,7 +283,7 @@ def validate_purchase_rows(
                     raise ValidationError("Rows of this purchase disagree on date or supplier.")
             lines = tuple(_purchase_line(r, options.date_format) for r in group)
             draft = PurchaseDraft(when, sum(line.line_total_paise for line in lines), lines, supplier,
-                                  _text(group[0].get("reference"))).validated()  # fmt: skip
+                                  _text(group[0].get("reference")), _payment(group[0].get("payment"))).validated()  # fmt: skip
         except ValidationError as exc:
             checks.append(PurchaseCheck(numbers, RecordStatus.ERROR, None, messages=(exc.user_message,)))
             continue
