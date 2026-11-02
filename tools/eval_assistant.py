@@ -33,6 +33,7 @@ DELAY_SECONDS = 4.0
 EVAL_TIME_BUDGET_SECONDS = 60.0  # per question; the app's own budget stays FORQEN_AI_TIME_BUDGET_SECONDS (20 s)
 STOP_AFTER_FAILURES = 3  # consecutive failed questions
 DERIVED = "core.derived_figures"
+DEMO_OWNER = "usr_demo_asha"
 
 # (business, question, acceptable tool sets: matching any one set counts as a match, extra tools allowed, area)
 QUESTIONS: list[tuple[str, str, list[set[str]], str]] = [
@@ -111,7 +112,7 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
     and the run goes on; it stops after STOP_AFTER_FAILURES failed questions in a row."""
     from forqen.assistant.core import AnswerMode
 
-    owner = services.auth.sign_in("usr_demo_asha")
+    owner = services.auth.sign_in(DEMO_OWNER)
     records: list[dict] = []
     stopped = ""
     failures_in_a_row = 0
@@ -185,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     if not services.ai.available:
         print(f"AI provider not available ({getattr(services.ai, 'reason', 'not configured')}). Nothing was run.")
         return 2
+    # The demo sign-in exists only inside the test suite, and this tool refuses to run there: it signs in for itself, on this temporary copy.
+    services = replace(services, auth=_EvalOwner(services.db), settings=replace(services.settings, demo_mode=True))
     seed_demo_finance(services)
     print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions"
           f" · {args.time_budget:g}s budget per question\n")
@@ -199,6 +202,21 @@ def main(argv: list[str] | None = None) -> int:
     print("\n" + "\n".join(f"{k}: {v}" for k, v in summary.items()))
     print(f"\nFull results: {out}")
     return 1 if stopped else 0
+
+
+class _EvalOwner:
+    """The demo owner of this run's temporary database. No password: nothing real is behind it."""
+
+    def __init__(self, db) -> None:
+        from forqen.data.repositories import UserRepository
+
+        self._users = UserRepository(db)
+
+    def sign_in(self, user_id: str):
+        from forqen.config import AuthMode
+        from forqen.services.auth import Principal
+
+        return Principal(self._users.get(user_id), True, AuthMode.DEMO)
 
 
 def _summary(records: list[dict]) -> dict:
