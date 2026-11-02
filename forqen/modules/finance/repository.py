@@ -35,7 +35,7 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+FINANCE_TABLES = ("finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
                   "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip

@@ -32,6 +32,7 @@ from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext
 from forqen.services.stock_valuation import NoStockReader, StockReader, StockValuation
 
+from .tally.repository import TallyRepository
 from .billing import DocKind, DocStatus, GstMode, financial_year_label
 from .billing_service import BillingService
 from .calculations import TransactionFilter, compute_totals, filter_transactions
@@ -354,6 +355,7 @@ class CAPackService:
         billing = {d.finance_invoice_id: d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.finance_invoice_id is not None}
         customer_gstin = {c.id: c.gstin for c in ctx.repository(CustomerRepository).list()}
         sales, owed_by_customers, invoice_numbers = [], [], {}
+        tally_tax = ctx.repository(TallyRepository).invoice_tax()
         for view in fin.invoices(ctx):
             inv = view.invoice
             invoice_numbers[inv.id] = inv.invoice_number
@@ -364,9 +366,10 @@ class CAPackService:
             owed_by_customers.append((inv.customer_name, inv.invoice_number, inv.issue_date, inv.due_date, inv.amount_paise, left))
             if in_period(inv.issue_date):
                 doc = billing.get(inv.id)
-                tax = Tax(doc.taxable_paise, doc.cgst_paise, doc.sgst_paise, doc.igst_paise) if doc else None
+                from_tally = tally_tax.get(inv.id)
+                tax = Tax(doc.taxable_paise, doc.cgst_paise, doc.sgst_paise, doc.igst_paise) if doc else Tax(*from_tally) if from_tally else None
                 gstin = (doc.customer_gstin if doc else customer_gstin.get(inv.customer_id, "")) or ""
-                note = ("Made in Forqen" + (" (no GST: the business has no GSTIN)" if doc.gst_mode is GstMode.NONE else "")) if doc else "Added or imported"
+                note = ("Made in Forqen" + (" (no GST: the business has no GSTIN)" if doc.gst_mode is GstMode.NONE else "")) if doc else "From Tally" if from_tally else "Added or imported"
                 sales.append(RegisterRow(inv.invoice_number, inv.issue_date, inv.customer_name, gstin, tax, inv.amount_paise,
                                          min(paid, inv.amount_paise), left, note))  # fmt: skip
         sales.sort(key=lambda r: (r.day, r.number))

@@ -1199,6 +1199,87 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        28,
+        (  # Import from Tally: every voucher seen, by Tally's identifier, the records it became, its stock lines, and the ledger mappings remembered.
+            "ALTER TABLE products ADD COLUMN hsn TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE finance_tally_vouchers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_key TEXT NOT NULL,
+                base TEXT NOT NULL,
+                number TEXT NOT NULL DEFAULT '',
+                day TEXT NOT NULL,
+                status TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                amount_paise INTEGER NOT NULL,  -- what Tally says now
+                imported_paise INTEGER,  -- what Forqen imported
+                file_sha TEXT NOT NULL DEFAULT '',
+                ref_names TEXT NOT NULL DEFAULT '[]',  -- what Tally's bill wise entries call it
+                taxable_paise INTEGER,
+                cgst_paise INTEGER,
+                sgst_paise INTEGER,
+                igst_paise INTEGER,
+                round_off_paise INTEGER,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, voucher_key)
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_id INTEGER NOT NULL REFERENCES finance_tally_vouchers(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,
+                record_id INTEGER NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                counted INTEGER NOT NULL DEFAULT 1
+            )
+            """,
+            "CREATE INDEX finance_tally_records_voucher ON finance_tally_records (business_id, voucher_id)",
+            """
+            CREATE TABLE finance_tally_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_id INTEGER NOT NULL REFERENCES finance_tally_vouchers(id) ON DELETE CASCADE,
+                product TEXT NOT NULL,
+                quantity TEXT NOT NULL DEFAULT '',
+                unit TEXT NOT NULL DEFAULT '',
+                rate_paise INTEGER,
+                amount_paise INTEGER NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_mappings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                ledger_key TEXT NOT NULL,
+                ledger_name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, ledger_key)
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_imports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                file_name TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                document_id INTEGER,
+                created INTEGER NOT NULL,
+                already INTEGER NOT NULL,
+                not_created INTEGER NOT NULL,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            *(f"CREATE TRIGGER {t}_{op.lower()}_revision AFTER {op} ON {t} BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for t in ("finance_tally_vouchers", "finance_tally_records", "finance_tally_lines", "finance_tally_mappings", "finance_tally_imports") for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

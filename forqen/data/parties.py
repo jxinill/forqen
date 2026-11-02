@@ -33,7 +33,7 @@ def _product(row: sqlite3.Row) -> Product:
     return Product(row["id"], row["name"], row["sku"], Unit(row["unit"]), row["category"], row["default_price_paise"],
                    row["created_at"], bool(row["is_demo"]), ProductKind(row["kind"]), bool(row["tracks_stock"]),
                    Decimal(level) if level is not None else None, bool(row["tracks_expiry"]), row["expiry_window_days"],
-                   row["price_compare"], row["price_threshold"], bool(row["price_alerts_muted"]))  # fmt: skip
+                   row["price_compare"], row["price_threshold"], bool(row["price_alerts_muted"]), row["hsn"])  # fmt: skip
 
 
 def _supplier(row: sqlite3.Row) -> Supplier:
@@ -148,16 +148,20 @@ class ProductRepository(TenantScopedRepository):
     def create(self, draft: ProductDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
         now = utc_now()
         sql = ("INSERT INTO products (business_id, name, name_key, sku, unit, category, default_price_paise, kind, "
-               "tracks_stock, reorder_level, is_demo, created_at, updated_at, tracks_expiry, expiry_window_days) "
-               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
+               "tracks_stock, reorder_level, is_demo, created_at, updated_at, tracks_expiry, expiry_window_days, hsn) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
         level = None if draft.reorder_level is None else str(draft.reorder_level)
         values = (self.business_id, draft.name, name_key(draft.name), draft.sku, str(draft.unit), draft.category,
                   draft.default_price_paise, str(draft.kind), int(draft.tracks_stock), level, int(is_demo), now, now,
-                  int(draft.tracks_expiry), draft.expiry_window_days)  # fmt: skip
+                  int(draft.tracks_expiry), draft.expiry_window_days, draft.hsn)  # fmt: skip
         if conn is not None:
             return int(conn.execute(sql, values).lastrowid)
         with self._db.transaction() as c:
             return int(c.execute(sql, values).lastrowid)
+
+    def fill_hsn(self, name: str, hsn: str, conn: sqlite3.Connection) -> None:
+        """Only where none is recorded yet: an existing product keeps what the owner gave it."""
+        conn.execute("UPDATE products SET hsn = ?, updated_at = ? WHERE business_id = ? AND name = ? AND hsn = ''", (hsn, utc_now(), self.business_id, name))
 
     def create_many(self, drafts: Iterable[ProductDraft], conn: sqlite3.Connection, *, is_demo: bool = False) -> dict[str, int]:
         return {d.name: self.create(d, is_demo=is_demo, conn=conn) for d in drafts}

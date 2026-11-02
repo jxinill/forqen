@@ -1,0 +1,304 @@
+"""Reads a Tally XML export safely, with the standard library only.
+
+Any DTD is refused, so no entity can be expanded and nothing external can be fetched: expat stops at the first declaration. The file is
+decoded and fed in chunks, and only one record is held at a time, under limits on size, elements, depth and the length of a value. UTF-16
+and UTF-8 are both read, and the control characters Tally exports often contain, raw or as references such as &#4;, are removed first.
+"""
+
+from __future__ import annotations
+
+import codecs
+import re
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any
+from xml.parsers import expat
+
+from forqen.errors import ValidationError
+from forqen.models.money import round_half_up
+
+MAX_FILE_BYTES = 50 * 1024 * 1024
+MAX_ELEMENTS = 5_000_000
+MAX_DEPTH = 40
+MAX_VALUE_CHARS = 20_000
+MAX_RECORD_ELEMENTS = 200_000
+CHUNK = 64 * 1024
+
+_RAW_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
+_CHAR_REFERENCE = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
+_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER"}
+_ENTRY_TAGS = {"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST"}
+_ITEM_TAGS = {"ALLINVENTORYENTRIES.LIST", "INVENTORYENTRIES.LIST"}
+
+
+@dataclass(frozen=True)
+class Ledger:
+    name: str
+    parent: str
+    gstin: str = ""
+    state: str = ""
+
+
+@dataclass(frozen=True)
+class StockItem:
+    name: str
+    unit: str = ""
+    hsn: str = ""
+
+
+@dataclass(frozen=True)
+class BillAllocation:
+    name: str
+    bill_type: str
+    amount_paise: int  # positive whichever way it runs
+
+
+@dataclass(frozen=True)
+class Entry:
+    ledger: str
+    amount_paise: int  # Tally's sign: negative is a debit, positive a credit
+    bills: tuple[BillAllocation, ...] = ()
+
+
+@dataclass(frozen=True)
+class Item:
+    name: str
+    quantity: Decimal | None
+    unit: str
+    rate_paise: int | None
+    amount_paise: int  # positive
+
+
+@dataclass(frozen=True)
+class Voucher:
+    key: str  # Tally's own identifier: GUID, else REMOTEID, else type, number and date
+    type_name: str
+    number: str
+    day: date | None
+    party: str = ""
+    reference: str = ""
+    narration: str = ""
+    cancelled: bool = False  # cancelled, optional or deleted in Tally: not a real entry
+    entries: tuple[Entry, ...] = ()
+    items: tuple[Item, ...] = ()
+    problem: str = ""  # an amount or date that could not be read
+
+
+@dataclass
+class TallyFile:
+    groups: dict[str, str] = field(default_factory=dict)  # group -> its parent
+    voucher_types: dict[str, str] = field(default_factory=dict)  # voucher type -> its parent
+    ledgers: dict[str, Ledger] = field(default_factory=dict)
+    stock_items: dict[str, StockItem] = field(default_factory=dict)
+    vouchers: list[Voucher] = field(default_factory=list)
+    encoding: str = "utf-8"
+    characters_removed: int = 0
+
+
+@dataclass
+class _Node:
+    tag: str
+    attrs: dict[str, str]
+    text: list[str] = field(default_factory=list)
+    children: list[_Node] = field(default_factory=list)
+
+    def value(self, tag: str) -> str:
+        for child in self.children:
+            if child.tag == tag:
+                return "".join(child.text).strip()
+        return ""
+
+    def all(self, tags: set[str]) -> Iterator[_Node]:
+        return (c for c in self.children if c.tag in tags)
+
+
+def _encoding_of(head: bytes) -> tuple[str, int]:
+    if head.startswith(codecs.BOM_UTF8):
+        return "utf-8", 3
+    if head.startswith(codecs.BOM_UTF16_LE):
+        return "utf-16-le", 2
+    if head.startswith(codecs.BOM_UTF16_BE):
+        return "utf-16-be", 2
+    if len(head) >= 4 and head[1] == 0 and head[3] == 0:  # Tally's exports can be UTF-16 with no mark
+        return "utf-16-le", 0
+    if len(head) >= 4 and head[0] == 0 and head[2] == 0:
+        return "utf-16-be", 0
+    return "utf-8", 0
+
+
+def _chunks(data: bytes) -> Iterator[bytes]:
+    for start in range(0, len(data), CHUNK):
+        yield data[start:start + CHUNK]
+
+
+def _clean_text(pieces: Iterable[str], file: TallyFile) -> Iterator[str]:
+    """Without the control characters XML cannot hold, raw or as references. A reference may fall across two pieces, so an unfinished one waits."""
+    pending = ""
+
+    def drop(match: re.Match) -> str:
+        try:
+            number = int(match[1][1:], 16) if match[1][0] == "x" else int(match[1])
+        except ValueError:
+            number = 0
+        if number in (9, 10, 13) or 32 <= number <= 0xD7FF or 0xE000 <= number <= 0xFFFD or 0x10000 <= number <= 0x10FFFF:
+            return match[0]
+        file.characters_removed += 1
+        return ""
+
+    for piece in pieces:
+        text = pending + piece
+        cut = text.rfind("&", max(0, len(text) - 12))
+        pending, text = (text[cut:], text[:cut]) if cut >= 0 and ";" not in text[cut:] else ("", text)
+        text, removed = _RAW_CONTROL.subn("", text)
+        file.characters_removed += removed
+        yield _CHAR_REFERENCE.sub(drop, text)
+    if pending:
+        yield pending
+
+
+def _refuse_dtd(*_: Any) -> None:
+    raise ValidationError("This file declares a DTD or an entity, which a Tally export does not need, so it was not read.")
+
+
+def parse_tally(data: bytes) -> TallyFile:
+    """Everything the file holds, or ValidationError saying why it cannot be read. Nothing is fetched and nothing is expanded."""
+    if not data.strip():
+        raise ValidationError("This file is empty.")
+    if len(data) > MAX_FILE_BYTES:
+        raise ValidationError(f"This file is larger than the {MAX_FILE_BYTES // (1024 * 1024)} MB limit. Export a shorter date range.")
+    file = TallyFile()
+    file.encoding, skip = _encoding_of(data[:4])
+    decoder = codecs.getincrementaldecoder(file.encoding)(errors="replace")
+    parser = expat.ParserCreate("utf-8")  # already decoded here, whatever the file's own declaration says
+    parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
+    parser.StartDoctypeDeclHandler = _refuse_dtd
+    parser.EntityDeclHandler = _refuse_dtd
+    parser.NotationDeclHandler = _refuse_dtd
+    parser.ExternalEntityRefHandler = _refuse_dtd
+    parser.buffer_text = True
+    stack: list[_Node] = []
+    counts = {"elements": 0, "depth": 0, "record": 0}
+
+    def start(tag: str, attrs: dict[str, str]) -> None:
+        counts["elements"] += 1
+        counts["depth"] += 1
+        if counts["elements"] > MAX_ELEMENTS or counts["depth"] > MAX_DEPTH:
+            raise ValidationError("This file has more elements, or deeper nesting, than Forqen reads. Export a shorter date range.")
+        if stack or tag in _RECORDS:
+            counts["record"] = counts["record"] + 1 if stack else 1
+            if counts["record"] > MAX_RECORD_ELEMENTS:
+                raise ValidationError("One record in this file is too large to read.")
+            node = _Node(tag, dict(attrs))
+            if stack:
+                stack[-1].children.append(node)
+            stack.append(node)
+
+    def end(_tag: str) -> None:
+        counts["depth"] -= 1
+        if stack:
+            node = stack.pop()
+            if not stack:
+                _take(node, file)  # the record is converted and let go, so a large file holds one at a time
+
+    def characters(text: str) -> None:
+        if stack and sum(map(len, stack[-1].text)) + len(text) <= MAX_VALUE_CHARS:
+            stack[-1].text.append(text)
+
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    parser.CharacterDataHandler = characters
+
+    def decoded() -> Iterator[str]:
+        for chunk in _chunks(data[skip:]):
+            yield decoder.decode(chunk)
+        yield decoder.decode(b"", final=True)
+
+    try:
+        for text in _clean_text(decoded(), file):
+            parser.Parse(text.encode("utf-8"), False)
+        parser.Parse(b"", True)
+    except expat.ExpatError as exc:
+        raise ValidationError(f"This is not a readable XML file: {expat.errors.messages[exc.code]} at line {exc.lineno}.") from None
+    if not (file.vouchers or file.ledgers or file.stock_items or file.groups):
+        raise ValidationError("No Tally masters or vouchers were found in this file.")
+    return file
+
+
+def _name(node: _Node) -> str:
+    return " ".join((node.attrs.get("NAME") or node.value("NAME") or next((c.value("NAME") for c in node.children if c.tag == "NAME.LIST"), "")).split())
+
+
+def _take(node: _Node, file: TallyFile) -> None:
+    name = _name(node)
+    if node.tag == "VOUCHER":
+        file.vouchers.append(_voucher(node))
+    elif not name:
+        return
+    elif node.tag == "GROUP":
+        file.groups[name] = _spaced(node.value("PARENT"))
+    elif node.tag == "VOUCHERTYPE":
+        file.voucher_types[name] = _spaced(node.value("PARENT"))
+    elif node.tag == "LEDGER":
+        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or node.value("INCOMETAXNUMBER") and "").upper(),
+                                    _spaced(node.value("LEDSTATENAME")))  # fmt: skip
+    elif node.tag == "STOCKITEM":
+        hsn = node.value("HSNCODE") or node.value("GSTHSNCODE") or next((c.value("HSNCODE") for c in node.all({"GSTDETAILS.LIST", "HSNDETAILS.LIST"}) if c.value("HSNCODE")), "")
+        file.stock_items[name] = StockItem(name, _spaced(node.value("BASEUNITS")), hsn)
+
+
+def _spaced(text: str) -> str:
+    return " ".join(text.split())
+
+
+def paise(text: str) -> int:
+    """Tally's amount, in paise. ValueError for anything else, such as a foreign currency written out."""
+    try:
+        rupees = Decimal(text.replace(",", "").strip())
+    except InvalidOperation:
+        raise ValueError(text) from None
+    if not rupees.is_finite():
+        raise ValueError(text)
+    return int(round_half_up(rupees * 100))
+
+
+def _quantity(text: str) -> tuple[Decimal | None, str]:
+    match = re.match(r"\s*(-?[0-9][0-9,]*(?:\.[0-9]+)?)\s*([^\s=]*)", text or "")
+    return (abs(Decimal(match[1].replace(",", ""))), match[2]) if match else (None, "")
+
+
+def _rate(text: str) -> int | None:
+    match = re.match(r"\s*(-?[0-9][0-9,]*(?:\.[0-9]+)?)", text or "")
+    return abs(paise(match[1])) if match else None
+
+
+def _entry(node: _Node) -> Entry:
+    bills = tuple(BillAllocation(_spaced(b.value("NAME")), _spaced(b.value("BILLTYPE")), abs(paise(b.value("AMOUNT") or "0"))) for b in node.all({"BILLALLOCATIONS.LIST"}))
+    return Entry(_spaced(node.value("LEDGERNAME")), paise(node.value("AMOUNT") or "0"), bills)
+
+
+def _voucher(node: _Node) -> Voucher:
+    type_name = _spaced(node.value("VOUCHERTYPENAME") or node.attrs.get("VCHTYPE", ""))
+    number = _spaced(node.value("VOUCHERNUMBER"))
+    raw_day = node.value("DATE")
+    entries, items, problem, day = [], [], "", None
+    try:
+        day = date(int(raw_day[:4]), int(raw_day[4:6]), int(raw_day[6:8]))
+    except ValueError:
+        problem = f"The date “{raw_day}” could not be read."
+    key = node.value("GUID") or node.attrs.get("REMOTEID") or f"{type_name}|{number}|{raw_day}"
+    try:
+        entries = [_entry(e) for e in node.all(_ENTRY_TAGS)]
+        for item in node.all(_ITEM_TAGS):
+            quantity, unit = _quantity(item.value("BILLEDQTY") or item.value("ACTUALQTY"))
+            items.append(Item(_spaced(item.value("STOCKITEMNAME")), quantity, unit, _rate(item.value("RATE")), abs(paise(item.value("AMOUNT") or "0"))))
+            entries += [_entry(a) for a in item.all({"ACCOUNTINGALLOCATIONS.LIST"})]  # an invoice keeps its sales or purchase ledger here
+    except ValueError as exc:
+        problem = f"The amount “{exc}” could not be read."
+    flags = (node.value("ISCANCELLED"), node.value("ISOPTIONAL"), node.value("ISDELETED"))
+    return Voucher(key, type_name, number, day, _spaced(node.value("PARTYLEDGERNAME") or node.value("PARTYNAME")), _spaced(node.value("REFERENCE")), _spaced(node.value("NARRATION"))[:500],
+                   any(f.lower() == "yes" for f in flags), tuple(entries), tuple(items), problem)  # fmt: skip
+
+
+__all__ = ["MAX_FILE_BYTES", "BillAllocation", "Entry", "Item", "Ledger", "StockItem", "TallyFile", "Voucher", "paise", "parse_tally"]
