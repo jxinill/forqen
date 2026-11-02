@@ -7,6 +7,7 @@ writes a Finance table. The bill goes through Finance's own service, with its ch
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
@@ -14,12 +15,28 @@ from forqen.errors import ValidationError
 from forqen.services.auth import BusinessContext
 
 
+@dataclass(frozen=True)
+class BillAmounts:
+    """What a printed bill says, when it differs from the purchase's stock cost (which is before GST). Tax left None is not recorded."""
+
+    total_paise: int
+    supplier_gstin: str = ""
+    taxable_paise: int | None = None
+    cgst_paise: int | None = None
+    sgst_paise: int | None = None
+    igst_paise: int | None = None
+
+
 class SupplierBills(Protocol):
     """Implemented by the Finance module."""
 
     def create_purchase_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, bill_date: date,
-                             due_date: date, amount_paise: int, purchase_id: int) -> int:  # fmt: skip
+                             due_date: date, amount_paise: int, purchase_id: int, amounts: BillAmounts | None = None) -> int:  # fmt: skip
         """Creates the bill for this purchase; returns its id."""
+        ...
+
+    def has_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, amount_paise: int) -> bool:
+        """Whether a bill with this supplier, number and amount is already recorded."""
         ...
 
     def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
@@ -31,11 +48,14 @@ class NoSupplierBills:
     """Used when no module keeps bills: purchases can only be paid now."""
 
     def create_purchase_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, bill_date: date,
-                             due_date: date, amount_paise: int, purchase_id: int) -> int:  # fmt: skip
+                             due_date: date, amount_paise: int, purchase_id: int, amounts: BillAmounts | None = None) -> int:  # fmt: skip
         raise ValidationError("Supplier bills are not available in this copy of Forqen, so a purchase cannot be on credit.")
 
     def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
         return bill_date
 
+    def has_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, amount_paise: int) -> bool:
+        return False
 
-__all__ = ["NoSupplierBills", "SupplierBills"]
+
+__all__ = ["BillAmounts", "NoSupplierBills", "SupplierBills"]

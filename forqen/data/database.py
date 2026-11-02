@@ -1149,6 +1149,34 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE admin_advances ADD COLUMN created_txn INTEGER NOT NULL DEFAULT 0",
         ),
     ),
+    (
+        26,
+        (  # Bill photos (Inventory). A purchase keeps what its printed bill totalled and its photo's document; the log holds counts only,
+            # never a value from a bill, to measure extraction quality.
+            "ALTER TABLE inventory_purchases ADD COLUMN bill_total_paise INTEGER",
+            "ALTER TABLE inventory_purchases ADD COLUMN document_id INTEGER REFERENCES finance_documents(id) ON DELETE SET NULL",
+            """
+            CREATE TABLE inventory_photo_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL,
+                path TEXT NOT NULL,  -- read | read_failed | saved | discarded
+                model TEXT NOT NULL DEFAULT '',
+                latency_ms INTEGER NOT NULL DEFAULT 0,
+                fields_read INTEGER NOT NULL DEFAULT 0,
+                fields_empty INTEGER NOT NULL DEFAULT 0,
+                fields_edited INTEGER NOT NULL DEFAULT 0,
+                lines INTEGER NOT NULL DEFAULT 0,
+                checks_failed INTEGER NOT NULL DEFAULT 0,
+                provider_error TEXT NOT NULL DEFAULT ''
+            )
+            """,
+            "CREATE INDEX inventory_photo_log_by_business ON inventory_photo_log (business_id, created_at)",
+            *(f"CREATE TRIGGER inventory_photo_log_{op.lower()}_revision AFTER {op} ON inventory_photo_log BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

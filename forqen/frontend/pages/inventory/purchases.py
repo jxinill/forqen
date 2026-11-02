@@ -16,6 +16,7 @@ from ...design.components import empty_state, notice, page_header, section_title
 from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
+from .bill_photo import add_from_photo
 from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
 from .upload import upload_and_map
 
@@ -189,6 +190,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     elif services.inventory.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it before importing your own purchases.", title="DEMO DATA loaded", tone="warning")
     else:
+        add_from_photo(services, ctx)
         _add_form(services, ctx)
         _add_supplier_form(services, ctx)
         _import(services, ctx)

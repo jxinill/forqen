@@ -19,7 +19,7 @@ from forqen.models.identity import Permission
 from forqen.models.parties import Product, ProductKind, Unit, stock_settings_errors
 from forqen.services.auth import BusinessContext
 from forqen.services.sold_quantities import NoSalesSource, SoldQuantitiesReader
-from forqen.services.supplier_bills import NoSupplierBills, SupplierBills
+from forqen.services.supplier_bills import BillAmounts, NoSupplierBills, SupplierBills
 
 from . import calculations as calc
 from . import prices
@@ -253,7 +253,7 @@ class InventoryService:
 
     # ------------------------------------------------------------------ writes
 
-    def _refuse_over_demo(self, ctx: BusinessContext) -> None:
+    def _refuse_over_demo(self, ctx: BusinessContext) -> None:  # also used by bill photos
         if self._repo(ctx).data_state().has_demo:
             raise ValidationError("This business has DEMO DATA. Remove it before adding real inventory records.")
 
@@ -283,14 +283,15 @@ class InventoryService:
             self._audit(ctx, "product.stock_settings", f"Started tracking stock for {name} (purchase import {source_name}).")
         return result
 
-    def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict], *, on_credit: bool = False,
-                     due_date: date | None = None) -> PurchaseInsertResult:  # fmt: skip
+    def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict], *, on_credit: bool = False, due_date: date | None = None,
+                     source_name: str = "Added by hand", bill_amounts: BillAmounts | None = None) -> PurchaseInsertResult:  # fmt: skip
         """Save one purchase typed in by hand, through the purchase import's own checks, duplicate check, permission
         check and activity log. `rows` use the import's field keys, one per product line (date, supplier, reference,
         product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock.
 
         `on_credit`: bought on credit, so Finance gets a matching supplier bill (through the supplier bill port) due on
-        `due_date` (the supplier's credit days suggest one). Paid now otherwise, as every purchase was before."""
+        `due_date` (the supplier's credit days suggest one). Paid now otherwise, as every purchase was before.
+        `bill_amounts`: what a printed bill says, tax included, for that bill; the purchase itself is the stock's cost."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not rows:
             raise ValidationError("Add at least one product line.")
@@ -310,7 +311,7 @@ class InventoryService:
             raise PossibleDuplicate("An identical purchase is already saved (same date, supplier, reference and lines). "
                                     "If this is a separate purchase, add its bill number as the reference.")  # fmt: skip
         report = replace(report, purchases=(replace(check, status=RecordStatus.READY, draft=draft, fingerprint=draft.fingerprint()),))
-        result = self.import_purchases(ctx, report, source_name="Added by hand", confirmed=True)
+        result = self.import_purchases(ctx, report, source_name=source_name, confirmed=True)
         if on_credit:
             [purchase_id] = result.purchase_ids
             due = due_date or self.supplier_bills.suggested_due_date(ctx, draft.supplier_name, draft.purchase_date)
@@ -318,7 +319,7 @@ class InventoryService:
                 self.supplier_bills.create_purchase_bill(ctx, supplier_name=draft.supplier_name,
                                                          bill_number=draft.reference or f"PUR-{purchase_id}",
                                                          bill_date=draft.purchase_date, due_date=due,
-                                                         amount_paise=draft.total_paise, purchase_id=purchase_id)  # fmt: skip
+                                                         amount_paise=draft.total_paise, purchase_id=purchase_id, amounts=bill_amounts)  # fmt: skip
             except ForqenError:
                 self._repo(ctx).delete_batch(result.batch_id)  # no purchase on credit without its bill
                 raise

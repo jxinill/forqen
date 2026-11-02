@@ -28,6 +28,7 @@ from forqen.services.importing.tables import read_table
 from ...design.components import empty_state, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
+from ..inventory.bill_photo import add_from_photo
 from .common import link_suggestions_panel, can_edit, finance_eyebrow, money
 
 KEY = "fin_bills"
@@ -218,6 +219,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     views = services.finance.bills(ctx)
     if can_edit(ctx):
         section_title("Add and pay bills")
+        add_from_photo(services, ctx, credit_default=True)
         _add_bill(services, ctx)
         _pay(services, ctx, sorted((v for v in views if v.outstanding_paise > 0), key=lambda v: (v.bill.due_date, v.bill.id)))
         _import(services, ctx)
