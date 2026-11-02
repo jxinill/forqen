@@ -114,3 +114,14 @@ Generated in `forqen/demo/stock.py`, consistent with the demo Finance and Sales 
 - **Samples.** `forqen/demo/story.py` runs only for `Sample:` businesses, after generation: lines are split between two
   suppliers on the same date with the same total quantity and cost, so every headline figure stays exact. A second supplier
   appears in Inventory only: Finance's bills still name the usual supplier.
+
+## Bill photos (Phase 6.5)
+
+`bill_photo.py` is pure: the prompt, reading the provider's reply and the checks. `bill_photo_service.py` is the use case. The page is `frontend/pages/inventory/bill_photo.py`, on Purchases and Bills to pay.
+
+- **The AI only reads.** Every field may be empty and nothing is filled in. A value that cannot be read stays empty and is reported. Code does every sum; a failed check is shown with its reason and corrects nothing.
+- **Tolerances.** A line 50 paise (lines printed in whole rupees), CGST against SGST 1 paisa, the bill total ₹1 (round-off).
+- **Stock cost and the bill.** The purchase holds the stock at the rate before GST, as a registered business claims the GST back. A bill on credit in Finance holds the bill total with its tax; if a rounded-off bill's tax does not come to exactly its total, the tax is left as not recorded rather than altering a figure.
+- **Privacy.** Nothing is sent with AI off. A photo is decoded and written again, so its metadata never leaves. It is kept, through a port, with the business's documents only when the purchase is saved. `inventory_photo_log` holds counts, never values.
+- **Time.** `read_image` goes through `chat`, so retries and the circuit breaker apply. It runs with its own budget through `question(budget_seconds)`: 60 seconds, against 20 for a question, because the configured model took 18 to 28 seconds on a bill.
+

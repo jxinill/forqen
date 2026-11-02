@@ -26,7 +26,7 @@ MAX_XLSX_UNPACKED_BYTES = 60 * 1024 * 1024  # an Excel file of 10 MB unpacks to 
 MAX_XLSX_PARTS = 2_000  # files inside the workbook archive
 MAX_XLSX_RATIO = 200  # how much any one part may expand (real workbooks stay far below; zip bombs go into the thousands)
 EXTENSIONS = (".csv", ".xlsx", ".pdf")
-BILL_TYPES = ("jpg", "jpeg", "png", "heic", "pdf")  # what the Add from photo box offers
+BILL_TYPES = ("jpg", "jpeg", "png", "pdf")  # what the Add from photo box offers; HEIC needs a library this copy does not have
 MAX_IMAGE_PIXELS = 50_000_000  # a real photo is well under this; a decompression bomb is not
 MAX_BILL_IMAGE_SIDE = 2400  # plenty to read a bill, and a much smaller upload
 

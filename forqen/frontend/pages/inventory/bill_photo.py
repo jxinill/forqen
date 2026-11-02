@@ -172,6 +172,7 @@ def add_from_photo(services: AppServices, ctx: BusinessContext, *, credit_defaul
         for text in status.notices:
             st.warning(md(text), icon=":material/visibility:")
         uploaded = st.file_uploader("Photo of a supplier bill, or a scanned PDF", type=list(BILL_TYPES), key=f"{KEY}_file")
+        st.caption("An iPhone photo in HEIC format: share it as a JPG, or set the camera to Most Compatible.")
         if st.button("Read this bill", type="primary", disabled=uploaded is None, icon=":material/document_scanner:", key=f"{KEY}_read"):
             try:
                 with st.spinner("Reading the bill…"):

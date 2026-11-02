@@ -151,6 +151,22 @@ def test_a_fenced_reply_is_understood():
     assert parse_extraction("```json\n{\"bill_number\": \"A1\"}\n```").bill_number == "A1"
 
 
+@pytest.mark.parametrize("written, paise", [("6,742/-", 6742_00), ("Rs. 1,180.50", 1180_50), ("₹ 500", 500_00), ("1180", 1180_00)])
+def test_amounts_as_they_are_written_on_bills(written, paise):
+    assert parse_extraction(json.dumps({"bill_total": written})).bill_total_paise == paise
+
+
+def test_reading_a_photo_has_its_own_time_budget_in_the_same_mechanism():
+    slow = FakeProvider(["{}"])
+    resilient = ResilientProvider(slow, budget_seconds=20)
+    from forqen.ai.budget import remaining
+
+    with resilient.question(60):
+        assert remaining() > 20
+    with resilient.question():
+        assert remaining() <= 20
+
+
 def test_values_that_cannot_be_read_stay_empty_and_are_reported():
     f = parse_extraction(json.dumps({"bill_date": "soon", "bill_total": "about 500", "lines": [{"rate": "12.345", "quantity": "two"}]}))
     assert f.bill_date is None and f.bill_total_paise is None and f.lines[0].rate_paise is None and f.lines[0].quantity is None
@@ -238,6 +254,13 @@ def test_dates_valid_and_not_in_the_future():
     assert "bill_date" not in issues(fields(bill_date=TODAY))
     assert "before the bill date" in issues(fields(due_date=date(2026, 10, 1)))["due_date"]
     assert any(i.field == "read" for i in check_bill(parse_extraction(json.dumps({"bill_date": "31/02/2026"})), TODAY))
+
+
+def test_a_unit_forqen_does_not_use_is_flagged_and_can_be_changed():
+    f = BillFields(lines=(line(unit="tin"),), bill_total_paise=200_00)
+    assert "“tin”" in issues(f)["line 1"] and "piece" in issues(f)["line 1"] and f.lines[0].unit == "tin"
+    assert "line 1" not in issues(BillFields(lines=(line(unit="pcs"),), bill_total_paise=200_00))
+    assert "line 1" not in issues(BillFields(lines=(line(unit=""),), bill_total_paise=200_00))
 
 
 def test_a_check_changes_nothing():

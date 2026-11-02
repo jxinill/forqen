@@ -66,7 +66,9 @@ class BillReview:
 
 
 class BillPhotoService:
-    def __init__(self, inventory: InventoryService, provider: AIProvider, *, free_tier: bool = True, archive: DocumentArchive | None = None) -> None:
+    def __init__(self, inventory: InventoryService, provider: AIProvider, *, free_tier: bool = True, archive: DocumentArchive | None = None,
+                 budget_seconds: float = 60.0) -> None:  # fmt: skip
+        self.budget_seconds = budget_seconds
         self._inventory = inventory
         self._provider = provider
         self.free_tier = free_tier
@@ -98,7 +100,7 @@ class BillPhotoService:
         started = time.monotonic()
         model = self._provider.model
         try:
-            with self._provider.question():
+            with self._provider.question(self.budget_seconds):
                 reply = self._provider.read_image(READ_PROMPT, data, mime, system=READ_SYSTEM)
             fields = parse_extraction(reply.text)
         except (AIProviderError, ValidationError) as exc:

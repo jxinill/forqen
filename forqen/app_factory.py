@@ -120,7 +120,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         # Inventory reads quantities sold only through the shared port, implemented here by Sales.
         inventory=(inventory := InventoryService(SalesSoldQuantities(), clock=finance.today,
                                                  slow_moving_days=settings.inventory_slow_moving_days)),
-        bill_photos=BillPhotoService(inventory, ai, free_tier=settings.ai.free_tier, archive=FinanceDocumentArchive(DocumentStore(settings.database_path.parent / "documents"))),
+        bill_photos=BillPhotoService(inventory, ai, free_tier=settings.ai.free_tier, budget_seconds=settings.ai.image_budget_seconds, archive=FinanceDocumentArchive(DocumentStore(settings.database_path.parent / "documents"))),
         admin=(admin := AdminService(clock=finance.today)),
         payroll=(payroll := PayrollService(clock=finance.today, salaries=FinanceSalaryPayments(finance))),
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin, payroll), clock=finance.today),

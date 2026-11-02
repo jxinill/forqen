@@ -119,9 +119,9 @@ class AIProvider(ABC):
     external: bool = True  # whether data leaves this computer
 
     @contextmanager
-    def question(self) -> Iterator[QuestionScope]:
+    def question(self, budget_seconds: float | None = None) -> Iterator[QuestionScope]:
         """Groups the calls made for one user question. A plain provider records nothing; the resilience layer uses
-        it for the question's time budget and the circuit breaker."""
+        it for the question's time budget (`budget_seconds`: a different one for this request) and the circuit breaker."""
         yield QuestionScope()
 
     @property

@@ -17,6 +17,7 @@ from typing import Any
 from forqen.errors import ValidationError
 from forqen.models.gst import normalise_gstin
 from forqen.models.money import format_inr, round_half_up
+from forqen.models.parties import Unit, name_key
 from forqen.services.importing.dates import DateFormat, parse_date
 
 LINE_TOLERANCE_PAISE = 50  # a line printed in whole rupees
@@ -84,7 +85,7 @@ def paise_of(value: Any) -> int | None:
     """Rupees as printed in paise. None when empty. Raises ValueError for what is not an amount of whole paise."""
     if value is None or isinstance(value, bool):
         return None
-    text = str(value).replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
+    text = str(value).replace(",", "").replace("₹", "").replace("Rs.", "").replace("Rs", "").strip().removesuffix("/-").strip()  # 6,742/- is how totals are written
     if not text:
         return None
     try:
@@ -184,6 +185,8 @@ def line_value(line: BillLine) -> int | None:
 
 def _check_line(n: int, line: BillLine) -> list[BillIssue]:
     label, out = f"line {n}", []
+    if line.unit and Unit.parse(line.unit) is None:
+        out.append(BillIssue(label, f"The unit “{line.unit}” is not one Forqen uses. Change it to one of: {', '.join(u.value for u in Unit)}."))
     expected = line_value(line)
     if expected is not None and line.taxable_paise is not None and abs(expected - line.taxable_paise) > LINE_TOLERANCE_PAISE:
         out.append(BillIssue(label, f"Quantity × rate is {_rupees(expected)}, but the line says {_rupees(line.taxable_paise)}."))
@@ -280,8 +283,6 @@ def count_edits(original: BillFields, final: BillFields) -> int:
 
 def with_products(fields: BillFields, known: dict[str, str]) -> BillFields:
     """Each line's product: the existing product of exactly that name, otherwise the description as a new one. `known`: name_key -> name."""
-    from forqen.models.parties import name_key
-
     return replace(fields, lines=tuple(replace(x, product=known.get(name_key(x.description), x.description)) for x in fields.lines))
 
 

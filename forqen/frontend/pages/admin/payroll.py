@@ -68,9 +68,9 @@ def _months(today: date) -> list[str]:
 
 
 def _rows(view: PayrollMonth) -> list[dict]:
-    return [{"Name": x.staff_name, "Paid days": days_text(x.paid_days), "Gross": money(x.gross_paise), "Additions": money(x.additions_paise),
-             "Deductions": money(x.deductions_paise), "Advance recovered": money(x.advance_recovered_paise), "Net": money(x.net_paise),
-             "Advance left": money(x.advance_balance_paise), "Not marked": len(x.unmarked), "Paid": _paid_text(x)} for x in view.lines]  # fmt: skip
+    return [{"Name": x.staff_name, "Paid days": days_text(x.paid_days), "Gross": money(x.gross_paise), "Net": money(x.net_paise), "Paid": _paid_text(x), "Additions": money(x.additions_paise),
+             "Deductions": money(x.deductions_paise), "Advance recovered": money(x.advance_recovered_paise), "Advance left": money(x.advance_balance_paise),
+             "Not marked": len(x.unmarked)} for x in view.lines]  # fmt: skip
 
 
 def _paid_text(x: PayLine) -> str:
