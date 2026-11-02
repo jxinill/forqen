@@ -159,7 +159,7 @@ class TallyPlan:
                 made = [p for p in group if p.status is Status.CREATE]
                 already = [p for p in group if p.status in (Status.ALREADY,)]
                 out.append(TypeRow(name, len(group), sum(p.amount_paise for p in group), len(made), sum(p.amount_paise for p in made),
-                                   ", ".join(sorted({p.creates for p in made})), len(already), len(group) - len(made) - len(already)))  # fmt: skip
+                                   ", ".join(sorted({part for p in made for part in p.creates.split(", ")})), len(already), len(group) - len(made) - len(already)))  # fmt: skip
         return out
 
     def not_created(self) -> list[Plan]:
@@ -403,7 +403,7 @@ def _money_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing) -> N
             txns.append(PlannedTxn(TransactionDraft(v.day, label, category, txn_type, left, e.ledger)))
     p.txns = tuple(txns)
     linked = sum(1 for t in txns if t.link)
-    p.creates = "transaction" + (" linked to its bill" if linked else "")
+    p.creates = "transaction" + (", link to its bill" if linked else "")
     return None
 
 

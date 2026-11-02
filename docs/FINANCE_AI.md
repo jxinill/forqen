@@ -105,3 +105,17 @@ Every name and number in them is fictional.
 - Invoices are entered one at a time (no invoice import yet). No overpayments or credit notes.
 - Pending transactions count in profit on their date (accrual-style). There is no separate cash-flow view yet.
 - Demo authentication only (see AUTH_PLAN.md). Don't load real customer data until real login is in place.
+
+## Import from Tally (Phase 6.6)
+
+`forqen/modules/finance/tally/`: `parser.py` reads the file, `plan.py` works out what it would become without writing, `service.py` carries out that plan, `repository.py` holds the SQL. No AI is involved, and the package does not import the AI layer.
+
+- **Safe parsing.** Standard library expat, with handlers that refuse any DOCTYPE, entity or notation, so defusedxml is not needed. Bytes are decoded first (BOM, or UTF-16 told by its NUL pattern), control characters and references to them are removed, and text is fed in chunks. One record is held at a time. Limits: 50 MB, 5 million elements, depth 40.
+- **One plan.** The dry run and the import run `build_plan`, so they cannot disagree. `confirm` works it out again from what is saved then.
+- **Identity.** A voucher's key is GUID, else REMOTEID, else type, number and date. `finance_tally_vouchers` keeps every voucher seen, imported or not; `finance_tally_records` says which records it became. Each voucher commits by itself, so an interrupted import can simply be repeated. 10,000 synthetic vouchers took about 2.5 minutes the first time and under a second again.
+- **Amounts.** Tally's sign: negative is a debit. A voucher's total is its party's amount (Sales, Purchase, notes), its bank and cash side (Receipt, Payment), or its debits (Contra, Journal).
+- **What each becomes.** Revenue still comes from money received: a credit sale adds an invoice and no revenue until its receipt. A sale or purchase with a bank or cash party also gets its transaction and is settled at once. A receipt makes one transaction per ledger and per bill settled, as a transaction pays one invoice. Credit and debit notes are non-cash payments on what they name, so they lower what is outstanding and leave transactions alone.
+- **Never guessed.** Journals need the owner's type and category. A payment with entries running both ways, such as a deduction, is listed for review. An allocation naming an unknown bill, or more than is due, leaves its transaction unlinked with a warning.
+- **Reconciliation.** Tally's latest figure per voucher, against the live amounts of its counted records. A record deleted or changed later shows as a difference. A settled sale's own transaction and a voucher's order or purchase are not counted, as the invoice or bill already stands for it.
+- **Not imported.** Opening balances, and vouchers of other types, which are listed. Tested on synthetic files, not yet on a real Tally export.
+

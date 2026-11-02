@@ -120,8 +120,16 @@ Generated in `forqen/demo/stock.py`, consistent with the demo Finance and Sales 
 `bill_photo.py` is pure: the prompt, reading the provider's reply and the checks. `bill_photo_service.py` is the use case. The page is `frontend/pages/inventory/bill_photo.py`, on Purchases and Bills to pay.
 
 - **The AI only reads.** Every field may be empty and nothing is filled in. A value that cannot be read stays empty and is reported. Code does every sum; a failed check is shown with its reason and corrects nothing.
-- **Tolerances.** A line 50 paise (lines printed in whole rupees), CGST against SGST 1 paisa, the bill total ₹1 (round-off).
-- **Stock cost and the bill.** The purchase holds the stock at the rate before GST, as a registered business claims the GST back. A bill on credit in Finance holds the bill total with its tax; if a rounded-off bill's tax does not come to exactly its total, the tax is left as not recorded rather than altering a figure.
+- **Tolerances.** A line 50 paise (lines printed in whole rupees), CGST against SGST 1 paisa. The bill total is exact with a round off entered; a difference of up to ₹1 without one asks for it, so the tax is kept. Any failed check needs a tick before saving.
+- **Stock cost and the bill.** With a GSTIN, stock is valued before GST, as the tax can be claimed. Without one, it is valued including GST: each line's own tax, or its share of a tax printed only at the foot, to the paisa. The rule is `InventoryService.stock_cost_rule`, stated on the purchase review and the Overview. Purchases already saved keep their cost. A bill on credit in Finance holds the bill total with its tax and round off; if they do not come to exactly its total, the tax is left as not recorded rather than altering a figure.
 - **Privacy.** Nothing is sent with AI off. A photo is decoded and written again, so its metadata never leaves. It is kept, through a port, with the business's documents only when the purchase is saved. `inventory_photo_log` holds counts, never values.
 - **Time.** `read_image` goes through `chat`, so retries and the circuit breaker apply. It runs with its own budget through `question(budget_seconds)`: 60 seconds, against 20 for a question, because the configured model took 18 to 28 seconds on a bill.
+
+## How a purchase was paid (Phase 6.6)
+
+A purchase paid now says `cash` or `bank` (`inventory_purchases.payment_method`), and may point at one Finance transaction (`txn_id`, unique per business). `created_txn` says Forqen made that transaction.
+
+- **Cash** can record its expense, through the supplier bills port, once. Deleting the purchase removes an expense it created. Deleting the expense in Finance offers it again.
+- **Bank** creates nothing. A money-out line of the same amount, from 3 days before to 15 days after, not paying a bill, an invoice, a salary or another purchase, is offered. Nothing links by itself, and a refusal is remembered.
+- **On credit** has no method: Finance holds its bill and the bill's payments.
 

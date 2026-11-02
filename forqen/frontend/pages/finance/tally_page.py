@@ -25,6 +25,11 @@ HELP = ("Export your masters and your vouchers from Tally as XML, for the date r
         "what is already imported is recognised and only new vouchers are added.")  # fmt: skip
 
 
+def _fit(rows: int) -> int:
+    """Every row in view, up to a long table's scrolling."""
+    return min(38 + 35 * rows, 600)
+
+
 def _upload(services: AppServices, ctx: BusinessContext) -> None:
     uploaded = st.file_uploader("Tally XML export", type=["xml"], key=f"{KEY}_file", max_upload_size=MAX_FILE_BYTES // (1024 * 1024),
                                 help="Masters and vouchers, in UTF-8 or UTF-16. Read here only: nothing is saved until you confirm.")  # fmt: skip
@@ -84,7 +89,7 @@ def _dry_run(plan) -> None:
     section_title("Dry run")
     st.caption("What the file holds next to what Forqen would create. Nothing has been saved.")
     st.dataframe(pd.DataFrame([{"Voucher type": r.base, "In the file": r.in_file, "File total": money(r.in_file_paise), "Forqen would create": r.create, "Total created": money(r.create_paise),
-                                "As": r.creates, "Already imported": r.already, "Not created": r.not_created} for r in plan.rows()]), hide_index=True, width="stretch")  # fmt: skip
+                                "As": r.creates, "Already imported": r.already, "Not created": r.not_created} for r in plan.rows()]), hide_index=True, width="stretch", height=_fit(len(plan.rows())))  # fmt: skip
     st.caption(f"New customers {len(plan.new_customers)} · new suppliers {len(plan.new_suppliers)} · new products {len(plan.new_products)} · products matched by exact name {len(plan.matched_products)}")
     if plan.unknown_types:
         st.warning("Unknown voucher types, not imported: " + ", ".join(f"{md(name)} ({n})" for name, n in plan.unknown_types.items()), icon=":material/help:")
@@ -111,7 +116,8 @@ def _review(services: AppServices, ctx: BusinessContext, upload) -> None:
     made = sum(p.status is Status.CREATE for p in plan.plans)
     if st.button(f"Import {made} vouchers", type="primary", icon=":material/download_done:", key=f"{KEY}_confirm"):
         try:
-            result = services.tally.confirm(ctx, upload, ledgers, choices)
+            with st.spinner("Importing. A large file can take a few minutes; it is safe to import it again if this is interrupted."):
+                result = services.tally.confirm(ctx, upload, ledgers, choices)
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
@@ -134,7 +140,7 @@ def _reconciliation(services: AppServices, ctx: BusinessContext) -> None:
     else:
         st.success("Tally's totals and Forqen's are the same on every line.", icon=":material/check_circle:")
     st.dataframe(pd.DataFrame([{"Month": r.month, "Voucher type": r.base, "Vouchers": r.vouchers, "Tally": money(r.tally_paise), "Forqen": money(r.forqen_paise),
-                                "Difference": money(r.difference_paise), "Why": r.why} for r in rows]), hide_index=True, width="stretch")  # fmt: skip
+                                "Difference": money(r.difference_paise), "Why": r.why} for r in rows]), hide_index=True, width="stretch", height=_fit(len(rows)))  # fmt: skip
     history = services.tally.imports(ctx)
     if history:
         with st.expander(f"Files imported ({len(history)})", icon=":material/history:"):
@@ -148,7 +154,7 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
     for warning in st.session_state.pop(f"{KEY}_warnings", ()):
         st.warning(warning, icon=":material/warning:")
     st.info(f"**Steps to be checked against your Tally version.** {HELP}", icon=":material/info:")
-    st.caption("Everything runs on this computer. The file is kept with this business's documents once you import it, and deleted with the business. Nothing is sent to an AI provider.")
+    st.caption("Everything runs inside Forqen. The file is kept with this business's documents once you import it, and deleted with the business. Nothing is sent to an AI provider.")
     if ctx.business.is_sample:
         st.info("This is a sample business. Open your own business to import from Tally.", icon=":material/info:")
     else:
