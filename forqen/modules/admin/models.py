@@ -87,6 +87,7 @@ class StaffDraft:
     joined_on: date | None = None
     active: bool = True
     member_user_id: str | None = None  # optional link to an app member
+    not_on_payroll: bool = False  # not paid through payroll (for example a family member)
 
     def validated(self, today: date | None = None) -> StaffDraft:
         phone = str(self.phone or "").strip()
@@ -109,6 +110,7 @@ class Staff:
     active: bool
     member_user_id: str | None
     is_demo: bool
+    not_on_payroll: bool = False
 
 
 # ---------------------------------------------------------------------------------------------------- tasks

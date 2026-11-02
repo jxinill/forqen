@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.10.0 (2026-11-02) Bill photos
+
+- Add from photo, on Purchases and Bills to pay: upload a photo (JPG, PNG) or a scanned PDF of a supplier bill. AI reads it into a structured result; every field may be empty and the prompt forbids guessing. A notice before each upload says who will see it, and on the free tier (FORQEN_AI_FREE_TIER, on by default) not to use real bills yet. With AI off or unavailable the page says so and points to entering the bill by hand; no image is sent.
+- Forqen's own checks, never the AI: line totals, taxable value plus tax against the bill total, CGST against SGST, GST at the printed rate, GSTIN format, dates and units. Whatever fails is highlighted with the reason and nothing is corrected.
+- Review: the photo beside an editable form, products and the supplier matched by exact name or offered as new, duplicates found by supplier, bill number and amount. Nothing is saved until the owner confirms. Saving goes through the purchase rules, with a Finance bill for the bill total if bought on credit, and the photo is kept with the business's documents. Activity records counts of fields only, never a value from a bill.
+- A photo's metadata, such as where it was taken, is removed before it is sent or kept. HEIC photos are not supported in this copy: share them as JPG.
+- The AI provider abstraction gains image input, under the same retries and circuit breaker, with its own time limit (FORQEN_AI_IMAGE_BUDGET_SECONDS, 60 seconds) because reading a photo takes longer than answering a question.
+- Staff can be marked "Not paid through payroll (for example a family member)": they stay in attendance and tasks, and leave payroll and its alerts.
+- Advances: recording one offers "Record the cash paid in Finance", a Salaries expense with no name in it, or links a matching transaction you accept. Advance plus net pay equals gross pay, and the CA pack's salary register shows gross, advances recovered, net paid and advances given.
+- "Days not marked" counts only days up to today. A month finalised before it ends states that the later days count as paid.
+- Members page: each role says what it can see, including that Finance access includes all payments, including salary payments.
+- Payroll month: Net sits beside Gross, so no money column is cut off. The WhatsApp message updates after a payment.
+- Trader sample: five people paid at rates realistic for a city like Vadodara (₹72,000 a month, was ₹42,000), one family member not on payroll, overheads brought down to match. Its trailing 12 month net margin stays between 5% and 10% for every end date, and September is still a loss. An advance's cash is now its own Finance transaction in both samples.
+- Database schema 26: a backup is made before the update.
+
 ## v1.9.0 (2026-11-01) Payroll
 
 - Admin → Attendance: every active staff member for a chosen date, one tap per status, built for a phone. A day nobody marked stays "not marked", never "present". No amounts, so anyone who may view Admin sees it.

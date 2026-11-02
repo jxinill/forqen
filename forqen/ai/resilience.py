@@ -140,7 +140,7 @@ class ResilientProvider(AIProvider):
     # ------------------------------------------------------------------ one user question
 
     @contextmanager
-    def question(self) -> Iterator[QuestionScope]:
+    def question(self, budget_seconds: float | None = None) -> Iterator[QuestionScope]:
         """The calls for one user question: one time budget, and one success or failure for the circuit breaker."""
         if (scope := _SCOPE.get()) is not None:  # already inside a question
             yield scope
@@ -148,7 +148,7 @@ class ResilientProvider(AIProvider):
         scope = QuestionScope()
         token = _SCOPE.set(scope)
         try:
-            with deadline(self.budget_seconds, self._clock):
+            with deadline(budget_seconds or self.budget_seconds, self._clock):
                 yield scope
         finally:
             _SCOPE.reset(token)

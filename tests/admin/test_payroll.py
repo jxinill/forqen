@@ -249,7 +249,7 @@ def test_unmarked_days_block_finalising_until_marked(app):
     ctx = business(app)
     staff_id = person(app, ctx)
     view = app.payroll.month(ctx, "2026-09")
-    assert len(view.blocking) == 30
+    assert len(view.blocking) == 30  # September is all past on 15 October
     with pytest.raises(ValidationError, match="30 days not marked"):
         app.payroll.finalise(ctx, "2026-09")
     mark_all(app, ctx, staff_id)
@@ -519,7 +519,6 @@ def test_the_forecast_shows_a_finalised_month_as_finalised_and_a_paid_one_not_at
     for day in month_days("2026-10"):
         if day <= TODAY:
             app.payroll.mark(ctx, staff_id, day, Attendance.PRESENT)
-    app.payroll.accept_unmarked(ctx, "2026-10")
     app.payroll.finalise(ctx, "2026-10")
     f = forecast(app, ctx, 30)
     assert [i.label for i in f.items if i.kind is ForecastKind.PAYROLL] == ["Salaries, finalised payroll"]
@@ -582,7 +581,7 @@ def test_a_difference_in_the_reconciliation_is_shown(app):
     row = next(r for r in pack(app, ctx).reconciliation if r.sheet == "Salary register")
     assert row.difference == -1_000_00
     cells = [c.value for r in load_workbook(io.BytesIO(workbook_bytes(pack(app, ctx))))["Reconciliation"].iter_rows() for c in r]
-    assert "Net salaries against Finance salary expenses" in cells
+    assert "Net salaries and advances given, against Finance salary expenses" in cells
 
 
 def test_no_salary_register_without_payroll_or_without_the_permission(app, monkeypatch):

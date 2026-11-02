@@ -25,7 +25,7 @@ def _setup(r: sqlite3.Row) -> PaySetup:
 
 
 def _advance(r: sqlite3.Row) -> Advance:
-    return Advance(r["id"], r["staff_id"], date.fromisoformat(r["given_on"]), r["amount_paise"], r["reason"], AdvancePlan(r["plan"]), r["monthly_paise"])
+    return Advance(r["id"], r["staff_id"], date.fromisoformat(r["given_on"]), r["amount_paise"], r["reason"], AdvancePlan(r["plan"]), r["monthly_paise"], r["txn_id"], bool(r["created_txn"]))
 
 
 class PayrollRepository(TenantScopedRepository):
@@ -102,6 +102,11 @@ class PayrollRepository(TenantScopedRepository):
             return int(conn.execute("INSERT INTO admin_advances (business_id, staff_id, given_on, amount_paise, reason, plan, monthly_paise, is_demo, created_at) "
                                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (self.business_id, draft.staff_id, draft.given_on.isoformat(), draft.amount_paise, draft.reason,
                                                                           draft.plan.value, draft.monthly_paise, int(is_demo), utc_now())).lastrowid)  # fmt: skip
+
+    def link_advance(self, advance_id: int, txn_id: int, *, created: bool) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE admin_advances SET txn_id = ?, created_txn = ? WHERE business_id = ? AND id = ?",
+                         (txn_id, int(created), self.business_id, advance_id))  # fmt: skip
 
     def delete_advance(self, advance_id: int) -> bool:
         with self._db.transaction() as conn:
@@ -217,7 +222,8 @@ class PayrollRepository(TenantScopedRepository):
 
     def linked_transactions(self) -> set[int]:
         with self._db.transaction() as conn:
-            return {r["txn_id"] for r in conn.execute("SELECT DISTINCT txn_id FROM admin_payroll_payments WHERE business_id = ?", (self.business_id,))}
+            pay = {r["txn_id"] for r in conn.execute("SELECT DISTINCT txn_id FROM admin_payroll_payments WHERE business_id = ?", (self.business_id,))}
+            return pay | {r["txn_id"] for r in conn.execute("SELECT txn_id FROM admin_advances WHERE business_id = ? AND txn_id IS NOT NULL", (self.business_id,))}
 
     def dismissed(self, month: str) -> set[int]:
         with self._db.transaction() as conn:

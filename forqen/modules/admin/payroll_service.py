@@ -22,11 +22,12 @@ from forqen.models.identity import Permission, Role
 from forqen.models.money import format_inr, percent
 from forqen.models.wording import count_noun
 from forqen.services.auth import BusinessContext
-from forqen.services.payroll_reader import PayrollOutlook, RegisterLine, SalaryDue
+from forqen.services.payroll_reader import AdvanceLine, PayrollOutlook, RegisterLine, SalaryDue
 from forqen.services.salary_payments import NoSalaryPayments, SalaryPayments, SalaryTransaction
 
 from .models import Staff
 from .payroll import (
+    ADVANCE_DESCRIPTION,
     DEFAULT_PRORATION,
     MAX_LABEL,
     NOT_MARKED,
@@ -53,6 +54,7 @@ from .payroll_repository import PayrollRepository
 from .repository import AdminRepository
 
 LINK_WINDOW_DAYS = 15  # a salary may be paid up to this long after its month ends
+ADVANCE_LINK_DAYS = 7  # how far an advance's date and its transaction may be apart
 METHODS = ("Bank transfer", "UPI", "Cash", "Cheque")
 
 
@@ -64,6 +66,7 @@ class AttendanceRow:
     status: Attendance | None
     weekly_off: bool  # a weekly off from the pay setup: unmarked, it counts as a weekly off, not as "not marked"
     locked: bool  # the month is finalised
+    optional: bool = False  # not paid through payroll: they can be marked, but nothing is waiting for it
 
     @property
     def label(self) -> str:
@@ -126,6 +129,12 @@ class PayrollService:
     def _staff(ctx: BusinessContext) -> list[Staff]:
         return ctx.repository(AdminRepository).staff()
 
+    def _on_payroll(self, ctx: BusinessContext, staff_id: int) -> Staff:
+        person = self._person(ctx, staff_id)
+        if person.not_on_payroll:
+            raise ValidationError(f"{person.name} is marked as not paid through payroll. Change that on the Staff page first.")
+        return person
+
     def _person(self, ctx: BusinessContext, staff_id: int) -> Staff:
         found = next((s for s in self._staff(ctx) if s.id == staff_id), None)
         if found is None:
@@ -160,7 +169,7 @@ class PayrollService:
         ctx.require(Permission.PAYROLL_EDIT)
         self._refuse_sample(ctx)
         draft = draft.validated()
-        person = self._person(ctx, draft.staff_id)
+        person = self._on_payroll(ctx, draft.staff_id)
         if (row := self._repo(ctx).month_row(month_key(draft.effective_from))) is not None and row["status"] == "finalised":
             raise ValidationError(f"{month_label(month_key(draft.effective_from))} is finalised. Reopen it, or start this pay from a later date.")
         self._repo(ctx).save_setup(draft)
@@ -168,6 +177,11 @@ class PayrollService:
 
     def is_set_up(self, ctx: BusinessContext) -> bool:
         return bool(self._repo(ctx).setups())
+
+    def payroll_staff(self, ctx: BusinessContext) -> list[Staff]:
+        """Active staff who are paid through payroll."""
+        ctx.require(Permission.PAYROLL_VIEW)
+        return [s for s in self._staff(ctx) if s.active and not s.not_on_payroll]
 
     # ------------------------------------------------------------------ attendance (no amounts)
 
@@ -181,7 +195,7 @@ class PayrollService:
         for s in self._staff(ctx):
             if s.active:
                 current = setup_on(setups.get(s.id, []), day)
-                rows.append(AttendanceRow(s.id, s.name, s.job_title, marks.get(s.id, {}).get(day), bool(current and day.weekday() in current.weekly_off), locked))
+                rows.append(AttendanceRow(s.id, s.name, s.job_title, marks.get(s.id, {}).get(day), bool(current and day.weekday() in current.weekly_off), locked, s.not_on_payroll))
         return rows
 
     def mark(self, ctx: BusinessContext, staff_id: int, day: date, status: Attendance | None) -> None:
@@ -236,16 +250,71 @@ class PayrollService:
                 for s, given in by_staff.items()]  # fmt: skip
         return sorted(rows, key=lambda r: r.name.lower())
 
-    def add_advance(self, ctx: BusinessContext, draft: AdvanceDraft) -> int:
+    def add_advance(self, ctx: BusinessContext, draft: AdvanceDraft, *, record_in_finance: bool = False) -> int:
+        """`record_in_finance`: the cash paid also becomes a Salaries expense in Finance, described as a staff advance with no
+        name in the description. Otherwise a matching transaction can be linked from the suggestions."""
         ctx.require(Permission.PAYROLL_EDIT)
         self._refuse_sample(ctx)
         draft = draft.validated()
-        person = self._person(ctx, draft.staff_id)
+        person = self._on_payroll(ctx, draft.staff_id)
         if draft.given_on > self.today():
             raise ValidationError("An advance cannot be dated in the future.")
         advance_id = self._repo(ctx).add_advance(draft)
         self._audit(ctx, "payroll.advance_added", f"Recorded an advance to {person.name}.")
+        if record_in_finance:
+            self.record_advance_cash(ctx, advance_id)
         return advance_id
+
+    def _advance(self, ctx: BusinessContext, advance_id: int) -> Advance:
+        found = next((a for a in self._repo(ctx).advances() if a.id == advance_id), None)
+        if found is None:
+            raise NotFoundError("Advance not found.")
+        return found
+
+    def record_advance_cash(self, ctx: BusinessContext, advance_id: int) -> int:
+        """A Salaries expense in Finance for the cash paid, through the port."""
+        ctx.require(Permission.PAYROLL_EDIT)
+        self._refuse_sample(ctx)
+        found = self._advance(ctx, advance_id)
+        if found.txn_id is not None:
+            raise ValidationError("The cash of this advance is already in Finance.")
+        txn = self.salaries.record(ctx, day=found.given_on, amount_paise=found.amount_paise, description=ADVANCE_DESCRIPTION)
+        self._repo(ctx).link_advance(advance_id, txn, created=True)
+        self._audit(ctx, "payroll.advance_cash", "Recorded the cash of an advance in Finance.")
+        return txn
+
+    def advance_suggestions(self, ctx: BusinessContext) -> list[tuple[Advance, SalaryTransaction]]:
+        """Transactions already in Finance that may be an advance's cash: same amount, within a few days. Never linked by itself."""
+        ctx.require(Permission.PAYROLL_VIEW)
+        repo = self._repo(ctx)
+        taken = repo.linked_transactions()
+        out = []
+        for a in repo.advances():
+            if a.txn_id is not None:
+                continue
+            rejected = repo.dismissed(f"advance:{a.id}")
+            out += [(a, t) for t in self.salaries.candidates(ctx, a.given_on - timedelta(days=ADVANCE_LINK_DAYS), a.given_on + timedelta(days=ADVANCE_LINK_DAYS))
+                    if t.amount_paise == a.amount_paise and t.id not in taken and t.id not in rejected]  # fmt: skip
+        return out
+
+    def link_advance(self, ctx: BusinessContext, advance_id: int, transaction_id: int) -> None:
+        ctx.require(Permission.PAYROLL_EDIT)
+        self._refuse_sample(ctx)
+        found, repo = self._advance(ctx, advance_id), self._repo(ctx)
+        txn = self.salaries.known(ctx, transaction_id)
+        if txn is None:
+            raise NotFoundError("That transaction was not found.")
+        if found.txn_id is not None or transaction_id in repo.linked_transactions():
+            raise ValidationError("That transaction or advance is already linked.")
+        if txn.amount_paise != found.amount_paise:
+            raise ValidationError("That transaction's amount is not the advance's.")
+        repo.link_advance(advance_id, transaction_id, created=False)
+        self._audit(ctx, "payroll.advance_linked", "Linked a Finance transaction to an advance.")
+
+    def reject_advance_link(self, ctx: BusinessContext, advance_id: int, transaction_id: int) -> None:
+        ctx.require(Permission.PAYROLL_EDIT)
+        self._refuse_sample(ctx)
+        self._repo(ctx).dismiss(f"advance:{self._advance(ctx, advance_id).id}", transaction_id)
 
     def delete_advance(self, ctx: BusinessContext, advance_id: int) -> None:
         ctx.require(Permission.PAYROLL_EDIT)
@@ -258,6 +327,8 @@ class PayrollService:
         if sum(a.amount_paise for a in given) < repo.recovered_by_staff().get(found.staff_id, 0):
             raise ValidationError("Part of this advance has been recovered through finalised payroll, so it cannot be deleted.")
         repo.delete_advance(advance_id)
+        if found.txn_id is not None and found.created_txn:
+            self.salaries.remove(ctx, found.txn_id)
         self._audit(ctx, "payroll.advance_deleted", f"Deleted an advance to {self._person(ctx, found.staff_id).name}.")
 
     # ------------------------------------------------------------------ the month
@@ -296,9 +367,9 @@ class PayrollService:
             advances.setdefault(a.staff_id, []).append(a)
         lines, missing = [], []
         for s in self._staff(ctx):
-            if not s.active and not marks.get(s.id):
+            if s.not_on_payroll or (not s.active and not marks.get(s.id)):
                 continue
-            calc = calculate_pay(setups.get(s.id, []), month, marks.get(s.id, {}), s.joined_on, proration, active=s.active)
+            calc = calculate_pay(setups.get(s.id, []), month, marks.get(s.id, {}), s.joined_on, proration, active=s.active, today=self.today())
             if calc is None:
                 if s.active:
                     missing.append(s.name)
@@ -369,7 +440,10 @@ class PayrollService:
             raise ValidationError(f"{count_noun(len(current.blocking), 'day')} not marked. Mark them, or have the Owner accept them as an assumption.")
         if negative := [x.staff_name for x in current.lines if x.net_paise < 0]:
             raise ValidationError(f"Deductions are more than the pay of {', '.join(negative)}. Correct them first.")
-        self._repo(ctx).finalise(month, current.proration, current.lines, current.assumption, ctx.principal.user.display_name)
+        assumption = current.assumption
+        if month_end(month) > self.today():
+            assumption = f"{assumption} Finalised on {self.today():%d %b %Y}: the days after it count as paid.".strip()
+        self._repo(ctx).finalise(month, current.proration, current.lines, assumption, ctx.principal.user.display_name)
         self._audit(ctx, "payroll.finalised", f"Finalised payroll for {month_label(month)} ({count_noun(len(current.lines), 'person', 'people')}).")
 
     def reopen(self, ctx: BusinessContext, month: str) -> None:
@@ -503,9 +577,10 @@ class PayrollService:
                 amount, source = sum(x.unpaid_paise for x in repo.lines(month)), "finalised"
             else:
                 amount, source = 0, "projected"
-                paid_elsewhere = day < start and bool(self.salaries.candidates(ctx, month_start(month), start))
+                linked = repo.linked_transactions()
+                paid_elsewhere = day < start and any(t.id not in linked for t in self.salaries.candidates(ctx, month_start(month), start))
                 for s in staff:
-                    if not s.active:
+                    if not s.active or s.not_on_payroll:
                         continue
                     calc = calculate_pay(by_staff.get(s.id, []), month, {}, s.joined_on, proration)
                     if calc is None:
@@ -536,6 +611,13 @@ class PayrollService:
             rows.append(RegisterLine(month, x.staff_name, x.paid_days, x.gross_paise, x.additions_paise, x.deductions_paise, x.advance_recovered_paise, x.net_paise, paid))
         return tuple(rows)
 
+    def advances_given(self, ctx: BusinessContext, start: date, end: date) -> tuple[AdvanceLine, ...]:
+        if not ctx.can(Permission.PAYROLL_VIEW):
+            return ()
+        names = {s.id: s.name for s in self._staff(ctx)}
+        return tuple(AdvanceLine(names.get(a.staff_id, "Former staff"), a.given_on, a.amount_paise, a.txn_id is not None)
+                     for a in self._repo(ctx).advances() if start <= a.given_on <= end)  # fmt: skip
+
     # ------------------------------------------------------------------ alerts
 
     def salaries_due_within(self, ctx: BusinessContext, days: int) -> tuple[int, date] | None:
@@ -550,15 +632,16 @@ class PayrollService:
         if not repo.setups() and not repo.has_attendance():
             return None
         day = self.today() - timedelta(days=1)
-        missing = sum(1 for r in self.attendance_sheet(ctx, day) if r.status is None and not r.weekly_off and not r.locked)
+        missing = sum(1 for r in self.attendance_sheet(ctx, day) if r.status is None and not r.weekly_off and not r.locked and not r.optional)
         return (day, missing) if missing else None
 
     def stale_advances(self, ctx: BusinessContext, months: int = 3) -> list[AdvanceBalance]:
         """Balances where nothing has been recovered for three months or more, counted from the advance or the last recovery."""
         today, repo = self.today(), self._repo(ctx)
         out = []
+        family = {s.id for s in self._staff(ctx) if s.not_on_payroll}
         for b in self._balances(ctx):
-            if b.balance_paise <= 0:
+            if b.balance_paise <= 0 or b.staff_id in family:
                 continue
             last = repo.last_recovery_month(b.staff_id)
             since = max([a.given_on for a in b.advances] + ([month_end(last)] if last else []))
@@ -570,7 +653,7 @@ class PayrollService:
     # ------------------------------------------------------------------ sample businesses
 
     def insert_demo(self, ctx: BusinessContext, setups: Sequence[PaySetupDraft], attendance: Sequence[tuple[int, date, Attendance]],
-                    advances: Sequence[AdvanceDraft], months: dict[str, Sequence[SalaryTransaction]], pay_day: int) -> int:  # fmt: skip
+                    advances: Sequence[tuple[AdvanceDraft, int | None]], months: dict[str, Sequence[SalaryTransaction]], pay_day: int) -> int:  # fmt: skip
         """DEMO DATA for a sample business. Each month comes to exactly its salary transactions, which are linked to it: a day's
         pay lost to an absence is made up by an extra shift, and what is left over (a festival bonus) is shared by pay."""
         ctx.require(Permission.PAYROLL_EDIT)
@@ -579,8 +662,10 @@ class PayrollService:
         for draft in setups:
             repo.save_setup(draft.validated(), is_demo=True)
         repo.mark_many(attendance, is_demo=True)
-        for draft in advances:
-            repo.add_advance(draft.validated(), is_demo=True)
+        for draft, txn in advances:
+            advance_id = repo.add_advance(draft.validated(), is_demo=True)
+            if txn is not None:
+                repo.link_advance(advance_id, txn, created=False)
         for month in sorted(months):
             target = sum(t.amount_paise for t in months[month])
             for x in self._month(ctx, month).lines:

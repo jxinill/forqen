@@ -104,6 +104,17 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 
+_FINANCE_ACCESS = "Finance access includes all payments, including salary payments."
+ROLE_DESCRIPTIONS: dict[Role, str] = {
+    Role.OWNER: f"Sees and changes everything: all modules, pay and advances, members, export and deletion. {_FINANCE_ACCESS}",
+    Role.ADMIN: "Sees Finance, Sales and Inventory, runs staff, attendance, tasks and reminders, and edits the business profile. "
+                f"Does not see individual pay, advances or payslips. {_FINANCE_ACCESS}",
+    Role.ACCOUNTANT: "Sees and edits Finance, Sales, Inventory and payroll, including individual pay and advances, and downloads the CA pack. Sees staff, "
+                     f"tasks and reminders. {_FINANCE_ACCESS}",
+    Role.VIEWER: f"Sees figures in Finance, Sales, Inventory and Admin, and changes nothing. Does not see individual pay, advances or payslips. {_FINANCE_ACCESS}",
+}  # fmt: skip
+
+
 def role_has_permission(role: Role, permission: Permission) -> bool:
     return permission in ROLE_PERMISSIONS.get(role, frozenset())
 

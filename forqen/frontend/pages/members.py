@@ -11,7 +11,7 @@ import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError
-from forqen.models.identity import Permission, Role
+from forqen.models.identity import ROLE_DESCRIPTIONS, Permission, Role
 from forqen.services.auth import BusinessContext
 
 from ..design.components import empty_state, notice, page_header, section_title
@@ -91,8 +91,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     section_title("Invite someone")
     with st.form("fq_create_invite", border=True):
         role = st.selectbox("Role", list(Role), index=list(Role).index(Role.VIEWER), format_func=lambda r: r.label)
-        st.caption("Viewer: sees figures. Accountant: also imports and edits records. Admin: also edits the business "
-                   "profile. Owner: everything, including members.")  # fmt: skip
+        for described in Role:
+            st.caption(f"**{described.label}.** {ROLE_DESCRIPTIONS[described]}")
         created = st.form_submit_button("Create invite code", type="primary")
     if created:
         invite, code = accounts.create_invite(ctx, role)

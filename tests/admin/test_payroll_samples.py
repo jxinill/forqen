@@ -19,7 +19,7 @@ from forqen.services.salary_payments import is_salary_category
 
 DATES = (date(2026, 11, 1), date(2027, 3, 18))
 KINDS = ("traders", "restaurant")
-PEOPLE = {"traders": 3, "restaurant": 8}
+PEOPLE = {"traders": 5, "restaurant": 8}
 
 
 @pytest.fixture(scope="module", params=DATES, ids=str)

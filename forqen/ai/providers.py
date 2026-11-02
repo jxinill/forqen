@@ -13,6 +13,7 @@ model never runs SQL or code. Errors never include API keys or raw response bodi
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import urllib.error
@@ -35,9 +36,16 @@ Transport = Callable[[str, dict[str, Any], dict[str, str], float], dict[str, Any
 
 
 @dataclass(frozen=True)
+class ImageInput:
+    data: bytes
+    mime: str  # image/jpeg, image/png or application/pdf
+
+
+@dataclass(frozen=True)
 class ChatMessage:
     role: str  # "system" | "user" | "assistant"
     content: str
+    images: tuple[ImageInput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,9 +119,9 @@ class AIProvider(ABC):
     external: bool = True  # whether data leaves this computer
 
     @contextmanager
-    def question(self) -> Iterator[QuestionScope]:
+    def question(self, budget_seconds: float | None = None) -> Iterator[QuestionScope]:
         """Groups the calls made for one user question. A plain provider records nothing; the resilience layer uses
-        it for the question's time budget and the circuit breaker."""
+        it for the question's time budget (`budget_seconds`: a different one for this request) and the circuit breaker."""
         yield QuestionScope()
 
     @property
@@ -131,6 +139,11 @@ class AIProvider(ABC):
     def complete(self, messages: Sequence[ChatMessage]) -> str:
         """Return the assistant's plain-text reply to `messages`."""
         return self.chat(messages).text
+
+    def read_image(self, prompt: str, image: bytes, mime: str, *, system: str = "") -> AIReply:
+        """Ask the model about one image, for a JSON reply. It goes through `chat`, so the resilience layer's time budget, retries and
+        circuit breaker apply to it like any other request."""
+        return self.chat([ChatMessage("user", prompt, (ImageInput(image, mime),))], system=system, json_mode=True)
 
     @abstractmethod
     def chat(
@@ -164,7 +177,38 @@ class DisabledProvider(AIProvider):
 def _messages(messages: Sequence[ChatMessage]) -> list[dict[str, str]]:
     if not messages:
         raise AIProviderError("At least one message is required.")
+    if any(m.images for m in messages):
+        raise AIProviderError("This AI provider cannot read images in this copy of Forqen.")
     return [{"role": m.role, "content": m.content} for m in messages]
+
+
+def _only_images(message: ChatMessage) -> tuple[ImageInput, ...]:
+    if any(not i.mime.startswith("image/") for i in message.images):
+        raise AIProviderError("This AI provider can read photos but not PDF files. Upload a photo of the bill instead.")
+    return message.images
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def _ollama_messages(messages: Sequence[ChatMessage]) -> list[dict[str, Any]]:
+    if not messages:
+        raise AIProviderError("At least one message is required.")
+    return [{"role": m.role, "content": m.content, **({"images": [_b64(i.data) for i in _only_images(m)]} if m.images else {})} for m in messages]
+
+
+def _openai_messages(messages: Sequence[ChatMessage]) -> list[dict[str, Any]]:
+    if not messages:
+        raise AIProviderError("At least one message is required.")
+    out: list[dict[str, Any]] = []
+    for m in messages:
+        if m.images:
+            out.append({"role": m.role, "content": [{"type": "text", "text": m.content},
+                                                    *({"type": "image_url", "image_url": {"url": f"data:{i.mime};base64,{_b64(i.data)}"}} for i in _only_images(m))]})  # fmt: skip
+        else:
+            out.append({"role": m.role, "content": m.content})
+    return out
 
 
 def _openai_tools(tools: Sequence[ToolSpec]) -> list[dict[str, Any]]:
@@ -194,7 +238,7 @@ class OllamaProvider(_HTTPProvider):
     external = False
 
     def chat(self, messages, *, system="", tools=(), json_mode=False) -> AIReply:
-        payload: dict[str, Any] = {"model": self._settings.model, "messages": self._with_system(messages, system), "stream": False}
+        payload: dict[str, Any] = {"model": self._settings.model, "messages": ([{"role": "system", "content": system}] if system else []) + _ollama_messages(messages), "stream": False}
         if tools:
             payload["tools"] = _openai_tools(tools)
         if json_mode:
@@ -219,7 +263,7 @@ class OpenAICompatibleProvider(_HTTPProvider):
 
     def chat(self, messages, *, system="", tools=(), json_mode=False) -> AIReply:
         headers = {"Authorization": f"Bearer {self._settings.api_key}"} if self._settings.api_key else {}
-        payload: dict[str, Any] = {"model": self._settings.model, "messages": self._with_system(messages, system)}
+        payload: dict[str, Any] = {"model": self._settings.model, "messages": ([{"role": "system", "content": system}] if system else []) + _openai_messages(messages)}
         if tools:
             payload["tools"] = _openai_tools(tools)
         if json_mode:
@@ -313,7 +357,8 @@ class GeminiProvider(AIProvider):
 
         system_text = "\n\n".join([system, *(m.content for m in messages if m.role == "system")]).strip()
         contents = [
-            types.Content(role="model" if m.role == "assistant" else "user", parts=[types.Part.from_text(text=m.content)])
+            types.Content(role="model" if m.role == "assistant" else "user",
+                          parts=[types.Part.from_text(text=m.content), *(types.Part.from_bytes(data=i.data, mime_type=i.mime) for i in m.images)])
             for m in messages
             if m.role != "system"
         ]

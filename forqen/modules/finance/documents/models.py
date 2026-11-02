@@ -17,19 +17,20 @@ class DocumentType(StrEnum):
     EXPENSE_REPORT = "expense_report"
     SALES_REPORT = "sales_report"
     OTHER = "other"
+    SUPPLIER_BILL = "supplier_bill"  # a bill photo kept with a purchase; never offered as a type to import
 
     @property
     def label(self) -> str:
         return {
             "bank_statement": "Bank statement", "transaction_export": "Transaction export",
             "profit_and_loss": "Profit and loss statement", "expense_report": "Expense report",
-            "sales_report": "Sales report", "other": "Other financial document",
+            "sales_report": "Sales report", "other": "Other financial document", "supplier_bill": "Supplier bill photo",
         }[self.value]  # fmt: skip
 
     @property
     def has_transactions(self) -> bool:
         """Whether rows are individual business events that can be imported as transactions."""
-        return self not in (DocumentType.PROFIT_AND_LOSS, DocumentType.OTHER)
+        return self not in (DocumentType.PROFIT_AND_LOSS, DocumentType.OTHER, DocumentType.SUPPLIER_BILL)
 
 
 class Direction(StrEnum):

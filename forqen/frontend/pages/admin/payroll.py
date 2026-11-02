@@ -15,6 +15,7 @@ from forqen.models.money import money_view
 from forqen.models.payments import whatsapp_link
 from forqen.models.wording import count_noun
 from forqen.modules.admin.payroll import (
+    ADVANCE_NOTE,
     DEFAULT_PRORATION,
     STATUTORY_NOTE,
     WEEKDAYS,
@@ -67,9 +68,9 @@ def _months(today: date) -> list[str]:
 
 
 def _rows(view: PayrollMonth) -> list[dict]:
-    return [{"Name": x.staff_name, "Paid days": days_text(x.paid_days), "Gross": money(x.gross_paise), "Additions": money(x.additions_paise),
-             "Deductions": money(x.deductions_paise), "Advance recovered": money(x.advance_recovered_paise), "Net": money(x.net_paise),
-             "Advance left": money(x.advance_balance_paise), "Not marked": len(x.unmarked), "Paid": _paid_text(x)} for x in view.lines]  # fmt: skip
+    return [{"Name": x.staff_name, "Paid days": days_text(x.paid_days), "Gross": money(x.gross_paise), "Net": money(x.net_paise), "Paid": _paid_text(x), "Additions": money(x.additions_paise),
+             "Deductions": money(x.deductions_paise), "Advance recovered": money(x.advance_recovered_paise), "Advance left": money(x.advance_balance_paise),
+             "Not marked": len(x.unmarked)} for x in view.lines]  # fmt: skip
 
 
 def _paid_text(x: PayLine) -> str:
@@ -107,7 +108,7 @@ def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMon
 def _draft_actions(services: AppServices, ctx: BusinessContext, view: PayrollMonth, edit: bool, label: str) -> None:
     if view.unmarked:
         section_title(f"Days not marked ({len(view.unmarked)})")
-        st.caption("Draft figures count these days as paid. They block finalising until they are marked on the Attendance page, or the Owner accepts them as a stated assumption.")
+        st.caption("Draft figures count these days, and days still to come, as paid. Days up to today block finalising until they are marked on the Attendance page, or the Owner accepts them as a stated assumption.")
         per_person: dict[str, list[str]] = {}
         for name, day in view.unmarked:
             per_person.setdefault(name, []).append(f"{day:%d}")
@@ -200,6 +201,7 @@ def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -
 
 def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
     section_title("Advances")
+    st.caption(ADVANCE_NOTE)
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     balances = services.payroll.advance_balances(ctx)
     if balances:
@@ -210,6 +212,7 @@ def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
             for b in balances:
                 for a in b.advances:
                     plan = a.plan.label if a.monthly_paise is None else f"{money(a.monthly_paise)} per month"
+                    plan += ", in Finance" if a.txn_id is not None else ", not in Finance"
                     left, right = st.columns([4, 1], vertical_alignment="center")
                     left.markdown(f"{md(b.name)}, {a.given_on:%d %b %Y}: {money(a.amount_paise)}, {md(plan)}" + (f" · {md(a.reason)}" if a.reason else ""))
                     if edit and right.button("Delete", key=f"{KEY}_adv_del_{a.id}"):
@@ -227,11 +230,30 @@ def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
                 reason = st.text_input("Reason (stays in Forqen, never sent to AI)", max_chars=200)
                 plan = st.radio("Recovery", list(AdvancePlan), format_func=lambda p: p.label, horizontal=True)
                 monthly = st.text_input("Amount per month in rupees (for a fixed amount per month)")
+                cash = st.checkbox("Record the cash paid in Finance", value=True,
+                                   help="Adds a Salaries expense described as a staff advance, with no name in it. Leave this off if the transaction is already in Finance: it is then suggested below.")  # fmt: skip
                 saved = st.form_submit_button("Save advance")
             if saved:
                 _do(lambda: services.payroll.add_advance(ctx, AdvanceDraft(who, given, parse_rupees(amount, "Amount"), reason, plan,
-                                                                           parse_rupees(monthly, "Amount per month") if plan is AdvancePlan.MONTHLY else None)),
-                    "Advance recorded. It is recovered from payroll by its plan; it is not added to Finance by itself.")  # fmt: skip
+                                                                           parse_rupees(monthly, "Amount per month") if plan is AdvancePlan.MONTHLY else None),
+                                                         record_in_finance=cash),
+                    "Advance recorded. It is recovered from payroll by its plan.")  # fmt: skip
+    if edit:
+        _advance_links(services, ctx, {b.staff_id: b.name for b in balances})
+
+
+def _advance_links(services: AppServices, ctx: BusinessContext, names: dict[int, str]) -> None:
+    for a, t in services.payroll.advance_suggestions(ctx):
+        st.markdown(f"**{md(names.get(a.staff_id, ''))}**'s advance of {money(a.amount_paise)} on {a.given_on:%d %b %Y} may be this transaction: {t.day:%d %b %Y}, {md(t.description)}.")
+        left, right = st.columns(2)
+        if left.button("Link it", key=f"{KEY}_advlink_{a.id}_{t.id}", type="primary"):
+            _do(lambda x=a.id, y=t.id: services.payroll.link_advance(ctx, x, y), "Linked. The advance is counted once.")
+        if right.button("Not this", key=f"{KEY}_advno_{a.id}_{t.id}"):
+            _do(lambda x=a.id, y=t.id: services.payroll.reject_advance_link(ctx, x, y), "Noted.")
+    for b in services.payroll.advance_balances(ctx):
+        for a in b.advances:
+            if a.txn_id is None and st.button(f"Record the cash paid in Finance: {b.name}, {money(a.amount_paise)}", key=f"{KEY}_advcash_{a.id}"):
+                _do(lambda x=a.id: services.payroll.record_advance_cash(ctx, x), "The cash paid is now in Finance.")
 
 
 def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
@@ -295,7 +317,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx.business.is_sample:
         notice("This is a sample business with synthetic staff and pay: its payroll stays as it is.", title="Sample business", tone="neutral")
     notice(STATUTORY_NOTE, title="Not calculated", tone="neutral")
-    staff = [s for s in services.admin.staff(ctx) if s.active]
+    staff = services.payroll.payroll_staff(ctx)
     today = services.payroll.today()
     months = _months(today)
     finalised = [m for m in months if services.payroll.month(ctx, m).finalised]
@@ -305,4 +327,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     _advances(services, ctx, staff)
     _pay_setup(services, ctx, staff)
     _settings(services, ctx)
-    st.caption(f"{count_noun(len(staff), 'active staff member', 'active staff members')}. Pay, advances and payslips are visible only to the Owner and Accountants.")
+    st.caption(f"{count_noun(len(staff), 'active staff member', 'active staff members')} paid through payroll. Pay, advances and payslips are visible only to the Owner and Accountants.")

@@ -24,11 +24,18 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from forqen.models.parties import ProductDraft, ProductKind, Unit
+from forqen.modules.admin.payroll import ADVANCE_DESCRIPTION, month_key
 from forqen.modules.inventory.calculations import Movement, MovementKind, average_cost, expected_stock, value_paise
 from forqen.modules.inventory.models import PurchaseDraft, PurchaseLineDraft, line_total
 
+from forqen.services.salary_payments import is_salary_category
 from .stock import DemoCount, DemoPurchase
 
+# The trader's overheads, once it pays five people properly: a city like Vadodara, where rent and repairs cost less.
+TRADER_RENT, TRADER_SOFTWARE, TRADER_CA_FEES, TRADER_ROOF_REPAIR = 12_500, 2_499, 25_000, 30_000
+ORIGINAL_EMI_INTEREST, TRADER_EMI_INTEREST = 9_800, 4_800  # the rest of the same EMI repays the loan
+TRADER_TRANSPORT, TRADER_UPKEEP, TRADER_ELECTRICITY = Decimal("0.5"), Decimal("0.5"), Decimal("0.7")
+FAMILY_STAFF = ("Ramesh Kulkarni",)  # does the accounts, not paid through payroll
 RISE = Decimal("1.08")
 SECOND_SHARE = Decimal(3) / 4  # after a rise, about three quarters is bought from the cheaper second supplier
 TRADER_RISES = (("Copper wire 1.5 sq mm (90 m roll)", "Vidyut Cables Pvt. Ltd.", "Deccan Wire Traders"),
@@ -240,6 +247,68 @@ def _absorb_new_value(data, purchases, counts) -> list[DemoCount]:
     return out
 
 
+def _salary_months(transactions) -> list[str]:
+    return sorted({month_key(t.date) for t in transactions if is_salary_category(t.category)})
+
+
+def _split_advances(transactions, profile) -> tuple:
+    """The sample's advances, as Finance transactions of their own: split out of the salary transaction of the month they were
+    given in, so the month's total does not move. Payroll starts the month after."""
+    from .payroll import ADVANCES, MONTHS, advance_date
+
+    months = _salary_months(transactions)
+    if len(months) <= MONTHS:
+        return tuple(transactions)
+    day = advance_date(date.fromisoformat(f"{months[-MONTHS]}-01"))
+    out, done = [], False
+    for t in transactions:
+        if not done and is_salary_category(t.category) and month_key(t.date) == month_key(day) and "bonus" not in t.description.lower():
+            amounts = [a.rupees * 100 for a in ADVANCES[profile]]
+            t, done = replace(t, amount_paise=t.amount_paise - sum(amounts)), True
+            out += [replace(t, date=day, description=ADVANCE_DESCRIPTION, amount_paise=amount) for amount in amounts]
+        out.append(t)
+    return tuple(out)
+
+
+def _trader_money(transactions) -> tuple:
+    """The trader's sample: five people paid at rates realistic for a city like Vadodara, and overheads (never stock purchases)
+    brought down to keep the same business: a trailing 12 month net margin between 5% and 10%, and the September loss."""
+    from .payroll import ADVANCES, MONTHS, PAY
+    from .profiles import DemoProfile
+
+    gross = sum(p.rupees for p in PAY[DemoProfile.TRADERS].values()) * 100
+    recovered = sum(a.monthly_rupees for a in ADVANCES[DemoProfile.TRADERS]) * 100
+    window = _salary_months(transactions)[-MONTHS:]
+    out = []
+    for t in transactions:
+        if t.category == "Salaries" and "bonus" not in t.description.lower():
+            t = replace(t, description=f"Staff salaries ({len(PAY[DemoProfile.TRADERS])} staff)",
+                        amount_paise=gross - recovered if month_key(t.date) in window else gross)  # fmt: skip
+        elif t.category == "Rent":
+            t = replace(t, amount_paise=TRADER_RENT * 100)
+        elif t.category == "Finance costs":
+            t = replace(t, amount_paise=TRADER_EMI_INTEREST * 100)
+        elif t.category == "Loan" and "principal" in t.description.lower():
+            t = replace(t, amount_paise=t.amount_paise + (ORIGINAL_EMI_INTEREST - TRADER_EMI_INTEREST) * 100)  # the same EMI, split differently
+        elif t.category == "Software & internet":
+            t = replace(t, amount_paise=TRADER_SOFTWARE * 100)
+        elif t.category == "Professional fees":
+            t = replace(t, amount_paise=TRADER_CA_FEES * 100)
+        elif t.category == "Repairs & maintenance":
+            t = replace(t, amount_paise=TRADER_ROOF_REPAIR * 100 if "roof" in t.description.lower() else _scaled(t.amount_paise, TRADER_UPKEEP))
+        elif t.category == "Transport":
+            t = replace(t, amount_paise=_scaled(t.amount_paise, TRADER_TRANSPORT))
+        elif t.category == "Electricity":
+            t = replace(t, amount_paise=_scaled(t.amount_paise, TRADER_ELECTRICITY))
+        out.append(t)
+    return _split_advances(out, DemoProfile.TRADERS)
+
+
+def _scaled(paise: int, factor: Decimal) -> int:
+    """Whole tens of rupees, as these bills are in the sample."""
+    return int((Decimal(paise) * factor / 1000).quantize(Decimal(1), rounding=ROUND_HALF_UP)) * 1000
+
+
 def sample_story(data):
     """The dataset with the sample's price and expiry story added."""
     from .profiles import DemoProfile
@@ -248,13 +317,14 @@ def sample_story(data):
     purchases = list(data.purchases)
     if data.profile is DemoProfile.TRADERS:
         purchases = _price_rises(purchases, TRADER_RISES, _months_back(as_of, 2))
-        return replace(data, purchases=tuple(purchases))
+        return replace(data, purchases=tuple(purchases), transactions=_trader_money(data.transactions))
     purchases = _price_rises(purchases, KITCHEN_RISES, as_of - timedelta(days=55))
     purchases = _expiry_lines(purchases, as_of)
     purchases, new_products = _new_stock_items(purchases, as_of)
     counts = _absorb_new_value(data, purchases, list(data.counts))
     products = [replace(p, tracks_expiry=True) if p.name in KITCHEN_SHELF_LIFE else p for p in data.products]
-    return replace(data, purchases=tuple(purchases), counts=tuple(counts), products=(*products, *new_products))
+    return replace(data, purchases=tuple(purchases), counts=tuple(counts), products=(*products, *new_products),
+                   transactions=_split_advances(data.transactions, DemoProfile.KITCHEN))
 
 
-__all__ = ["sample_story"]
+__all__ = ["FAMILY_STAFF", "sample_story"]

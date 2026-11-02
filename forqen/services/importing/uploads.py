@@ -26,6 +26,9 @@ MAX_XLSX_UNPACKED_BYTES = 60 * 1024 * 1024  # an Excel file of 10 MB unpacks to 
 MAX_XLSX_PARTS = 2_000  # files inside the workbook archive
 MAX_XLSX_RATIO = 200  # how much any one part may expand (real workbooks stay far below; zip bombs go into the thousands)
 EXTENSIONS = (".csv", ".xlsx", ".pdf")
+BILL_TYPES = ("jpg", "jpeg", "png", "pdf")  # what the Add from photo box offers; HEIC needs a library this copy does not have
+MAX_IMAGE_PIXELS = 50_000_000  # a real photo is well under this; a decompression bomb is not
+MAX_BILL_IMAGE_SIDE = 2400  # plenty to read a bill, and a much smaller upload
 
 
 def validate_upload(file_name: str, data: bytes) -> str:
@@ -47,6 +50,60 @@ def validate_upload(file_name: str, data: bytes) -> str:
     if extension == ".xlsx":
         check_workbook_archive(data)
     return extension
+
+
+def validate_bill_upload(file_name: str, data: bytes) -> str:
+    """A photo or scanned PDF of a supplier bill: the same size and page limits as other uploads. Returns the lower-case extension."""
+    extension = Path(file_name).suffix.lower()
+    if extension in (".heic", ".heif"):
+        raise ValidationError("HEIC photos cannot be read in this copy of Forqen. On your phone, share the photo as a JPG, or set the camera to Most Compatible.")
+    if extension not in (".jpg", ".jpeg", ".png", ".pdf"):
+        raise ValidationError("Upload a photo (JPG or PNG) or a scanned PDF.")
+    if not data:
+        raise ValidationError("The file is empty.")
+    if len(data) > MAX_BYTES:
+        raise ValidationError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
+    if extension == ".pdf":
+        if not data[:8].startswith(b"%PDF-"):
+            raise ValidationError("This file is named .pdf but is not a PDF document.")
+        _check_pdf_pages(data)
+    elif extension == ".png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValidationError("This file is named .png but is not a PNG image.")
+    elif extension in (".jpg", ".jpeg") and not data.startswith(b"\xff\xd8\xff"):
+        raise ValidationError(f"This file is named {extension} but is not a JPG image.")
+    return extension
+
+
+def _check_pdf_pages(data: bytes) -> None:
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        pages = len(PdfReader(io.BytesIO(data)).pages)
+    except (PyPdfError, ValueError, OSError, KeyError) as exc:
+        raise ValidationError("This PDF could not be opened. It may be damaged or password-protected.") from exc
+    if pages > MAX_PDF_PAGES:
+        raise ValidationError(f"The PDF has {pages} pages; the limit is {MAX_PDF_PAGES}.")
+
+
+def clean_bill_image(data: bytes, extension: str) -> tuple[bytes, str, str]:
+    """(bytes, extension, media type) to send and keep. A photo is decoded and written again as a JPG: its metadata, such as where it was
+    taken, never leaves this computer. A PDF stays as it is."""
+    if extension == ".pdf":
+        return data, ".pdf", "application/pdf"
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.width * image.height > MAX_IMAGE_PIXELS:
+                raise ValidationError("This photo is too large in pixels. Take it again at a lower resolution.")
+            upright = ImageOps.exif_transpose(image).convert("RGB")
+            upright.thumbnail((MAX_BILL_IMAGE_SIDE, MAX_BILL_IMAGE_SIDE))
+            out = io.BytesIO()
+            upright.save(out, "JPEG", quality=90)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ValidationError("This photo could not be opened. It may be damaged.") from exc
+    return out.getvalue(), ".jpg", "image/jpeg"
 
 
 def check_workbook_archive(data: bytes) -> None:

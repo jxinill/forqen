@@ -14,6 +14,7 @@ from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
 from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
+from forqen.modules.finance.document_archive import FinanceDocumentArchive
 from forqen.modules.finance.salary_payments import FinanceSalaryPayments
 from forqen.modules.finance.supplier_bills import FinanceSupplierBills
 from forqen.modules.finance.forecast_service import ForecastService
@@ -26,6 +27,7 @@ from forqen.modules.inventory.alert_rules import inventory_alerts
 from forqen.modules.admin.alert_rules import admin_alerts
 from forqen.services.alerts import AlertCenter
 from forqen.assistant.alerts_plugin import alerts_manifest
+from forqen.modules.inventory.bill_photo_service import BillPhotoService
 from forqen.modules.inventory.stock_valuation import InventoryStockReader
 from forqen.config import Environment, Settings, load_settings
 from forqen.data.database import Database, SQLiteDatabase
@@ -62,6 +64,7 @@ class AppServices:
     parties: PartiesService
     sales: SalesService
     inventory: InventoryService
+    bill_photos: BillPhotoService
     admin: AdminService
     payroll: PayrollService
     assistant: Assistant
@@ -117,6 +120,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         # Inventory reads quantities sold only through the shared port, implemented here by Sales.
         inventory=(inventory := InventoryService(SalesSoldQuantities(), clock=finance.today,
                                                  slow_moving_days=settings.inventory_slow_moving_days)),
+        bill_photos=BillPhotoService(inventory, ai, free_tier=settings.ai.free_tier, budget_seconds=settings.ai.image_budget_seconds, archive=FinanceDocumentArchive(DocumentStore(settings.database_path.parent / "documents"))),
         admin=(admin := AdminService(clock=finance.today)),
         payroll=(payroll := PayrollService(clock=finance.today, salaries=FinanceSalaryPayments(finance))),
         assistant=Assistant(ai, build_registry(finance, metrics, documents, sales, inventory, admin, payroll), clock=finance.today),

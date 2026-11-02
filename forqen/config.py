@@ -67,6 +67,8 @@ class AISettings:
     time_budget_seconds: float = 20.0  # most a user question may wait for the AI before verified figures are shown
     breaker_failures: int = 3  # consecutive failed questions that pause AI calls...
     breaker_cooldown_seconds: float = 120.0  # ...for this long
+    image_budget_seconds: float = 60.0  # reading a photo takes longer than answering a question, and someone is watching it being read
+    free_tier: bool = True  # on a provider's free tier: bill photos say not to use real bills yet (FORQEN_AI_FREE_TIER=false when paid)
 
     @property
     def enabled(self) -> bool:
@@ -211,10 +213,12 @@ def _load_ai_settings(values: Mapping[str, str]) -> AISettings:
         "time_budget_seconds": _positive_float(values, "FORQEN_AI_TIME_BUDGET_SECONDS", 20.0),
         "breaker_failures": int(_positive_float(values, "FORQEN_AI_BREAKER_FAILURES", 3)),
         "breaker_cooldown_seconds": _positive_float(values, "FORQEN_AI_BREAKER_COOLDOWN_SECONDS", 120.0),
+        "image_budget_seconds": _positive_float(values, "FORQEN_AI_IMAGE_BUDGET_SECONDS", 60.0),
+        "free_tier": _bool(values, "FORQEN_AI_FREE_TIER", default=True),
     }
 
     if provider is AIProviderName.NONE:
-        return AISettings(timeout_seconds=timeout)
+        return AISettings(timeout_seconds=timeout, free_tier=resilience["free_tier"])
     if provider is AIProviderName.GEMINI:
         # A missing key is not fatal: the app runs and explains how to configure AI.
         return AISettings(provider, model or DEFAULT_GEMINI_MODEL, "", gemini_key or api_key, timeout, share_names, **resilience)
