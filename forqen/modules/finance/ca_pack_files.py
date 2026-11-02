@@ -314,7 +314,9 @@ def _checks(s: _Sheet, pack: CAPack) -> None:
 def _salary_register(s: _Sheet, pack: CAPack) -> None:
     s.text(1, "Finalised payroll of the months in this period. Forqen does not calculate PF, ESI, professional tax or TDS.")
     s.next(2)
-    s.header(["Month", "Staff name", "Paid days", "Gross (₹)", "Additions (₹)", "Deductions (₹)", "Advance recovered (₹)", "Net (₹)", "Paid date"])
+    s.text(1, "An advance is paid early: gross pay + additions − deductions = advance recovered + net paid, so advances given and net paid together are what Finance shows.")
+    s.next(2)
+    s.header(["Month", "Staff name", "Paid days", "Gross (₹)", "Additions (₹)", "Deductions (₹)", "Advances recovered (₹)", "Net paid (₹)", "Paid date"])
     for x in pack.salary_register or ():
         s.text(1, x.month)
         s.text(2, x.staff_name)
@@ -328,6 +330,19 @@ def _salary_register(s: _Sheet, pack: CAPack) -> None:
         s.next()
     if not pack.salary_register:
         s.text(1, "No payroll was finalised for the months in this period.")
+        s.next()
+    s.next()
+    s.text(1, "Advances given in the period", bold=True)
+    s.next()
+    s.header(["Date", "Staff name", "", "Amount (₹)", "In Finance"], freeze=False)
+    for a in pack.advances_given:
+        s.day(1, a.given_on)
+        s.text(2, a.staff_name)
+        s.money(4, a.amount_paise)
+        s.text(5, "yes" if a.in_finance else "no: its cash is not in Finance")
+        s.next()
+    if not pack.advances_given:
+        s.text(1, "No advances were given in this period.")
         s.next()
 
 
@@ -349,7 +364,7 @@ def _reconciliation(s: _Sheet, pack: CAPack) -> None:
     s.text(1, "Every difference must be zero. The app's figure is worked out separately by Forqen's Finance calculations.")
     if pack.salary_register is not None:
         s.next()
-        s.text(1, "Net salaries can differ from Finance salary expenses when a month has no finalised payroll, or a salary was paid in "
+        s.text(1, "Net salaries and advances can differ from Finance salary expenses when a month has no finalised payroll, or a salary was paid in "
                   "another period or recorded in another category. The difference is shown for your CA to check.")  # fmt: skip
 
 

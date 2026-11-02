@@ -1141,6 +1141,14 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        25,
+        (  # Payroll follow ups: staff not paid through payroll, and the Finance transaction that stands for an advance.
+            "ALTER TABLE admin_staff ADD COLUMN not_on_payroll INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE admin_advances ADD COLUMN txn_id INTEGER REFERENCES finance_transactions(id) ON DELETE SET NULL",
+            "ALTER TABLE admin_advances ADD COLUMN created_txn INTEGER NOT NULL DEFAULT 0",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

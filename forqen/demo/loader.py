@@ -21,7 +21,7 @@ from forqen.modules.admin.repository import AdminRepository
 from forqen.modules.inventory.models import AdjustmentDraft
 from forqen.modules.inventory.repository import InventoryRepository, PlannedPurchase
 from .payroll import payroll_demo
-from .story import sample_story
+from .story import FAMILY_STAFF, sample_story
 from forqen.modules.sales.models import order_fingerprint
 from forqen.modules.sales.repository import PlannedOrder, SalesRepository
 
@@ -107,7 +107,9 @@ def load_demo(services: AppServices, ctx: BusinessContext, *, include_sentinels:
     admin = 0
     if ctx.can(Permission.ADMIN_EDIT) and services.admin.data_state(ctx).is_empty:
         extra = admin_demo(data.profile, services.finance.today(), include_sentinels=include_sentinels)
-        staff = tuple(replace(s, phone="") for s in extra.staff) if ctx.business.is_sample else extra.staff  # samples carry no phone numbers
+        staff = extra.staff
+        if ctx.business.is_sample:  # samples carry no phone numbers, and the trader's owner has a family member doing the accounts
+            staff = tuple(replace(s, phone="", not_on_payroll=s.name in FAMILY_STAFF) for s in extra.staff)
         admin = services.admin.insert_demo(ctx, staff, extra.tasks, extra.reminders)
         if ctx.business.is_sample and (pay := payroll_demo(data.profile, services.admin.staff(ctx), services.payroll.salaries.candidates(
                 ctx, date.min, services.finance.today()), services.finance.today())):  # fmt: skip

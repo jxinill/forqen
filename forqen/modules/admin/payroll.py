@@ -11,8 +11,8 @@ Daily wage. Present and paid leave earn the day's wage, a half day half of it. H
 earn nothing.
 
 Unmarked days are never assumed to be "present": a configured weekly off counts as a weekly off, every other unmarked day
-is listed and blocks finalising until it is marked or the owner accepts, as a stated assumption, that it counts as paid.
-Draft figures count it as paid, and say so.
+up to today is listed and blocks finalising until it is marked or the owner accepts, as a stated assumption, that it counts
+as paid. Days still to come are never "not marked". Draft figures count both as paid, and say so.
 
 Advances are recovered oldest first, from the plan: never more than the remaining balance or the gross pay, and never so
 much that net pay falls below zero.
@@ -34,6 +34,9 @@ from forqen.models.money import round_half_up
 MAX_REASON = 200
 MAX_LABEL = 60
 MAX_DETAILS = 200
+ADVANCE_DESCRIPTION = "Staff advance (payroll)"
+ADVANCE_NOTE = ("An advance is paid early: its cash goes into Finance when you give it, later net pay is lower by what is recovered, so "
+                "advance plus net pay equals gross pay and nothing is counted twice.")  # fmt: skip
 STATUTORY_NOTE = ("Forqen does not calculate PF, ESI, professional tax or TDS, or check minimum wages. Add any deductions yourself and "
                   "confirm with your CA.")  # fmt: skip
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -217,6 +220,8 @@ class Advance:
     reason: str
     plan: AdvancePlan
     monthly_paise: int | None
+    txn_id: int | None = None  # the Finance transaction that stands for the cash paid
+    created_txn: bool = False  # payroll created it (an existing one was linked otherwise)
 
 
 @dataclass(frozen=True)
@@ -330,9 +335,10 @@ def _is_off(setups: Sequence[PaySetup], day: date) -> bool:
 
 
 def calculate_pay(setups: Sequence[PaySetup], month: str, attendance: Mapping[date, Attendance], joined_on: date | None,
-                  proration: Proration, *, active: bool = True) -> PayCalc | None:  # fmt: skip
-    """One person's paid days and gross pay. None when no pay applies in this month. Unmarked days count as paid here and are
-    listed; `active`: an inactive person's unmarked days are not paid and not listed (they have left)."""
+                  proration: Proration, *, active: bool = True, today: date | None = None) -> PayCalc | None:  # fmt: skip
+    """One person's paid days and gross pay. None when no pay applies in this month. Unmarked days count as paid here; those up
+    to `today` are listed (None: every day of the month). `active`: an inactive person's unmarked days are not paid and not
+    listed (they have left)."""
     days = month_days(month)
     setups = sorted(setups, key=lambda s: s.effective_from)
     if not setups or setups[0].effective_from > days[-1] or (joined_on is not None and joined_on > days[-1]):
@@ -342,7 +348,7 @@ def calculate_pay(setups: Sequence[PaySetup], month: str, attendance: Mapping[da
     def employed(day: date) -> bool:
         return setup_on(setups, day) is not None and (joined_on is None or day >= joined_on)
 
-    unmarked = tuple(d for d in days if active and employed(d) and d not in attendance and not _is_off(setups, d))
+    unmarked = tuple(d for d in days if active and employed(d) and d not in attendance and not _is_off(setups, d) and (today is None or d <= today))
     if last.pay_type is PayType.DAILY and all(s.pay_type is PayType.DAILY for s in setups if s.effective_from <= days[-1]):
         return _daily(setups, days, attendance, employed, last, unmarked, active)
     return _monthly(setups, days, attendance, employed, last, unmarked, proration, active)
@@ -353,7 +359,7 @@ def _daily(setups, days, attendance, employed, last, unmarked, active) -> PayCal
     for day in days:
         if not employed(day):
             continue
-        credit = _DAILY_EARNED.get(attendance[day], Fraction(0)) if day in attendance else Fraction(1 if active and day in unmarked else 0)
+        credit = _DAILY_EARNED.get(attendance[day], Fraction(0)) if day in attendance else Fraction(1 if active and not _is_off(setups, day) else 0)
         paid += credit
         earned += credit * setup_on(setups, day).amount_paise
     return PayCalc(_days(paid), to_paise(earned), last.amount_paise, PayType.DAILY, unmarked)
@@ -419,7 +425,7 @@ def recovery_for(advances: Sequence[Advance], recovered_paise: int, month: str, 
     return recovered, balance - recovered
 
 
-__all__ = ["DEFAULT_PRORATION", "MAX_LABEL", "NOT_MARKED", "STATUTORY_NOTE", "WEEKDAYS", "Advance", "AdvanceDraft", "AdvancePlan", "Attendance",
+__all__ = ["ADVANCE_DESCRIPTION", "ADVANCE_NOTE", "DEFAULT_PRORATION", "MAX_LABEL", "NOT_MARKED", "STATUTORY_NOTE", "WEEKDAYS", "Advance", "AdvanceDraft", "AdvancePlan", "Attendance",
            "ItemKind", "PayCalc", "PayItem", "PayLine", "PaySetup", "PaySetupDraft", "PayType", "PayrollMonth", "Payment", "Proration",
            "advance_balance", "calculate_pay", "days_text", "month_days", "month_end", "month_key", "month_label", "month_start", "next_month",
            "parse_rupees", "pay_date", "planned_recovery", "recovery_for", "setup_on", "to_paise"]  # fmt: skip

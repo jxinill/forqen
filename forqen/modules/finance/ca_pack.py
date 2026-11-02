@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
 
-from forqen.services.payroll_reader import NoPayroll, PayrollReader, RegisterLine
+from forqen.services.payroll_reader import AdvanceLine, NoPayroll, PayrollReader, RegisterLine
 from forqen.services.salary_payments import is_salary_category
 from forqen.data.parties import CustomerRepository
 from forqen.errors import ValidationError
@@ -273,6 +273,7 @@ class CAPack:
     reconciliation: tuple[ReconRow, ...] = ()
     everyday_by_day: tuple[tuple[date, int, int], ...] = ()  # everyday sales not invoiced: (day, transactions, total)
     salary_register: tuple[RegisterLine, ...] | None = None  # None: no payroll, or the user may not see pay: no sheet
+    advances_given: tuple[AdvanceLine, ...] = ()  # advances given in the period
 
     @property
     def receivables_paise(self) -> int:
@@ -431,7 +432,8 @@ class CAPackService:
         pack = CAPack(ctx.business, period, as_of, today, totals.revenue_paise, totals.expenses_paise, totals.net_profit_paise,
                       categories, excluded, opening_balance, closing_balance, tuple(sales), tuple(purchases), output_tax, input_tax,
                       tuple(rows), receivables, payables, stock, checks, everyday_by_day=everyday_by_day)  # fmt: skip
-        pack = CAPack(**{**pack.__dict__, "salary_register": self.payroll.register(ctx, period.start, period.end)})
+        pack = CAPack(**{**pack.__dict__, "salary_register": self.payroll.register(ctx, period.start, period.end),
+                                "advances_given": self.payroll.advances_given(ctx, period.start, period.end)})
         return CAPack(**{**pack.__dict__, "reconciliation": self._reconcile(ctx, pack)})
 
     def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
@@ -506,7 +508,8 @@ class CAPackService:
                                  pack.stock.total_value_paise))  # fmt: skip
         if pack.salary_register is not None:
             salaries = sum(amount for category, amount in pack.expenses_by_category if is_salary_category(category))
-            rows.append(ReconRow("Net salaries against Finance salary expenses", "Salary register", sum(x.net_paise for x in pack.salary_register), salaries))
+            paid = sum(x.net_paise for x in pack.salary_register) + sum(a.amount_paise for a in pack.advances_given if a.in_finance)
+            rows.append(ReconRow("Net salaries and advances given, against Finance salary expenses", "Salary register", paid, salaries))
         return tuple(rows)
 
 

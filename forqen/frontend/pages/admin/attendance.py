@@ -47,7 +47,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not rows:
         empty_state("No active staff", "Add people on the Staff page, then mark their attendance here.", glyph="☺")
         return
-    missing = sum(1 for r in rows if r.status is None and not r.weekly_off)
+    missing = sum(1 for r in rows if r.status is None and not r.weekly_off and not r.optional)
     st.caption(f"{day:%A %d %b %Y}: " + (f"{count_noun(missing, 'person', 'people')} not marked." if missing else "no one is left to mark."))
     editable = _can_mark(ctx) and not rows[0].locked
     if rows[0].locked:

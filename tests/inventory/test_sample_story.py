@@ -40,7 +40,10 @@ def _headlines(app, ctx):
 @pytest.mark.parametrize("kind", KINDS)
 def test_no_headline_figure_changes(world, kind):
     app, with_story, without = world
-    assert _headlines(app, with_story[kind]) == _headlines(app, without[kind])
+    story, plain = _headlines(app, with_story[kind]), _headlines(app, without[kind])
+    if kind == "traders":  # its salaries and overheads were reset in Phase 6.5: stock and revenue never move
+        story, plain = {k: v for k, v in story.items() if k != "expenses"}, {k: v for k, v in plain.items() if k != "expenses"}
+    assert story == plain
 
 
 def test_the_trader_sample_shows_supplier_price_rises_and_two_suppliers_and_no_expiry(world):

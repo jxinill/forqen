@@ -46,6 +46,14 @@ class RegisterLine:
     paid_on: date | None
 
 
+@dataclass(frozen=True)
+class AdvanceLine:
+    staff_name: str
+    given_on: date
+    amount_paise: int
+    in_finance: bool  # its cash has a Finance transaction
+
+
 class PayrollReader(Protocol):
     """Implemented by the Admin module."""
 
@@ -54,6 +62,10 @@ class PayrollReader(Protocol):
 
     def register(self, ctx: BusinessContext, start: date, end: date) -> tuple[RegisterLine, ...] | None:
         """Finalised payroll for months in the range. None without PAYROLL_VIEW or when payroll is not in use."""
+        ...
+
+    def advances_given(self, ctx: BusinessContext, start: date, end: date) -> tuple[AdvanceLine, ...]:
+        """Advances given in the range. Empty without PAYROLL_VIEW."""
         ...
 
 
@@ -66,5 +78,8 @@ class NoPayroll:
     def register(self, ctx: BusinessContext, start: date, end: date) -> tuple[RegisterLine, ...] | None:
         return None
 
+    def advances_given(self, ctx: BusinessContext, start: date, end: date) -> tuple[AdvanceLine, ...]:
+        return ()
 
-__all__ = ["NoPayroll", "PayrollOutlook", "PayrollReader", "RegisterLine", "SalaryDue"]
+
+__all__ = ["AdvanceLine", "NoPayroll", "PayrollOutlook", "PayrollReader", "RegisterLine", "SalaryDue"]

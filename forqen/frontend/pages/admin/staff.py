@@ -31,10 +31,12 @@ def _form(services: AppServices, ctx: BusinessContext, key: str, person: Staff |
         member = left.selectbox("App member (optional)", list(members), index=list(members).index(current), format_func=members.get,
                                 help="Link this person to their Forqen sign-in, so tasks assigned to them show as theirs.")  # fmt: skip
         active = st.checkbox("Works here now (active)", value=person.active if person else True)
+        unpaid = st.checkbox("Not paid through payroll (for example a family member)", value=person.not_on_payroll if person else False,
+                             help="They stay in attendance and tasks, but are left out of payroll and its alerts.")  # fmt: skip
         submitted = st.form_submit_button("Save" if person else "Add staff member", type="primary")
     if submitted:
         try:
-            draft = StaffDraft(name, job, phone, joined if has_joined else None, active, member or None)
+            draft = StaffDraft(name, job, phone, joined if has_joined else None, active, member or None, unpaid)
             if person is None:
                 services.admin.add_staff(ctx, draft)
             else:
