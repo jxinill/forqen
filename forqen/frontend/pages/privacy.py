@@ -78,6 +78,8 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
          "database on the computer or server running Forqen, and files you upload are kept next to it. The database is "
          "not encrypted yet. Each business's records are kept apart and only its members can see them, according to their "
          "role. Passwords are stored only as secure hashes."),
+        ("Tally files", "Import from Tally runs entirely inside Forqen, and nothing in the file is sent to an AI service. The file is kept with your documents only if you confirm the import, "
+         "and it is deleted with the business."),
         ("Bill photos", "If you use Add from photo while AI is on, the photo you choose is sent to the AI service to read the bill, with any customer and supplier names printed "
          "on it; Forqen tells you this before each upload. A photo's metadata, such as where it was taken, is removed first. Nothing read from it is saved until you have checked "
          "it, and the photo is kept with your documents only if you save the purchase. With AI off, no photo is ever sent."),

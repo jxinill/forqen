@@ -82,3 +82,41 @@ def test_no_provider_says_so_and_offers_manual_entry():
 
 def test_a_viewer_has_no_add_from_photo():
     assert "sent to our AI provider" not in boxes(run(role="viewer"))
+
+
+def _render_settling() -> None:
+    from forqen.frontend.design.theme import apply_theme
+    from forqen.frontend.pages import guarded
+    from forqen.frontend.pages.inventory import purchases
+    from forqen.frontend.state import get_services
+    from forqen.models.business import BusinessProfileInput, BusinessType
+    import streamlit as st
+
+    apply_theme()
+    services = get_services()
+    if "fq_test_business" not in st.session_state:
+        profile = BusinessProfileInput("UI Settle", "IN", "INR", BusinessType.RETAIL)
+        signed = services.accounts.sign_up("settle.ui@example.com", "Owner", "harbour-lantern-91", business=profile)
+        business_id = services.access.accessible_businesses(signed.principal)[0][0].id
+        ctx = services.access.open_business(signed.principal, business_id)
+        services.businesses.complete_setup(ctx, profile, ai_enabled=False, fy_start_month=4)
+        ctx = services.access.open_business(signed.principal, business_id)
+        row = {"date": "05/10/2026", "supplier": "Om Traders", "reference": "C-1", "product": "Copper wire", "quantity": "2", "unit_cost": "100"}
+        services.inventory.add_purchase(ctx, [row], payment_method="cash")
+        st.session_state["fq_test_business"] = (signed.principal, business_id)
+    principal, business_id = st.session_state["fq_test_business"]
+    ctx = services.access.open_business(principal, business_id)
+    st.session_state["fq_txn_count"] = len(services.finance.transactions(ctx))
+    guarded(services, lambda: purchases.render(services, ctx))
+
+
+def test_the_purchases_page_offers_the_cash_expense_once_and_states_the_rule():
+    at = AppTest.from_function(_render_settling, default_timeout=60)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["fq_txn_count"] == 0
+    assert any("stock is valued including GST" in c.value for c in at.caption)
+    [button] = [b for b in at.button if b.label == "Record the expense in Finance"]
+    button.click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["fq_txn_count"] == 1 and not [b for b in at.button if b.label == "Record the expense in Finance"]

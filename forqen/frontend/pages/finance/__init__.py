@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from forqen.models.identity import Permission
 
+from . import tally_page  # noqa: I001
 from . import billing_page, bills, ca_pack_page, collections, documents, forecast, insights, invoices, metrics_center, overview, transactions
 
 if TYPE_CHECKING:
@@ -34,4 +35,5 @@ FINANCE_PAGES: tuple[SubPage, ...] = (
     SubPage("Metrics Center", "calculate", "finance-metrics", metrics_center.render),
     SubPage("Financial Insights", "lightbulb", "finance-insights", insights.render),
     SubPage("Documents & Imports", "description", "finance-import", documents.render),
+    SubPage("Import from Tally", "upload_file", "finance-tally", tally_page.render, Permission.FINANCE_EDIT),
 )

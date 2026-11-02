@@ -15,10 +15,12 @@ from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
 from forqen.modules.admin.followup_tasks import AdminFollowUpTasks
 from forqen.modules.finance.document_archive import FinanceDocumentArchive
+from forqen.modules.finance.tally.service import TallyImportService
 from forqen.modules.finance.salary_payments import FinanceSalaryPayments
 from forqen.modules.finance.supplier_bills import FinanceSupplierBills
 from forqen.modules.finance.forecast_service import ForecastService
 from forqen.modules.finance.billing_service import BillingService
+from forqen.modules.inventory.stock_import import InventoryStockImport
 from forqen.modules.sales.order_entry import SalesOrderEntry
 from forqen.modules.finance.ca_pack import CAPackService
 from forqen.modules.finance.alert_rules import finance_alerts
@@ -72,6 +74,7 @@ class AppServices:
     forecast: ForecastService
     billing: BillingService
     ca_pack: CAPackService
+    tally: TallyImportService
     alerts: AlertCenter
 
 
@@ -129,6 +132,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         forecast=(forecast := ForecastService(finance, documents)),
         billing=BillingService(finance),
         ca_pack=CAPackService(finance, documents),
+        tally=TallyImportService(finance, DocumentStore(settings.database_path.parent / "documents")),
         alerts=AlertCenter([finance_alerts(finance, forecast), sales_alerts(sales),
                             inventory_alerts(inventory), admin_alerts(admin, payroll)], db, clock=lambda: finance.today()),
     )
@@ -136,6 +140,8 @@ def build_services(settings: Settings | None = None) -> AppServices:
     finance.followup_tasks = AdminFollowUpTasks(admin)  # Finance creates follow-up tasks through the port, never Admin code
     inventory.supplier_bills = FinanceSupplierBills(finance)  # a purchase on credit gets its bill through the port
     services.billing.order_entry = SalesOrderEntry(sales)  # an accepted quotation becomes a sales order through the port
+    services.tally.stock = InventoryStockImport(inventory)  # a Tally purchase adds its stock through the port
+    services.tally.orders = SalesOrderEntry(sales)  # a Tally sale with stock lines becomes an order through the port
     services.ca_pack.stock = InventoryStockReader(inventory)  # the CA pack reads stock at period end through the port
     services.ca_pack.payroll = payroll  # the CA pack's salary register, through the port
     services.forecast.payroll = payroll  # upcoming salaries in the cash forecast, through the port

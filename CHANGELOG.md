@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.11.0 (2026-11-02) Tally import
+
+- Import from Tally, under Finance after Documents & Imports, for Owner and Accountant. It takes an XML export of masters and vouchers: Sales, Purchase, Receipt, Payment, Contra, Journal, Credit Note and Debit Note. The help is marked "Steps to be checked against your Tally version". It has been tested on synthetic files only, not yet on an export from Tally itself.
+- Safe reading, with the standard library: any DTD or entity is refused, nothing external is fetched, and there are limits on size (50 MB), elements, depth and value length. UTF-8 and UTF-16 are both read, and the invalid control characters Tally exports often contain are removed.
+- Mapping, shown before anything is saved: debtors and creditors become shared customers and suppliers, bank and cash ledgers are identified, income and expense ledgers become categories. The owner can change any of them, and the choices are remembered. Stock items become products with units and HSN, matched by exact name.
+- Sales become invoices with tax and stock lines (an order through the port), purchases become bills with tax and round off (stock through the port), and receipts and payments become transactions, linked through Tally's bill wise allocations where present. Contra vouchers are transfers, never income or expense. Credit and debit notes reduce the invoice or bill they name, otherwise they are listed for review. Journals are never guessed: each is imported only when the owner chooses what it is.
+- Dry run first, by voucher type: counts and totals in the file, what Forqen would create, what is skipped and why, unknown voucher types. Nothing is saved until the owner confirms. Vouchers keep Tally's identifiers, so a file imported again creates nothing and a later export adds only what is new. A voucher changed in Tally is listed and never overwritten.
+- Reconciliation after import: Tally's totals next to Forqen's by voucher type and month, with differences and their reasons always shown, including a record deleted later.
+- The file is kept with the business's documents on confirming, and deleted with the business. Nothing is sent to an AI provider.
+- Round off: supplier bills gain an optional round off between −₹1 and +₹1 in manual entry, import and photo review. Taxable value plus tax plus round off must equal the total, so a rounded bill keeps its tax. A photo's printed round off line is read. The CA pack's purchase register shows it.
+- Stock cost: a business with a GSTIN values stock before GST, one without values it including GST. The rule is stated on the purchase review and the Inventory Overview. Purchases already saved keep their cost.
+- Purchases paid now say "paid in cash" or "paid by bank". Cash can record its expense in Finance, then or later. Bank creates nothing, and is offered as a match when the bank line arrives. A purchase is never counted twice.
+- A failed check on a bill photo needs "I have checked the highlighted fields" ticked before saving.
+- tools/eval_assistant.py runs outside the tests again.
+- Database schema 28: a backup is made before the update.
+
 ## v1.10.0 (2026-11-02) Bill photos
 
 - Add from photo, on Purchases and Bills to pay: upload a photo (JPG, PNG) or a scanned PDF of a supplier bill. AI reads it into a structured result; every field may be empty and the prompt forbids guessing. A notice before each upload says who will see it, and on the free tier (FORQEN_AI_FREE_TIER, on by default) not to use real bills yet. With AI off or unavailable the page says so and points to entering the bill by hand; no image is sent.

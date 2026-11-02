@@ -165,6 +165,7 @@ class Product:
     price_compare: str | None = None  # supplier price alerts: "last" | "average"; None: the default, by whether it tracks expiry
     price_threshold: int | None = None  # None: the alert rule's threshold
     price_alerts_muted: bool = False
+    hsn: str = ""
 
     @property
     def sales_reduce_stock(self) -> bool:
@@ -184,6 +185,7 @@ class ProductDraft:
     reorder_level: Decimal | None = None
     tracks_expiry: bool = False
     expiry_window_days: int | None = None
+    hsn: str = ""
 
     def validated(self) -> ProductDraft:
         errors = []

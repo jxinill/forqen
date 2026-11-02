@@ -1177,6 +1177,109 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        27,
+        (  # Bills keep their round off, so a rounded bill keeps its tax. A purchase paid now says how, and may point at its Finance transaction.
+            "ALTER TABLE finance_bills ADD COLUMN round_off_paise INTEGER NOT NULL DEFAULT 0 CHECK (round_off_paise BETWEEN -100 AND 100)",
+            "ALTER TABLE inventory_purchases ADD COLUMN payment_method TEXT NOT NULL DEFAULT '' CHECK (payment_method IN ('', 'cash', 'bank'))",
+            "ALTER TABLE inventory_purchases ADD COLUMN txn_id INTEGER REFERENCES finance_transactions(id) ON DELETE SET NULL",
+            "ALTER TABLE inventory_purchases ADD COLUMN created_txn INTEGER NOT NULL DEFAULT 0",
+            "CREATE UNIQUE INDEX inventory_purchases_one_txn ON inventory_purchases (business_id, txn_id) WHERE txn_id IS NOT NULL",
+            """
+            CREATE TABLE inventory_purchase_dismissed (  -- "this bank line is not this purchase"
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                purchase_id INTEGER NOT NULL REFERENCES inventory_purchases(id) ON DELETE CASCADE,
+                txn_id INTEGER NOT NULL REFERENCES finance_transactions(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                UNIQUE (business_id, purchase_id, txn_id)
+            )
+            """,
+            *(f"CREATE TRIGGER inventory_purchase_dismissed_{op.lower()}_revision AFTER {op} ON inventory_purchase_dismissed BEGIN "
+              "UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
+    (
+        28,
+        (  # Import from Tally: every voucher seen, by Tally's identifier, the records it became, its stock lines, and the ledger mappings remembered.
+            "ALTER TABLE products ADD COLUMN hsn TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE finance_tally_vouchers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_key TEXT NOT NULL,
+                base TEXT NOT NULL,
+                number TEXT NOT NULL DEFAULT '',
+                day TEXT NOT NULL,
+                status TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                amount_paise INTEGER NOT NULL,  -- what Tally says now
+                imported_paise INTEGER,  -- what Forqen imported
+                file_sha TEXT NOT NULL DEFAULT '',
+                ref_names TEXT NOT NULL DEFAULT '[]',  -- what Tally's bill wise entries call it
+                taxable_paise INTEGER,
+                cgst_paise INTEGER,
+                sgst_paise INTEGER,
+                igst_paise INTEGER,
+                round_off_paise INTEGER,
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, voucher_key)
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_id INTEGER NOT NULL REFERENCES finance_tally_vouchers(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,
+                record_id INTEGER NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                counted INTEGER NOT NULL DEFAULT 1
+            )
+            """,
+            "CREATE INDEX finance_tally_records_voucher ON finance_tally_records (business_id, voucher_id)",
+            """
+            CREATE TABLE finance_tally_lines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                voucher_id INTEGER NOT NULL REFERENCES finance_tally_vouchers(id) ON DELETE CASCADE,
+                product TEXT NOT NULL,
+                quantity TEXT NOT NULL DEFAULT '',
+                unit TEXT NOT NULL DEFAULT '',
+                rate_paise INTEGER,
+                amount_paise INTEGER NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_mappings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                ledger_key TEXT NOT NULL,
+                ledger_name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE (business_id, ledger_key)
+            )
+            """,
+            """
+            CREATE TABLE finance_tally_imports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                file_name TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                document_id INTEGER,
+                created INTEGER NOT NULL,
+                already INTEGER NOT NULL,
+                not_created INTEGER NOT NULL,
+                created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            *(f"CREATE TRIGGER {t}_{op.lower()}_revision AFTER {op} ON {t} BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for t in ("finance_tally_vouchers", "finance_tally_records", "finance_tally_lines", "finance_tally_mappings", "finance_tally_imports") for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

@@ -149,9 +149,9 @@ def _tax_cells(s: _Sheet, first_col: int, row: RegisterRow) -> None:
         s.money(first_col + offset, value)
 
 
-def _register(s: _Sheet, rows: tuple[RegisterRow, ...], *, number: str, party: str, gstin: str, note: str, empty: str) -> None:
+def _register(s: _Sheet, rows: tuple[RegisterRow, ...], *, number: str, party: str, gstin: str, note: str, empty: str, round_off: bool = False) -> None:
     s.header([number, "Date", party, gstin, "Taxable value (₹)", "CGST (₹)", "SGST (₹)", "IGST (₹)", "Total (₹)",
-              "Paid by period end (₹)", "Outstanding at period end (₹)", note])  # fmt: skip
+              "Paid by period end (₹)", "Outstanding at period end (₹)", note, *(("Round off (₹)",) if round_off else ())])  # fmt: skip
     if not rows:
         s.text(1, empty)
         s.next()
@@ -166,6 +166,8 @@ def _register(s: _Sheet, rows: tuple[RegisterRow, ...], *, number: str, party: s
         s.money(10, r.paid_paise)
         s.money(11, r.outstanding_paise)
         s.text(12, r.note)
+        if round_off:
+            s.money(13, r.round_off_paise)
         s.next()
     taxed = [r.tax for r in rows if r.tax is not None]
     s.text(1, "Total", bold=True)
@@ -175,6 +177,8 @@ def _register(s: _Sheet, rows: tuple[RegisterRow, ...], *, number: str, party: s
     s.money(9, sum(r.total_paise for r in rows), bold=True)
     s.money(10, sum(r.paid_paise for r in rows), bold=True)
     s.money(11, sum(r.outstanding_paise for r in rows), bold=True)
+    if round_off:
+        s.money(13, sum(r.round_off_paise for r in rows), bold=True)
     s.next()
 
 
@@ -377,8 +381,8 @@ def workbook_bytes(pack: CAPack) -> bytes:
                                                note="Notes", empty="No invoices dated in the period."),
                            (20, 13, 28, 18, 16, 13, 13, 13, 16, 16, 18, 36)),
         "Purchase register": (lambda s: _register(s, pack.purchases, number="Bill number", party="Supplier", gstin="Supplier GSTIN",
-                                                  note="Category", empty="No supplier bills dated in the period."),
-                              (20, 13, 28, 18, 16, 13, 13, 13, 16, 16, 18, 18)),
+                                                  note="Category", empty="No supplier bills dated in the period.", round_off=True),
+                              (20, 13, 28, 18, 16, 13, 13, 13, 16, 16, 18, 18, 14)),
         "GST summary": (lambda s: _gst(s, pack), (32, 18, 15, 15, 15, 16, 10, 10, 50)),
         "Transactions": (lambda s: _transactions(s, pack), (13, 20, 44, 20, 16, 10, 26, 20, 20, 22)),
         "Receivables ageing": (lambda s: _ageing(s, pack, pack.receivables, "Customer", "Invoice"), (30, 20, 13, 13, 16, 16, 12, 22)),

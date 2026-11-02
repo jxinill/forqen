@@ -16,7 +16,7 @@ from ...design.components import empty_state, notice, page_header, section_title
 from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
-from .bill_photo import add_from_photo
+from .bill_photo import add_from_photo, paid_now_choice
 from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
 from .upload import upload_and_map
 
@@ -124,12 +124,44 @@ def _cell(value) -> str:
     return "" if value is None or pd.isna(value) else str(value).strip()
 
 
+def _payments_panel(services: AppServices, ctx: BusinessContext) -> None:
+    """Purchases paid now whose money is not in Finance yet. Each offer is the owner's to accept: a purchase is never counted twice."""
+    waiting, matches = services.inventory.cash_without_expense(ctx), services.inventory.payment_suggestions(ctx)
+    if not waiting and not matches:
+        return
+    with st.expander(f"Payments to settle ({len(waiting) + len(matches)})", icon=":material/payments:"):
+        for p in waiting:
+            left, right = st.columns([3, 1], vertical_alignment="center")
+            left.markdown(f"{p.purchase_date:%d %b %Y} · {md(p.supplier_name or 'No supplier')} · {money(p.amount_paid_paise)}, paid in cash")
+            if right.button("Record the expense in Finance", key=f"inv_cash_{p.id}"):
+                _settle(lambda x=p.id: services.inventory.record_cash_expense(ctx, x), "The expense is in Finance.")
+        for p, t in matches:
+            st.markdown(f"{p.purchase_date:%d %b %Y} · {md(p.supplier_name or 'No supplier')} · {money(p.amount_paid_paise)}, paid by bank, may be this bank line: {t.day:%d %b %Y}, {md(t.description)}")
+            left, right = st.columns(2)
+            if left.button("Link it", key=f"inv_paylink_{p.id}_{t.id}", type="primary"):
+                _settle(lambda x=p.id, y=t.id: services.inventory.link_payment(ctx, x, y), "Linked. The purchase is counted once.")
+            if right.button("Not this", key=f"inv_payno_{p.id}_{t.id}"):
+                _settle(lambda x=p.id, y=t.id: services.inventory.reject_payment(ctx, x, y), "Noted.")
+
+
+def _settle(action, message: str) -> None:
+    try:
+        action()
+    except ForqenError as exc:
+        st.error(exc.user_message, icon=":material/error:")
+    else:
+        flash(message)
+        st.rerun()
+
+
 def _add_form(services: AppServices, ctx: BusinessContext) -> None:
     """Add one purchase by hand. The purchase import's checks, duplicate check and activity log apply; new products
     and suppliers typed here are added to the lists."""
     with st.expander("Add purchase", icon=":material/add:"):
+        st.caption(f"{services.inventory.stock_cost_rule(ctx)} Enter the unit cost on that basis.")
         credit = st.radio("Payment", ["Paid now", "On credit"], horizontal=True, key="inv_add_payment",
                           help="On credit: Finance gets a supplier bill for this purchase (Finance → Bills to pay).") == "On credit"  # fmt: skip
+        method, expense = ("", False) if credit else paid_now_choice("inv_add_method")
         with st.form("inv_add_purchase", border=False):
             left, right = st.columns(2)
             when = left.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
@@ -148,7 +180,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                      "batch": _cell(r["Batch (optional)"]), "expiry": _cell(r["Expiry date, DD/MM/YYYY (optional)"])}
                     for r in lines.to_dict("records") if _cell(r["Product"])]  # fmt: skip
             try:
-                result = services.inventory.add_purchase(ctx, rows, on_credit=credit, due_date=due)
+                result = services.inventory.add_purchase(ctx, rows, on_credit=credit, due_date=due, payment_method=method, record_expense=expense)
             except PossibleDuplicate as exc:
                 st.warning(exc.user_message, icon=":material/content_copy:")
             except ForqenError as exc:
@@ -190,6 +222,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     elif services.inventory.data_state(ctx).has_demo:
         notice("This business has DEMO DATA. Remove it before importing your own purchases.", title="DEMO DATA loaded", tone="warning")
     else:
+        _payments_panel(services, ctx)
         add_from_photo(services, ctx)
         _add_form(services, ctx)
         _add_supplier_form(services, ctx)

@@ -45,6 +45,33 @@ def test_wrong_tax_is_refused(tax, message):
         draft(**tax).validated(TODAY)
 
 
+def test_a_round_off_keeps_the_tax():
+    rounded = draft(amount=11_800_00, taxable_paise=10_000_34, cgst_paise=900_00, sgst_paise=900_00, round_off_paise=-34).validated(TODAY)
+    assert (rounded.taxable_paise, rounded.round_off_paise) == (10_000_34, -34)
+    assert draft(amount=11_801_00, taxable_paise=10_000_00, cgst_paise=900_00, sgst_paise=900_00, round_off_paise=100).validated(TODAY).round_off_paise == 100
+
+
+@pytest.mark.parametrize(("tax", "message"), [
+    ({"taxable_paise": 10_000_00, "cgst_paise": 900_00, "sgst_paise": 900_00, "round_off_paise": 101}, "between −₹1 and \\+₹1"),
+    ({"taxable_paise": 10_000_00, "cgst_paise": 900_00, "sgst_paise": 900_00, "round_off_paise": -101}, "between −₹1 and \\+₹1"),
+    ({"taxable_paise": 10_000_00, "cgst_paise": 900_00, "sgst_paise": 900_00, "round_off_paise": 34}, "plus round off must equal"),
+    ({"round_off_paise": 34}, "taxable value as well"),
+])  # fmt: skip
+def test_a_wrong_round_off_is_refused(tax, message):
+    with pytest.raises(ValidationError, match=message):
+        draft(**tax).validated(TODAY)
+
+
+def test_the_import_reads_a_round_off():
+    mapping = guess_mapping(["Supplier", "Bill No", "Bill Date", "Amount", "Taxable Value", "CGST", "SGST", "Round Off"])
+    assert mapping["round_off"] == "Round Off"
+    row = {"supplier": "Om", "bill_number": "R1", "bill_date": "01/10/2026", "due_date": "31/10/2026", "amount": "11800", "taxable": "10000.34", "cgst": "900", "sgst": "900", "round_off": "-0.34", "row": 1}
+    report = validate_bill_rows([row], TODAY)
+    assert report.checks[0].draft.round_off_paise == -34
+    wrong = validate_bill_rows([{**row, "round_off": "abc"}], TODAY)
+    assert wrong.checks[0].draft is None and "Round off" in wrong.checks[0].messages[0]
+
+
 def test_the_import_reads_optional_gst_columns():
     mapping = guess_mapping(["Supplier", "Bill No", "Bill Date", "Amount", "GSTIN", "Taxable Value", "CGST", "SGST", "IGST"])
     assert (mapping["supplier_gstin"], mapping["taxable"], mapping["cgst"], mapping["sgst"], mapping["igst"]) == (
@@ -69,8 +96,8 @@ def test_the_import_reads_optional_gst_columns():
 
 def test_the_template_shows_the_gst_columns_without_a_gstin():
     header, first, second = template_csv().splitlines()
-    assert header.endswith("Supplier GSTIN,Taxable value,CGST,SGST,IGST")
-    assert first.endswith(",,40000,3600,3600,") and second.endswith(",,,,,")
+    assert header.endswith("Supplier GSTIN,Taxable value,CGST,SGST,IGST,Round off")
+    assert first.endswith(",,40000,3600,3600,,") and second.endswith(",,,,,,")
 
 
 @pytest.fixture(scope="module")

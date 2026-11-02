@@ -10,7 +10,7 @@ from forqen.app_factory import AppServices
 from forqen.errors import ForqenError, PossibleDuplicate
 from forqen.models.identity import Permission
 from forqen.models.money import format_inr
-from forqen.modules.inventory.bill_photo import BillFields, BillLine, number_of, paise_of
+from forqen.modules.inventory.bill_photo import BillFields, BillLine, number_of, paise_of, signed_paise_of
 from forqen.modules.inventory.bill_photo_service import BillPhoto, BillReview
 from forqen.services.auth import BusinessContext
 from forqen.services.importing.uploads import BILL_TYPES
@@ -26,6 +26,10 @@ COLUMNS = ("Description on the bill", "Product", "HSN", "Quantity", "Unit", "Rat
 
 def _money_text(paise: int | None) -> str:
     return "" if paise is None else f"{paise // 100}.{paise % 100:02d}"
+
+
+def _signed_text(paise: int | None) -> str:
+    return "" if paise is None else ("-" if paise < 0 else "") + _money_text(abs(paise))
 
 
 def _number_text(value) -> str:
@@ -47,6 +51,13 @@ class _Form:
     def paise(self, label: str, text) -> int | None:
         try:
             return paise_of(_cell(text))
+        except ValueError:
+            self.unreadable.append(f"{label}: “{_cell(text)}” is not an amount")
+            return None
+
+    def signed(self, label: str, text) -> int | None:
+        try:
+            return signed_paise_of(_cell(text))
         except ValueError:
             self.unreadable.append(f"{label}: “{_cell(text)}” is not an amount")
             return None
@@ -100,16 +111,17 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
         bill_date = b.date_input("Bill date", value=fields.bill_date, format="DD/MM/YYYY", key=f"{KEY}_date")
         due = a.date_input("Due date, if printed", value=fields.due_date, format="DD/MM/YYYY", key=f"{KEY}_due")
         total_text = b.text_input("Bill total (₹)", value=_money_text(fields.bill_total_paise), key=f"{KEY}_total")
-        c, d, e, f = st.columns(4)
+        c, d, e, f, g = st.columns(5)
         taxable_text = c.text_input("Taxable total", value=_money_text(fields.taxable_total_paise), key=f"{KEY}_taxable")
         cgst_text = d.text_input("CGST total", value=_money_text(fields.cgst_total_paise), key=f"{KEY}_cgst")
         sgst_text = e.text_input("SGST total", value=_money_text(fields.sgst_total_paise), key=f"{KEY}_sgst")
         igst_text = f.text_input("IGST total", value=_money_text(fields.igst_total_paise), key=f"{KEY}_igst")
+        round_text = g.text_input("Round off", value=_signed_text(fields.round_off_paise), key=f"{KEY}_round", help="As printed, between −1 and +1.")
     table = st.data_editor(_rows(fields), num_rows="dynamic", hide_index=True, width="stretch", key=f"{KEY}_lines",
                            column_config={c: st.column_config.TextColumn(c) for c in COLUMNS})  # fmt: skip
     form = _Form()
     edited = BillFields(" ".join(supplier.split()), "".join(gstin.split()).upper(), " ".join(number.split()), bill_date, due, _lines(form, table), form.paise("Taxable total", taxable_text),
-                        form.paise("CGST total", cgst_text), form.paise("SGST total", sgst_text), form.paise("IGST total", igst_text), form.paise("Bill total", total_text), tuple(form.unreadable))  # fmt: skip
+                        form.paise("CGST total", cgst_text), form.paise("SGST total", sgst_text), form.paise("IGST total", igst_text), form.paise("Bill total", total_text), form.signed("Round off", round_text), tuple(form.unreadable))  # fmt: skip
     review = services.bill_photos.review(ctx, edited)
     if review.issues:
         st.markdown(f"**{len(review.issues)} {'check needs' if len(review.issues) == 1 else 'checks need'} a look**")
@@ -122,17 +134,25 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
         st.dataframe(_status_rows(review, edited), hide_index=True, width="stretch")
     if review.supplier_is_new:
         st.info(f"{md(edited.supplier_name)} is a new supplier: it will be added.", icon=":material/person_add:")
+    st.caption(services.inventory.stock_cost_rule(ctx))
     credit = st.radio("Payment", ["Paid now", "On credit"], index=1 if credit_default else 0, horizontal=True, key=f"{KEY}_credit",
                       help="On credit: Finance gets a supplier bill for the bill total (Finance → Bills to pay).") == "On credit"  # fmt: skip
+    method, expense = "", False
+    if not credit:
+        method, expense = paid_now_choice(f"{KEY}_method")
     duplicate_ok = True
     if review.duplicate:
         st.warning(md(review.duplicate), icon=":material/content_copy:")
         duplicate_ok = st.checkbox("This is a separate bill", key=f"{KEY}_dup")
+    checks_ok = True
+    if review.issues:
+        checks_ok = st.checkbox("I have checked the highlighted fields", key=f"{KEY}_checks")
     reviewed = st.checkbox("I have checked this against the photo", key=f"{KEY}_reviewed")
     save, drop = st.columns(2)
-    if save.button("Save purchase", type="primary", disabled=not (reviewed and duplicate_ok), icon=":material/save:", key=f"{KEY}_save"):
+    if save.button("Save purchase", type="primary", disabled=not (reviewed and duplicate_ok and checks_ok), icon=":material/save:", key=f"{KEY}_save"):
         try:
-            services.bill_photos.save(ctx, photo, edited, reviewed=reviewed, on_credit=credit, due_date=due, duplicate_confirmed=bool(review.duplicate and duplicate_ok))
+            services.bill_photos.save(ctx, photo, edited, reviewed=reviewed, on_credit=credit, due_date=due, duplicate_confirmed=bool(review.duplicate and duplicate_ok),
+                                     checks_confirmed=bool(review.issues and checks_ok), payment_method=method, record_expense=expense)  # fmt: skip
         except PossibleDuplicate as exc:
             st.warning(exc.user_message, icon=":material/content_copy:")
         except ForqenError as exc:
@@ -146,6 +166,15 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
         _forget()
         flash("Discarded. Nothing was saved and the photo was not kept.")
         st.rerun()
+
+
+def paid_now_choice(key: str) -> tuple[str, bool]:
+    """(the method, whether to record the expense). Cash can add its Finance expense; a bank payment waits for its bank line."""
+    method = st.radio("Paid", ["Paid in cash", "Paid by bank"], horizontal=True, key=key)
+    if method == "Paid in cash":
+        return "cash", st.checkbox("Record the expense in Finance", value=True, key=f"{key}_expense")
+    st.caption("Nothing is added now. When the bank line arrives in Finance, it is offered here as a match, so this purchase is counted once.")
+    return "bank", False
 
 
 def _forget() -> None:
@@ -184,4 +213,4 @@ def add_from_photo(services: AppServices, ctx: BusinessContext, *, credit_defaul
                 st.rerun()
 
 
-__all__ = ["add_from_photo"]
+__all__ = ["add_from_photo", "paid_now_choice"]

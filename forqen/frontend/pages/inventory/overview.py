@@ -63,7 +63,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         soon = sum(b.value_paise or 0 for p in batches for b in p.batches if b.is_expiring(overview.as_of, 30))
         counts.metric("Expiring in 30 days", money(soon), border=True,
                       help="Value at cost of batches expiring within 30 days (estimated, first expiry first out). See the Expiry page.")  # fmt: skip
-    notes = [f"Costing method: {COSTING_METHOD}"]
+    notes = [f"Costing method: {COSTING_METHOD}", services.inventory.stock_cost_rule(ctx)]
     if s.cost_unknown_products:
         notes.append(f"{s.cost_unknown_products} product(s) with stock but no purchase cost are shown as “cost unknown” and "
                      "are not included in the stock value.")  # fmt: skip

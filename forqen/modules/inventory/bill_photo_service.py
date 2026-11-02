@@ -25,7 +25,7 @@ from forqen.services.document_archive import DocumentArchive, NoDocumentArchive
 from forqen.services.importing.uploads import clean_bill_image, validate_bill_upload
 from forqen.services.supplier_bills import BillAmounts
 
-from .bill_photo import READ_PROMPT, READ_SYSTEM, BillFields, BillIssue, check_bill, count_edits, count_fields, parse_extraction, with_products
+from .bill_photo import READ_PROMPT, READ_SYSTEM, BillFields, BillIssue, check_bill, count_edits, count_fields, parse_extraction, stock_line_totals, with_products
 from .repository import InventoryRepository
 from .service import InventoryService
 
@@ -140,7 +140,7 @@ class BillPhotoService:
         return ""
 
     def save(self, ctx: BusinessContext, photo: BillPhoto, fields: BillFields, *, reviewed: bool, on_credit: bool = False, due_date: date | None = None,
-             duplicate_confirmed: bool = False) -> int:  # fmt: skip
+             duplicate_confirmed: bool = False, checks_confirmed: bool = False, payment_method: str = "", record_expense: bool = False) -> int:  # fmt: skip
         """Saves the purchase the owner reviewed, through the purchase rules, with a Finance bill if bought on credit. Returns its id."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not reviewed:
@@ -148,13 +148,17 @@ class BillPhotoService:
         review = self.review(ctx, fields)
         if review.duplicate and not duplicate_confirmed:
             raise ValidationError(f"{review.duplicate} Confirm that this is a separate bill to save it.")
+        if review.issues and not checks_confirmed:
+            raise ValidationError("Some checks failed. Tick that you have checked the highlighted fields before saving.")
         if fields.bill_date is None:
             raise ValidationError("Enter the bill date.")
+        costs = stock_line_totals(fields, tax_claimable=self._inventory.tax_claimable(ctx))
         rows = [{"date": fields.bill_date, "supplier": fields.supplier_name, "reference": fields.bill_number, "product": x.product or x.description,
                  "quantity": "" if x.quantity is None else format(x.quantity, "f"), "unit_cost": "" if x.rate_paise is None else f"{x.rate_paise // 100}.{x.rate_paise % 100:02d}",
-                 "unit": x.unit, "batch": x.batch, "expiry": x.expiry} for x in fields.lines]  # fmt: skip
+                 "unit": x.unit, "batch": x.batch, "expiry": x.expiry, "cost_total": cost} for x, cost in zip(fields.lines, costs, strict=True)]  # fmt: skip
         amounts = BillAmounts(fields.bill_total_paise, fields.supplier_gstin, *_tax_of(fields)) if fields.bill_total_paise is not None else None
-        result = self._inventory.add_purchase(ctx, rows, on_credit=on_credit, due_date=due_date or fields.due_date, source_name=SOURCE, bill_amounts=amounts)
+        result = self._inventory.add_purchase(ctx, rows, on_credit=on_credit, due_date=due_date or fields.due_date, source_name=SOURCE, bill_amounts=amounts,
+                                              payment_method=payment_method, record_expense=record_expense)  # fmt: skip
         [purchase_id] = result.purchase_ids
         repo = ctx.repository(InventoryRepository)
         document_id = None
@@ -187,9 +191,9 @@ def _without_owner_only(fields: BillFields) -> BillFields:
     return replace(fields, lines=tuple(replace(x, batch="", expiry="") for x in fields.lines))
 
 
-def _tax_of(fields: BillFields) -> tuple[int | None, int | None, int | None, int | None]:
-    """(taxable, CGST, SGST, IGST) for Finance's bill, only when they come to exactly the bill total: Finance's rule. A bill rounded off
-    keeps its total, with the tax left as not recorded, rather than altering a figure."""
+def _tax_of(fields: BillFields) -> tuple[int | None, int | None, int | None, int | None, int]:
+    """(taxable, CGST, SGST, IGST, round off) for Finance's bill, only when with the round off printed they come to exactly the bill total:
+    Finance's rule. Otherwise the bill keeps its total, with the tax left as not recorded, rather than altering a figure."""
     lines: Sequence = fields.lines
     taxable = fields.taxable_total_paise
     if taxable is None and lines and all(x.taxable_paise is not None for x in lines):
@@ -197,9 +201,10 @@ def _tax_of(fields: BillFields) -> tuple[int | None, int | None, int | None, int
     def foot(total, attr):
         return total if total is not None else sum(getattr(x, attr) or 0 for x in lines)
     cgst, sgst, igst = foot(fields.cgst_total_paise, "cgst_paise"), foot(fields.sgst_total_paise, "sgst_paise"), foot(fields.igst_total_paise, "igst_paise")
-    if taxable is None or taxable + cgst + sgst + igst != fields.bill_total_paise:
-        return None, None, None, None
-    return taxable, cgst, sgst, igst
+    rounded = fields.round_off_paise or 0
+    if taxable is None or abs(rounded) > 100 or taxable + cgst + sgst + igst + rounded != fields.bill_total_paise:
+        return None, None, None, None, 0
+    return taxable, cgst, sgst, igst, rounded
 
 
 __all__ = ["AI_OFF", "FREE_TIER_NOTICE", "SEND_NOTICE", "SOURCE", "BillPhoto", "BillPhotoService", "BillReview", "PhotoStatus"]

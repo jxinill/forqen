@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
 from forqen.errors import ValidationError
@@ -22,6 +23,21 @@ from forqen.models.parties import clean_name, name_key
 NOTES_MAX = 500
 NUMBER_MAX = 60
 DEFAULT_CREDIT_DAYS = 30  # suggested when the supplier has no credit days of its own
+MAX_ROUND_OFF_PAISE = 100
+
+
+def signed_paise(text: object) -> int | None:
+    """An amount that may be negative, such as a round off, in paise. None when empty. ValueError for anything else."""
+    cleaned = str(text if text is not None else "").replace(",", "").replace("₹", "").replace("Rs.", "").replace("−", "-").replace(" ", "").strip()
+    if not cleaned:
+        return None
+    try:
+        rupees = Decimal(cleaned)
+    except InvalidOperation:
+        raise ValueError(cleaned) from None
+    if not rupees.is_finite() or rupees * 100 != (rupees * 100).to_integral_value():
+        raise ValueError(cleaned)
+    return int(rupees * 100)
 
 
 class BillCategory(StrEnum):
@@ -68,18 +84,22 @@ class BillDraft:
     category: BillCategory = BillCategory.OTHER
     notes: str = ""  # free text: never sent to an AI provider
     # Optional GST (Phase 6.1). Taxable value None = tax not recorded (never read as zero tax); when given, CGST, SGST
-    # and IGST default to zero and taxable + CGST + SGST + IGST must equal the amount.
+    # and IGST default to zero and taxable + CGST + SGST + IGST + round off must equal the amount.
     supplier_gstin: str = ""
     taxable_paise: int | None = None
     cgst_paise: int | None = None
     sgst_paise: int | None = None
     igst_paise: int | None = None
+    round_off_paise: int = 0  # between −₹1 and +₹1, as printed
 
     def _validated_tax(self, errors: list[str]) -> tuple[int | None, int | None, int | None, int | None]:
         taxes = (self.cgst_paise, self.sgst_paise, self.igst_paise)
+        if not isinstance(self.round_off_paise, int) or isinstance(self.round_off_paise, bool) or abs(self.round_off_paise) > MAX_ROUND_OFF_PAISE:
+            errors.append("Round off must be between −₹1 and +₹1.")
+            return None, None, None, None
         if self.taxable_paise is None:
-            if any(t for t in taxes):
-                errors.append("Enter the taxable value as well as the tax, or leave all GST amounts empty.")
+            if any(t for t in taxes) or self.round_off_paise:
+                errors.append("Enter the taxable value as well as the tax and round off, or leave them all empty.")
             return None, None, None, None
         values = (self.taxable_paise, *(t or 0 for t in taxes))
         if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in values):
@@ -88,9 +108,9 @@ class BillDraft:
         taxable, cgst, sgst, igst = values
         if igst and (cgst or sgst):
             errors.append("A bill has either CGST and SGST (same state) or IGST (another state), not both.")
-        if isinstance(self.amount_paise, int) and taxable + cgst + sgst + igst != self.amount_paise:
-            difference = self.amount_paise - (taxable + cgst + sgst + igst)
-            errors.append(f"Taxable value plus GST must equal the bill amount ({format_inr(self.amount_paise, decimals=2)}); "
+        if isinstance(self.amount_paise, int) and taxable + cgst + sgst + igst + self.round_off_paise != self.amount_paise:
+            difference = self.amount_paise - (taxable + cgst + sgst + igst + self.round_off_paise)
+            errors.append(f"Taxable value plus GST plus round off must equal the bill amount ({format_inr(self.amount_paise, decimals=2)}); "
                           f"they are {format_inr(abs(difference), decimals=2)} {'short' if difference > 0 else 'over'}.")
         return taxable, cgst, sgst, igst
 
@@ -125,7 +145,7 @@ class BillDraft:
         if errors:
             raise ValidationError(" ".join(errors))
         return BillDraft(supplier, number, self.bill_date, self.due_date, self.amount_paise, BillCategory(self.category), notes,
-                         gstin, taxable, cgst, sgst, igst)
+                         gstin, taxable, cgst, sgst, igst, self.round_off_paise)
 
 
 @dataclass(frozen=True)
@@ -147,6 +167,7 @@ class Bill:
     cgst_paise: int | None = None
     sgst_paise: int | None = None
     igst_paise: int | None = None
+    round_off_paise: int = 0
 
     @property
     def tax_recorded(self) -> bool:

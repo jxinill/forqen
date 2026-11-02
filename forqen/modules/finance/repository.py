@@ -35,7 +35,7 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+FINANCE_TABLES = ("finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
                   "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip
@@ -178,7 +178,7 @@ class FinanceRepository(TenantScopedRepository):
         return [Bill(r["id"], r["supplier_id"], r["supplier_name"], r["bill_number"], date.fromisoformat(r["bill_date"]),
                      date.fromisoformat(r["due_date"]), r["amount_paise"], BillCategory(r["category"]), r["notes"],
                      r["purchase_id"], r["source"], bool(r["is_demo"]), r["supplier_gstin"], r["taxable_paise"], r["cgst_paise"],
-                     r["sgst_paise"], r["igst_paise"]) for r in rows]  # fmt: skip
+                     r["sgst_paise"], r["igst_paise"], r["round_off_paise"]) for r in rows]  # fmt: skip
 
     def list_bill_payments(self) -> dict[int, list[BillPayment]]:
         with self._db.transaction() as conn:
@@ -209,12 +209,12 @@ class FinanceRepository(TenantScopedRepository):
                     ids.append(int(conn.execute(
                         "INSERT INTO finance_bills (business_id, supplier_id, supplier_name, supplier_key, bill_number, number_key, "
                         "bill_date, due_date, amount_paise, category, notes, purchase_id, source, is_demo, created_by, created_at, "
-                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (self.business_id, supplier_id, d.supplier_name, name_key(d.supplier_name), d.bill_number,
                          name_key(d.bill_number), d.bill_date.isoformat(), d.due_date.isoformat(), d.amount_paise, str(d.category),
                          d.notes, purchase_id, source, int(is_demo), user_id, now, now, d.supplier_gstin, d.taxable_paise,
-                         d.cgst_paise, d.sgst_paise, d.igst_paise),
+                         d.cgst_paise, d.sgst_paise, d.igst_paise, d.round_off_paise),
                     ).lastrowid))  # fmt: skip
                 except sqlite3.IntegrityError as exc:
                     raise ValidationError(f"Bill {d.bill_number} from {d.supplier_name} is already saved.") from exc

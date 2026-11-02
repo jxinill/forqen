@@ -22,7 +22,7 @@ from forqen.services.importing.amounts import parse_amount
 from forqen.services.importing.dates import DateFormat, parse_date
 from forqen.services.importing.tables import SourceTable, cell_text
 
-from .bills import BillCategory, BillDraft, suggested_due_date
+from .bills import BillCategory, BillDraft, signed_paise, suggested_due_date
 
 MAX_BILLS = 5_000
 
@@ -49,6 +49,7 @@ FIELDS = (
     BillField("cgst", "CGST", ("cgst", "cgst amount", "central tax")),
     BillField("sgst", "SGST", ("sgst", "sgst amount", "utgst", "state tax")),
     BillField("igst", "IGST", ("igst", "igst amount", "integrated tax")),
+    BillField("round_off", "Round off", ("round off", "rounding", "rounded off", "round off amount")),
 )  # fmt: skip
 FIELD_BY_KEY = {f.key: f for f in FIELDS}
 
@@ -118,6 +119,13 @@ def _optional_amount(value: object, label: str) -> int | None:
         raise ValidationError(f"{label}: {exc}") from exc
 
 
+def _round_off(value: Any) -> int:
+    try:
+        return signed_paise(cell_text(value)) or 0
+    except ValueError:
+        raise ValidationError(f"Round off: “{cell_text(value)}” is not an amount.") from None
+
+
 def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existing: set[tuple[str, str]] = frozenset(),
                        credit_days: Mapping[str, int | None] | None = None,
                        date_format: DateFormat = DateFormat.DAY_FIRST) -> BillReport:  # fmt: skip
@@ -157,7 +165,7 @@ def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existi
             taxable, cgst, sgst, igst = (_optional_amount(raw.get(k), label) for k, label in
                                          (("taxable", "Taxable value"), ("cgst", "CGST"), ("sgst", "SGST"), ("igst", "IGST")))  # fmt: skip
             draft = BillDraft(supplier, number, bill_date, due, amount, category, cell_text(raw.get("notes")),
-                              cell_text(raw.get("supplier_gstin")), taxable, cgst, sgst, igst).validated(today)  # fmt: skip
+                              cell_text(raw.get("supplier_gstin")), taxable, cgst, sgst, igst, _round_off(raw.get("round_off"))).validated(today)  # fmt: skip
         except ValidationError as exc:
             checks.append(BillCheck(int(raw.get("row") or 0), BillRowStatus.ERROR, None, (exc.user_message,)))
             continue
@@ -177,8 +185,8 @@ def template_csv() -> str:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow([f.label for f in FIELDS])
     writer.writerow(["EXAMPLE Om Wholesale", "OW-1043", "01/10/2026", "31/10/2026", "47200", "Stock purchases", "Replace these rows", "",
-                     "40000", "3600", "3600", ""])
-    writer.writerow(["EXAMPLE Shree Properties", "RENT-OCT", "01/10/2026", "05/10/2026", "25000", "Rent", "", "", "", "", "", ""])
+                     "40000", "3600", "3600", "", ""])
+    writer.writerow(["EXAMPLE Shree Properties", "RENT-OCT", "01/10/2026", "05/10/2026", "25000", "Rent", "", "", "", "", "", "", ""])
     return out.getvalue()
 
 

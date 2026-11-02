@@ -352,3 +352,17 @@ def test_the_assistant_links_to_the_page_without_building_anything(app):
 
 def _pdf_text(data: bytes) -> str:
     return "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(data)).pages)
+
+
+def test_the_purchase_register_shows_round_off_and_the_sales_register_does_not(app):
+    ctx = own_business(app, "round.pack@example.com", gstin=GSTIN)
+    app.finance.add_bill(ctx, BillDraft("Om Wholesale", "RO-1", date(2026, 10, 2), date(2026, 10, 31), 11_800_00, BillCategory.STOCK_PURCHASES,
+                                        supplier_gstin=GSTIN, taxable_paise=10_000_34, cgst_paise=900_00, sgst_paise=900_00, round_off_paise=-34))  # fmt: skip
+    pack = app.ca_pack.build(ctx, period_containing(PeriodKind.MONTH, TODAY))
+    wb = workbook(pack)
+    purchases = wb["Purchase register"]
+    heads = [c.value for c in purchases[4]]
+    rows = {purchases.cell(r, 1).value: r for r in range(5, purchases.max_row + 1)}
+    assert purchases.cell(rows["RO-1"], heads.index("Round off (₹)") + 1).value == pytest.approx(-0.34)
+    assert purchases.cell(rows["RO-1"], 5).value == pytest.approx(10000.34) and purchases.cell(rows["RO-1"], 9).value == pytest.approx(11800)
+    assert "Round off (₹)" not in [c.value for c in wb["Sales register"][4]]

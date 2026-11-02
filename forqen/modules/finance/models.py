@@ -209,10 +209,11 @@ class TransactionSource(StrEnum):
     INVOICE_PAYMENT = "invoice_payment"
     DEMO = "demo"
     DOCUMENT = "document"
+    TALLY = "tally"
 
     @property
     def label(self) -> str:
-        return {"import": "Imported file", "invoice_payment": "Invoice payment", "demo": "DEMO DATA",
+        return {"import": "Imported file", "invoice_payment": "Invoice payment", "demo": "DEMO DATA", "tally": "Imported from Tally",
                 "document": "Uploaded statement"}[self.value]  # fmt: skip
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
-_EXTENSIONS = {".csv", ".xlsx", ".pdf", ".jpg", ".png"}
+_EXTENSIONS = {".csv", ".xlsx", ".pdf", ".jpg", ".png", ".xml"}
 
 
 class DocumentStore:

@@ -95,7 +95,7 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
 
     with st.container(border=True):
         st.markdown(f"**2 · What Forqen found in {md(doc.file_name)}**")
-        types = [t for t in DocumentType if t is not DocumentType.SUPPLIER_BILL]
+        types = [t for t in DocumentType if t not in (DocumentType.SUPPLIER_BILL, DocumentType.TALLY_EXPORT)]
         chosen = st.selectbox("Document type", types, index=types.index(doc.doc_type), format_func=lambda t: t.label,
                               key=f"fq_doc_type_{state['nonce']}",
                               help="Detected automatically. Change it if Forqen got it wrong.")  # fmt: skip
