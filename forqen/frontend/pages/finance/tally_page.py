@@ -3,7 +3,10 @@ month. Owner and Accountant. Everything runs locally: nothing here is sent to an
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+
+from forqen.i18n import lt
 
 import pandas as pd
 import streamlit as st
@@ -183,10 +186,10 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
     show_flash()
     for warning in st.session_state.pop(f"{KEY}_warnings", ()):
         st.warning(warning, icon=":material/warning:")
-    st.info(f"**Steps to be checked against your Tally version.** {HELP}", icon=":material/info:")
+    st.info(tr("finance.tally_page.steps_to_be_checked_against_your", HELP=HELP), icon=":material/info:")
     st.caption(tr("finance.tally_page.everything_runs_inside_forqen_the_file"))
     if ctx.business.is_sample:
-        st.info("This is a sample business. Open your own business to import from Tally.", icon=":material/info:")
+        st.info(tr("finance.tally_page.this_is_a_sample_business_open"), icon=":material/info:")
     else:
         _upload(services, ctx)
         upload = st.session_state.get(UPLOAD)

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -131,7 +132,7 @@ def _comparison(services: AppServices, ctx: BusinessContext) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.supplier_prices.supplier_prices"), tr("inventory.supplier_prices.what_each_supplier_charged_over_time"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.supplier_prices.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key=KEY)

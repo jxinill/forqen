@@ -11,7 +11,9 @@ reach Finance through a port, and their descriptions never name the person (forq
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import json
 from collections.abc import Callable, Iterable, Sequence
@@ -120,7 +122,7 @@ class PayrollService:
     @staticmethod
     def _refuse_sample(ctx: BusinessContext) -> None:
         if ctx.business.is_sample:
-            raise ValidationError("This is a sample business: its payroll stays as it is. Set up payroll in your own business.")
+            raise ValidationError(tr("admin.payroll_service.this_is_a_sample_business_its"))
 
     @staticmethod
     def _require_owner(ctx: BusinessContext, what: str) -> None:

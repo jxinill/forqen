@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
+
 import pandas as pd
 import streamlit as st
 
@@ -68,7 +70,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     if not can_edit(ctx):
-        st.info(f"You have view-only access to sales as **{ctx.role.label}**. Owners and Accountants can import sales.",
+        st.info(tr("sales.import_page.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
         _previous_imports(services, ctx)
         return
@@ -161,7 +163,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                                     key=f"{KEY}_confirm_new_{table.file_sha256[:8]}")  # fmt: skip
 
     if not report.ready:
-        st.info("Nothing to import: every order is a duplicate or has an error.", icon=":material/info:")
+        st.info(tr("sales.import_page.nothing_to_import_every_order_is"), icon=":material/info:")
         return
     confirmed = st.checkbox(tr("sales.import_page.i_have_reviewed_these_orders", ready=len(report.ready)), key=f"{KEY}_confirm_{table.file_sha256[:8]}")
     if st.button(tr("sales.import_page.import_orders", ready=len(report.ready)), type="primary", disabled=not (confirmed and confirmed_new),

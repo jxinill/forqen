@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 import pandas as pd
 import streamlit as st
 
@@ -80,7 +81,7 @@ def _settings(services: AppServices, ctx: BusinessContext, product) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.product.product_stock"), tr("inventory.product.every_movement_of_one_product_with"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.product.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key="inventory_product")
@@ -113,8 +114,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.caption(NO_RECIPES)
     _settings(services, ctx, product)
     if not product.tracks_stock:
-        st.info("This product does not track stock, so it has no expected stock. Turn on stock tracking in the settings "
-                "above to follow it.", icon=":material/info:")  # fmt: skip
+        st.info(tr("inventory.product.this_product_does_not_track_stock"), icon=":material/info:")  # fmt: skip
 
     section_title(tr("inventory.product.cost_history"))
     show_history(services, ctx, product, chart=False)

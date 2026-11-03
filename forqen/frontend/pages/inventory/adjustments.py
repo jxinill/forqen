@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
+
 import pandas as pd
 import streamlit as st
 
@@ -50,12 +52,12 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.adjustments.adjustments"), tr("inventory.adjustments.stock_that_was_damaged_expired_lost"),
                 eyebrow=inventory_eyebrow(ctx))  # fmt: skip
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.adjustments.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key="inv_adjust")
     if not can_edit(ctx):
-        st.info(f"You have view-only access to inventory as **{ctx.role.label}**. Owners and Accountants can record adjustments.",
+        st.info(tr("inventory.adjustments.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
         sample_notice("record your own adjustments")

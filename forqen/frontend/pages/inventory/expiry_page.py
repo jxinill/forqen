@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from decimal import Decimal
 
 import pandas as pd
@@ -91,7 +92,7 @@ def by_batch(p: ProductBatches) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.expiry_page.expiry"), tr("inventory.expiry_page.expired_and_expiring_stock_by_batch"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.expiry_page.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key=KEY)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from forqen.errors import ValidationError
 from forqen.i18n import LANGUAGES, tr
 
 from dataclasses import fields

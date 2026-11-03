@@ -50,10 +50,13 @@ def test_the_check_finds_an_outside_font_or_image():
 def test_the_font_is_bundled_and_served_from_this_computer():
     config = tomllib.loads((PROJECT_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     assert config["server"]["enableStaticServing"] is True
-    [face] = config["theme"]["fontFaces"]
-    assert face["family"] == "Inter" and not face["url"].startswith(("http:", "https:", "//"))
-    font = PROJECT_ROOT / face["url"].removeprefix("app/")
-    assert font.is_file() and font.read_bytes()[:4] == b"wOF2"
+    faces = {face["family"]: face for face in config["theme"]["fontFaces"]}
+    assert set(faces) == {"Inter", "Noto Sans Devanagari", "Noto Sans Gujarati"}
+    for face in faces.values():
+        assert not face["url"].startswith(("http:", "https:", "//"))
+        font = PROJECT_ROOT / face["url"].removeprefix("app/")
+        assert font.is_file() and font.read_bytes()[:4] in (b"wOF2", b"\0\0\0")
+    assert (PROJECT_ROOT / "static" / "fonts" / "NotoSansDevanagari-OFL.txt").is_file() and (PROJECT_ROOT / "static" / "fonts" / "NotoSansGujarati-OFL.txt").is_file()
     assert (PROJECT_ROOT / "static" / "fonts" / "Inter-LICENSE.txt").is_file()  # SIL Open Font License travels with it
     from forqen.frontend.design.theme import _CSS
 

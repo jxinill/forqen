@@ -9,6 +9,8 @@ than the retention period are deleted (`delete_older_than`).
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import json
 import sqlite3
 from collections import Counter
@@ -98,7 +100,7 @@ class QuestionLogRepository(TenantScopedRepository):
     def set_feedback(self, entry_id: int, user_id: str, feedback: str, reason: str = "") -> bool:
         """Thumbs up or down on the user's own entry; a later choice replaces an earlier one."""
         if feedback not in ("up", "down"):
-            raise ValueError("Feedback is 'up' or 'down'.")
+            raise ValueError(tr("data.question_log.feedback_is_up_or_down"))
         reason = reason if feedback == "down" and reason in FEEDBACK_REASONS else ""
         with self._db.transaction() as conn:
             return conn.execute(

@@ -3,7 +3,9 @@ largest recent count variances, and, for stock items such as ingredients, what w
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import pandas as pd
 import streamlit as st
@@ -34,7 +36,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.overview.inventory_overview"), tr("inventory.overview.what_you_should_have_on_the"),
                 eyebrow=inventory_eyebrow(ctx), badge_html=badge(tr("inventory.overview.available"), "primary", dot=True))  # fmt: skip
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.overview.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key="inventory_overview")

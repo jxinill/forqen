@@ -10,7 +10,9 @@ one-time notice tells each user so.
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import logging
 import time
@@ -104,7 +106,7 @@ def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: 
             st.code(answer.rejected_text, language=None, wrap_lines=True)
     if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
         st.caption(tr("assistant.sent_to_our_ai_provider_your")
-                   + ("" if shared_names else tr("assistant.names_hidden")) + ". Individual transactions were not sent.")
+                   + ("" if shared_names else tr("assistant.names_hidden")) + tr("assistant.individual_transactions_were_not_sent"))
 
 
 def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], question: str) -> None:

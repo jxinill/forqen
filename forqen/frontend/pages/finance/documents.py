@@ -6,7 +6,9 @@ help is only used after you agree, because it sends document content to the AI p
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import hashlib
 from typing import Any
@@ -91,8 +93,7 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
     describe = services.documents.describe_amount
     previous = services.documents.previously_uploaded(ctx, doc.sha256)
     if previous:
-        st.info(f"This exact file was uploaded before ({timestamp(previous.created_at)}, {previous.records_imported} records "
-                "imported). Records already imported will be recognised and skipped.", icon=":material/history:")  # fmt: skip
+        st.info(tr("finance.documents.this_exact_file_was_uploaded_before", created_at=timestamp(previous.created_at), records_imported=previous.records_imported), icon=":material/history:")  # fmt: skip
 
     with st.container(border=True):
         st.markdown(tr("finance.documents.2_what_forqen_found_in", file_name=md(doc.file_name)))

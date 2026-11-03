@@ -3,7 +3,9 @@ delete. Reminders appear only in Forqen."""
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 from datetime import timedelta
 
@@ -85,7 +87,7 @@ def _card(services: AppServices, ctx: BusinessContext, r: Reminder) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("admin.reminders.reminders"), tr("admin.reminders.bills_renewals_and_anything_that_comes"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("admin.reminders.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_notice(services, ctx)

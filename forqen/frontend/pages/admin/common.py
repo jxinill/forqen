@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 from datetime import date
 
@@ -41,7 +43,7 @@ def assignee(task: Task, staff: dict[int, str], members: dict[str, str]) -> str:
 
 
 def view_only(ctx: BusinessContext, what: str) -> None:
-    st.info(f"You have view-only access to {what} as **{ctx.role.label}**. Owners and Admins can make changes.", icon=":material/lock:")
+    st.info(tr("admin.common.you_have_view_only_access_to", what=what, label=ctx.role.label), icon=":material/lock:")
 
 
 def demo_notice(services: AppServices, ctx: BusinessContext) -> None:

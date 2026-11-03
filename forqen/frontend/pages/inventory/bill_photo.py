@@ -3,7 +3,9 @@ is saved until the owner confirms. If AI is off or unavailable the page says so 
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import pandas as pd
 import streamlit as st
@@ -135,7 +137,7 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
     if edited.lines:
         st.dataframe(_status_rows(review, edited), hide_index=True, width="stretch")
     if review.supplier_is_new:
-        st.info(f"{md(edited.supplier_name)} is a new supplier: it will be added.", icon=":material/person_add:")
+        st.info(tr("inventory.bill_photo.is_a_new_supplier_it_will", supplier_name=md(edited.supplier_name)), icon=":material/person_add:")
     st.caption(services.inventory.stock_cost_rule(ctx))
     credit = st.radio(tr("inventory.bill_photo.payment"), [tr("inventory.bill_photo.paid_now"), tr("inventory.bill_photo.on_credit")], index=1 if credit_default else 0, horizontal=True, key=f"{KEY}_credit",
                       help=tr("inventory.bill_photo.on_credit_finance_gets_a_supplier")) == tr("inventory.bill_photo.on_credit")  # fmt: skip

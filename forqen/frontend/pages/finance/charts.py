@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from collections.abc import Sequence
 
 import altair as alt
@@ -128,7 +129,7 @@ def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
     if len({m.month.year for m in monthly}) <= 1:
         return "substring(datum.value, 0, 3)"
     first = _month_short(monthly[0])
-    return f"(substring(datum.value, 0, 3) == 'Jan' || datum.value == '{first}') ? datum.value : substring(datum.value, 0, 3)"
+    return tr("finance.charts.substring_datum_value_0_3_jan", first=first)
 
 
 @as_one_view

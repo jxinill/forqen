@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import pandas as pd
 import streamlit as st
@@ -24,7 +26,7 @@ FILTERS = {lt("inventory.stock_list.all"): None, lt("inventory.stock_list.low_st
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.stock_list.stock_list"), tr("inventory.stock_list.expected_stock_for_every_product_you"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.stock_list.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key="inventory_stock")

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
+
 import pandas as pd
 import streamlit as st
 
@@ -108,7 +110,7 @@ def _import(services: AppServices, ctx: BusinessContext) -> None:
         confirm_new = st.checkbox(tr("inventory.counts.i_have_reviewed_these_new_products"),
                                   key=f"{KEY}_confirm_new_{table.file_sha256[:8]}")  # fmt: skip
     if not report.ready:
-        st.info("Nothing to import: every row is a duplicate or has an error.", icon=":material/info:")
+        st.info(tr("inventory.counts.nothing_to_import_every_row_is"), icon=":material/info:")
         return
     if st.button(tr("inventory.counts.import_counts", ready=len(report.ready)), type="primary", disabled=not confirm_new, key=f"{KEY}_go",
                  icon=":material/upload:"):  # fmt: skip
@@ -141,12 +143,12 @@ def _recent(services: AppServices, ctx: BusinessContext) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("inventory.counts.stock_counts"), tr("inventory.counts.count_what_is_on_the_shelf"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("inventory.counts.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_banner(services, ctx, key=KEY)
     if not can_edit(ctx):
-        st.info(f"You have view-only access to inventory as **{ctx.role.label}**. Owners and Accountants can record counts.",
+        st.info(tr("inventory.counts.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
         sample_notice("record your own counts")

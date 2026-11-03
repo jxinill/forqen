@@ -40,6 +40,8 @@ def stray_strings(source: str, *, errors_only: bool = False) -> list[tuple[int, 
         if not isinstance(node, ast.Call):
             continue
         func = node.func
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id in ("logger", "logging"):
+            continue  # for whoever reads the log, not for the person at the screen
         name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
         is_error = bool(_ERRORS.search(name)) and name[:1].isupper()
         if is_error or (name in _UI_CALLS and not errors_only):

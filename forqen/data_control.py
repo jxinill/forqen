@@ -16,7 +16,9 @@ newest copy of each of the last 7 days and 4 weeks that have a backup is kept; i
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import csv
 import io
@@ -242,8 +244,7 @@ def delete_account(services: AppServices, principal: Principal, password: str) -
     if not principal.authenticated:
         raise PermissionDeniedError(tr("data_control.demo_users_have_no_account_to"))
     if blockers := account_blockers(services, principal):
-        raise ValidationError(tr("data_control.you_are_the_only_owner_of") + ", ".join(blockers) + ". Make another member an Owner, or delete "
-                              "the business, before deleting your account.")  # fmt: skip
+        raise ValidationError(tr("data_control.you_are_the_only_owner_of") + ", ".join(blockers) + tr("data_control.make_another_member_an_owner_or"))  # fmt: skip
     if not services.accounts.check_password(principal, password):
         raise ValidationError(tr("data_control.that_password_is_not_correct"))
     repo = AccountRepository(services.db)

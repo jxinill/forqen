@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from datetime import timedelta
 
 import pandas as pd
@@ -213,7 +214,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     editable = can_edit(ctx)
     if not editable:
-        st.info(f"You have view-only access as **{ctx.role.label}**.", icon=":material/lock:")
+        st.info(tr("finance.invoices.you_have_view_only_access_as", label=ctx.role.label), icon=":material/lock:")
     tab_names = [tr("finance.invoices.all_invoices")] + ([tr("finance.invoices.add_invoice"), tr("finance.invoices.record_payment"), tr("finance.invoices.edit_or_delete")] if editable else [])
     tabs = st.tabs(tab_names)
 

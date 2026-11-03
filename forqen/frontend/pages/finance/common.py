@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import base64
 import json
@@ -43,8 +45,7 @@ def can_edit(ctx: BusinessContext) -> bool:
 
 def read_only_notice(ctx: BusinessContext) -> None:
     st.info(
-        f"You have view-only access to finance as **{ctx.role.label}**. "
-        "Owners and Accountants can import records and manage invoices.",
+        tr("finance.common.you_have_view_only_access_to", label=ctx.role.label),
         icon=":material/lock:",
     )
 

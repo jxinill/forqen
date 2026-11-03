@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from datetime import date
 
 import pandas as pd
@@ -311,7 +312,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("admin.payroll.payroll"), tr("admin.payroll.a_month_s_pay_per_person"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("admin.payroll.you_are_not_a_member_of"), icon=":material/info:")
         return
     ctx.require(Permission.PAYROLL_VIEW)
     show_flash()

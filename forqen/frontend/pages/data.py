@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
+
 from datetime import date
 
 import streamlit as st
@@ -95,8 +97,7 @@ def _delete_account(services: AppServices, principal: Principal) -> None:
     section_title(tr("data.delete_my_account"))
     blockers = account_blockers(services, principal)
     if blockers:
-        st.caption(tr("data.you_are_the_only_owner_of") + ", ".join(md(b) for b in blockers) + ". Make another member an Owner, or delete the "
-                   "business, before deleting your account, so no business is left without an Owner.")  # fmt: skip
+        st.caption(tr("data.you_are_the_only_owner_of") + ", ".join(md(b) for b in blockers) + tr("data.make_another_member_an_owner_or"))  # fmt: skip
         return
     st.caption(tr("data.deletes_your_sign_in_your_sessions") + _backups(services))  # fmt: skip
     with st.form("fq_delete_account", border=True):
@@ -126,7 +127,7 @@ def render(services: AppServices, ctx: BusinessContext | None, principal: Princi
             with st.container(border=True):
                 _delete_business(services, ctx)
         else:
-            st.info(f"Only an Owner can export or delete {md(ctx.business.name)}.", icon=":material/lock:")
+            st.info(tr("data.only_an_owner_can_export_or", name=md(ctx.business.name)), icon=":material/lock:")
         if principal is not None and principal.authenticated:
             with st.container(border=True):
                 _leave(services, ctx)

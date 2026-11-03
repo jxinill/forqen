@@ -6,7 +6,9 @@ session only; it is never written to disk.
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 from datetime import date
 from typing import Any
@@ -347,7 +349,7 @@ def render_body(services: AppServices, ctx: BusinessContext | None) -> None:
     signature = (tuple(sorted(mapping.items(), key=lambda kv: kv[0])), tuple(sorted((k, str(v)) for k, v in type_values.items())), options.date_format, options.negative_as_positive)
     review = wizard.get("review")
     if review and review["signature"] != signature:
-        st.info("You changed the column matching. Check the rows again to update the review.", icon=":material/info:")
+        st.info(tr("finance.import_page.you_changed_the_column_matching_check"), icon=":material/info:")
         review = None
     if st.button(tr("finance.import_page.check_rows") if review is None else tr("finance.import_page.check_rows_again"), type="primary" if review is None else "secondary", icon=":material/fact_check:"):
         try:

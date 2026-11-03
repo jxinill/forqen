@@ -3,7 +3,9 @@ can view Admin may mark a task assigned to them as done."""
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 from datetime import date
 
@@ -138,7 +140,7 @@ def _task_card(services: AppServices, ctx: BusinessContext, task: Task, staff, m
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("admin.tasks.tasks"), tr("admin.tasks.who_needs_to_do_what_and"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("admin.tasks.you_are_not_a_member_of"), icon=":material/info:")
         return
     show_flash()
     demo_notice(services, ctx)

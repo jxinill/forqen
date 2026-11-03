@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
+
 from datetime import timedelta
 
 import streamlit as st
@@ -38,7 +40,7 @@ def _save(services: AppServices, ctx: BusinessContext, staff_id: int, day, key: 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("admin.attendance.attendance"), tr("admin.attendance.tap_one_status_per_person_a"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("admin.attendance.you_are_not_a_member_of"), icon=":material/info:")
         return
     ctx.require(Permission.ADMIN_VIEW)
     today = services.payroll.today()
@@ -53,11 +55,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     st.caption(f"{day:%A %d %b %Y}: " + (tr("admin.attendance.not_marked", missing=count_noun(missing, 'person', 'people')) if missing else tr("admin.attendance.no_one_is_left_to_mark")))
     editable = _can_mark(ctx) and not rows[0].locked
     if rows[0].locked:
-        st.info("This month's payroll is finalised, so its attendance is locked. Reopening the month on the Payroll page unlocks it.", icon=":material/lock:")
+        st.info(tr("admin.attendance.this_month_s_payroll_is_finalised"), icon=":material/lock:")
     elif ctx.business.is_sample:
-        st.info("This is a sample business: its attendance stays as it is.", icon=":material/info:")
+        st.info(tr("admin.attendance.this_is_a_sample_business_its"), icon=":material/info:")
     elif not editable:
-        st.info(f"You have view-only access as **{ctx.role.label}**.", icon=":material/visibility:")
+        st.info(tr("admin.attendance.you_have_view_only_access_as", label=ctx.role.label), icon=":material/visibility:")
     for r in rows:
         with st.container(border=True, key=f"{KEY}_card_{r.staff_id}"):
             state = f":blue[{r.label}]" if r.status is not None else (tr("admin.attendance.gray_from_pay_setup", label=r.label) if r.weekly_off else f":orange[{NOT_MARKED}]")

@@ -7,7 +7,9 @@ or Imported + manual. Results here are kept separate from the verified Finance o
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import json
 from dataclasses import dataclass
@@ -475,7 +477,7 @@ def _saved_tab(services: AppServices, ctx: BusinessContext) -> None:
 
 def _summary_section() -> None:
     summary = _state()["summary"]
-    st.markdown("#### Results summary")
+    st.markdown(tr("finance.metrics_center.results_summary"))
     if not summary:
         st.caption(tr("finance.metrics_center.results_you_calculate_in_this_session"))
         return

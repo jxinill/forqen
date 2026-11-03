@@ -4,7 +4,9 @@ payments, suggestions and the safety buffer. Calculations: forqen/modules/financ
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 from datetime import timedelta
 
@@ -88,8 +90,8 @@ def _forecast(services: AppServices, ctx: BusinessContext, fc: Forecast) -> None
     elif fc.below_buffer:
         notice(tr("finance.forecast.the_balance_is_projected_to_go_2", safety_buffer_paise=money(fc.safety_buffer_paise, 0), below_buffer=len(fc.below_buffer), below_buffer2=fc.below_buffer[0]), title=tr("finance.forecast.below_your_safety_buffer"), tone="warning")  # fmt: skip
     show_chart(st, forecast_chart(fc.days, safety_buffer_paise=fc.safety_buffer_paise, lowest_day=fc.lowest.day))
-    st.caption(tr("finance.forecast.projected_balance_at_the_end_of_2") + (". Dashed line: your safety buffer" if fc.safety_buffer_paise
-               is not None else "") + ". Dot: the lowest point.")  # fmt: skip
+    st.caption(tr("finance.forecast.projected_balance_at_the_end_of_2") + (tr("finance.forecast.dashed_line_your_safety_buffer") if fc.safety_buffer_paise
+               is not None else "") + tr("finance.forecast.dot_the_lowest_point"))  # fmt: skip
 
     section_title(tr("finance.forecast.what_drives_the_dips"))
     for dip in fc.dips:
