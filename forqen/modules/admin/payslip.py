@@ -3,7 +3,7 @@ downloads or shares the file, and a wa.me link opens WhatsApp with the text fill
 
 from __future__ import annotations
 
-from forqen.i18n import in_english
+from forqen.i18n import in_english, tr
 
 import io
 from xml.sax.saxutils import escape
@@ -89,16 +89,8 @@ def file_name(line: PayLine, month: str) -> str:
     return f"payslip-{safe}-{month}.pdf"
 
 
-_MESSAGES = {
-    Language.ENGLISH: "Namaste {name}, here is your payslip from {business} for {month}. Net pay: {net}. Paid on: {paid}.",
-    Language.HINDI: "नमस्ते {name} जी, {business} की ओर से {month} की आपकी सैलरी स्लिप भेज रहे हैं। नेट पे: {net}। पेमेंट की तारीख: {paid}।",
-    Language.HINGLISH: "Namaste {name} ji, {business} ki taraf se {month} ki aapki salary slip bhej rahe hain. Net pay: {net}. Payment ki date: {paid}.",
-    Language.GUJARATI: "નમસ્તે {name}, {business} તરફથી {month} ની તમારી સેલરી સ્લિપ મોકલીએ છીએ. નેટ પે: {net}. પેમેન્ટની તારીખ: {paid}.",
-}
-
-
 def payslip_message(language: Language, line: PayLine, month: str, business: str) -> str:
-    return _MESSAGES[Language(language)].format(name=line.staff_name, business=business, month=month_label(month),
+    return tr("whatsapp.payslip", lang=Language(language).value).format(name=line.staff_name, business=business, month=month_label(month),
                                                 net=format_inr(line.net_paise, decimals=_decimals(line)), paid=payment_text(line)[0])  # fmt: skip
 
 

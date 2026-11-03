@@ -26,7 +26,7 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=CHART_PROFIT)
         .encode(
-            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, tr("sales.charts.labeloverlap"): "greedy"})),
+            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, "labelOverlap": "greedy"})),
             y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
             tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q")],
         )

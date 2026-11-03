@@ -1,0 +1,50 @@
+{
+"whatsapp.invoice.closing": {
+"status": "written earlier",
+"text": "धन्यवाद!"
+},
+"whatsapp.invoice.opening": {
+"status": "written earlier",
+"text": "नमस्ते {name} जी, {business} से बिल {number} भेज रहे हैं: {amount}, ड्यू डेट {due}। PDF साथ में है।"
+},
+"whatsapp.payslip": {
+"status": "written earlier",
+"text": "नमस्ते {name} जी, {business} की ओर से {month} की आपकी सैलरी स्लिप भेज रहे हैं। नेट पे: {net}। पेमेंट की तारीख: {paid}।"
+},
+"whatsapp.reminder.closing_final": {
+"status": "written earlier",
+"text": "प्लीज़ 3 दिन में पेमेंट कर दीजिए। कोई दिक्कत हो तो एक बार फ़ोन कर लीजिए।"
+},
+"whatsapp.reminder.closing_firm": {
+"status": "written earlier",
+"text": "प्लीज़ जल्दी पेमेंट करवा दीजिए। धन्यवाद।"
+},
+"whatsapp.reminder.closing_gentle": {
+"status": "written earlier",
+"text": "जब सुविधा हो, पेमेंट कर दीजिए। धन्यवाद!"
+},
+"whatsapp.reminder.line": {
+"status": "written earlier",
+"text": "• बिल {number}: {amount} (ड्यू डेट {due})"
+},
+"whatsapp.reminder.opening_final": {
+"status": "written earlier",
+"text": "नमस्ते {name} जी, {business} से आखिरी रिमाइंडर। पहले भी याद दिलाया था, पर यह पेमेंट अभी तक नहीं आया:"
+},
+"whatsapp.reminder.opening_firm": {
+"status": "written earlier",
+"text": "नमस्ते {name} जी, {business} से। इन बिलों की ड्यू डेट निकल चुकी है और पेमेंट अभी तक नहीं आया:"
+},
+"whatsapp.reminder.opening_gentle": {
+"status": "written earlier",
+"text": "नमस्ते {name} जी, {business} से याद दिलाना था कि यह पेमेंट अभी बाकी है:"
+},
+"whatsapp.reminder.total": {
+"status": "written earlier",
+"text": "कुल: {amount}"
+},
+"whatsapp.upi": {
+"status": "written earlier",
+"text": "UPI से पेमेंट: {upi}, अमाउंट {amount}"
+}
+}

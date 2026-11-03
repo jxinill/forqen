@@ -6,6 +6,8 @@ Module-agnostic: tools, routing rules and module-specific prompt wording all com
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import json
 import logging
 from collections.abc import Callable, Sequence
@@ -34,8 +36,7 @@ MAX_TOOL_CALLS = 6
 HISTORY_TURNS = 6
 GENERAL_ROLE = "business assistant"  # when several modules are available
 GENERAL_EXAMPLE = "what is a profit margin?"
-PRIVACY_BLOCK = ("a privacy check found a customer or supplier name in the data, so nothing was sent to the AI. "
-                 "Your verified figures are shown instead")  # fmt: skip
+PRIVACY_BLOCK = (lt("assistant.assistant.a_privacy_check_found_a_customer"))  # fmt: skip
 
 PLANNER_PROMPT = """You are the planning step of Forqen, {role} for small and medium-sized businesses in India.
 Decide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.
@@ -106,8 +107,7 @@ def results_payload(results: Sequence[ToolResult]) -> str:
     return json.dumps([r.payload() for r in results], ensure_ascii=False, indent=1)
 
 
-AI_OFF = ("AI is switched off for this business, so nothing was sent to an AI provider. These are the verified figures; "
-          "the Owner can switch AI on in Settings.")  # fmt: skip
+AI_OFF = (lt("assistant.assistant.ai_is_switched_off_for_this"))  # fmt: skip
 
 @dataclass
 class Assistant:
@@ -203,7 +203,7 @@ class Assistant:
         Home passes its selected reporting period; otherwise the last complete month."""
         question = question.strip()
         if not question:
-            raise ValueError("Empty question")
+            raise ValueError(tr("assistant.assistant.empty_question"))
         with financial_year(ctx.business.fy_start_month):
             return self._answer(ctx, question, history, share_names=share_names, default_period=default_period)
 
@@ -344,11 +344,10 @@ class Assistant:
         if unverified:
             # Core principle: an AI answer is shown only if every figure in it is verified. Otherwise the user sees the
             # verified figures, labelled; the AI's text is kept only for the answer details, marked as rejected.
-            reason = (f"the AI's answer contained {'a figure' if len(unverified) == 1 else 'figures'} that could not be "
-                      f"matched to your records ({', '.join(unverified)}), so it is not shown")  # fmt: skip
+            reason = (tr("assistant.assistant.the_ai_s_answer_contained_that", value='a figure' if len(unverified) == 1 else 'figures', unverified=', '.join(unverified)))  # fmt: skip
             logger.warning("AI answer rejected by the grounding check: %d unverified figure(s).", len(unverified))
             return AssistantAnswer(
-                question, offline_text(results, reason, heading="The AI's answer could not be verified"), AnswerMode.AI_REJECTED,
+                question, offline_text(results, reason, heading=tr("assistant.assistant.the_ai_s_answer_could_not")), AnswerMode.AI_REJECTED,
                 results, unverified, provider_label=label, error=reason, planned_by=planned_by, model=model,
                 rejected_text=reply.text,
             )  # fmt: skip
@@ -357,14 +356,14 @@ class Assistant:
                                planned_by=planned_by, model=model)  # fmt: skip
 
 
-def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = "AI explanation is not available") -> str:
+def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = lt("assistant.assistant.ai_explanation_is_not_available")) -> str:
     """A plain, non-AI rendering of verified results."""
     lines = [f"**{heading}**" + (f": {reason}" if reason else "."),
-             "These are the verified figures from your records that relate to your question — no AI was used to write this."]  # fmt: skip
+             tr("assistant.assistant.these_are_the_verified_figures_from")]  # fmt: skip
     for r in results:
         lines.append(f"\n**{r.title}**" + (f" · {r.period}" if r.period else ""))
         if r.error:
-            lines.append(f"- Could not calculate: {r.error}")
+            lines.append(tr("assistant.assistant.could_not_calculate", error=r.error))
         lines.extend(f"- {f.label}: {f.value}" for f in r.facts)
         for row in r.rows[:8]:
             if "observation" in row:
@@ -372,6 +371,6 @@ def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: st
             else:
                 lines.append("- " + " · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in row.items()))
         if len(r.rows) > 8:
-            lines.append(f"- … {len(r.rows) - 8} more in “Verified data used”")
-        lines.extend(f"- Missing: {m}" for m in r.missing)
+            lines.append(tr("assistant.assistant.more_in_verified_data_used", value=len(r.rows) - 8))
+        lines.extend(tr("assistant.assistant.missing", m=m) for m in r.missing)
     return "\n".join(lines)

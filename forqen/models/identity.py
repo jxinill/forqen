@@ -124,6 +124,7 @@ class User:
     id: str
     email: str
     display_name: str
+    language: str = ""  # "" means the business's default
 
     @property
     def first_name(self) -> str:

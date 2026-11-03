@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import LANGUAGES, lt, tr
 
 import hashlib
 import logging
@@ -252,6 +252,13 @@ class AccountService:
         self._repo.set_display_name(principal.user.id, name)
         self._repo.add_event("name_changed", user_id=principal.user.id)
         return name
+
+    def set_language(self, principal: Principal, language: str) -> None:
+        """This person's own language. "" means they follow the business's default."""
+        if language and language not in LANGUAGES:
+            raise ValidationError(tr("services.accounts.choose_a_language"))
+        self._repo.set_language(principal.user.id, language)
+        self._repo.add_event("language_changed", user_id=principal.user.id)
 
     # ------------------------------------------------------------------ passwords
 

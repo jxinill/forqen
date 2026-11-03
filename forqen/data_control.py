@@ -161,7 +161,7 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
                backups_note(services.settings.backup_keep_daily, services.settings.backup_keep_weekly)]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr(tr("data_control.readme_txt"), "\n".join(readme) + "\n")
+        zf.writestr("README.txt", "\n".join(readme) + "\n")
         for name, text in files.items():
             zf.writestr(name, "﻿" + text)  # a byte-order mark so spreadsheet programs read ₹ and names as UTF-8
         if files_logo is not None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import LANGUAGES, tr
 
 from dataclasses import fields
 
@@ -91,6 +91,14 @@ class BusinessService:
         self._businesses.set_payment_details(ctx.business.id, upi_id=upi, payee_name=payee)
         ctx.audit_log().record("business.payment_details", user_id=ctx.principal.user.id,
                                details="UPI ID " + ("set" if upi else "removed") + "; payment name " + (f"set to {payee}" if payee else "cleared") + ".")  # fmt: skip
+
+    def set_default_language(self, ctx: BusinessContext, language: str) -> None:
+        """For members who have not chosen a language. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        if language not in LANGUAGES:
+            raise ValidationError(tr("services.accounts.choose_a_language"))
+        self._businesses.set_default_language(ctx.business.id, language)
+        ctx.audit_log().record("business.default_language", user_id=ctx.principal.user.id, details=f"Default language set to {language}.")
 
     def set_choices(self, ctx: BusinessContext, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
         """AI explanations on or off, names shared with the AI or not, and the financial year start. Owner only."""

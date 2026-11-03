@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import re
 from datetime import datetime
 from html import escape
@@ -35,11 +37,11 @@ def timestamp(iso_value: str) -> str:
     except (TypeError, ValueError):
         return iso_value
     zone = moment.tzname() or ""
-    return f"{moment:%d %b %Y, %H:%M} {'UTC' if zone in ('UTC', '+00:00') else zone}".strip()
+    return f"{moment:%d %b %Y, %H:%M} {tr("design.formatting.utc") if zone in (tr("design.formatting.utc"), '+00:00') else zone}".strip()
 
 
 _PROVIDER_WORDS = ("gemini", "google")
-NEUTRAL_AI_ERROR = "The AI service could not answer right now"
+NEUTRAL_AI_ERROR = lt("design.formatting.the_ai_service_could_not_answer")
 
 
 def neutral_ai_text(text: str) -> str:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import DEFAULT_LANGUAGE, lt, set_language, tr
 
 import logging
 
@@ -99,6 +99,7 @@ def run() -> None:
 
 
 def _run() -> None:
+    set_language(DEFAULT_LANGUAGE)  # before anyone is known: the sign-in page
     st.set_page_config(
         page_title=tr("main.forqen"),
         page_icon=str(ICON),
@@ -114,7 +115,7 @@ def _run() -> None:
         st.caption(tr("main.compare_your_env_file_with_env"))
         st.stop()
     # Streamlit's own error display (anything that still escapes): full details in development, nothing elsewhere.
-    st.set_option(tr("main.client_showerrordetails"), "full" if services.settings.shows_error_details else "none")
+    st.set_option("client.showErrorDetails", "full" if services.settings.shows_error_details else "none")
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
 
@@ -128,6 +129,7 @@ def _run() -> None:
             st.session_state.pop(SESSION_TOKEN, None)
             _signed_out_navigation(services)
             return
+        set_language(principal.user.language or DEFAULT_LANGUAGE)
         if services.accounts.must_change_password(principal):
             st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title=tr("main.choose_a_new_password"),
                                    icon=":material/key:", url_path="change-password", default=True)],
@@ -142,6 +144,9 @@ def _run() -> None:
         if principal is None:
             principal = _sidebar_identity(identity_box, services)
         ctx = _sidebar_business(business_box, services, principal)
+        if ctx is not None:
+            st.session_state["fq_business_language"] = ctx.business.default_language
+            set_language(principal.user.language or ctx.business.default_language)
         if principal.authenticated:
             _sidebar_user(identity_box, services, principal, ctx)
     except ForqenError as exc:

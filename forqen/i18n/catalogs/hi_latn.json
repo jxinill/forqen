@@ -1,0 +1,50 @@
+{
+"whatsapp.invoice.closing": {
+"status": "written earlier",
+"text": "Dhanyavaad!"
+},
+"whatsapp.invoice.opening": {
+"status": "written earlier",
+"text": "Namaste {name} ji, {business} se bill {number} bhej rahe hain: {amount}, due date {due}. PDF saath mein hai."
+},
+"whatsapp.payslip": {
+"status": "written earlier",
+"text": "Namaste {name} ji, {business} ki taraf se {month} ki aapki salary slip bhej rahe hain. Net pay: {net}. Payment ki date: {paid}."
+},
+"whatsapp.reminder.closing_final": {
+"status": "written earlier",
+"text": "Please 3 din mein payment kar dijiye. Koi problem ho toh ek baar phone kar lijiye."
+},
+"whatsapp.reminder.closing_firm": {
+"status": "written earlier",
+"text": "Please jaldi payment karwa dijiye. Thank you."
+},
+"whatsapp.reminder.closing_gentle": {
+"status": "written earlier",
+"text": "Jab suvidha ho, payment kar dijiye. Dhanyavaad!"
+},
+"whatsapp.reminder.line": {
+"status": "written earlier",
+"text": "• Bill {number}: {amount} (due date {due})"
+},
+"whatsapp.reminder.opening_final": {
+"status": "written earlier",
+"text": "Namaste {name} ji, {business} se last reminder. Pehle bhi yaad dilaya tha, par yeh payment abhi tak nahi aaya:"
+},
+"whatsapp.reminder.opening_firm": {
+"status": "written earlier",
+"text": "Namaste {name} ji, {business} se. In bills ki due date nikal chuki hai aur payment abhi tak nahi aaya:"
+},
+"whatsapp.reminder.opening_gentle": {
+"status": "written earlier",
+"text": "Namaste {name} ji, {business} ki taraf se yaad dilana tha ki yeh payment abhi baaki hai:"
+},
+"whatsapp.reminder.total": {
+"status": "written earlier",
+"text": "Total: {amount}"
+},
+"whatsapp.upi": {
+"status": "written earlier",
+"text": "UPI se payment: {upi}, amount {amount}"
+}
+}

@@ -1302,6 +1302,13 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             *(f"CREATE TRIGGER finance_tally_masters_{op.lower()}_revision AFTER {op} ON finance_tally_masters BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        30,
+        (  # Each person's language, and the business's default for members who have not chosen one.
+            "ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN default_language TEXT NOT NULL DEFAULT 'en'",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

@@ -188,6 +188,7 @@ class BusinessProfile:
     created_at: str
     updated_at: str
     is_sample: bool = False  # a sample business: synthetic data only, never mixed with a real business
+    default_language: str = "en"  # for members who have not chosen a language
     ai_enabled: bool = False  # AI explanations; off means no request is ever made to an AI provider
     share_names: bool = False  # customer and supplier names sent to the AI (hidden by default)
     fy_start_month: int = 4  # the month the financial year starts (April in India)

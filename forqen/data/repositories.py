@@ -32,6 +32,7 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         is_sample=bool(row["is_sample"]),
+        default_language=row["default_language"],
         ai_enabled=bool(row["ai_enabled"]),
         share_names=bool(row["share_names"]),
         fy_start_month=int(row["fy_start_month"]),
@@ -46,7 +47,7 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
 
 
 def _to_user(row: sqlite3.Row) -> User:
-    return User(id=row["id"], email=row["email"], display_name=row["display_name"])
+    return User(id=row["id"], email=row["email"], display_name=row["display_name"], language=row["language"])
 
 
 class UserRepository:
@@ -98,6 +99,10 @@ class BusinessRepository:
                 ),
             )  # fmt: skip
         return self.get(business_id)
+
+    def set_default_language(self, business_id: str, language: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET default_language = ?, updated_at = ? WHERE id = ?", (language, utc_now(), business_id))
 
     def set_choices(self, business_id: str, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
         if not 1 <= fy_start_month <= 12:

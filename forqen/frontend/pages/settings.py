@@ -4,7 +4,7 @@ business's data and the Privacy page. Each section shows only what the person's 
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import LANGUAGES, lt, set_language, tr
 
 import pandas as pd
 import streamlit as st
@@ -30,6 +30,9 @@ def _saved(message: str) -> None:
     st.rerun()
 
 
+BUSINESS_LANGUAGE = "fq_business_language"  # kept by the app shell
+
+
 def _account(services: AppServices, principal: Principal) -> None:
     section_title(tr("settings.account"))
     with st.container(border=True):
@@ -43,6 +46,7 @@ def _account(services: AppServices, principal: Principal) -> None:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
                     _saved(tr("settings.your_name_was_saved"))
+    _language(services, principal)
     with st.expander(tr("settings.change_password"), icon=":material/key:"):
         st.caption(tr("settings.changing_your_password_signs_you_out"))
         _change_password_form(services, principal)
@@ -65,6 +69,26 @@ def _account(services: AppServices, principal: Principal) -> None:
             if str(key).startswith("fq_"):
                 del st.session_state[key]
         st.rerun()
+
+
+def _language(services: AppServices, principal: Principal) -> None:
+    """A member who has not chosen follows the business's default."""
+    options = ["", *LANGUAGES]
+    chosen = st.selectbox(tr("settings.language"), options, index=options.index(principal.user.language if principal.user.language in options else ""), key="fq_settings_language", help=tr("settings.language_help"),
+                          format_func=lambda code: LANGUAGES.get(code) or tr("settings.language_business_default", name=LANGUAGES.get(st.session_state.get(BUSINESS_LANGUAGE, "en"), "English")))  # fmt: skip
+    if chosen != principal.user.language:
+        services.accounts.set_language(principal, chosen)
+        set_language(chosen or st.session_state.get(BUSINESS_LANGUAGE, "en"))
+        _saved(tr("settings.language_saved"))
+
+
+def _default_language(services: AppServices, ctx: BusinessContext) -> None:
+    codes = list(LANGUAGES)
+    chosen = st.selectbox(tr("settings.default_language"), codes, index=codes.index(ctx.business.default_language if ctx.business.default_language in codes else "en"), format_func=LANGUAGES.get,
+                          key="fq_settings_default_language", help=tr("settings.default_language_help"))  # fmt: skip
+    if chosen != ctx.business.default_language:
+        services.businesses.set_default_language(ctx, chosen)
+        _saved(tr("settings.default_language_saved"))
 
 
 def _business(services: AppServices, ctx: BusinessContext) -> None:

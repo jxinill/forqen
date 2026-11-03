@@ -1,0 +1,50 @@
+{
+"whatsapp.invoice.closing": {
+"status": "written earlier",
+"text": "આભાર!"
+},
+"whatsapp.invoice.opening": {
+"status": "written earlier",
+"text": "નમસ્તે {name}, {business} તરફથી બિલ {number} મોકલીએ છીએ: {amount}, છેલ્લી તારીખ {due}. PDF સાથે છે."
+},
+"whatsapp.payslip": {
+"status": "written earlier",
+"text": "નમસ્તે {name}, {business} તરફથી {month} ની તમારી સેલરી સ્લિપ મોકલીએ છીએ. નેટ પે: {net}. પેમેન્ટની તારીખ: {paid}."
+},
+"whatsapp.reminder.closing_final": {
+"status": "written earlier",
+"text": "મહેરબાની કરીને 3 દિવસમાં પેમેન્ટ કરી દેશો, અથવા કોઈ તકલીફ હોય તો અમને ફોન કરશો."
+},
+"whatsapp.reminder.closing_firm": {
+"status": "written earlier",
+"text": "મહેરબાની કરીને વહેલી તકે પેમેન્ટ કરી દેશો. આભાર."
+},
+"whatsapp.reminder.closing_gentle": {
+"status": "written earlier",
+"text": "અનુકૂળતાએ પેમેન્ટ કરી દેશો. આભાર!"
+},
+"whatsapp.reminder.line": {
+"status": "written earlier",
+"text": "• બિલ {number}: {amount} (છેલ્લી તારીખ {due})"
+},
+"whatsapp.reminder.opening_final": {
+"status": "written earlier",
+"text": "નમસ્તે {name}, {business} તરફથી છેલ્લું રિમાઇન્ડર. અગાઉ યાદ અપાવ્યા છતાં આ પેમેન્ટ હજી મળ્યું નથી:"
+},
+"whatsapp.reminder.opening_firm": {
+"status": "written earlier",
+"text": "નમસ્તે {name}, {business} તરફથી. આ બિલોનું પેમેન્ટ હવે બાકી નીકળે છે:"
+},
+"whatsapp.reminder.opening_gentle": {
+"status": "written earlier",
+"text": "નમસ્તે {name}, {business} તરફથી એક નાનું રિમાઇન્ડર. આ પેમેન્ટ હજી બાકી છે:"
+},
+"whatsapp.reminder.total": {
+"status": "written earlier",
+"text": "કુલ: {amount}"
+},
+"whatsapp.upi": {
+"status": "written earlier",
+"text": "UPI થી પેમેન્ટ: {upi}, રકમ {amount}"
+}
+}

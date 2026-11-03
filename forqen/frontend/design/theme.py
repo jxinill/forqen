@@ -46,7 +46,7 @@ _CSS = """
 
 /* ---------- Base ---------- */
 html, body, .stApp, [data-testid="stSidebar"], button, input, textarea, select {
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Segoe UI', system-ui, -apple-system, sans-serif; }
 .stApp { background: var(--fq-canvas); }
 .block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1320px; }
 h1, h2, h3, h4 { letter-spacing: -.015em; }

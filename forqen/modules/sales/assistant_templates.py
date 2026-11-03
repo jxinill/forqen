@@ -7,6 +7,8 @@ counts orders placed, not money received.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
 
 SUMMARY = "sales.get_sales_summary"
@@ -17,7 +19,7 @@ WEEKDAYS = "sales.get_sales_by_weekday"
 LAPSED = "sales.get_lapsed_customers"
 MY = r"(?:my |our |the )?"
 LIST = 5
-BOOKED_NOTE = "Sales booked counts orders placed, not money received."
+BOOKED_NOTE = lt("sales.assistant_templates.sales_booked_counts_orders_placed_not")
 
 
 def _sentence(text: str) -> str:
@@ -28,8 +30,8 @@ def _empty(inp: TemplateInput, tool: str) -> str | None:
     result = inp.result(tool)
     if result.facts or result.rows:
         return None
-    reason = result.missing[0] if result.missing else "No sales orders are recorded yet."
-    return f"{inp.when}, there is nothing to show: {_sentence(reason)}"
+    reason = result.missing[0] if result.missing else tr("sales.assistant_templates.no_sales_orders_are_recorded_yet")
+    return tr("sales.assistant_templates.there_is_nothing_to_show", when=inp.when, reason=_sentence(reason))
 
 
 def _orders(n: int) -> str:
@@ -46,17 +48,14 @@ def _notes(inp: TemplateInput, tool: str) -> list[str]:
 def sales_summary(inp: TemplateInput) -> str:
     if empty := _empty(inp, SUMMARY):
         return empty
-    orders = inp.amount(SUMMARY, "Orders")
+    orders = inp.amount(SUMMARY, tr("sales.assistant_templates.orders"))
     if not orders:
-        return f"{inp.when}, no completed orders were placed. {BOOKED_NOTE}"
-    lines = [f"{inp.when}, you booked {inp.value(SUMMARY, 'Sales booked')} of sales from {inp.value(SUMMARY, 'Orders')} "
-             f"completed order{'s' if orders != 1 else ''}, an average order value of {inp.value(SUMMARY, 'Average order value')}."]  # fmt: skip
-    if change := inp.value(SUMMARY, "Change in Sales booked"):
-        lines.append(f"Against the period of the same length just before ({inp.value(SUMMARY, 'Sales booked in the previous period')} "
-                     f"of Sales booked), that is a change of {change}.")  # fmt: skip
-    if inp.amount(SUMMARY, "Cancelled orders (not counted)"):
-        lines.append(f"{inp.value(SUMMARY, 'Cancelled orders (not counted)')} cancelled orders worth "
-                     f"{inp.value(SUMMARY, 'Value of cancelled orders (not counted)')} are not counted.")  # fmt: skip
+        return tr("sales.assistant_templates.no_completed_orders_were_placed", when=inp.when, BOOKED_NOTE=BOOKED_NOTE)
+    lines = [tr("sales.assistant_templates.you_booked_of_sales_from_completed", when=inp.when, SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.sales_booked")), SUMMARY2=inp.value(SUMMARY, tr("sales.assistant_templates.orders")), value='s' if orders != 1 else '', SUMMARY3=inp.value(SUMMARY, tr("sales.assistant_templates.average_order_value")))]  # fmt: skip
+    if change := inp.value(SUMMARY, tr("sales.assistant_templates.change_in_sales_booked")):
+        lines.append(tr("sales.assistant_templates.against_the_period_of_the_same", SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.sales_booked_in_the_previous_period")), change=change))  # fmt: skip
+    if inp.amount(SUMMARY, tr("sales.assistant_templates.cancelled_orders_not_counted")):
+        lines.append(tr("sales.assistant_templates.cancelled_orders_worth_are_not_counted", SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.cancelled_orders_not_counted")), SUMMARY2=inp.value(SUMMARY, tr("sales.assistant_templates.value_of_cancelled_orders_not_counted"))))  # fmt: skip
     lines.append(BOOKED_NOTE)
     return " ".join(lines)
 
@@ -66,8 +65,8 @@ def best_products(inp: TemplateInput) -> str:
         return empty
     rows = inp.result(PRODUCTS).rows
     if not rows:
-        return f"{inp.when}, no products were sold. " + " ".join(_notes(inp, PRODUCTS))
-    lines = [f"{inp.when}, your best-selling products by Sales booked were:"]
+        return tr("sales.assistant_templates.no_products_were_sold", when=inp.when) + " ".join(_notes(inp, PRODUCTS))
+    lines = [tr("sales.assistant_templates.your_best_selling_products_by_sales", when=inp.when)]
     lines += [f"{r['rank']}. {r['product']}: {r['sales_booked']} ({r['quantity']}, {_orders(r['orders'])})"
               for r in rows[:LIST]]  # fmt: skip
     lines += _notes(inp, PRODUCTS) + [BOOKED_NOTE]
@@ -78,14 +77,11 @@ def top_customers(inp: TemplateInput) -> str:
     if empty := _empty(inp, CUSTOMERS):
         return empty
     rows = inp.result(CUSTOMERS).rows
-    share = (f"Named customers accounted for {inp.value(CUSTOMERS, 'Sales booked from named customers')} "
-             f"({inp.value(CUSTOMERS, 'Share from named customers')}) of your {inp.value(CUSTOMERS, 'Sales booked')} of Sales "
-             f"booked; {inp.value(CUSTOMERS, 'Sales booked with no named customer')} came from orders with no customer name.")  # fmt: skip
+    share = (tr("sales.assistant_templates.named_customers_accounted_for_of_your", CUSTOMERS=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked_from_named_customers")), CUSTOMERS2=inp.value(CUSTOMERS, tr("sales.assistant_templates.share_from_named_customers")), CUSTOMERS3=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked")), CUSTOMERS4=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked_with_no_named_customer"))))  # fmt: skip
     if not rows:  # too few named customers for a ranking to mean anything: the tool says so
-        return f"{inp.when}, there is no customer ranking to give. " + " ".join(_notes(inp, CUSTOMERS)) + f" {share}"
-    lines = [f"{inp.when}, your biggest customers by Sales booked were:"]
-    lines += [f"{r['rank']}. {r['customer']}: {r['sales_booked']} from {_orders(r['orders'])} "
-              f"(last order {r['last_order']})" for r in rows[:LIST]]  # fmt: skip
+        return tr("sales.assistant_templates.there_is_no_customer_ranking_to", when=inp.when) + " ".join(_notes(inp, CUSTOMERS)) + f" {share}"
+    lines = [tr("sales.assistant_templates.your_biggest_customers_by_sales_booked", when=inp.when)]
+    lines += [tr("sales.assistant_templates.from_last_order", r=r['rank'], r2=r['customer'], r3=r['sales_booked'], r4=_orders(r['orders']), r5=r['last_order']) for r in rows[:LIST]]  # fmt: skip
     lines += [share, BOOKED_NOTE]
     return "\n".join(lines)
 
@@ -95,10 +91,9 @@ def channels(inp: TemplateInput) -> str:
         return empty
     rows = inp.result(CHANNELS).rows
     if not rows:
-        return f"{inp.when}, no completed orders were placed. {BOOKED_NOTE}"
+        return tr("sales.assistant_templates.no_completed_orders_were_placed", when=inp.when, BOOKED_NOTE=BOOKED_NOTE)
     most = max(rows, key=lambda r: r["orders"])
-    lines = [f"{inp.when}, most of your orders came through {most['channel']}: {_orders(most['orders'])}, "
-             f"{most['sales_booked']} of Sales booked ({most['share']}). All channels:"]  # fmt: skip
+    lines = [tr("sales.assistant_templates.most_of_your_orders_came_through", when=inp.when, most=most['channel'], most2=_orders(most['orders']), most3=most['sales_booked'], most4=most['share'])]  # fmt: skip
     lines += [f"- {r['channel']}: {_orders(r['orders'])}, {r['sales_booked']} ({r['share']})" for r in rows]
     lines.append(BOOKED_NOTE)
     return "\n".join(lines)
@@ -107,14 +102,14 @@ def channels(inp: TemplateInput) -> str:
 def busiest_days(inp: TemplateInput) -> str:
     if empty := _empty(inp, WEEKDAYS):
         return empty
-    busiest = inp.value(WEEKDAYS, "Busiest day on average")
+    busiest = inp.value(WEEKDAYS, tr("sales.assistant_templates.busiest_day_on_average"))
     row = next((r for r in inp.result(WEEKDAYS).rows if r["day"] == busiest), None)
-    lines = [f"{inp.when}, your busiest day on average was {busiest}"
-             + (f", with {row['average_per_day']} of Sales booked per {busiest} ({_orders(row['orders'])} in all)." if row else ".")]  # fmt: skip
-    if weekend := inp.value(WEEKDAYS, "Weekend share (Saturday and Sunday)"):
-        lines.append(f"Saturdays and Sundays together brought {weekend} of Sales booked.")
-    lines.append("By day of the week:")
-    lines += [f"- {r['day']}: {r['sales_booked']} from {_orders(r['orders'])} ({r['average_per_day']} per day on average)"
+    lines = [tr("sales.assistant_templates.your_busiest_day_on_average_was", when=inp.when, busiest=busiest)
+             + (tr("sales.assistant_templates.with_of_sales_booked_per_in", row=row['average_per_day'], busiest=busiest, row2=_orders(row['orders'])) if row else ".")]  # fmt: skip
+    if weekend := inp.value(WEEKDAYS, tr("sales.assistant_templates.weekend_share_saturday_and_sunday")):
+        lines.append(tr("sales.assistant_templates.saturdays_and_sundays_together_brought_of", weekend=weekend))
+    lines.append(tr("sales.assistant_templates.by_day_of_the_week"))
+    lines += [tr("sales.assistant_templates.from_per_day_on_average", r=r['day'], r2=r['sales_booked'], r3=_orders(r['orders']), r4=r['average_per_day'])
               for r in inp.result(WEEKDAYS).rows]  # fmt: skip
     return " ".join(lines[:2]) + "\n" + "\n".join(lines[2:])
 
@@ -122,14 +117,12 @@ def busiest_days(inp: TemplateInput) -> str:
 def lapsed_customers(inp: TemplateInput) -> str:
     if empty := _empty(inp, LAPSED):
         return empty
-    lapsed, regulars = inp.amount(LAPSED, "Lapsed customers"), inp.value(LAPSED, "Regular customers in the earlier window")
-    rule = ("a regular customer here is one with at least 3 completed orders in the earlier window, and one who stopped "
-            "has placed none in the last 60 days")  # fmt: skip
+    lapsed, regulars = inp.amount(LAPSED, tr("sales.assistant_templates.lapsed_customers")), inp.value(LAPSED, tr("sales.assistant_templates.regular_customers_in_the_earlier_window"))
+    rule = (tr("sales.assistant_templates.a_regular_customer_here_is_one"))  # fmt: skip
     if not lapsed:
-        return f"{inp.when}, none of your {regulars} regular customers has stopped buying ({rule})."
-    lines = [f"{inp.when}, {inp.value(LAPSED, 'Lapsed customers')} of your {regulars} regular customers have stopped buying ({rule}):"]
-    lines += [f"- {r['customer']}: {_orders(r['orders_in_earlier_window'])} worth {r['sales_booked_in_earlier_window']} earlier; "
-              f"last order on {r['last_order']}, {r['days_since_last_order']} days ago" for r in inp.result(LAPSED).rows[:LIST]]  # fmt: skip
+        return tr("sales.assistant_templates.none_of_your_regular_customers_has", when=inp.when, regulars=regulars, rule=rule)
+    lines = [tr("sales.assistant_templates.of_your_regular_customers_have_stopped", when=inp.when, LAPSED=inp.value(LAPSED, tr("sales.assistant_templates.lapsed_customers")), regulars=regulars, rule=rule)]
+    lines += [tr("sales.assistant_templates.worth_earlier_last_order_on_days", r=r['customer'], r2=_orders(r['orders_in_earlier_window']), r3=r['sales_booked_in_earlier_window'], r4=r['last_order'], r5=r['days_since_last_order']) for r in inp.result(LAPSED).rows[:LIST]]  # fmt: skip
     return "\n".join(lines)
 
 
