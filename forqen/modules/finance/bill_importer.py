@@ -48,9 +48,9 @@ FIELDS = (
     # Optional GST (all empty = tax not recorded; when given, taxable + CGST + SGST + IGST must equal the amount).
     BillField("supplier_gstin", lt("finance.bill_importer.supplier_gstin"), ("supplier gstin", "gstin", "gst number", "gst no", "gstin uin")),
     BillField("taxable", lt("finance.bill_importer.taxable_value"), ("taxable value", "taxable", "taxable amount", "assessable value")),
-    BillField("cgst", lt("finance.bill_importer.cgst"), ("cgst", "cgst amount", "central tax")),
-    BillField("sgst", lt("finance.bill_importer.sgst"), ("sgst", "sgst amount", "utgst", "state tax")),
-    BillField("igst", lt("finance.bill_importer.igst"), ("igst", "igst amount", "integrated tax")),
+    BillField("cgst", "CGST", ("cgst", "cgst amount", "central tax")),
+    BillField("sgst", "SGST", ("sgst", "sgst amount", "utgst", "state tax")),
+    BillField("igst", "IGST", ("igst", "igst amount", "integrated tax")),
     BillField("round_off", lt("finance.bill_importer.round_off"), ("round off", "rounding", "rounded off", "round off amount")),
 )  # fmt: skip
 FIELD_BY_KEY = {f.key: f for f in FIELDS}
@@ -155,7 +155,7 @@ def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existi
                 days = credit_days.get(name_key(supplier))
                 due = suggested_due_date(bill_date, days)
                 notes.append(tr("finance.bill_importer.no_due_date_suggested_from_the", due=due)
-                             + (tr("finance.bill_importer.credit_days", days=days) if days is not None else tr("finance.bill_importer.usual_30_days_no_credit_days")))  # fmt: skip
+                             + (tr("finance.bill_importer.credit_days", days=days) if days is not None else "usual 30 days (no credit days set)."))  # fmt: skip
             try:
                 amount = parse_amount(raw.get("amount"))
             except ValueError as exc:
@@ -165,7 +165,7 @@ def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existi
                 category = BillCategory.OTHER
                 notes.append(tr("finance.bill_importer.category_is_not_one_of_forqen", value=cell_text(raw.get('category'))))
             taxable, cgst, sgst, igst = (_optional_amount(raw.get(k), label) for k, label in
-                                         (("taxable", tr("finance.bill_importer.taxable_value")), ("cgst", tr("finance.bill_importer.cgst")), ("sgst", tr("finance.bill_importer.sgst")), ("igst", tr("finance.bill_importer.igst"))))  # fmt: skip
+                                         (("taxable", tr("finance.bill_importer.taxable_value")), ("cgst", "CGST"), ("sgst", "SGST"), ("igst", "IGST")))  # fmt: skip
             draft = BillDraft(supplier, number, bill_date, due, amount, category, cell_text(raw.get("notes")),
                               cell_text(raw.get("supplier_gstin")), taxable, cgst, sgst, igst, _round_off(raw.get("round_off"))).validated(today)  # fmt: skip
         except ValidationError as exc:

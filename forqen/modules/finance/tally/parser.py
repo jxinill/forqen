@@ -30,9 +30,9 @@ CHUNK = 64 * 1024
 
 _RAW_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _CHAR_REFERENCE = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
-_RECORDS = {lt("finance.tally.parser.group"), lt("finance.tally.parser.ledger"), lt("finance.tally.parser.stockitem"), lt("finance.tally.parser.vouchertype"), lt("finance.tally.parser.voucher"), lt("finance.tally.parser.svfromdate")}
-_ENTRY_TAGS = {lt("finance.tally.parser.allledgerentries_list"), lt("finance.tally.parser.ledgerentries_list")}
-_ITEM_TAGS = {lt("finance.tally.parser.allinventoryentries_list"), lt("finance.tally.parser.inventoryentries_list")}
+_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER", "SVFROMDATE"}
+_ENTRY_TAGS = {"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST"}
+_ITEM_TAGS = {"ALLINVENTORYENTRIES.LIST", "INVENTORYENTRIES.LIST"}
 
 
 @dataclass(frozen=True)
@@ -243,7 +243,7 @@ def parse_tally(data: bytes) -> TallyFile:
 
 
 def _name(node: _Node) -> str:
-    return " ".join((node.attrs.get("NAME") or node.value(tr("finance.tally.parser.name")) or next((c.value(tr("finance.tally.parser.name")) for c in node.children if c.tag == "NAME.LIST"), "")).split())
+    return " ".join((node.attrs.get("NAME") or node.value("NAME") or next((c.value("NAME") for c in node.children if c.tag == "NAME.LIST"), "")).split())
 
 
 def _take(node: _Node, file: TallyFile) -> None:
@@ -255,15 +255,15 @@ def _take(node: _Node, file: TallyFile) -> None:
     elif not name:
         return
     elif node.tag == "GROUP":
-        file.groups[name] = _spaced(node.value(tr("finance.tally.parser.parent")))
+        file.groups[name] = _spaced(node.value("PARENT"))
     elif node.tag == "VOUCHERTYPE":
-        file.voucher_types[name] = _spaced(node.value(tr("finance.tally.parser.parent")))
+        file.voucher_types[name] = _spaced(node.value("PARENT"))
     elif node.tag == "LEDGER":
         opening, bills, problem = _opening(node)
-        file.ledgers[name] = Ledger(name, _spaced(node.value(tr("finance.tally.parser.parent"))), (node.value(tr("finance.tally.parser.partygstin")) or node.value(tr("finance.tally.parser.gstin")) or "").upper(), _spaced(node.value(tr("finance.tally.parser.ledstatename"))), opening, bills, problem)
+        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or "").upper(), _spaced(node.value("LEDSTATENAME")), opening, bills, problem)
     elif node.tag == "STOCKITEM":
-        hsn = node.value(tr("finance.tally.parser.hsncode")) or node.value(tr("finance.tally.parser.gsthsncode")) or next((c.value(tr("finance.tally.parser.hsncode")) for c in node.all({tr("finance.tally.parser.gstdetails_list"), tr("finance.tally.parser.hsndetails_list")}) if c.value(tr("finance.tally.parser.hsncode"))), "")
-        file.stock_items[name] = StockItem(name, _spaced(node.value(tr("finance.tally.parser.baseunits"))), hsn)
+        hsn = node.value("HSNCODE") or node.value("GSTHSNCODE") or next((c.value("HSNCODE") for c in node.all({"GSTDETAILS.LIST", "HSNDETAILS.LIST"}) if c.value("HSNCODE")), "")
+        file.stock_items[name] = StockItem(name, _spaced(node.value("BASEUNITS")), hsn)
 
 
 def _day(text: str) -> date | None:
@@ -276,11 +276,11 @@ def _day(text: str) -> date | None:
 def _opening(node: _Node) -> tuple[int, tuple[OpeningBill, ...], str]:
     """A ledger's opening balance and, where Tally keeps them, the bills that make it up."""
     try:
-        total = paise(node.value(tr("finance.tally.parser.openingbalance")) or "0")
+        total = paise(node.value("OPENINGBALANCE") or "0")
         bills = []
-        for b in node.all({tr("finance.tally.parser.billallocations_list")}):
+        for b in node.all({"BILLALLOCATIONS.LIST"}):
             days = re.match(r"\s*([0-9]+)", b.value("BILLCREDITPERIOD"))
-            bills.append(OpeningBill(_spaced(b.value(tr("finance.tally.parser.name"))), _day(b.value(tr("finance.tally.parser.billdate"))), int(days[1]) if days else None, paise(b.value(tr("finance.tally.parser.openingbalance")) or "0")))
+            bills.append(OpeningBill(_spaced(b.value("NAME")), _day(b.value("BILLDATE")), int(days[1]) if days else None, paise(b.value("OPENINGBALANCE") or "0")))
     except ValueError as exc:
         return 0, (), tr("finance.tally.parser.the_opening_balance_could_not_be", exc=exc)
     return total, tuple(bills), ""
@@ -312,30 +312,30 @@ def _rate(text: str) -> int | None:
 
 
 def _entry(node: _Node) -> Entry:
-    bills = tuple(BillAllocation(_spaced(b.value(tr("finance.tally.parser.name"))), _spaced(b.value(tr("finance.tally.parser.billtype"))), abs(paise(b.value(tr("finance.tally.parser.amount")) or "0"))) for b in node.all({tr("finance.tally.parser.billallocations_list")}))
-    return Entry(_spaced(node.value(tr("finance.tally.parser.ledgername"))), paise(node.value(tr("finance.tally.parser.amount")) or "0"), bills)
+    bills = tuple(BillAllocation(_spaced(b.value("NAME")), _spaced(b.value("BILLTYPE")), abs(paise(b.value("AMOUNT") or "0"))) for b in node.all({"BILLALLOCATIONS.LIST"}))
+    return Entry(_spaced(node.value("LEDGERNAME")), paise(node.value("AMOUNT") or "0"), bills)
 
 
 def _voucher(node: _Node) -> Voucher:
-    type_name = _spaced(node.value(tr("finance.tally.parser.vouchertypename")) or node.attrs.get("VCHTYPE", ""))
-    number = _spaced(node.value(tr("finance.tally.parser.vouchernumber")))
-    raw_day = node.value(tr("finance.tally.parser.date"))
+    type_name = _spaced(node.value("VOUCHERTYPENAME") or node.attrs.get("VCHTYPE", ""))
+    number = _spaced(node.value("VOUCHERNUMBER"))
+    raw_day = node.value("DATE")
     entries, items, problem, day = [], [], "", None
     try:
         day = date(int(raw_day[:4]), int(raw_day[4:6]), int(raw_day[6:8]))
     except ValueError:
         problem = tr("finance.tally.parser.the_date_could_not_be_read", raw_day=raw_day)
-    key = node.value(tr("finance.tally.parser.guid")) or node.attrs.get("REMOTEID") or f"{type_name}|{number}|{raw_day}"
+    key = node.value("GUID") or node.attrs.get("REMOTEID") or f"{type_name}|{number}|{raw_day}"
     try:
         entries = [_entry(e) for e in node.all(_ENTRY_TAGS)]
         for item in node.all(_ITEM_TAGS):
-            quantity, unit = _quantity(item.value(tr("finance.tally.parser.billedqty")) or item.value(tr("finance.tally.parser.actualqty")))
-            items.append(Item(_spaced(item.value(tr("finance.tally.parser.stockitemname"))), quantity, unit, _rate(item.value(tr("finance.tally.parser.rate"))), abs(paise(item.value(tr("finance.tally.parser.amount")) or "0"))))
-            entries += [_entry(a) for a in item.all({tr("finance.tally.parser.accountingallocations_list")})]  # an invoice keeps its sales or purchase ledger here
+            quantity, unit = _quantity(item.value("BILLEDQTY") or item.value("ACTUALQTY"))
+            items.append(Item(_spaced(item.value("STOCKITEMNAME")), quantity, unit, _rate(item.value("RATE")), abs(paise(item.value("AMOUNT") or "0"))))
+            entries += [_entry(a) for a in item.all({"ACCOUNTINGALLOCATIONS.LIST"})]  # an invoice keeps its sales or purchase ledger here
     except ValueError as exc:
         problem = tr("finance.tally.parser.the_amount_could_not_be_read", exc=exc)
-    flags = (node.value(tr("finance.tally.parser.iscancelled")), node.value(tr("finance.tally.parser.isoptional")), node.value(tr("finance.tally.parser.isdeleted")))
-    return Voucher(key, type_name, number, day, _spaced(node.value(tr("finance.tally.parser.partyledgername")) or node.value(tr("finance.tally.parser.partyname"))), _spaced(node.value(tr("finance.tally.parser.reference"))), _spaced(node.value(tr("finance.tally.parser.narration")))[:500],
+    flags = (node.value("ISCANCELLED"), node.value("ISOPTIONAL"), node.value("ISDELETED"))
+    return Voucher(key, type_name, number, day, _spaced(node.value("PARTYLEDGERNAME") or node.value("PARTYNAME")), _spaced(node.value("REFERENCE")), _spaced(node.value("NARRATION"))[:500],
                    any(f.lower() == "yes" for f in flags), tuple(entries), tuple(items), problem)  # fmt: skip
 
 

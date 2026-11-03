@@ -56,7 +56,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     for s in summary:
         p = products.get(s.product_id)
         rows.append({
-            tr("sales.products.product"): s.name, tr("sales.products.sku"): (p.sku if p else "") or "—", tr("sales.products.category"): (p.category if p else "") or "—",
+            tr("sales.products.product"): s.name, "SKU": (p.sku if p else "") or "—", tr("sales.products.category"): (p.category if p else "") or "—",
             tr("sales.products.unit"): s.unit.label, tr("sales.products.default_price"): money(p.default_price_paise) if p and p.default_price_paise is not None else "—",
             tr("sales.products.quantity_sold"): f"{quantity(s.quantity)}", tr("sales.products.orders"): s.orders, tr("sales.products.sales_booked"): s.booked_paise / 100,
         })  # fmt: skip

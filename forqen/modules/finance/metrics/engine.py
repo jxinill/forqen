@@ -194,7 +194,7 @@ def evaluate(
     metric: Metric,
     raw: Mapping[str, Any],
     *,
-    currency: str = lt("finance.metrics.engine.inr"),
+    currency: str = "INR",
     confirmations: Mapping[str, bool] | None = None,
 ) -> MetricResult:
     fmt = Formatter(currency)

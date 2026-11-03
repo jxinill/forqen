@@ -68,7 +68,7 @@ def whatsapp_link(number: str, text: str) -> str:
 
 def upi_link(upi_id: str, payee: str, amount_paise: int, note: str) -> str:
     """A UPI payment link (NPCI deep link): payee address, name, amount in rupees with paise, INR, and a note."""
-    query = urlencode({"pa": upi_id, "pn": payee, "am": rupees_text(amount_paise), "cu": tr("models.payments.inr"), "tn": note[:80]}, quote_via=quote)
+    query = urlencode({"pa": upi_id, "pn": payee, "am": rupees_text(amount_paise), "cu": "INR", "tn": note[:80]}, quote_via=quote)
     return f"upi://pay?{query}"
 
 

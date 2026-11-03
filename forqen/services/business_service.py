@@ -135,7 +135,7 @@ def clean_logo(data: bytes) -> bytes:
                 raise ValidationError(tr("services.business_service.upload_a_png_or_jpeg_logo_2"))
             if img.width * img.height > 25_000_000:
                 raise ValidationError(tr("services.business_service.that_image_is_too_large"))
-            img = img.convert(tr("services.business_service.rgba"))
+            img = img.convert("RGBA")
             img.thumbnail((600, 300))
             out = io.BytesIO()
             img.save(out, format="PNG")

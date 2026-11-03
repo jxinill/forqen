@@ -43,7 +43,7 @@ class MetricsService:
         metric_key: str,
         raw: Mapping[str, Any],
         *,
-        currency: str = lt("finance.metrics.service.inr"),
+        currency: str = "INR",
         confirmations: Mapping[str, bool] | None = None,
     ) -> MetricResult:
         if currency not in CURRENCIES:
@@ -58,7 +58,7 @@ class MetricsService:
         *,
         cogs_categories: Iterable[str] = (),
         ad_categories: Iterable[str] = (),
-        currency: str = lt("finance.metrics.service.inr"),
+        currency: str = "INR",
     ) -> ImportedFigures:
         ctx.require(Permission.FINANCE_VIEW)
         return build_imported_figures(

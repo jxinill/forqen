@@ -102,7 +102,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> CalcSettings:
         if not bounds:
             right.caption(tr("finance.metrics_center.import_transactions_in_finance_ai_to"))
 
-        if mode == IMPORTED and currency != tr("finance.metrics_center.inr"):
+        if mode == IMPORTED and currency != "INR":
             st.warning(
                 tr("finance.metrics_center.your_imported_records_are_in_inr", currency=currency),
                 icon=":material/currency_exchange:",
@@ -150,7 +150,7 @@ _NOT_MONEY = ("orders", "unique_customers", "days_in_period", "months")
 
 
 def _review_data(figures: ImportedFigures) -> None:
-    fmt = Formatter(tr("finance.metrics_center.inr"))
+    fmt = Formatter("INR")
     label = tr("finance.metrics_center.review_the_data_from_your_records", period_label=figures.period_label, transaction_count=figures.transaction_count)
     with st.expander(label, icon=":material/fact_check:"):
         if "*" in figures.unavailable:
@@ -368,7 +368,7 @@ def _receivables_and_payables(settings: CalcSettings) -> None:
         if figures is None:
             st.caption(tr("finance.metrics_center.choose_use_my_imported_records_above"))
             return
-        fmt = Formatter(tr("finance.metrics_center.inr"))
+        fmt = Formatter("INR")
         aging = figures.receivables
         if aging and aging.open_invoices:
             # The caption and the aging table are one view: the buckets add up to the outstanding total as displayed.

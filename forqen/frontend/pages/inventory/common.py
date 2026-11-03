@@ -51,7 +51,7 @@ def qty(value: Decimal | None, product: Product | None = None) -> str:
 
 
 def status_text(stock: ProductStock) -> str:
-    return ", ".join(s.label for s in stock.statuses) or tr("inventory.common.ok")
+    return ", ".join(s.label for s in stock.statuses) or "OK"
 
 
 def difference_label(product: Product) -> str:

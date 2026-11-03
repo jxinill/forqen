@@ -36,7 +36,7 @@ from forqen.models.money import round_half_up
 from ..money import format_inr, parse_amount
 from .models import Direction, DocumentType, ExtractedDocument, Reconciliation
 
-RECORDS_CURRENCY = lt("finance.documents.review.inr")
+RECORDS_CURRENCY = "INR"
 
 T = TransactionType
 _RULES: tuple[tuple[str, str | None, TransactionType | None, str, str], ...] = (

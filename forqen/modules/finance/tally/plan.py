@@ -158,7 +158,7 @@ class TallyPlan:
 
     def rows(self) -> list[TypeRow]:
         out = []
-        names = [b.value for b in Base] + sorted({p.voucher.type_name or tr("finance.tally.plan.no_type") for p in self.plans if p.base is None})
+        names = [b.value for b in Base] + sorted({p.voucher.type_name or "(no type)" for p in self.plans if p.base is None})
         for name in names:
             group = [p for p in self.plans if (p.base.value if p.base else (p.voucher.type_name or "(no type)")) == name and p.status is not Status.CANCELLED]
             if group:
@@ -300,7 +300,7 @@ def _invoice_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, to
     p.party = party.ledger
     if role in (Role.BANK, Role.CASH):  # a sale settled on the spot: the money came in with it
         p.paid_in = "cash" if role is Role.CASH else "bank"
-        p.party = tr("finance.tally.plan.cash_sales") if role is Role.CASH else tr("finance.tally.plan.bank_sales")
+        p.party = "Cash sales" if role is Role.CASH else "Bank sales"
         p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Sales {v.number}", "Sales", TransactionType.INCOME, p.amount_paise, p.party), "invoice", v.number),)
     elif role is not Role.CUSTOMER:
         return _not_created(p, Status.REVIEW, tr("finance.tally.plan.is_mapped_as_not_as_a", ledger=party.ledger, value=role.value))
@@ -327,7 +327,7 @@ def _bill_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, today
     p.party = party.ledger
     if role in (Role.BANK, Role.CASH):
         p.paid_in = "cash" if role is Role.CASH else "bank"
-        p.party = tr("finance.tally.plan.cash_purchases") if role is Role.CASH else tr("finance.tally.plan.bank_purchases")
+        p.party = "Cash purchases" if role is Role.CASH else "Bank purchases"
         p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Purchase {number}", "Stock purchases", TransactionType.EXPENSE, p.amount_paise, p.party), "bill", number),)
     elif role is not Role.SUPPLIER:
         return _not_created(p, Status.REVIEW, tr("finance.tally.plan.is_mapped_as_not_as_a_2", ledger=party.ledger, value=role.value))
@@ -368,20 +368,20 @@ def _take(store: dict[str, Due], name: str, amount: int) -> bool:
 def _transaction_type(base: Base, m: LedgerMap) -> tuple[TransactionType, str]:
     if base is Base.RECEIPT:
         if m.role is Role.CUSTOMER:
-            return TransactionType.INCOME, tr("finance.tally.plan.sales")
+            return TransactionType.INCOME, "Sales"
         if m.role is Role.SUPPLIER:
-            return TransactionType.REFUND_FROM_SUPPLIER, tr("finance.tally.plan.supplier_refund")
+            return TransactionType.REFUND_FROM_SUPPLIER, "Supplier refund"
         if m.role is Role.INCOME:
             return TransactionType.INCOME, m.category or m.name
         return _OTHER_IN.get(normalise_key(m.group), TransactionType.UNCATEGORISED_IN), m.category or m.name
     if m.role is Role.SUPPLIER:
-        return TransactionType.EXPENSE, tr("finance.tally.plan.stock_purchases")
+        return TransactionType.EXPENSE, "Stock purchases"
     if m.role is Role.CUSTOMER:
-        return TransactionType.REFUND_TO_CUSTOMER, tr("finance.tally.plan.customer_refund")
+        return TransactionType.REFUND_TO_CUSTOMER, "Customer refund"
     if m.role is Role.EXPENSE:
         return TransactionType.EXPENSE, m.category or m.name
     if m.role is Role.TAX:
-        return TransactionType.TAX_PAYMENT, tr("finance.tally.plan.tax")
+        return TransactionType.TAX_PAYMENT, "Tax"
     return _OTHER_OUT.get(normalise_key(m.group), TransactionType.UNCATEGORISED_OUT), m.category or m.name
 
 
@@ -398,7 +398,7 @@ def _money_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing) -> N
     if any(e.amount_paise * sign <= 0 for e in others) or sum(e.amount_paise * sign for e in others) != p.amount_paise:
         return _not_created(p, Status.REVIEW, tr("finance.tally.plan.its_entries_run_both_ways_for"))
     txns = []
-    label = tr("finance.tally.plan.tally", value=base.value, number=v.number).strip()
+    label = f"Tally {base.value} {v.number}".strip()
     for e in others:
         m = ledgers[e.ledger]
         txn_type, category = _transaction_type(base, m)
@@ -515,7 +515,7 @@ def _openings(file: TallyFile, ledgers: dict[str, LedgerMap], state: Existing, t
                     out.append(p)
             left = master.opening_paise * sign - placed
             if left > 0:
-                number = tr("finance.tally.plan.ob", name=name)[:60]
+                number = f"OB-{name}"[:60]
                 out.append(_opening_plan(file, name, number, "balance", start, start + timedelta(days=DEFAULT_CREDIT_DAYS), left, role, state, today))
             elif left < 0:
                 out.append(Plan(Voucher(f"opening:{name}:balance", Base.OPENING.value, name, start, party=name), Base.OPENING, -left, Status.REVIEW,

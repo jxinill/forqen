@@ -25,16 +25,16 @@ class Currency:
 
 
 # Forqen launches for India. Add entries here to support more markets.
-SUPPORTED_COUNTRIES: dict[str, Country] = {"IN": Country(lt("models.business.in"), lt("models.business.india"))}
-SUPPORTED_CURRENCIES: dict[str, Currency] = {"INR": Currency(lt("models.business.inr"), lt("models.business.indian_rupee"), "₹")}
+SUPPORTED_COUNTRIES: dict[str, Country] = {"IN": Country("IN", "India")}
+SUPPORTED_CURRENCIES: dict[str, Currency] = {"INR": Currency("INR", "Indian Rupee", "₹")}
 
 INDIAN_STATES_AND_UTS: tuple[str, ...] = (
-    lt("models.business.andaman_and_nicobar_islands"), lt("models.business.andhra_pradesh"), lt("models.business.arunachal_pradesh"), lt("models.business.assam"), lt("models.business.bihar"),
-    lt("models.business.chandigarh"), lt("models.business.chhattisgarh"), lt("models.business.dadra_and_nagar_haveli_and_daman"), lt("models.business.delhi"), lt("models.business.goa"),
-    lt("models.business.gujarat"), lt("models.business.haryana"), lt("models.business.himachal_pradesh"), lt("models.business.jammu_and_kashmir"), lt("models.business.jharkhand"), lt("models.business.karnataka"),
-    lt("models.business.kerala"), lt("models.business.ladakh"), lt("models.business.lakshadweep"), lt("models.business.madhya_pradesh"), lt("models.business.maharashtra"), lt("models.business.manipur"), lt("models.business.meghalaya"),
-    lt("models.business.mizoram"), lt("models.business.nagaland"), lt("models.business.odisha"), lt("models.business.puducherry"), lt("models.business.punjab"), lt("models.business.rajasthan"), lt("models.business.sikkim"),
-    lt("models.business.tamil_nadu"), lt("models.business.telangana"), lt("models.business.tripura"), lt("models.business.uttar_pradesh"), lt("models.business.uttarakhand"), lt("models.business.west_bengal"),
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+    "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa",
+    "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
+    "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim",
+    "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
 )  # fmt: skip
 
 
@@ -138,8 +138,8 @@ class InvoiceProfile:
     bank_name: str = ""
     payment_terms_days: int = 15
     invoice_notes: str = ""
-    invoice_prefix: str = lt("models.business.inv")
-    quotation_prefix: str = lt("models.business.qt")
+    invoice_prefix: str = "INV"
+    quotation_prefix: str = "QT"
 
     def validated(self) -> InvoiceProfile:
         from .gst import normalise_gstin, state_name
@@ -204,8 +204,8 @@ class BusinessProfile:
     bank_name: str = ""
     payment_terms_days: int = 15
     invoice_notes: str = ""
-    invoice_prefix: str = lt("models.business.inv")
-    quotation_prefix: str = lt("models.business.qt")
+    invoice_prefix: str = "INV"
+    quotation_prefix: str = "QT"
 
     @property
     def invoice_name(self) -> str:

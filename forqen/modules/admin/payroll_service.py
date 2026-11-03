@@ -57,7 +57,7 @@ from .repository import AdminRepository
 
 LINK_WINDOW_DAYS = 15  # a salary may be paid up to this long after its month ends
 ADVANCE_LINK_DAYS = 7  # how far an advance's date and its transaction may be apart
-METHODS = (lt("admin.payroll_service.bank_transfer"), lt("admin.payroll_service.upi"), lt("admin.payroll_service.cash"), lt("admin.payroll_service.cheque"))
+METHODS = (lt("admin.payroll_service.bank_transfer"), "UPI", lt("admin.payroll_service.cash"), lt("admin.payroll_service.cheque"))
 
 
 @dataclass(frozen=True)

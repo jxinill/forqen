@@ -26,14 +26,14 @@ class Currency:
 
 
 CURRENCIES: dict[str, Currency] = {
-    "INR": Currency(lt("finance.metrics.formatting.inr"), "₹", lt("finance.metrics.formatting.indian_rupee"), indian_grouping=True),
-    "USD": Currency(lt("finance.metrics.formatting.usd"), "$", lt("finance.metrics.formatting.us_dollar")),
-    "EUR": Currency(lt("finance.metrics.formatting.eur"), "€", lt("finance.metrics.formatting.euro")),
-    "GBP": Currency(lt("finance.metrics.formatting.gbp"), "£", lt("finance.metrics.formatting.british_pound")),
-    "AED": Currency(lt("finance.metrics.formatting.aed"), lt("finance.metrics.formatting.aed_2"), lt("finance.metrics.formatting.uae_dirham")),
-    "SGD": Currency(lt("finance.metrics.formatting.sgd"), "S$", lt("finance.metrics.formatting.singapore_dollar")),
+    "INR": Currency("INR", "₹", lt("finance.metrics.formatting.indian_rupee"), indian_grouping=True),
+    "USD": Currency("USD", "$", lt("finance.metrics.formatting.us_dollar")),
+    "EUR": Currency("EUR", "€", lt("finance.metrics.formatting.euro")),
+    "GBP": Currency("GBP", "£", lt("finance.metrics.formatting.british_pound")),
+    "AED": Currency("AED", "AED ", lt("finance.metrics.formatting.uae_dirham")),
+    "SGD": Currency("SGD", "S$", lt("finance.metrics.formatting.singapore_dollar")),
 }
-DEFAULT_CURRENCY = lt("finance.metrics.formatting.inr")
+DEFAULT_CURRENCY = "INR"
 
 
 class Unit(StrEnum):

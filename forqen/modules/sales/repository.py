@@ -62,7 +62,7 @@ class SalesRepository(TenantScopedRepository):
         return [o for o in everything if (start is None or o.order_date >= start) and (end is None or o.order_date <= end)]
 
     def _load_orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
-        where, args = [tr("sales.repository.o_business_id")], [self.business_id]
+        where, args = ["o.business_id = ?"], [self.business_id]
         if start:
             where.append(tr("sales.repository.o_order_date"))
             args.append(start.isoformat())

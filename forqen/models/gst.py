@@ -24,7 +24,7 @@ STATES: dict[str, str] = {
 }  # fmt: skip
 STATE_NAMES = tuple(sorted(STATES))
 _GSTIN = re.compile(r"[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
-_CHARS = lt("models.gst.0123456789abcdefghijklmnopqrstuvwxyz")
+_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def state_name(text: str | None) -> str:

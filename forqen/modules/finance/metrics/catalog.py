@@ -432,8 +432,8 @@ def _ltv(v, f):
 
 
 def _ltv_cac(v, f):
-    _require_positive(v["cac"], tr("finance.metrics.catalog.cac"))
-    _require_positive(v["ltv"], tr("finance.metrics.catalog.ltv"))
+    _require_positive(v["cac"], "CAC")
+    _require_positive(v["ltv"], "LTV")
     ratio = v["ltv"] / v["cac"]
     verdict = (tr("finance.metrics.catalog.this_is_generally_considered_healthy_3") if ratio >= 3
                else tr("finance.metrics.catalog.each_customer_earns_back_their_acquisition") if ratio >= 1

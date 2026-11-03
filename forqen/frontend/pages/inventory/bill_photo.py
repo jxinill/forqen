@@ -23,7 +23,7 @@ from ...state import flash
 
 KEY = "inv_photo"
 PENDING = f"{KEY}_pending"
-COLUMNS = (lt("inventory.bill_photo.description_on_the_bill"), lt("inventory.bill_photo.product"), lt("inventory.bill_photo.hsn"), lt("inventory.bill_photo.quantity"), lt("inventory.bill_photo.unit"), lt("inventory.bill_photo.rate"), lt("inventory.bill_photo.taxable_value"), lt("inventory.bill_photo.gst"), lt("inventory.bill_photo.cgst"), lt("inventory.bill_photo.sgst"), lt("inventory.bill_photo.igst"), lt("inventory.bill_photo.batch"), lt("inventory.bill_photo.expiry"))
+COLUMNS = (lt("inventory.bill_photo.description_on_the_bill"), lt("inventory.bill_photo.product"), "HSN", lt("inventory.bill_photo.quantity"), lt("inventory.bill_photo.unit"), lt("inventory.bill_photo.rate"), lt("inventory.bill_photo.taxable_value"), lt("inventory.bill_photo.gst"), "CGST", "SGST", "IGST", lt("inventory.bill_photo.batch"), lt("inventory.bill_photo.expiry"))
 
 
 def _money_text(paise: int | None) -> str:
@@ -39,9 +39,9 @@ def _number_text(value) -> str:
 
 
 def _rows(fields: BillFields) -> pd.DataFrame:
-    return pd.DataFrame([{tr("inventory.bill_photo.description_on_the_bill"): x.description, tr("inventory.bill_photo.product"): x.product, tr("inventory.bill_photo.hsn"): x.hsn, tr("inventory.bill_photo.quantity"): _number_text(x.quantity), tr("inventory.bill_photo.unit"): x.unit,
-                          tr("inventory.bill_photo.rate"): _money_text(x.rate_paise), tr("inventory.bill_photo.taxable_value"): _money_text(x.taxable_paise), tr("inventory.bill_photo.gst"): _number_text(x.gst_rate), tr("inventory.bill_photo.cgst"): _money_text(x.cgst_paise),
-                          tr("inventory.bill_photo.sgst"): _money_text(x.sgst_paise), tr("inventory.bill_photo.igst"): _money_text(x.igst_paise), tr("inventory.bill_photo.batch"): x.batch, tr("inventory.bill_photo.expiry"): x.expiry} for x in fields.lines], columns=COLUMNS).astype(str)  # fmt: skip
+    return pd.DataFrame([{tr("inventory.bill_photo.description_on_the_bill"): x.description, tr("inventory.bill_photo.product"): x.product, "HSN": x.hsn, tr("inventory.bill_photo.quantity"): _number_text(x.quantity), tr("inventory.bill_photo.unit"): x.unit,
+                          tr("inventory.bill_photo.rate"): _money_text(x.rate_paise), tr("inventory.bill_photo.taxable_value"): _money_text(x.taxable_paise), tr("inventory.bill_photo.gst"): _number_text(x.gst_rate), "CGST": _money_text(x.cgst_paise),
+                          "SGST": _money_text(x.sgst_paise), "IGST": _money_text(x.igst_paise), tr("inventory.bill_photo.batch"): x.batch, tr("inventory.bill_photo.expiry"): x.expiry} for x in fields.lines], columns=COLUMNS).astype(str)  # fmt: skip
 
 
 class _Form:
@@ -81,9 +81,9 @@ def _lines(form: _Form, table: pd.DataFrame) -> tuple[BillLine, ...]:
     for n, r in enumerate(table.to_dict("records"), 1):
         if not any(_cell(v) for v in r.values()):
             continue
-        out.append(BillLine(_cell(r[tr("inventory.bill_photo.description_on_the_bill")]), _cell(r[tr("inventory.bill_photo.hsn")]), form.number(tr("inventory.bill_photo.line_quantity", n=n), r[tr("inventory.bill_photo.quantity")]), _cell(r[tr("inventory.bill_photo.unit")]), form.paise(tr("inventory.bill_photo.line_rate", n=n), r[tr("inventory.bill_photo.rate")]),
-                            form.paise(tr("inventory.bill_photo.line_taxable_value", n=n), r[tr("inventory.bill_photo.taxable_value")]), form.number(tr("inventory.bill_photo.line_gst", n=n), r[tr("inventory.bill_photo.gst")]), form.paise(tr("inventory.bill_photo.line_cgst", n=n), r[tr("inventory.bill_photo.cgst")]),
-                            form.paise(tr("inventory.bill_photo.line_sgst", n=n), r[tr("inventory.bill_photo.sgst")]), form.paise(tr("inventory.bill_photo.line_igst", n=n), r[tr("inventory.bill_photo.igst")]), _cell(r[tr("inventory.bill_photo.product")]), _cell(r[tr("inventory.bill_photo.batch")]), _cell(r[tr("inventory.bill_photo.expiry")])))  # fmt: skip
+        out.append(BillLine(_cell(r[tr("inventory.bill_photo.description_on_the_bill")]), _cell(r["HSN"]), form.number(tr("inventory.bill_photo.line_quantity", n=n), r[tr("inventory.bill_photo.quantity")]), _cell(r[tr("inventory.bill_photo.unit")]), form.paise(tr("inventory.bill_photo.line_rate", n=n), r[tr("inventory.bill_photo.rate")]),
+                            form.paise(tr("inventory.bill_photo.line_taxable_value", n=n), r[tr("inventory.bill_photo.taxable_value")]), form.number(tr("inventory.bill_photo.line_gst", n=n), r[tr("inventory.bill_photo.gst")]), form.paise(tr("inventory.bill_photo.line_cgst", n=n), r["CGST"]),
+                            form.paise(tr("inventory.bill_photo.line_sgst", n=n), r["SGST"]), form.paise(tr("inventory.bill_photo.line_igst", n=n), r["IGST"]), _cell(r[tr("inventory.bill_photo.product")]), _cell(r[tr("inventory.bill_photo.batch")]), _cell(r[tr("inventory.bill_photo.expiry")])))  # fmt: skip
     return tuple(out)
 
 

@@ -58,7 +58,7 @@ def history_chart(points: list[CostPoint]) -> alt.Chart:
             .encode(x=alt.X("Date:T", title=None, axis=alt.Axis(**AXIS, format="%b %Y")),
                     y=alt.Y("Unit cost (₹):Q", scale=alt.Scale(zero=False), axis=alt.Axis(**AXIS)),
                     color=alt.Color("Supplier:N", title=None),
-                    tooltip=[tr("inventory.supplier_prices.date_t"), tr("inventory.supplier_prices.supplier_n"), alt.Tooltip(tr("inventory.supplier_prices.unit_cost_q"), format=",.2f")])
+                    tooltip=["Date:T", "Supplier:N", alt.Tooltip("Unit cost (₹):Q", format=",.2f")])
             .properties(height=280))  # fmt: skip
 
 

@@ -139,7 +139,7 @@ def _invoice_details(services: AppServices, ctx: BusinessContext) -> None:
             terms = right.number_input(tr("settings.payment_terms_days"), min_value=0, max_value=365, value=int(b.payment_terms_days), step=1)
             account_name = left.text_input(tr("settings.bank_account_name"), value=b.bank_account_name, max_chars=120)
             account = right.text_input(tr("settings.bank_account_number"), value=b.bank_account_number, max_chars=20)
-            ifsc = left.text_input(tr("settings.ifsc"), value=b.bank_ifsc, max_chars=11)
+            ifsc = left.text_input("IFSC", value=b.bank_ifsc, max_chars=11)
             bank = right.text_input(tr("settings.bank_name"), value=b.bank_name, max_chars=80)
             inv_prefix = left.text_input(tr("settings.invoice_number_prefix"), value=b.invoice_prefix, max_chars=12, help=tr("settings.for_example_je_gives_je_2026"))
             qt_prefix = right.text_input(tr("settings.quotation_number_prefix"), value=b.quotation_prefix, max_chars=12)

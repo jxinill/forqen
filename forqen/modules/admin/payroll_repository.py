@@ -187,7 +187,7 @@ class PayrollRepository(TenantScopedRepository):
                          (utc_now(), self.business_id, month))  # fmt: skip
 
     def lines(self, month: str | None = None) -> list[PayLine]:
-        where, values = tr("admin.payroll_repository.business_id"), [self.business_id]
+        where, values = "business_id = ?", [self.business_id]
         if month is not None:
             where, values = where + " AND month = ?", [*values, month]
         with self._db.transaction() as conn:

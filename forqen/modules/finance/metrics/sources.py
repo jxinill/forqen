@@ -22,7 +22,7 @@ from forqen.errors import ValidationError
 from ..calculations import InvoiceView, compute_totals
 from ..models import PaymentStatus, Transaction, TransactionType
 
-RECORDS_CURRENCY = lt("finance.metrics.sources.inr")
+RECORDS_CURRENCY = "INR"
 DAYS_PER_MONTH = Decimal("30.4375")  # 365.25 / 12
 
 # Single source of truth: TransactionType.cash_direction (transfers between own accounts are neither).

@@ -66,7 +66,7 @@ _SKIP_LINE = re.compile(r"^\s*(page \d|total|sub ?total|grand total|statement su
 
 _CURRENCY_MARKERS = {
     "INR": (r"₹", lt("finance.documents.extract.binr_b"), lt("finance.documents.extract.brs_s_d"), r"rupees"),
-    "USD": (lt("finance.documents.extract.busd_b"), lt("finance.documents.extract.us"), r"\$\s?\d"),
+    "USD": (lt("finance.documents.extract.busd_b"), "us\\$", r"\$\s?\d"),
     "EUR": (lt("finance.documents.extract.beur_b"), r"€"),
     "GBP": (lt("finance.documents.extract.bgbp_b"), r"£"),
     "AED": (lt("finance.documents.extract.baed_b"),),
@@ -160,7 +160,7 @@ def detect_currency(text: str) -> str | None:
     found = {code: n for code, n in counts.items() if n}
     if not found:
         return None
-    return max(found, key=found.get) if len(found) == 1 or max(found.values()) >= 3 * sorted(found.values())[-2] else tr("finance.documents.extract.mixed")
+    return max(found, key=found.get) if len(found) == 1 or max(found.values()) >= 3 * sorted(found.values())[-2] else "MIXED"
 
 
 def token_value(raw: str) -> Decimal | None:
@@ -454,7 +454,7 @@ def extract_document(
     if len(column_currencies) == 1:
         document.currency, document.currency_source = column_currencies.pop(), "currency column"
     elif len(column_currencies) > 1:
-        document.currency, document.currency_source = tr("finance.documents.extract.mixed"), "currency column has several currencies"
+        document.currency, document.currency_source = "MIXED", "currency column has several currencies"
     else:
         found = detect_currency(text)
         document.currency, document.currency_source = (found, "symbols and codes in the document") if found else (None, "not stated")

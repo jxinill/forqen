@@ -99,10 +99,10 @@ def clean_bill_image(data: bytes, extension: str) -> tuple[bytes, str, str]:
         with Image.open(io.BytesIO(data)) as image:
             if image.width * image.height > MAX_IMAGE_PIXELS:
                 raise ValidationError(tr("services.importing.uploads.this_photo_is_too_large_in"))
-            upright = ImageOps.exif_transpose(image).convert(tr("services.importing.uploads.rgb"))
+            upright = ImageOps.exif_transpose(image).convert("RGB")
             upright.thumbnail((MAX_BILL_IMAGE_SIDE, MAX_BILL_IMAGE_SIDE))
             out = io.BytesIO()
-            upright.save(out, tr("services.importing.uploads.jpeg"), quality=90)
+            upright.save(out, "JPEG", quality=90)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValidationError(tr("services.importing.uploads.this_photo_could_not_be_opened")) from exc
     return out.getvalue(), ".jpg", "image/jpeg"

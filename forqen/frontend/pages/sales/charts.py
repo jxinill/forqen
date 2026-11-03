@@ -28,7 +28,7 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
         .encode(
             x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, tr("sales.charts.labeloverlap"): "greedy"})),
             y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
-            tooltip=[alt.Tooltip(tr("sales.charts.month_n")), alt.Tooltip(tr("sales.charts.label_n"), title=tr("sales.charts.sales_booked")), alt.Tooltip(tr("sales.charts.orders_q"))],
+            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q")],
         )
         .properties(height=height)
     )
@@ -45,10 +45,10 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
             y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
             x=alt.X("Share:Q", title=tr("sales.charts.share_of_sales_booked"), axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
             color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
-            tooltip=[alt.Tooltip(tr("sales.charts.channel_n")), alt.Tooltip(tr("sales.charts.label_n"), title=tr("sales.charts.sales_booked")), alt.Tooltip(tr("sales.charts.share_q"), title=tr("sales.charts.share_2")),
-                     alt.Tooltip(tr("sales.charts.orders_q"))],
+            tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Share:Q", title=tr("sales.charts.share_2")),
+                     alt.Tooltip("Orders:Q")],
         )
     )
-    labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text(tr("sales.charts.share_q"), format=".1f"),
+    labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"),
                                                                      color=alt.value(VALUE_LABEL))  # not the bar's colour
     return (bars + labels).properties(height=height)

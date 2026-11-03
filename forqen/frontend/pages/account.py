@@ -65,7 +65,7 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
             business_type = st.selectbox(tr("account.business_type"), list(BusinessType), format_func=lambda t: t.label)
             left, right = st.columns(2)
             state, city = left.text_input(tr("account.state")), right.text_input(tr("account.city"))
-            business = BusinessProfileInput(business_name, tr("account.in"), tr("account.inr"), business_type, state, city)
+            business = BusinessProfileInput(business_name, "IN", "INR", business_type, state, city)
         else:
             code = st.text_input(tr("account.invite_code"), placeholder=tr("account.fq_xxxx_xxxx_xxxx"), help=tr("account.the_code_the_business_owner_shared"))
         submitted = st.form_submit_button(tr("account.create_account"), type="primary", width="stretch")

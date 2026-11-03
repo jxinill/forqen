@@ -231,7 +231,7 @@ class TallyImportService:
         records: list[RecordRef] = []
         lines = [(i.name, "" if i.quantity is None else format(i.quantity, "f"), i.unit, i.rate_paise, i.amount_paise) for i in p.items]
         if p.txns and run.batch_id is None:
-            run.batch_id = repo.open_batch(tr("finance.tally.service.tally", file_name=run.upload.file_name)[:200], run.upload.sha256, len(run.upload.file.vouchers), run.user_id)
+            run.batch_id = repo.open_batch(f"Tally: {run.upload.file_name}"[:200], run.upload.sha256, len(run.upload.file.vouchers), run.user_id)
         order_id = self._order(ctx, p, run) if p.invoice and p.items else None
         purchase_id = self._purchase(ctx, p, run) if p.bill and p.items else None
         if order_id is not None:
@@ -419,7 +419,7 @@ def _gstin(text: str) -> str:
 
 
 def _base_name(p: Plan) -> str:
-    return p.base.value if p.base else (p.voucher.type_name or tr("finance.tally.service.no_type"))
+    return p.base.value if p.base else (p.voucher.type_name or "(no type)")
 
 
 def _unit_price(amount_paise: int, quantity: Decimal) -> int:
