@@ -49,7 +49,7 @@ def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -
                 scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
                 legend=alt.Legend(orient="top", title=None),
             ),
-            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Series:N"), alt.Tooltip("Amount:N")],
+            tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Series:N", title=tr("chart.series")), alt.Tooltip("Amount:N", title=tr("chart.amount"))],
         )
         .properties(height=height)
     )
@@ -79,7 +79,7 @@ def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt
                 scale=alt.Scale(domain=["Profit", "Loss"], range=[CHART_PROFIT, CHART_LOSS]),
                 legend=alt.Legend(orient="top", title=None),
             ),
-            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Result:N"), alt.Tooltip("Amount:N", title=tr("finance.charts.net"))],
+            tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Result:N", title=tr("chart.result")), alt.Tooltip("Amount:N", title=tr("finance.charts.net"))],
         )
     )
     zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=TOKENS["muted"], strokeWidth=1).encode(y="y:Q")
@@ -109,7 +109,7 @@ def expense_category_chart(categories: Sequence[CategoryRow], *, limit: int = 8)
         .encode(
             y=alt.Y("Category:N", sort=[r["Category"] for r in rows], axis=alt.Axis(title=None, **_AXIS)),
             x=alt.X("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS), scale=alt.Scale(domain=[0, max((r["Value"] for r in rows), default=0) * 1.3 or 1])),
-            tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N", title=tr("finance.charts.share_of_expenses"))],
+            tooltip=[alt.Tooltip("Category:N", title=tr("chart.category")), alt.Tooltip("Amount:N", title=tr("chart.amount")), alt.Tooltip("Share:N", title=tr("finance.charts.share_of_expenses"))],
         )
     )
     labels = bars.mark_text(align="left", dx=4, color=VALUE_LABEL, fontSize=11).encode(text="Share:N")
@@ -147,7 +147,7 @@ def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt
     base = alt.Chart(pd.DataFrame(rows)).encode(
         x=alt.X("Month:N", sort=order, axis=x_axis),
         y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
-        tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Series:N"), alt.Tooltip("Amount:N")],
+        tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Series:N", title=tr("chart.series")), alt.Tooltip("Amount:N", title=tr("chart.amount"))],
     )
     areas = [
         base.transform_filter(alt.datum.Series == series).mark_area(
@@ -181,7 +181,7 @@ def expense_donut(categories: Sequence[CategoryRow], *, limit: int = 4, size: in
         theta=alt.Theta("Value:Q", stack=True),
         color=alt.Color("Category:N", scale=alt.Scale(domain=[c.category for c in shown], range=colours), legend=None),
         order=alt.Order("Value:Q", sort="descending"),
-        tooltip=[alt.Tooltip("Category:N"), alt.Tooltip("Amount:N"), alt.Tooltip("Share:N")],
+        tooltip=[alt.Tooltip("Category:N", title=tr("chart.category")), alt.Tooltip("Amount:N", title=tr("chart.amount")), alt.Tooltip("Share:N", title=tr("chart.share"))],
     )  # fmt: skip
     text = format_money(total)
     hole = size * 0.36 * 2 - 10  # the hole's width, less a margin
@@ -204,7 +204,7 @@ def profit_bars(monthly: Sequence[MonthlyRow], *, height: int = 190) -> alt.Char
                                                      labelExpr=_month_label_expr(monthly),
                                                      **{k: v for k, v in _AXIS.items() if k != "gridDash"})),
         y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=4, **_AXIS)),
-        tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Result:N"), alt.Tooltip("Amount:N", title=tr("finance.charts.net"))],
+        tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Result:N", title=tr("chart.result")), alt.Tooltip("Amount:N", title=tr("finance.charts.net"))],
     )
     profit = base.transform_filter(alt.datum.Result == tr("finance.charts.profit")).mark_bar(
         cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=14,

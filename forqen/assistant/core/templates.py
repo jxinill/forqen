@@ -25,7 +25,10 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from forqen.i18n import tr
+
 from .contracts import Intent, ModuleManifest, PeriodUse
+from .phrasings import canonical_question, is_indian_script
 from .periods import (
     MONTHS,
     Period,
@@ -84,6 +87,7 @@ class IntentMatch:
     stated_period: bool
     dates: Period | None = None  # a week or named month (period_name is then "custom")
     subject: str = ""  # what a subject phrasing named, passed to the intent's tools as `subject`
+    extra_kind: str = ""  # "week", "month", "today" or "next_30_days", when one of those named the dates
 
 
 def normalise(question: str) -> str:
@@ -134,6 +138,11 @@ def match_intent(question: str, modules, default_period: str | None = None, toda
     """The one intent this question asks for, or None. `modules` are the registered manifests the user may use.
     `today` resolves weeks and named months (only intents that accept them); without it they never match."""
     if not question or any(q in question for q in ('"', "“", "”")):
+        return None
+    english = canonical_question(question)  # Hindi, Gujarati, Hinglish: only when it matches in full
+    if english is not None:
+        question = english
+    elif is_indian_script(question):
         return None
     if (named := _match_subject(question, modules)) is not None:
         return named
@@ -188,7 +197,7 @@ def _match_extra(extra: tuple[str, str, Period], modules) -> IntentMatch | None:
     _, other, single = _take_period(rest)
     if not rest or other is not None or not single or _OTHER_TIME.search(rest) or _CONDITION.search(rest) or _FOLLOW_UP.search(rest):
         return None  # "in september last year", "in september 2026", "last week of august": no match
-    found = [IntentMatch(intent, module, PeriodName.CUSTOM.value, True, dates)
+    found = [IntentMatch(intent, module, PeriodName.CUSTOM.value, True, dates, extra_kind=kind)
              for module in modules for intent in module.intents
              if kind in intent.extra_periods
              and not (_COMPARISON.search(rest) and not intent.comparison) and not (_CAUSE.search(rest) and not intent.explains_causes)
@@ -201,37 +210,41 @@ def match_opening(found: IntentMatch, today: date, coverage: tuple[date, date] |
     if found.dates is None:
         return opening(found.period_name, today, coverage)
     d = found.dates
-    if d.label.startswith(("Today", "The next 30 days")):
+    if found.extra_kind in ("today", "next_30_days"):
         return d.label
-    if d.label.startswith(("This week", "Last week")):
-        return d.label[:-1] + (", still in progress)" if d.note else ")")
+    if found.extra_kind == "week":
+        return d.label[:-1] + (tr("assistant.opening.still_in_progress") if d.note else ")")
     if d.note:  # the current month, to date
-        return f"So far in {d.start:%B %Y} ({span_text(d.start, d.end)}; the month is still in progress)"
-    return f"In {d.start:%B %Y}"
+        return tr("assistant.opening.so_far_in_month", month=_month(d.start), span=span_text(d.start, d.end))
+    return tr("assistant.opening.in_month", month=_month(d.start))
+
+
+def _month(day: date) -> str:
+    return f"{tr(f'dates.month_{day.month}')} {day.year}"
 
 
 def opening(period_name: str | None, today: date, coverage: tuple[date, date] | None = None) -> str:
     """The first words of a template answer, naming the period it covers."""
     if period_name is None:
-        return f"As of {today.day} {today:%B %Y}"
+        return tr("assistant.opening.as_of", day=today.day, month=_month(today))
     period: Period = resolve_period(period_name, today)
     s, e = period.start, period.end
     match PeriodName(period_name):
         case PeriodName.LAST_MONTH:
-            return f"In {s:%B %Y}"
+            return tr("assistant.opening.in_month", month=_month(s))
         case PeriodName.THIS_MONTH:
-            return f"So far this month ({s.day} to {e.day} {e:%B %Y})"
+            return tr("assistant.opening.so_far_this_month", first=s.day, last=e.day, month=_month(e))
         case PeriodName.LAST_3_MONTHS | PeriodName.LAST_6_MONTHS:
             months = 3 if period_name == PeriodName.LAST_3_MONTHS.value else 6
-            return f"In the last {months} complete months ({s:%B %Y} to {e:%B %Y})"
+            return tr("assistant.opening.last_months", months=months, start=_month(s), end=_month(e))
         case PeriodName.THIS_FINANCIAL_YEAR:
-            return f"In the financial year {financial_year_label(s)} so far ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+            return tr("assistant.opening.this_fy", label=financial_year_label(s), start=f"{s.day} {_month(s)}", end=f"{e.day} {_month(e)}")
         case PeriodName.LAST_FINANCIAL_YEAR:
-            return f"In the financial year {financial_year_label(s)} ({s.day} {s:%B %Y} to {e.day} {e:%B %Y})"
+            return tr("assistant.opening.last_fy", label=financial_year_label(s), start=f"{s.day} {_month(s)}", end=f"{e.day} {_month(e)}")
         case _:
             if coverage:
-                return f"Across all your records ({coverage[0].day} {coverage[0]:%B %Y} to {coverage[1].day} {coverage[1]:%B %Y})"
-            return "Across all your records"
+                return tr("assistant.opening.all_records_between", start=f"{coverage[0].day} {_month(coverage[0])}", end=f"{coverage[1].day} {_month(coverage[1])}")
+            return tr("assistant.opening.all_records")
 
 
 __all__ = ["IntentMatch", "match_intent", "match_opening", "normalise", "opening"]

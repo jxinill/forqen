@@ -23,6 +23,7 @@ as they are usually dates or counts of things like months.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -31,12 +32,26 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .contracts import ToolResult
 
-_NUMBER = re.compile(
-    r"(?P<sign>[−-])?\s?(?P<cur>₹|rs\.?\s?|inr\s?)?(?P<num>\d[\d,]*(?:\.\d+)?)\s?(?P<unit>%|lakh|lac|crore|cr\b|k\b)?",
+_NUMBER = re.compile(unicodedata.normalize("NFC",
+    r"(?P<sign>[−-])?\s?(?P<cur>₹|rs\.?\s?|inr\s?|रु\.?\s?|रू\.?\s?|रुपये\s?|રૂ\.?\s?|રૂપિયા\s?)?(?P<num>\d[\d,]*(?:\.\d+)?)\s?(?P<unit>%|लाख|करोड़|करोड|हज़ार|हजार|લાખ|કરોડ|હજાર|lakh|lac|crore|cr\b|k\b)?"),
     re.IGNORECASE,
-)
-_MULTIPLIER = {"lakh": Decimal(100_000), "lac": Decimal(100_000), "crore": Decimal(10_000_000), "cr": Decimal(10_000_000),
-               "k": Decimal(1_000)}  # fmt: skip
+)  # fmt: skip
+_MULTIPLIER = {"lakh": Decimal(100_000), "lac": Decimal(100_000), "crore": Decimal(10_000_000), "cr": Decimal(10_000_000), "k": Decimal(1_000)}
+# Each script's words for the same units, read as the English unit.
+_UNIT_WORDS = {"लाख": "lakh", "લાખ": "lakh", "करोड़": "crore", "करोड": "crore", "કરોડ": "crore", "हज़ार": "k", "हजार": "k", "હજાર": "k"}
+# "दो लाख", "ડોઢ કરોડ": a figure written wholly in words is still a figure, and is checked like any other.
+_NUMBER_WORDS = {"एक": "1", "दो": "2", "तीन": "3", "चार": "4", "पांच": "5", "पाँच": "5", "छह": "6", "छः": "6", "सात": "7", "आठ": "8", "नौ": "9", "दस": "10", "डेढ़": "1.5", "डेढ": "1.5", "ढाई": "2.5",
+                 "એક": "1", "બે": "2", "ત્રણ": "3", "ચાર": "4", "પાંચ": "5", "છ": "6", "સાત": "7", "આઠ": "8", "નવ": "9", "દસ": "10", "દોઢ": "1.5", "અઢી": "2.5",
+                 "ek": "1", "do": "2", "teen": "3", "char": "4", "paanch": "5", "panch": "5", "be": "2", "tran": "3"}  # fmt: skip
+_WORD_FIGURE = re.compile(r"(?<![\w\u0900-\u097F\u0A80-\u0AFF])(" + "|".join(sorted((re.escape(unicodedata.normalize("NFC", w)) for w in _NUMBER_WORDS), key=len, reverse=True)) + r")\s+(लाख|करोड़|करोड|हज़ार|हजार|લાખ|કરોડ|હજાર|lakh|crore|hazar)(?![\w\u0900-\u097F\u0A80-\u0AFF])", re.IGNORECASE)
+_UNIT_WORDS = {unicodedata.normalize("NFC", k): v for k, v in _UNIT_WORDS.items()}
+_NUMBER_WORDS = {unicodedata.normalize("NFC", k): v for k, v in _NUMBER_WORDS.items()}
+_NATIVE_DIGITS = str.maketrans("०१२३४५६७८९૦૧૨૩૪૫૬૭૮૯", "01234567890123456789")
+
+
+def _plain(text: str) -> str:
+    """Latin digits, and number words as digits, so one reading of a figure covers every script."""
+    return _WORD_FIGURE.sub(lambda m: f"{_NUMBER_WORDS[m[1].lower()]} {m[2]}", unicodedata.normalize("NFC", text or "").translate(_NATIVE_DIGITS))
 
 
 @dataclass(frozen=True)
@@ -60,13 +75,14 @@ class _Figure:
 
 def _numbers(text: str) -> list[_Figure]:
     found = []
-    for m in _NUMBER.finditer(text or ""):
+    for m in _NUMBER.finditer(_plain(text)):
         digits = m.group("num").replace(",", "")
         try:
             written = Decimal(digits)
         except InvalidOperation:
             continue
         unit = (m.group("unit") or "").lower()
+        unit = _UNIT_WORDS.get(unit, unit)
         decimals = len(digits.split(".", 1)[1]) if "." in digits else 0
         money_or_pct = bool(m.group("cur")) or unit == "%" or unit in _MULTIPLIER
         plain = written * _MULTIPLIER.get(unit, Decimal(1))

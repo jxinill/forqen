@@ -51,11 +51,11 @@ def sales_summary(inp: TemplateInput) -> str:
     orders = inp.amount(SUMMARY, tr("sales.assistant_templates.orders"))
     if not orders:
         return tr("sales.assistant_templates.no_completed_orders_were_placed", when=inp.when, BOOKED_NOTE=BOOKED_NOTE)
-    lines = [tr("sales.assistant_templates.you_booked_of_sales_from_completed", when=inp.when, SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.sales_booked")), SUMMARY2=inp.value(SUMMARY, tr("sales.assistant_templates.orders")), value='s' if orders != 1 else '', SUMMARY3=inp.value(SUMMARY, tr("sales.assistant_templates.average_order_value")))]  # fmt: skip
-    if change := inp.value(SUMMARY, tr("sales.assistant_templates.change_in_sales_booked")):
-        lines.append(tr("sales.assistant_templates.against_the_period_of_the_same", SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.sales_booked_in_the_previous_period")), change=change))  # fmt: skip
+    lines = [tr("sales.assistant_templates.you_booked_of_sales_from_completed", when=inp.when, SUMMARY=inp.value(SUMMARY, "Sales booked"), SUMMARY2=inp.value(SUMMARY, "Orders"), value='s' if orders != 1 else '', SUMMARY3=inp.value(SUMMARY, "Average order value"))]  # fmt: skip
+    if change := inp.value(SUMMARY, "Change in Sales booked"):
+        lines.append(tr("sales.assistant_templates.against_the_period_of_the_same", SUMMARY=inp.value(SUMMARY, "Sales booked in the previous period"), change=change))  # fmt: skip
     if inp.amount(SUMMARY, tr("sales.assistant_templates.cancelled_orders_not_counted")):
-        lines.append(tr("sales.assistant_templates.cancelled_orders_worth_are_not_counted", SUMMARY=inp.value(SUMMARY, tr("sales.assistant_templates.cancelled_orders_not_counted")), SUMMARY2=inp.value(SUMMARY, tr("sales.assistant_templates.value_of_cancelled_orders_not_counted"))))  # fmt: skip
+        lines.append(tr("sales.assistant_templates.cancelled_orders_worth_are_not_counted", SUMMARY=inp.value(SUMMARY, "Cancelled orders (not counted)"), SUMMARY2=inp.value(SUMMARY, "Value of cancelled orders (not counted)")))  # fmt: skip
     lines.append(BOOKED_NOTE)
     return " ".join(lines)
 
@@ -77,7 +77,7 @@ def top_customers(inp: TemplateInput) -> str:
     if empty := _empty(inp, CUSTOMERS):
         return empty
     rows = inp.result(CUSTOMERS).rows
-    share = (tr("sales.assistant_templates.named_customers_accounted_for_of_your", CUSTOMERS=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked_from_named_customers")), CUSTOMERS2=inp.value(CUSTOMERS, tr("sales.assistant_templates.share_from_named_customers")), CUSTOMERS3=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked")), CUSTOMERS4=inp.value(CUSTOMERS, tr("sales.assistant_templates.sales_booked_with_no_named_customer"))))  # fmt: skip
+    share = (tr("sales.assistant_templates.named_customers_accounted_for_of_your", CUSTOMERS=inp.value(CUSTOMERS, "Sales booked from named customers"), CUSTOMERS2=inp.value(CUSTOMERS, "Share from named customers"), CUSTOMERS3=inp.value(CUSTOMERS, "Sales booked"), CUSTOMERS4=inp.value(CUSTOMERS, "Sales booked with no named customer")))  # fmt: skip
     if not rows:  # too few named customers for a ranking to mean anything: the tool says so
         return tr("sales.assistant_templates.there_is_no_customer_ranking_to", when=inp.when) + " ".join(_notes(inp, CUSTOMERS)) + f" {share}"
     lines = [tr("sales.assistant_templates.your_biggest_customers_by_sales_booked", when=inp.when)]
@@ -102,11 +102,11 @@ def channels(inp: TemplateInput) -> str:
 def busiest_days(inp: TemplateInput) -> str:
     if empty := _empty(inp, WEEKDAYS):
         return empty
-    busiest = inp.value(WEEKDAYS, tr("sales.assistant_templates.busiest_day_on_average"))
+    busiest = inp.value(WEEKDAYS, "Busiest day on average")
     row = next((r for r in inp.result(WEEKDAYS).rows if r["day"] == busiest), None)
     lines = [tr("sales.assistant_templates.your_busiest_day_on_average_was", when=inp.when, busiest=busiest)
              + (tr("sales.assistant_templates.with_of_sales_booked_per_in", row=row['average_per_day'], busiest=busiest, row2=_orders(row['orders'])) if row else ".")]  # fmt: skip
-    if weekend := inp.value(WEEKDAYS, tr("sales.assistant_templates.weekend_share_saturday_and_sunday")):
+    if weekend := inp.value(WEEKDAYS, "Weekend share (Saturday and Sunday)"):
         lines.append(tr("sales.assistant_templates.saturdays_and_sundays_together_brought_of", weekend=weekend))
     lines.append(tr("sales.assistant_templates.by_day_of_the_week"))
     lines += [tr("sales.assistant_templates.from_per_day_on_average", r=r['day'], r2=r['sales_booked'], r3=_orders(r['orders']), r4=r['average_per_day'])
@@ -117,11 +117,11 @@ def busiest_days(inp: TemplateInput) -> str:
 def lapsed_customers(inp: TemplateInput) -> str:
     if empty := _empty(inp, LAPSED):
         return empty
-    lapsed, regulars = inp.amount(LAPSED, tr("sales.assistant_templates.lapsed_customers")), inp.value(LAPSED, tr("sales.assistant_templates.regular_customers_in_the_earlier_window"))
+    lapsed, regulars = inp.amount(LAPSED, tr("sales.assistant_templates.lapsed_customers")), inp.value(LAPSED, "Regular customers in the earlier window")
     rule = (tr("sales.assistant_templates.a_regular_customer_here_is_one"))  # fmt: skip
     if not lapsed:
         return tr("sales.assistant_templates.none_of_your_regular_customers_has", when=inp.when, regulars=regulars, rule=rule)
-    lines = [tr("sales.assistant_templates.of_your_regular_customers_have_stopped", when=inp.when, LAPSED=inp.value(LAPSED, tr("sales.assistant_templates.lapsed_customers")), regulars=regulars, rule=rule)]
+    lines = [tr("sales.assistant_templates.of_your_regular_customers_have_stopped", when=inp.when, LAPSED=inp.value(LAPSED, "Lapsed customers"), regulars=regulars, rule=rule)]
     lines += [tr("sales.assistant_templates.worth_earlier_last_order_on_days", r=r['customer'], r2=_orders(r['orders_in_earlier_window']), r3=r['sales_booked_in_earlier_window'], r4=r['last_order'], r5=r['days_since_last_order']) for r in inp.result(LAPSED).rows[:LIST]]  # fmt: skip
     return "\n".join(lines)
 

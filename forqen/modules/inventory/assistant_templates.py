@@ -62,10 +62,10 @@ def low_stock(inp: TemplateInput) -> str:
 def slow_moving(inp: TemplateInput) -> str:
     if empty := _empty(inp, SLOW):
         return empty
-    n, days = inp.amount(SLOW, tr("inventory.assistant_templates.slow_moving_products")), inp.value(SLOW, tr("inventory.assistant_templates.days_without_sales"))
+    n, days = inp.amount(SLOW, tr("inventory.assistant_templates.slow_moving_products")), inp.value(SLOW, "Days without sales")
     if not n:
         return " ".join([tr("inventory.assistant_templates.no_product_that_you_sell_and", when=inp.when, days=days)] + _notes(inp, SLOW))
-    lines = [tr("inventory.assistant_templates.stock_but_no_sales_in_the", when=inp.when, n=_plural(n, 'product has', 'products have'), days=days, SLOW=inp.value(SLOW, tr("inventory.assistant_templates.dead_stock_value")))]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.stock_but_no_sales_in_the", when=inp.when, n=_plural(n, 'product has', 'products have'), days=days, SLOW=inp.value(SLOW, "Dead stock value"))]  # fmt: skip
     lines += [f"- {r['product']}: {r['expected_stock']}, {r['value_at_cost']}" for r in inp.result(SLOW).rows[:LIST]]
     return "\n".join(lines + _notes(inp, SLOW))
 
@@ -74,7 +74,7 @@ def stock_value(inp: TemplateInput) -> str:
     if empty := _empty(inp, STOCK):
         return empty
     tracked = inp.amount(STOCK, tr("inventory.assistant_templates.products_tracked"))
-    lines = [tr("inventory.assistant_templates.your_stock_is_worth_at_cost", when=inp.when, STOCK=inp.value(STOCK, tr("inventory.assistant_templates.stock_value_at_cost")), tracked=_plural(tracked, 'tracked product'))]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.your_stock_is_worth_at_cost", when=inp.when, STOCK=inp.value(STOCK, "Stock value at cost"), tracked=_plural(tracked, 'tracked product'))]  # fmt: skip
     low, never = inp.amount(STOCK, tr("inventory.assistant_templates.products_low_on_stock")), inp.amount(STOCK, tr("inventory.assistant_templates.products_never_counted"))
     low_text = tr("inventory.assistant_templates.low_on_stock", low=_plural(low, 'product is', 'products are')) if low else tr("inventory.assistant_templates.no_product_is_low_on_stock")
     never_text = (tr("inventory.assistant_templates.never_been_counted", never=_plural(never, 'product has', 'products have')) if never else
@@ -92,7 +92,7 @@ def purchases(inp: TemplateInput) -> str:
     if not count:
         return " ".join([tr("inventory.assistant_templates.no_stock_purchases_are_recorded_in", when=inp.when)] + _notes(inp, PURCHASES)[1:])
     rows = inp.result(PURCHASES).rows
-    lines = [tr("inventory.assistant_templates.your_inventory_purchase_records_show_of", when=inp.when, PURCHASES=inp.value(PURCHASES, tr("inventory.assistant_templates.stock_purchases_inventory_purchase_records")), count=_plural(count, 'purchase'), PURCHASES2=_plural(inp.amount(PURCHASES, tr("inventory.assistant_templates.suppliers")), 'supplier'))]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.your_inventory_purchase_records_show_of", when=inp.when, PURCHASES=inp.value(PURCHASES, "Stock purchases (Inventory purchase records)"), count=_plural(count, 'purchase'), PURCHASES2=_plural(inp.amount(PURCHASES, tr("inventory.assistant_templates.suppliers")), 'supplier'))]  # fmt: skip
     products = [r for r in rows if "product" in r][:SHORT]
     suppliers = [r for r in rows if "supplier" in r][:SHORT]
     total_products = inp.amount(PURCHASES, tr("inventory.assistant_templates.products_bought"))
@@ -110,7 +110,7 @@ def usage(inp: TemplateInput) -> str:
     items = inp.amount(USAGE, tr("inventory.assistant_templates.stock_items_with_usage"))
     if not items:
         return " ".join([tr("inventory.assistant_templates.no_usage_can_be_worked_out", when=inp.when)] + _notes(inp, USAGE))
-    lines = [tr("inventory.assistant_templates.stock_items_worth_at_cost_were", when=inp.when, USAGE=inp.value(USAGE, tr("inventory.assistant_templates.value_used_at_cost")))]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.stock_items_worth_at_cost_were", when=inp.when, USAGE=inp.value(USAGE, "Value used at cost"))]  # fmt: skip
     lines += [f"- {r['product']}: {r['used']} ({r['value_at_cost']})" for r in inp.result(USAGE).rows[:LIST]]
     return "\n".join(lines + _notes(inp, USAGE))
 
@@ -121,7 +121,7 @@ def variances(inp: TemplateInput) -> str:
     compared, differ = inp.amount(VARIANCES, tr("inventory.assistant_templates.counts_compared")), inp.amount(VARIANCES, tr("inventory.assistant_templates.counts_with_a_difference"))
     if not compared:
         return " ".join([tr("inventory.assistant_templates.there_are_no_stock_counts_to", when=inp.when)] + _notes(inp, VARIANCES))
-    lines = [tr("inventory.assistant_templates.of_products_you_sell_and_track", when=inp.when, compared=_plural(compared, 'stock count'), differ=differ, VARIANCES=inp.value(VARIANCES, tr("inventory.assistant_templates.value_of_shortfalls_less_than_expected")), VARIANCES2=inp.value(VARIANCES, tr("inventory.assistant_templates.value_of_surpluses_more_than_expected")))]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.of_products_you_sell_and_track", when=inp.when, compared=_plural(compared, 'stock count'), differ=differ, VARIANCES=inp.value(VARIANCES, "Value of shortfalls (less than expected)"), VARIANCES2=inp.value(VARIANCES, "Value of surpluses (more than expected)"))]  # fmt: skip
     if differ:
         lines.append(tr("inventory.assistant_templates.the_largest_differences"))
         lines += [tr("inventory.assistant_templates.counted_counted_expected_difference", r=r['product'], r2=r['count_date'], r3=r['counted'], r4=r['expected'], r5=r['difference'], r6=r['value_at_cost']) for r in inp.result(VARIANCES).rows[:LIST]]  # fmt: skip
@@ -134,9 +134,9 @@ def price_rises(inp: TemplateInput) -> str:
         return empty
     n = inp.amount(PRICES, tr("inventory.assistant_templates.price_rises"))
     if not n:
-        return " ".join([tr("inventory.assistant_templates.no_supplier_has_raised_a_price", when=inp.when, PRICES=inp.value(PRICES, tr("inventory.assistant_templates.counts_as_a_rise_from")))]
+        return " ".join([tr("inventory.assistant_templates.no_supplier_has_raised_a_price", when=inp.when, PRICES=inp.value(PRICES, "Counts as a rise from"))]
                         + _notes(inp, PRICES))  # fmt: skip
-    lines = [tr("inventory.assistant_templates.gone_up_by_or_more", when=inp.when, n=_plural(n, 'supplier price has', 'supplier prices have'), PRICES=inp.value(PRICES, tr("inventory.assistant_templates.counts_as_a_rise_from")))]
+    lines = [tr("inventory.assistant_templates.gone_up_by_or_more", when=inp.when, n=_plural(n, 'supplier price has', 'supplier prices have'), PRICES=inp.value(PRICES, "Counts as a rise from"))]
     for r in inp.result(PRICES).rows[:LIST]:
         margin = "" if r["gross_margin_old"] == "no selling price" else tr("inventory.assistant_templates.gross_margin_to", r=r['gross_margin_old'], r2=r['gross_margin_new'])
         lines.append(tr("inventory.assistant_templates.from_to_per_up_since", r=r['product'], r2=r['supplier'], r3=r['old_cost'], r4=r['new_cost'], r5=r['unit'], r6=r['rise'], r7=r['rose_on'], margin=margin))
@@ -167,7 +167,7 @@ def expiring(inp: TemplateInput) -> str:
     rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expiring soon"]
     if not rows:
         return " ".join([tr("inventory.assistant_templates.nothing_is_expiring_soon_among_the", when=inp.when)] + _notes(inp, EXPIRY))
-    return "\n".join([tr("inventory.assistant_templates.of_stock_at_cost_is_expiring", when=inp.when, EXPIRY=inp.value(EXPIRY, tr("inventory.assistant_templates.expiring_soon_value_at_cost"))), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+    return "\n".join([tr("inventory.assistant_templates.of_stock_at_cost_is_expiring", when=inp.when, EXPIRY=inp.value(EXPIRY, "Expiring soon value at cost")), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
 
 
 def expired(inp: TemplateInput) -> str:
@@ -176,7 +176,7 @@ def expired(inp: TemplateInput) -> str:
     rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expired"]
     if not rows:
         return " ".join([tr("inventory.assistant_templates.no_stock_has_expired_among_the", when=inp.when)] + _notes(inp, EXPIRY))
-    return "\n".join([tr("inventory.assistant_templates.you_have_of_expired_stock_at", when=inp.when, EXPIRY=inp.value(EXPIRY, tr("inventory.assistant_templates.expired_value_at_cost"))), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+    return "\n".join([tr("inventory.assistant_templates.you_have_of_expired_stock_at", when=inp.when, EXPIRY=inp.value(EXPIRY, "Expired value at cost")), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
 
 
 INTENTS = (

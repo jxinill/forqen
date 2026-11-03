@@ -6,7 +6,9 @@ Module-agnostic: tools, routing rules and module-specific prompt wording all com
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import DEFAULT_LANGUAGE, current_language, in_language, lt, tr
+
+from .phrasings import answer_language
 
 import json
 import logging
@@ -44,6 +46,10 @@ Decide which read-only Forqen tools are needed to answer the user's latest quest
 {module_rules}- If the question is general knowledge (e.g. "{example}") and needs no business data, answer briefly in text instead.
 Today's date is {today}. Amounts are in Indian rupees (INR)."""
 
+_LANGUAGE_RULE = ("\n\nWrite the whole answer in {name}, in {script} script, in the plain everyday words a shop owner uses, keeping common business words such as {examples} as people say them. "
+                  "Everything in the rules above still holds, and these do too: write every figure exactly as in VERIFIED DATA, with Latin digits, the ₹ sign and Indian digit grouping, never in {name} digits and never in words. "
+                  "Copy any label such as Party A exactly as written, in Latin letters, and do not translate or transliterate it.")  # fmt: skip
+_LANGUAGE_RULES = {"hi": _LANGUAGE_RULE.format(name="Hindi", script="Devanagari", examples="पेमेंट, बिल, स्टॉक, कस्टमर"), "gu": _LANGUAGE_RULE.format(name="Gujarati", script="Gujarati", examples="પેમેન્ટ, બિલ, સ્ટોક, ગ્રાહક")}
 ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
@@ -144,7 +150,7 @@ class Assistant:
         return ANSWER_PROMPT.format(
             role=self._role(), module_rules="".join(f"{i}. {rule}\n" for i, rule in enumerate(rules, start=6)),
             last=6 + len(rules), data=results_payload(results),
-        )  # fmt: skip
+        ) + _LANGUAGE_RULES.get(current_language(), "")  # fmt: skip
 
     def needs_data(self, question: str) -> bool:
         text = f" {question.lower()} "
@@ -168,7 +174,12 @@ class Assistant:
             tools.append(ProviderTool(wire_name(COMPARE_TOOL), COMPARE_DESCRIPTION, COMPARE_PARAMETERS))
         return tools
 
-    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "",
+    def _run(self, *args, **kwargs):
+        """Tools always speak English: their labels are how templates find a figure, and what the AI is given. Only the answer is written in the person's language."""
+        with in_language(DEFAULT_LANGUAGE):
+            return self._run_tools(*args, **kwargs)
+
+    def _run_tools(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "",
              names: Redactor | None = None) -> tuple[ToolResult, ...]:  # fmt: skip
         compare = [c for c in calls if c.name in (COMPARE_TOOL, wire_name(COMPARE_TOOL))]
         unique: list[ToolCall] = []
@@ -204,7 +215,7 @@ class Assistant:
         question = question.strip()
         if not question:
             raise ValueError(tr("assistant.assistant.empty_question"))
-        with financial_year(ctx.business.fy_start_month):
+        with financial_year(ctx.business.fy_start_month), in_language(answer_language(question, current_language())):
             return self._answer(ctx, question, history, share_names=share_names, default_period=default_period)
 
     def _answer(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], *, share_names: bool,
