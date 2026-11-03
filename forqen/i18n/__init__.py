@@ -11,6 +11,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import wraps
 from pathlib import Path
 
 CATALOGS = Path(__file__).parent / "catalogs"
@@ -49,6 +50,29 @@ def in_language(language: str) -> Iterator[None]:
         yield
     finally:
         _current.reset(token)
+
+
+def in_english(fn):
+    """For what stays in English whoever asks: PDFs, the CA pack, file templates a person fills in and imports back."""
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with in_language(DEFAULT_LANGUAGE):
+            return fn(*args, **kwargs)
+
+    return wrapper
+
+
+def reads_any_language(fn):
+    """For a parse that compares text with labels: a file says "Income" whoever imports it, and a form may hold the label in the person's own language."""
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with in_language(DEFAULT_LANGUAGE):
+            found = fn(*args, **kwargs)
+        return found if found is not None else fn(*args, **kwargs)
+
+    return wrapper
 
 
 def tr(key: str, /, *, lang: str | None = None, **params: object) -> str:
@@ -138,4 +162,4 @@ def lt(key: str, /, **params: object) -> Lazy:
     return Lazy(key, **params)
 
 
-__all__ = ["DEFAULT_LANGUAGE", "LANGUAGES", "TO_REVIEW", "Lazy", "current_language", "in_language", "lt", "reload_catalogs", "set_language", "tr"]
+__all__ = ["DEFAULT_LANGUAGE", "LANGUAGES", "TO_REVIEW", "Lazy", "current_language", "in_english", "in_language", "reads_any_language", "lt", "reload_catalogs", "set_language", "tr"]

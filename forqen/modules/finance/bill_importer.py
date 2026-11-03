@@ -8,7 +8,7 @@ the review.
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import in_english, lt, tr
 
 import csv
 import io
@@ -182,6 +182,7 @@ def validate_bill_rows(rows: Sequence[Mapping[str, Any]], today: date, *, existi
     return BillReport(tuple(checks))
 
 
+@in_english
 def template_csv() -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

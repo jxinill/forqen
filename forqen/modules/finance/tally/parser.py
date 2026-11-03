@@ -7,7 +7,7 @@ and UTF-8 are both read, and the control characters Tally exports often contain,
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
 
 import codecs
 import re

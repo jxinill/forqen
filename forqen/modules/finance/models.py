@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import lt, reads_any_language, tr
 
 import hashlib
 import re
@@ -15,7 +15,7 @@ from forqen.services.importing.text import clean_text  # shared; re-exported for
 
 from .money import MAX_AMOUNT_PAISE, format_inr
 
-DEFAULT_CATEGORY = lt("finance.models.uncategorised")
+DEFAULT_CATEGORY = "Uncategorised"
 CATEGORY_MAX_LENGTH = 60
 DESCRIPTION_MAX_LENGTH = 200
 COUNTERPARTY_MAX_LENGTH = 120
@@ -83,6 +83,7 @@ class TransactionType(StrEnum):
         return _TYPE_INFO[self][2]
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> TransactionType | None:
         """Match a value, label or known synonym, ignoring case and punctuation."""
         key = normalise_key(clean_text(text))
@@ -187,6 +188,7 @@ class PaymentStatus(StrEnum):
         return {"paid": tr("finance.models.paid"), "pending": tr("finance.models.pending"), "not_specified": tr("finance.models.not_specified")}[self.value]
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> PaymentStatus | None:
         key = normalise_key(clean_text(text))
         if not key:

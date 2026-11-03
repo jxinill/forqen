@@ -7,7 +7,7 @@ is checked here, in code, before anything is saved. Line items are never invente
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import reads_any_language, tr
 
 import hashlib
 from dataclasses import dataclass, field, replace
@@ -37,6 +37,7 @@ class Channel(StrEnum):
                 "b2b": "B2B", "other": tr("sales.models.other")}[self.value]  # fmt: skip
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> Channel | None:
         text = " ".join(str(value or "").lower().replace("-", " ").replace("_", " ").split())
         synonyms = {
@@ -62,6 +63,7 @@ class OrderStatus(StrEnum):
         return self.value.title()
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> OrderStatus | None:
         text = str(value or "").strip().lower()
         if text in ("", "completed", "complete", "done", "delivered", "paid", "closed", "fulfilled"):

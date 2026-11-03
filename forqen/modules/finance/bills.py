@@ -9,7 +9,7 @@ bills never changes revenue, expenses or profit.
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import reads_any_language, tr
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -56,6 +56,7 @@ class BillCategory(StrEnum):
                 "services": tr("finance.bills.services"), "other": tr("finance.bills.other")}[self.value]  # fmt: skip
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> BillCategory | None:
         key = " ".join(str(text or "").lower().replace("_", " ").split())
         if not key:

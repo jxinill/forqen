@@ -10,7 +10,7 @@ permission may see who was paid what.
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
 
 from dataclasses import dataclass
 from datetime import date
@@ -20,7 +20,7 @@ from forqen.errors import ValidationError
 from forqen.models.parties import name_key
 from forqen.services.auth import BusinessContext
 
-SALARY_CATEGORY = lt("services.salary_payments.salaries")
+SALARY_CATEGORY = "Salaries"
 SALARY_CATEGORIES = frozenset({"salaries", "salary", "staff wages", "wages", "payroll", "staff salaries"})
 
 

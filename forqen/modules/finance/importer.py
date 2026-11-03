@@ -6,7 +6,7 @@ transactions the user chooses to import are saved (to the local SQLite database)
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import in_english, lt, tr
 
 import csv
 import io
@@ -424,6 +424,7 @@ def build_plan(
     return ImportPlan(source_name, file_sha256, rows_in_file if rows_in_file is not None else len(report.checks), rows)
 
 
+@in_english
 def template_csv() -> str:
     """The example file: the columns Forqen recognises, with three clearly marked EXAMPLE rows to replace."""
     buffer = io.StringIO()

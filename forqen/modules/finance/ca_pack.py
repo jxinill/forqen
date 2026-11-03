@@ -17,7 +17,7 @@ Rules:
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import in_english, lt, tr
 
 from collections import defaultdict
 from collections.abc import Callable
@@ -330,6 +330,7 @@ class CAPackService:
     def periods(self, ctx: BusinessContext, kind: PeriodKind) -> list[PackPeriod]:
         return recent_periods(kind, self.today(), ctx.business.fy_start_month)
 
+    @in_english
     def build(self, ctx: BusinessContext, period: PackPeriod) -> CAPack:
         ctx.require(Permission.FINANCE_PACK)
         today = self.today()

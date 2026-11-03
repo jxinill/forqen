@@ -248,7 +248,7 @@ class ResilientProvider(AIProvider):
                         logger.info("An abandoned AI request to %s finished after the budget; its result was discarded.",
                                     provider.model)  # fmt: skip
 
-        threading.Thread(target=work, name=f"forqen-ai-{provider.model}", daemon=True).start()
+        threading.Thread(target=contextvars.copy_context().run, args=(work,), name=f"forqen-ai-{provider.model}", daemon=True).start()
         done.wait(left)
         with self._abandoned_lock:
             if not done.is_set():

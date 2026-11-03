@@ -9,7 +9,7 @@ Imported records are INR. Using them with any other currency is refused, to avoi
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field

@@ -96,7 +96,7 @@ def propose(description: str, direction: Direction, doc_type: DocumentType, stat
     if doc_type is DocumentType.EXPENSE_REPORT and direction is Direction.OUT:
         return T.EXPENSE, stated_category or DEFAULT_CATEGORY, tr("finance.documents.review.expense_report_line"), False
     if doc_type is DocumentType.SALES_REPORT and direction is Direction.IN:
-        return T.INCOME, stated_category or tr("finance.documents.review.sales"), tr("finance.documents.review.sales_report_line"), False
+        return T.INCOME, stated_category or "Sales", tr("finance.documents.review.sales_report_line"), False
     fallback = T.UNCATEGORISED_IN if direction is Direction.IN else T.UNCATEGORISED_OUT
     return fallback, stated_category or DEFAULT_CATEGORY, tr("finance.documents.review.not_classified_kept_out_of_profit"), True
 

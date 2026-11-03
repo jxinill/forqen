@@ -8,6 +8,8 @@ injection (forqen/models/cells.py); every sheet starts with the DISCLAIMER line.
 
 from __future__ import annotations
 
+from forqen.i18n import in_english
+
 import io
 import zipfile
 from collections.abc import Sequence
@@ -372,6 +374,7 @@ def _reconciliation(s: _Sheet, pack: CAPack) -> None:
                   "another period or recorded in another category. The difference is shown for your CA to check.")  # fmt: skip
 
 
+@in_english
 def workbook_bytes(pack: CAPack) -> bytes:
     wb = Workbook()
     wb.remove(wb.active)
@@ -405,6 +408,7 @@ def workbook_bytes(pack: CAPack) -> bytes:
     return out.getvalue()
 
 
+@in_english
 def cover_pdf(pack: CAPack) -> bytes:
     """One page: the business and period, headline figures, the sheets in the workbook and the Things to check counts."""
     _fonts()
@@ -457,6 +461,7 @@ def _bold_note() -> ParagraphStyle:
     return ParagraphStyle("note", fontName=BOLD, fontSize=9, leading=12)
 
 
+@in_english
 def pack_zip(pack: CAPack) -> tuple[str, bytes]:
     """(file name, ZIP bytes) holding the workbook and the PDF cover."""
     name = f"CA-pack-{_slug(pack.business.invoice_name)}-{pack.period.file_label}"

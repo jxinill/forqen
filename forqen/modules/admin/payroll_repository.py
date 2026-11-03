@@ -3,7 +3,6 @@ transaction by id (the database clears the payment if that transaction is delete
 
 from __future__ import annotations
 
-from forqen.i18n import tr
 
 import json
 import sqlite3

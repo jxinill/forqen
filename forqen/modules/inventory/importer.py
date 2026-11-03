@@ -14,7 +14,7 @@ changed until the import is confirmed.
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import in_english, lt, tr
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -359,6 +359,7 @@ def build_purchase_plan(report: PurchaseValidationReport) -> list[PlannedPurchas
     return [PlannedPurchase(c.draft, c.fingerprint, c.rows[0]) for c in report.ready]
 
 
+@in_english
 def template_csv(kind: ImportKind) -> str:
     if kind is ImportKind.PURCHASES:
         return ("Purchase reference,Purchase date,Supplier,Product,Quantity,Unit,Unit cost,Line total\n"

@@ -7,7 +7,7 @@ answer to "does selling this reduce stock?": only products that are both sold an
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import reads_any_language, tr
 
 import re
 from dataclasses import dataclass, replace
@@ -38,6 +38,7 @@ class CustomerType(StrEnum):
         return {"business": tr("models.parties.business"), "individual": tr("models.parties.individual"), "not_set": tr("models.parties.not_set")}[self.value]
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> CustomerType:
         text = str(value or "").strip().lower()
         for member in cls:
@@ -66,6 +67,7 @@ class Unit(StrEnum):
         return {"g": "gram", "ml": "ml"}.get(self.value, self.value)
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> Unit | None:
         text = str(value or "").strip().lower().rstrip("s")
         aliases = {"pc": "piece", "pcs": "piece", "nos": "piece", "no": "piece", "unit": "piece", "kgs": "kg", "kilo": "kg",

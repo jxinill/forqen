@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
 
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont

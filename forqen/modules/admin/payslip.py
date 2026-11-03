@@ -3,6 +3,8 @@ downloads or shares the file, and a wa.me link opens WhatsApp with the text fill
 
 from __future__ import annotations
 
+from forqen.i18n import in_english
+
 import io
 from xml.sax.saxutils import escape
 
@@ -51,6 +53,7 @@ def payment_text(line: PayLine) -> tuple[str, str]:
     return ", ".join(f"{d:%d %b %Y}" for d in days), ", ".join(sorted({p.method for p in line.payments if p.method}))
 
 
+@in_english
 def payslip_pdf(line: PayLine, month: str, business: BusinessProfile, proration: Proration, assumption: str = "") -> bytes:
     register_fonts()
     d = _decimals(line)
