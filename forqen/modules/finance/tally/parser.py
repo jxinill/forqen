@@ -28,9 +28,19 @@ CHUNK = 64 * 1024
 
 _RAW_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _CHAR_REFERENCE = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
-_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER"}
+_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER", "SVFROMDATE"}
 _ENTRY_TAGS = {"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST"}
 _ITEM_TAGS = {"ALLINVENTORYENTRIES.LIST", "INVENTORYENTRIES.LIST"}
+
+
+@dataclass(frozen=True)
+class OpeningBill:
+    """One bill outstanding at the start of the period, from the ledger's bill wise details."""
+
+    name: str
+    day: date | None
+    credit_days: int | None
+    amount_paise: int  # Tally's sign: negative is a debit
 
 
 @dataclass(frozen=True)
@@ -39,6 +49,9 @@ class Ledger:
     parent: str
     gstin: str = ""
     state: str = ""
+    opening_paise: int = 0  # Tally's sign: negative is a debit
+    opening_bills: tuple[OpeningBill, ...] = ()
+    problem: str = ""  # an opening balance that could not be read
 
 
 @dataclass(frozen=True)
@@ -95,6 +108,7 @@ class TallyFile:
     vouchers: list[Voucher] = field(default_factory=list)
     encoding: str = "utf-8"
     characters_removed: int = 0
+    period_start: date | None = None
 
 
 @dataclass
@@ -234,6 +248,8 @@ def _take(node: _Node, file: TallyFile) -> None:
     name = _name(node)
     if node.tag == "VOUCHER":
         file.vouchers.append(_voucher(node))
+    elif node.tag == "SVFROMDATE":
+        file.period_start = _day("".join(node.text).strip())
     elif not name:
         return
     elif node.tag == "GROUP":
@@ -241,11 +257,31 @@ def _take(node: _Node, file: TallyFile) -> None:
     elif node.tag == "VOUCHERTYPE":
         file.voucher_types[name] = _spaced(node.value("PARENT"))
     elif node.tag == "LEDGER":
-        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or node.value("INCOMETAXNUMBER") and "").upper(),
-                                    _spaced(node.value("LEDSTATENAME")))  # fmt: skip
+        opening, bills, problem = _opening(node)
+        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or "").upper(), _spaced(node.value("LEDSTATENAME")), opening, bills, problem)
     elif node.tag == "STOCKITEM":
         hsn = node.value("HSNCODE") or node.value("GSTHSNCODE") or next((c.value("HSNCODE") for c in node.all({"GSTDETAILS.LIST", "HSNDETAILS.LIST"}) if c.value("HSNCODE")), "")
         file.stock_items[name] = StockItem(name, _spaced(node.value("BASEUNITS")), hsn)
+
+
+def _day(text: str) -> date | None:
+    try:
+        return date(int(text[:4]), int(text[4:6]), int(text[6:8]))
+    except ValueError:
+        return None
+
+
+def _opening(node: _Node) -> tuple[int, tuple[OpeningBill, ...], str]:
+    """A ledger's opening balance and, where Tally keeps them, the bills that make it up."""
+    try:
+        total = paise(node.value("OPENINGBALANCE") or "0")
+        bills = []
+        for b in node.all({"BILLALLOCATIONS.LIST"}):
+            days = re.match(r"\s*([0-9]+)", b.value("BILLCREDITPERIOD"))
+            bills.append(OpeningBill(_spaced(b.value("NAME")), _day(b.value("BILLDATE")), int(days[1]) if days else None, paise(b.value("OPENINGBALANCE") or "0")))
+    except ValueError as exc:
+        return 0, (), f"The opening balance “{exc}” could not be read."
+    return total, tuple(bills), ""
 
 
 def _spaced(text: str) -> str:
@@ -301,4 +337,4 @@ def _voucher(node: _Node) -> Voucher:
                    any(f.lower() == "yes" for f in flags), tuple(entries), tuple(items), problem)  # fmt: skip
 
 
-__all__ = ["MAX_FILE_BYTES", "BillAllocation", "Entry", "Item", "Ledger", "StockItem", "TallyFile", "Voucher", "paise", "parse_tally"]
+__all__ = ["MAX_FILE_BYTES", "BillAllocation", "Entry", "Item", "Ledger", "OpeningBill", "StockItem", "TallyFile", "Voucher", "paise", "parse_tally"]

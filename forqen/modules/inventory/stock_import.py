@@ -31,5 +31,10 @@ class InventoryStockImport:
     def settle(self, ctx: BusinessContext, purchase_id: int, transaction_id: int) -> None:
         self._inventory._repo(ctx).set_purchase_payment(purchase_id, transaction_id, created=False)
 
+    def remove_purchase(self, ctx: BusinessContext, purchase_id: int) -> None:
+        found = next((p for p in self._inventory.purchases(ctx) if p.id == purchase_id), None)
+        if found is not None:
+            self._inventory.delete_import(ctx, found.batch_id)
+
 
 __all__ = ["InventoryStockImport"]

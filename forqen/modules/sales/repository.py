@@ -191,6 +191,11 @@ class SalesRepository(TenantScopedRepository):
                 )  # fmt: skip
         return InsertResult(batch_id, len(planned), tuple(new_customers), tuple(new_products), order_ids)
 
+    def batch_of_order(self, order_id: int) -> int | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT batch_id FROM sales_orders WHERE business_id = ? AND id = ?", (self.business_id, order_id)).fetchone()
+        return row[0] if row else None
+
     def batch_order_ids(self, batch_id: int) -> list[int]:
         with self._db.transaction() as conn:
             return [r[0] for r in conn.execute("SELECT id FROM sales_orders WHERE business_id = ? AND batch_id = ?",

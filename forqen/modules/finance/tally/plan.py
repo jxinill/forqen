@@ -29,6 +29,8 @@ class Base(StrEnum):
     JOURNAL = "Journal"
     CREDIT_NOTE = "Credit Note"
     DEBIT_NOTE = "Debit Note"
+    OPENING = "Opening balance"
+    OPENING_MONEY = "Opening bank and cash"
 
 
 class Role(StrEnum):
@@ -59,6 +61,7 @@ _GROUP_ROLES = {"sundry debtors": Role.CUSTOMER, "sundry creditors": Role.SUPPLI
                 "purchase accounts": Role.EXPENSE, "direct expenses": Role.EXPENSE, "indirect expenses": Role.EXPENSE, "expenses direct": Role.EXPENSE, "expenses indirect": Role.EXPENSE,
                 "duties taxes": Role.TAX}  # fmt: skip
 ROLE_NEEDS_CATEGORY = (Role.INCOME, Role.EXPENSE)
+OPENING_LABEL = "Opening balance from Tally"
 _OTHER_IN = {"capital account": TransactionType.OWNER_INVESTMENT, "loans liability": TransactionType.LOAN_RECEIVED, "secured loans": TransactionType.LOAN_RECEIVED, "unsecured loans": TransactionType.LOAN_RECEIVED}
 _OTHER_OUT = {"capital account": TransactionType.OWNER_WITHDRAWAL, "loans liability": TransactionType.LOAN_REPAYMENT, "secured loans": TransactionType.LOAN_REPAYMENT, "unsecured loans": TransactionType.LOAN_REPAYMENT,
               "fixed assets": TransactionType.ASSET_PURCHASE}  # fmt: skip
@@ -126,6 +129,7 @@ class Plan:
     party: str = ""
     items: tuple[Item, ...] = ()
     paid_in: str = ""  # a sale or purchase settled on the spot: "cash" or "bank"
+    opening: bool = False  # brought forward from before the period
 
 
 @dataclass(frozen=True)
@@ -161,6 +165,11 @@ class TallyPlan:
                 out.append(TypeRow(name, len(group), sum(p.amount_paise for p in group), len(made), sum(p.amount_paise for p in made),
                                    ", ".join(sorted({part for p in made for part in p.creates.split(", ")})), len(already), len(group) - len(made) - len(already)))  # fmt: skip
         return out
+
+    @property
+    def has_work(self) -> bool:
+        """Whether confirming would change anything: otherwise there is nothing to import, and nothing to record."""
+        return any(p.status is Status.CREATE for p in self.plans) or bool(self.new_customers or self.new_suppliers or self.new_products)
 
     def not_created(self) -> list[Plan]:
         return [p for p in self.plans if p.status not in (Status.CREATE, Status.ALREADY, Status.JOURNAL)]
@@ -439,6 +448,79 @@ def _not_created(p: Plan, status: Status, reason: str) -> None:
     p.status, p.reason = status, reason
 
 
+def period_start(file: TallyFile, today: date) -> date:
+    days = [v.day for v in file.vouchers if v.day]
+    return file.period_start or (min(days) if days else today)
+
+
+def _opening_plan(file: TallyFile, ledger_name: str, number: str, key_part: str, day: date, due: date, amount: int, role: Role, state: Existing, today: date) -> Plan:
+    gstin = file.ledgers[ledger_name].gstin
+    voucher = Voucher(f"opening:{ledger_name}:{key_part}", Base.OPENING.value, number, day, party=ledger_name)
+    p = Plan(voucher, Base.OPENING, amount, Status.CREATE, party=ledger_name, opening=True, ref_names=(number,))
+    seen = state.vouchers.get(voucher.key)
+    if seen and seen[0] == "imported":
+        if seen[1] == amount:
+            _not_created(p, Status.ALREADY, "")
+        else:
+            _not_created(p, Status.CHANGED, "It was imported before and its amount has since changed in Tally. Forqen keeps what it imported.")
+    elif role is Role.CUSTOMER:
+        if normalise_key(number) in state.invoice_numbers:
+            _not_created(p, Status.SKIPPED, f"Invoice number {number} is already in Forqen, and did not come from this balance.")
+        else:
+            p.invoice, p.creates = InvoiceDraft(number, ledger_name, day, due, amount), "opening invoice"
+            state.invoice_numbers.add(normalise_key(number))
+            state.invoices.setdefault(normalise_key(number), Due(None, amount))
+    elif (name_key(ledger_name), name_key(number)) in state.bill_keys:
+        _not_created(p, Status.SKIPPED, f"Bill {number} from {ledger_name} is already in Forqen, and did not come from this balance.")
+    else:
+        p.bill = _valid_bill(BillDraft(ledger_name, number, day, due, amount, BillCategory.OTHER, OPENING_LABEL, gstin), today, p)
+        p.creates = "opening bill"
+        state.bill_keys.add((name_key(ledger_name), name_key(number)))
+        state.bills.setdefault(normalise_key(number), Due(None, amount))
+    return p
+
+
+def _openings(file: TallyFile, ledgers: dict[str, LedgerMap], state: Existing, today: date) -> list[Plan]:
+    """What customers and suppliers owed at the start of the period, bill by bill where Tally keeps them, and the bank and cash balances.
+    Other ledgers' opening balances, such as capital, stay in Tally: no record in Forqen holds them."""
+    out: list[Plan] = []
+    start = period_start(file, today)
+    for name, master in file.ledgers.items():
+        role = ledgers[name].role
+        if master.problem and role in (Role.CUSTOMER, Role.SUPPLIER, Role.BANK, Role.CASH):
+            p = Plan(Voucher(f"opening:{name}", Base.OPENING.value, name, start, party=name), Base.OPENING, 0, Status.SKIPPED, master.problem)
+            out.append(p)
+        elif role in (Role.BANK, Role.CASH) and master.opening_paise:
+            amount = -master.opening_paise  # a debit is money held
+            v = Voucher(f"opening:{name}", Base.OPENING_MONEY.value, name, start, party=name)
+            p = Plan(v, Base.OPENING_MONEY, amount, Status.CREATE, creates="forecast starting point, if there is no bank statement", opening=True, party=name)
+            seen = state.vouchers.get(v.key)
+            if seen and seen[0] == "imported":
+                _not_created(p, Status.ALREADY if seen[1] == amount else Status.CHANGED, "" if seen[1] == amount else "It was imported before and has since changed in Tally. Forqen keeps what it imported.")
+            out.append(p)
+        elif role in (Role.CUSTOMER, Role.SUPPLIER) and (master.opening_paise or master.opening_bills):
+            sign = -1 if role is Role.CUSTOMER else 1  # customers owe a debit, suppliers are owed a credit
+            placed = 0
+            for b in master.opening_bills:
+                amount = b.amount_paise * sign
+                placed += amount
+                day = b.day or start
+                if amount > 0 and b.name:
+                    out.append(_opening_plan(file, name, b.name, b.name, day, day + timedelta(days=DEFAULT_CREDIT_DAYS if b.credit_days is None else b.credit_days), amount, role, state, today))
+                elif amount:
+                    p = Plan(Voucher(f"opening:{name}:{b.name}", Base.OPENING.value, b.name or name, day, party=name), Base.OPENING, abs(amount), Status.REVIEW,
+                             "An advance or a bill with no name is not created: it is listed for you to settle in Forqen.")  # fmt: skip
+                    out.append(p)
+            left = master.opening_paise * sign - placed
+            if left > 0:
+                number = f"OB-{name}"[:60]
+                out.append(_opening_plan(file, name, number, "balance", start, start + timedelta(days=DEFAULT_CREDIT_DAYS), left, role, state, today))
+            elif left < 0:
+                out.append(Plan(Voucher(f"opening:{name}:balance", Base.OPENING.value, name, start, party=name), Base.OPENING, -left, Status.REVIEW,
+                                "The ledger's balance runs the other way, such as an advance, so it is listed rather than created."))  # fmt: skip
+    return out
+
+
 def _order(p: Voucher, file: TallyFile) -> tuple[int, date]:
     """Invoices and bills first, so a later payment finds what it pays even within one file."""
     ranks = {Base.SALES: 0, Base.PURCHASE: 0, Base.CREDIT_NOTE: 1, Base.DEBIT_NOTE: 1, Base.RECEIPT: 2, Base.PAYMENT: 2}
@@ -455,7 +537,7 @@ def build_plan(file: TallyFile, ledgers: dict[str, LedgerMap], existing: Existin
     state = copy.deepcopy(existing)
     choices = journal_choices or {}
     gstins = _gstins(file)
-    plans, unknown = [], Counter()
+    plans, unknown = _openings(file, ledgers, state, today), Counter()  # first, so a receipt finds the bill it settles
     for v in sorted(file.vouchers, key=lambda x: _order(x, file)):
         base = base_of(v.type_name, file)
         p = Plan(v, base, voucher_total(v, base, ledgers), Status.CREATE)
@@ -497,7 +579,7 @@ def build_plan(file: TallyFile, ledgers: dict[str, LedgerMap], existing: Existin
             _not_created(p, Status.JOURNAL, "Journals are imported only when you map them.")
     made = [p for p in plans if p.status is Status.CREATE]
     customers = sorted({m.name for m in ledgers.values() if m.role is Role.CUSTOMER} | {p.party for p in made if p.invoice})
-    suppliers = sorted({m.name for m in ledgers.values() if m.role is Role.SUPPLIER} | {p.party for p in made if p.bill})
+    suppliers = sorted({m.name for m in ledgers.values() if m.role is Role.SUPPLIER} | {p.party for p in made if p.bill})  # names in the masters too, used or not
     items = sorted({*file.stock_items, *(i.name for p in made for i in p.items if i.name)})
     return TallyPlan(plans, ledgers, dict(unknown), [c for c in customers if normalise_key(c) not in known_customers], [s for s in suppliers if normalise_key(s) not in known_suppliers],
                      [i for i in items if i not in known_products], [i for i in items if i in known_products])  # fmt: skip
@@ -514,4 +596,4 @@ def months_of(plans: list[Plan]) -> dict[tuple[str, str], tuple[int, int]]:
     return {k: (v[0], v[1]) for k, v in out.items()}
 
 
-__all__ = ["ROLE_NEEDS_CATEGORY", "Base", "Due", "Existing", "JournalChoice", "LedgerMap", "Plan", "PlannedTxn", "Role", "Status", "TallyPlan", "TypeRow", "base_of", "build_plan", "default_role", "ledger_maps", "months_of", "voucher_total"]
+__all__ = ["OPENING_LABEL", "ROLE_NEEDS_CATEGORY", "Base", "Due", "Existing", "JournalChoice", "LedgerMap", "Plan", "PlannedTxn", "Role", "Status", "TallyPlan", "TypeRow", "base_of", "build_plan", "default_role", "ledger_maps", "months_of", "voucher_total"]

@@ -364,7 +364,7 @@ class CAPackService:
             paid = sum(p.amount_paise for p in payments.get(inv.id, []) if p.payment_date <= as_of)
             left = max(inv.amount_paise - paid, 0)
             owed_by_customers.append((inv.customer_name, inv.invoice_number, inv.issue_date, inv.due_date, inv.amount_paise, left))
-            if in_period(inv.issue_date):
+            if in_period(inv.issue_date) and not inv.opening:  # brought forward: owed, but not this period's sale
                 doc = billing.get(inv.id)
                 from_tally = tally_tax.get(inv.id)
                 tax = Tax(doc.taxable_paise, doc.cgst_paise, doc.sgst_paise, doc.igst_paise) if doc else Tax(*from_tally) if from_tally else None

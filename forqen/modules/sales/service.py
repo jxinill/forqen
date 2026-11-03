@@ -156,6 +156,12 @@ class SalesService:
         return self.import_orders(ctx, planned, source_name="Added by hand", shape=shape.value, rows_in_file=len(rows),
                                   confirmed_new=True)  # fmt: skip
 
+    def remove_order(self, ctx: BusinessContext, order_id: int) -> None:
+        """An order that came by itself in its own batch, through the order entry port."""
+        batch_id = self._repo(ctx).batch_of_order(order_id)
+        if batch_id is not None:
+            self.delete_import(ctx, batch_id)
+
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.SALES_EDIT)
         repo = self._repo(ctx)

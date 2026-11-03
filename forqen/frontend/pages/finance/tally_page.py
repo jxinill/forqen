@@ -11,6 +11,7 @@ from forqen.errors import ForqenError
 from forqen.modules.finance.models import TransactionType
 from forqen.modules.finance.tally.parser import MAX_FILE_BYTES
 from forqen.modules.finance.tally.plan import ROLE_NEEDS_CATEGORY, JournalChoice, LedgerMap, Role, Status
+from forqen.modules.finance.tally.service import UndoBlocked
 from forqen.services.auth import BusinessContext
 
 from ...design.components import page_header, section_title
@@ -20,6 +21,7 @@ from .common import finance_eyebrow, money
 
 KEY = "fin_tally"
 UPLOAD = f"{KEY}_upload"
+FILE_VERSION = f"{KEY}_file_version"  # a new key empties the upload box after an import
 NOT_IMPORTED = "Do not import"
 HELP = ("Export your masters and your vouchers from Tally as XML, for the date range you want, and upload the file here. You can upload a later export whenever you like: "
         "what is already imported is recognised and only new vouchers are added.")  # fmt: skip
@@ -31,7 +33,7 @@ def _fit(rows: int) -> int:
 
 
 def _upload(services: AppServices, ctx: BusinessContext) -> None:
-    uploaded = st.file_uploader("Tally XML export", type=["xml"], key=f"{KEY}_file", max_upload_size=MAX_FILE_BYTES // (1024 * 1024),
+    uploaded = st.file_uploader("Tally XML export", type=["xml"], key=f"{KEY}_file_{st.session_state.get(FILE_VERSION, 0)}", max_upload_size=MAX_FILE_BYTES // (1024 * 1024),
                                 help="Masters and vouchers, in UTF-8 or UTF-16. Read here only: nothing is saved until you confirm.")  # fmt: skip
     if uploaded is None:
         st.session_state.pop(UPLOAD, None)
@@ -114,14 +116,22 @@ def _review(services: AppServices, ctx: BusinessContext, upload) -> None:
         plan = services.tally.plan(ctx, upload, ledgers, choices)
     _dry_run(plan)
     made = sum(p.status is Status.CREATE for p in plan.plans)
-    if st.button(f"Import {made} vouchers", type="primary", icon=":material/download_done:", key=f"{KEY}_confirm"):
+    if not plan.has_work:
+        st.caption("Everything in this file is already imported or listed above, so there is nothing new to import.")
+    if st.button(f"Import {made} vouchers", type="primary", icon=":material/download_done:", key=f"{KEY}_confirm", disabled=not plan.has_work):
+        bar = st.progress(0.0, text="Importing. If this is interrupted, it is safe to import the file again.")
+
+        def progress(done: int, total: int) -> None:
+            if done == total or done % max(1, total // 100) == 0:  # about a hundred steps, however long the file
+                bar.progress(done / total, text=f"Importing: {done} of {total} vouchers. If this is interrupted, it is safe to import the file again.")
+
         try:
-            with st.spinner("Importing. A large file can take a few minutes; it is safe to import it again if this is interrupted."):
-                result = services.tally.confirm(ctx, upload, ledgers, choices)
+            result = services.tally.confirm(ctx, upload, ledgers, choices, on_progress=progress)
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
         st.session_state.pop(UPLOAD, None)
+        st.session_state[FILE_VERSION] = st.session_state.get(FILE_VERSION, 0) + 1
         st.session_state[f"{KEY}_warnings"] = result.warnings
         flash(f"Imported {result.created} new vouchers. {result.already} were already imported and {result.not_created} were not imported.")
         st.rerun()
@@ -146,6 +156,25 @@ def _reconciliation(services: AppServices, ctx: BusinessContext) -> None:
         with st.expander(f"Files imported ({len(history)})", icon=":material/history:"):
             st.dataframe(pd.DataFrame([{"File": h.file_name, "When": h.created_at[:16].replace("T", " "), "Created": h.created, "Already imported": h.already, "Not created": h.not_created} for h in history]),
                          hide_index=True, width="stretch")  # fmt: skip
+            _undo(services, ctx, history)
+
+
+def _undo(services: AppServices, ctx: BusinessContext, history) -> None:
+    """Newest first. Refused, with every reason, if anything else has come to depend on what the import created."""
+    pick = st.selectbox("Import to undo", history, format_func=lambda h: f"{h.file_name}, {h.created_at[:16].replace('T', ' ')}", key=f"{KEY}_undo_pick")
+    sure = st.checkbox("Remove everything this import created", key=f"{KEY}_undo_sure")
+    if st.button("Undo this import", icon=":material/undo:", key=f"{KEY}_undo", disabled=not sure):
+        try:
+            removed = services.tally.undo(ctx, pick.id)
+        except UndoBlocked as exc:
+            st.error("This import cannot be undone, because other records now depend on it:", icon=":material/block:")
+            for blocker in exc.blockers:
+                st.markdown(f"- {md(blocker)}")
+        except ForqenError as exc:
+            st.error(exc.user_message, icon=":material/error:")
+        else:
+            flash(f"Import undone: {removed} records removed.")
+            st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext) -> None:

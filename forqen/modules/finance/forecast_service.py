@@ -13,6 +13,7 @@ from forqen.models.identity import Permission
 from forqen.models.money import format_inr
 from forqen.services.auth import BusinessContext
 
+from .tally.repository import TallyRepository
 from .documents.service import DocumentService
 from .followups import FollowUp, customer_key
 from .forecast import (
@@ -67,6 +68,10 @@ class ForecastService:
             options.append(StartingBalance(entry.total_paise, entry.as_of, "entered",
                                            f"Bank {format_inr(entry.bank_paise, decimals=2)} + cash {format_inr(entry.cash_paise, decimals=2)}, "
                                            "entered by you"))  # fmt: skip
+        if not options and not any(d.doc_type.value == "bank_statement" and d.closing_balance_paise is not None for d in (self._documents.documents(ctx) if self._documents else ())):
+            opening = ctx.repository(TallyRepository).opening_money()  # only when there is nothing better: never over a statement or what the owner entered
+            if opening is not None:
+                options.append(StartingBalance(opening[0], opening[1], "tally", f"Opening balance from Tally ({opening[2]}), as of {opening[1]:%d %b %Y}"))
         return max(options, key=lambda b: (b.as_of, b.source == "entered"), default=None)
 
     def enter_balance(self, ctx: BusinessContext, *, bank_paise: int, cash_paise: int, as_of: date | None = None) -> int:

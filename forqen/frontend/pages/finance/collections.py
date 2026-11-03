@@ -13,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
+from forqen.modules.finance.tally.plan import OPENING_LABEL
 from forqen.errors import ForqenError
 from forqen.models.payments import whatsapp_link
 from forqen.modules.finance.followups import (
@@ -156,8 +157,9 @@ def _whatsapp_number(services: AppServices, ctx: BusinessContext, row: Collectio
 def _customer_panel(services: AppServices, ctx: BusinessContext, row: CollectionRow, followups: list[FollowUp]) -> None:
     st.markdown(f"**{md(row.customer_name)}** · {_money(row.overdue_paise)} overdue · {row.bucket_label}"
                 + (f" · total owed {_money(row.owed_paise)}" if row.owed_paise != row.overdue_paise else ""))  # fmt: skip
+    opening = services.tally.opening_invoices(ctx)
     st.dataframe(pd.DataFrame([{"Invoice": i.invoice_number, "Due": i.due_date, "Outstanding": _money(i.outstanding_paise),
-                                "Days overdue": i.days_overdue} for i in row.invoices]), hide_index=True, width="stretch",
+                                "Days overdue": i.days_overdue, "Note": OPENING_LABEL if i.invoice_id in opening else ""} for i in row.invoices]), hide_index=True, width="stretch",
                  column_config={"Due": st.column_config.DateColumn("Due", format="DD MMM YYYY")})  # fmt: skip
     if row.promise_passed:
         notice(f"The promised payment date ({_day(row.promised_date)}) has passed.", tone="warning")

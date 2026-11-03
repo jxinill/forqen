@@ -168,6 +168,7 @@ class Bill:
     sgst_paise: int | None = None
     igst_paise: int | None = None
     round_off_paise: int = 0
+    opening: bool = False  # brought forward from Tally: owed from before the period, never this period's purchase
 
     @property
     def tax_recorded(self) -> bool:

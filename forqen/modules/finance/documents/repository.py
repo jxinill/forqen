@@ -100,6 +100,10 @@ class DocumentRepository(FinanceRepository):
         with self._db.transaction() as conn:
             return self._upsert(conn, meta, user_id)
 
+    def delete_reference_document(self, sha256: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("DELETE FROM finance_documents WHERE business_id = ? AND sha256 = ?", (self.business_id, sha256))
+
     def find(self, sha256: str) -> StoredDocument | None:
         return next(iter(self.list_documents(sha256)), None)
 

@@ -81,6 +81,7 @@ TABLE_NOTES = {
     "finance_tally_lines": "Stock lines of the vouchers imported from Tally.",
     "finance_tally_mappings": "How you chose to read each Tally ledger, remembered for next time.",
     "finance_tally_imports": "Each Tally file imported.",
+    "finance_tally_masters": "Customers, suppliers and products that a Tally import created.",
     "inventory_purchase_dismissed": "Bank lines you said were not a given purchase.",
     "inventory_photo_log": "Bills read from photos: counts of fields only, never a value from a bill.",
     "inventory_batch_counts": "Stock counts of one batch.", "inventory_purchases": "Stock purchases.", "inventory_purchase_lines": "The items of each stock purchase.",

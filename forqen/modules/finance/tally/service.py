@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
-from forqen.errors import ForqenError, ValidationError
+from forqen.data.usage import references
+from forqen.errors import ForqenError, NotFoundError, ValidationError
 from forqen.models.gst import normalise_gstin
 from forqen.models.identity import Permission
 from forqen.models.money import round_half_up
@@ -27,10 +29,13 @@ from ..documents.storage import DocumentStore
 from ..models import TransactionSource, normalise_key
 from ..service import DEMO_BLOCK_MESSAGE, FinanceService
 from .parser import TallyFile, parse_tally
-from .plan import Base, Due, Existing, JournalChoice, LedgerMap, Plan, Role, Status, TallyPlan, build_plan, ledger_maps
-from .repository import IMPORTED, RecordRef, SeenVoucher, TallyImport, TallyRepository
+from .plan import Base, Due, Existing, JournalChoice, LedgerMap, Plan, Status, TallyPlan, build_plan, ledger_maps
+from .repository import IMPORTED, RECORD_TABLES, RecordRef, SeenVoucher, TallyImport, TallyRepository
 
 SOURCE = "tally"
+_INSIDE_A_RECORD = {"sales_order_lines", "inventory_purchase_lines", "finance_link_dismissals", "inventory_purchase_dismissed"}  # lines go with their record; a refused suggestion means nothing without it
+_TABLE_WORDS = {"finance_invoice_payments": "payment on the invoice", "finance_bill_payments": "payment on the bill", "finance_transactions": "transaction", "finance_followups": "follow up",
+                "finance_billing_docs": "invoice made in Forqen", "inventory_purchases": "purchase", "sales_orders": "order", "finance_bills": "bill", "finance_invoices": "invoice"}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -67,6 +72,7 @@ class ReconRow:
 class _Run:
     upload: TallyUpload
     user_id: str
+    import_id: int
     invoice_ids: dict[str, int] = field(default_factory=dict)
     bill_ids: dict[str, int] = field(default_factory=dict)
     batch_id: int | None = None
@@ -135,36 +141,49 @@ class TallyImportService:
 
     # ------------------------------------------------------------------ the import
 
-    def confirm(self, ctx: BusinessContext, upload: TallyUpload, ledgers: dict[str, LedgerMap], journal_choices: dict[str, JournalChoice] | None = None) -> TallyResult:
-        """The owner has seen the dry run. Carries out exactly that plan, worked out again here so it reflects what is saved now."""
+    def confirm(self, ctx: BusinessContext, upload: TallyUpload, ledgers: dict[str, LedgerMap], journal_choices: dict[str, JournalChoice] | None = None,
+                on_progress: Callable[[int, int], None] | None = None) -> TallyResult:  # fmt: skip
+        """The owner has seen the dry run. Carries out exactly that plan, worked out again here so it reflects what is saved now. With nothing new in the file, nothing is written and no history is added.
+        `on_progress(done, total)` is called as vouchers are saved."""
         self._writable(ctx)
         plan = self.plan(ctx, upload, ledgers, journal_choices)
+        already = sum(p.status is Status.ALREADY for p in plan.plans)
+        if not plan.has_work:  # no history entry, but the reconciliation still learns what this file says
+            for p in plan.plans:
+                if p.status is Status.CHANGED:
+                    self._repo(ctx).note_change(p.voucher.key, p.amount_paise, p.reason)
+                elif p.status not in (Status.ALREADY, Status.CANCELLED) and p.voucher.day is not None:
+                    self._repo(ctx).save_voucher(SeenVoucher(p.voucher.key, _base_name(p), p.voucher.number, p.voucher.day, p.amount_paise, p.status.value, p.reason, upload.sha256))
+            return TallyResult(0, already, sum(p.status not in (Status.ALREADY, Status.CANCELLED) for p in plan.plans))
         repo = self._repo(ctx)
         user_id = ctx.principal.user.id
         repo.save_mappings((m.name, m.role, m.category) for m in ledgers.values())
-        self._masters(ctx, upload.file, plan)
+        import_id = repo.open_import(upload.file_name, upload.sha256, user_id=user_id)
+        self._masters(ctx, upload.file, plan, import_id)
         existing = self._existing(ctx)
-        run = _Run(upload, user_id, {k: d.id for k, d in existing.invoices.items() if d.id is not None}, {k: d.id for k, d in existing.bills.items() if d.id is not None})
+        run = _Run(upload, user_id, import_id, {k: d.id for k, d in existing.invoices.items() if d.id is not None}, {k: d.id for k, d in existing.bills.items() if d.id is not None})
         created = 0
-        for p in plan.plans:
+        total = len(plan.plans)
+        for done, p in enumerate(plan.plans, 1):
+            if on_progress:
+                on_progress(done, total)
             if p.status is Status.CREATE:
                 try:
                     self._save_voucher(ctx, p, run)
                 except ForqenError as exc:  # one voucher that cannot be saved is reported and stays out; the rest go in
-                    self._note(ctx, upload, p, Status.SKIPPED.value, exc.user_message)
+                    self._note(ctx, run, p, Status.SKIPPED.value, exc.user_message)
                     run.warnings.append(f"{p.voucher.type_name} {p.voucher.number}: {exc.user_message}")
                 else:
                     created += 1
             elif p.status is Status.CHANGED:
                 repo.note_change(p.voucher.key, p.amount_paise, p.reason)
             elif p.status not in (Status.ALREADY, Status.CANCELLED) and p.voucher.day is not None:
-                self._note(ctx, upload, p, p.status.value, p.reason)
+                self._note(ctx, run, p, p.status.value, p.reason)
         if run.batch_id is not None:
             repo.close_batch(run.batch_id, run.transactions)
-        already = sum(p.status is Status.ALREADY for p in plan.plans)
         not_created = sum(p.status not in (Status.CREATE, Status.ALREADY, Status.CANCELLED) for p in plan.plans) + sum(": " in w and "left unlinked" not in w and "is saved" not in w for w in run.warnings)
         document_id = self._keep_file(ctx, upload)
-        repo.add_import(upload.file_name, upload.sha256, document_id, created=created, already=already, not_created=not_created, user_id=user_id)
+        repo.close_import(import_id, document_id=document_id, batch_id=run.batch_id, created=created, already=already, not_created=not_created)
         ctx.audit_log().record("finance.tally_import", user_id=user_id, details=f"Imported from Tally: {created} new vouchers, {already} already imported, {not_created} not imported.")
         return TallyResult(created, already, not_created, tuple(run.warnings))
 
@@ -173,33 +192,37 @@ class TallyImportService:
         meta = DocumentMeta(upload.file_name, upload.sha256, len(upload.data), path, DocumentType.TALLY_EXPORT, None, None, None, None, None, "", {"method": "tally"})
         return ctx.repository(DocumentRepository).save_reference_document(meta, user_id=ctx.principal.user.id)
 
-    def _masters(self, ctx: BusinessContext, file: TallyFile, plan: TallyPlan) -> None:
+    def _masters(self, ctx: BusinessContext, file: TallyFile, plan: TallyPlan, import_id: int) -> None:
         """Customers and suppliers from the ledgers, and products from the stock items, matched by exact name."""
         customers, suppliers, products = ctx.repository(CustomerRepository), ctx.repository(SupplierRepository), ctx.repository(ProductRepository)
         with self._finance._repo(ctx)._db.transaction() as conn:
-            new_customers = []
-            for name, m in plan.ledgers.items():
-                if m.role is Role.CUSTOMER:
-                    customer_id, created = customers.find_or_create(name, conn)
+            new_customers, repo = [], self._repo(ctx)
+            for name in plan.new_customers:
+                customer_id, created = customers.find_or_create(name, conn)
+                if created:
+                    repo.note_master(conn, import_id, "customer", customer_id, name)
                     master = file.ledgers.get(name)
-                    if created and master and (master.gstin or master.state):
+                    if master and (master.gstin or master.state):
                         new_customers.append((customer_id, master))
-                elif m.role is Role.SUPPLIER:
-                    suppliers.find_or_create(name, conn)
+            for name in plan.new_suppliers:
+                supplier_id, created = suppliers.find_or_create(name, conn)
+                if created:
+                    repo.note_master(conn, import_id, "supplier", supplier_id, name)
             known = {p.name for p in products.list()}
             for name in plan.new_products:
                 if name not in known:
                     item = file.stock_items.get(name)
                     unit = Unit.parse(item.unit if item else "") or Unit.PIECE
-                    products.create(ProductDraft(name, unit, kind=ProductKind.STOCK, tracks_stock=True, hsn=item.hsn if item else ""), conn=conn)
+                    product_id = products.create(ProductDraft(name, unit, kind=ProductKind.STOCK, tracks_stock=True, hsn=item.hsn if item else ""), conn=conn)
+                    repo.note_master(conn, import_id, "product", product_id, name)
             for name, item in file.stock_items.items():
                 if item.hsn and name in known:
                     products.fill_hsn(name, item.hsn, conn)
         for customer_id, master in new_customers:
             customers.set_billing(customer_id, address="", state=master.state, gstin=_gstin(master.gstin))
 
-    def _note(self, ctx: BusinessContext, upload: TallyUpload, p: Plan, status: str, reason: str) -> None:
-        self._repo(ctx).save_voucher(SeenVoucher(p.voucher.key, _base_name(p), p.voucher.number, p.voucher.day, p.amount_paise, status, reason, upload.sha256))
+    def _note(self, ctx: BusinessContext, run: _Run, p: Plan, status: str, reason: str) -> None:
+        self._repo(ctx).save_voucher(SeenVoucher(p.voucher.key, _base_name(p), p.voucher.number, p.voucher.day, p.amount_paise, status, reason, run.upload.sha256, import_id=run.import_id))
 
     def _save_voucher(self, ctx: BusinessContext, p: Plan, run: _Run) -> None:
         v, repo, fin = p.voucher, self._repo(ctx), self._finance._repo(ctx)
@@ -214,13 +237,13 @@ class TallyImportService:
         if purchase_id is not None:
             records.append(RecordRef("purchase", purchase_id, p.amount_paise, False))
         if p.bill:
-            bill_id = fin.insert_bills([p.bill], user_id=run.user_id, source=SOURCE, purchase_id=purchase_id)[0]
+            bill_id = fin.insert_bills([p.bill], user_id=run.user_id, source=SOURCE, purchase_id=purchase_id, opening=p.opening)[0]
             records.append(RecordRef("bill", bill_id, p.amount_paise))
             run.bill_ids.update({normalise_key(name): bill_id for name in p.ref_names})
         bill_links = []
         with fin._db.transaction() as conn:
             if p.invoice:
-                invoice_id = fin.insert_invoice(conn, p.invoice, order_id=order_id)
+                invoice_id = fin.insert_invoice(conn, p.invoice, order_id=order_id, opening=p.opening)
                 records.append(RecordRef("invoice", invoice_id, p.amount_paise))
                 run.invoice_ids.update({normalise_key(name): invoice_id for name in p.ref_names})
             for n, t in enumerate(p.txns, 1):
@@ -249,7 +272,7 @@ class TallyImportService:
             records.append(RecordRef("bill_payment", payment, p.amount_paise))
         if purchase_id is not None and p.paid_in:
             self.stock.settle(ctx, purchase_id, next(r.record_id for r in records if r.kind == "transaction"))
-        repo.save_voucher(SeenVoucher(v.key, _base_name(p), v.number, v.day, p.amount_paise, IMPORTED, "", run.upload.sha256, p.ref_names, p.tax), records, lines)
+        repo.save_voucher(SeenVoucher(v.key, _base_name(p), v.number, v.day, p.amount_paise, IMPORTED, "", run.upload.sha256, p.ref_names, p.tax, run.import_id), records, lines)
 
     def _order(self, ctx: BusinessContext, p: Plan, run: _Run) -> int | None:
         rows = [(i.name, i.quantity, i.rate_paise or _unit_price(i.amount_paise, i.quantity)) for i in p.items if i.name and i.quantity]
@@ -271,6 +294,78 @@ class TallyImportService:
         except ForqenError as exc:
             run.warnings.append(f"Purchase {p.voucher.number}: the bill is saved, but the stock could not be added: {exc.user_message}")
             return None
+
+    # ------------------------------------------------------------------ undoing an import
+
+    def undo_blockers(self, ctx: BusinessContext, import_id: int) -> list[str]:
+        """Why this import cannot be undone: each record it created that was later linked, paid, edited or used by something else. Empty when it can."""
+        ctx.require(Permission.FINANCE_EDIT)
+        repo = self._repo(ctx)
+        if repo.import_row(import_id) is None:
+            raise NotFoundError("That import no longer exists.")
+        records = repo.records_of(import_id)
+        own: dict[str, set[int]] = defaultdict(set)
+        for r in records:
+            own[RECORD_TABLES[r.kind]].add(r.record_id)
+        blockers = []
+        with self._finance._repo(ctx)._db.transaction() as conn:
+            for r in records:
+                who = f"{r.base} {r.number}".strip()
+                if not repo.still_as_imported(conn, r):
+                    blockers.append(f"{who}: its {r.kind.replace('_', ' ')} was edited or removed after the import.")
+                for table, ids in references(conn, RECORD_TABLES[r.kind], r.record_id).items():
+                    if table in _INSIDE_A_RECORD:
+                        continue
+                    others = [i for i in ids if i not in own[table]]
+                    if others:
+                        blockers.append(f"{who}: its {r.kind.replace('_', ' ')} is used by {len(others)} {_TABLE_WORDS.get(table, table.replace('_', ' '))}.")
+        return list(dict.fromkeys(blockers))
+
+    def undo(self, ctx: BusinessContext, import_id: int) -> int:
+        """Removes everything this import created, through each module's own repository, all together or not at all. Raises UndoBlocked, listing why, if anything else depends on it."""
+        self._writable(ctx)
+        blockers = self.undo_blockers(ctx, import_id)
+        if blockers:
+            raise UndoBlocked(blockers)
+        repo, fin = self._repo(ctx), self._finance._repo(ctx)
+        row = repo.import_row(import_id)
+        records = repo.records_of(import_id)
+        by_kind = defaultdict(list)
+        for r in records:
+            by_kind[r.kind].append(r.record_id)
+        masters = repo.masters_of(import_id)
+        tables = {"customer": ("customers", CustomerRepository), "supplier": ("suppliers", SupplierRepository), "product": ("products", ProductRepository)}
+        with fin._db.atomic() as conn:
+            for payment in by_kind["invoice_payment"]:
+                fin.delete_payment(payment)
+            for payment in by_kind["bill_payment"]:
+                fin.delete_bill_payment(payment)
+            if row["batch_id"] is not None:
+                fin.delete_batch(row["batch_id"])
+            for bill in by_kind["bill"]:
+                fin.delete_bill(bill)
+            for invoice in by_kind["invoice"]:
+                fin.delete_invoice(invoice)
+            for order in by_kind["order"]:
+                self.orders.remove_order(ctx, order)
+            for purchase in by_kind["purchase"]:
+                self.stock.remove_purchase(ctx, purchase)
+            used = []
+            for kind, record_id, name in masters:
+                table, repository = tables[kind]
+                if references(conn, table, record_id):
+                    used.append(f"{kind.title()} {name} is used by other records.")
+                else:
+                    ctx.repository(repository).delete(record_id, conn)
+            if used:
+                raise UndoBlocked(used)  # rolls everything back
+            keep_file = repo.forget_import(import_id)
+            if not keep_file:
+                ctx.repository(DocumentRepository).delete_reference_document(row["sha256"])
+        if not keep_file:
+            self._store.remove(ctx.business.id, row["sha256"], ".xml")
+        ctx.audit_log().record("finance.tally_import_undone", user_id=ctx.principal.user.id, details=f"Undid a Tally import: {len(records)} records and {len(masters)} customers, suppliers or products removed.")
+        return len(records)
 
     # ------------------------------------------------------------------ the reconciliation
 
@@ -297,9 +392,21 @@ class TallyImportService:
         ctx.require(Permission.FINANCE_EDIT)
         return self._repo(ctx).imports()
 
+    def opening_invoices(self, ctx: BusinessContext) -> set[int]:
+        ctx.require(Permission.FINANCE_VIEW)
+        return self._repo(ctx).invoice_is_opening()
+
     def invoice_tax(self, ctx: BusinessContext) -> dict[int, tuple[int, int, int, int]]:
         ctx.require(Permission.FINANCE_VIEW)
         return self._repo(ctx).invoice_tax()
+
+
+class UndoBlocked(ValidationError):
+    """An import cannot be undone, and why, each reason on its own."""
+
+    def __init__(self, blockers: list[str]) -> None:
+        super().__init__("This import cannot be undone yet: " + " ".join(blockers))
+        self.blockers = tuple(blockers)
 
 
 def _gstin(text: str) -> str:
@@ -317,4 +424,4 @@ def _unit_price(amount_paise: int, quantity: Decimal) -> int:
     return int(round_half_up(Decimal(amount_paise) / quantity))
 
 
-__all__ = ["ReconRow", "TallyImportService", "TallyResult", "TallyUpload"]
+__all__ = ["ReconRow", "TallyImportService", "TallyResult", "TallyUpload", "UndoBlocked"]

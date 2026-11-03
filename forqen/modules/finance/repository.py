@@ -35,7 +35,7 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+FINANCE_TABLES = ("finance_tally_masters", "finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
                   "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip
@@ -78,6 +78,7 @@ def _to_invoice(row: sqlite3.Row) -> Invoice:
         due_date=date.fromisoformat(row["due_date"]),
         amount_paise=row["amount_paise"],
         paid_paise=row["paid_paise"],
+        opening=bool(row["opening"]),
         is_demo=bool(row["is_demo"]),
         customer_id=row["customer_id"],
         order_id=row["order_id"],
@@ -178,7 +179,7 @@ class FinanceRepository(TenantScopedRepository):
         return [Bill(r["id"], r["supplier_id"], r["supplier_name"], r["bill_number"], date.fromisoformat(r["bill_date"]),
                      date.fromisoformat(r["due_date"]), r["amount_paise"], BillCategory(r["category"]), r["notes"],
                      r["purchase_id"], r["source"], bool(r["is_demo"]), r["supplier_gstin"], r["taxable_paise"], r["cgst_paise"],
-                     r["sgst_paise"], r["igst_paise"], r["round_off_paise"]) for r in rows]  # fmt: skip
+                     r["sgst_paise"], r["igst_paise"], r["round_off_paise"], bool(r["opening"])) for r in rows]  # fmt: skip
 
     def list_bill_payments(self) -> dict[int, list[BillPayment]]:
         with self._db.transaction() as conn:
@@ -197,7 +198,7 @@ class FinanceRepository(TenantScopedRepository):
                                                        (self.business_id,))}  # fmt: skip
 
     def insert_bills(self, drafts: list[BillDraft], *, user_id: str | None, source: str = "manual", is_demo: bool = False,
-                     purchase_id: int | None = None) -> list[int]:  # fmt: skip
+                     purchase_id: int | None = None, opening: bool = False) -> list[int]:  # fmt: skip
         """Save bills in one transaction; suppliers are matched by name or created (shared suppliers table)."""
         suppliers = SupplierRepository(self._db, self.business_id)
         ids = []
@@ -209,12 +210,12 @@ class FinanceRepository(TenantScopedRepository):
                     ids.append(int(conn.execute(
                         "INSERT INTO finance_bills (business_id, supplier_id, supplier_name, supplier_key, bill_number, number_key, "
                         "bill_date, due_date, amount_paise, category, notes, purchase_id, source, is_demo, created_by, created_at, "
-                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise, opening) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (self.business_id, supplier_id, d.supplier_name, name_key(d.supplier_name), d.bill_number,
                          name_key(d.bill_number), d.bill_date.isoformat(), d.due_date.isoformat(), d.amount_paise, str(d.category),
                          d.notes, purchase_id, source, int(is_demo), user_id, now, now, d.supplier_gstin, d.taxable_paise,
-                         d.cgst_paise, d.sgst_paise, d.igst_paise, d.round_off_paise),
+                         d.cgst_paise, d.sgst_paise, d.igst_paise, d.round_off_paise, int(opening)),
                     ).lastrowid))  # fmt: skip
                 except sqlite3.IntegrityError as exc:
                     raise ValidationError(f"Bill {d.bill_number} from {d.supplier_name} is already saved.") from exc
@@ -263,6 +264,11 @@ class FinanceRepository(TenantScopedRepository):
                 "created_by, created_at) VALUES (?, ?, ?, ?, '', ?, 1, NULL, ?)",
                 [(self.business_id, bill_id, when.isoformat(), amount, txn, now) for bill_id, when, amount, txn in payments],
             )  # fmt: skip
+
+    def delete_bill(self, bill_id: int) -> bool:
+        """The bill and its payments. Linked transactions are kept: they are real money."""
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM finance_bills WHERE id = ? AND business_id = ?", (bill_id, self.business_id)).rowcount == 1
 
     def delete_bill_payment(self, payment_id: int) -> bool:
         with self._db.transaction() as conn:
@@ -505,7 +511,7 @@ class FinanceRepository(TenantScopedRepository):
         with self._db.transaction() as conn:
             return self.insert_invoice(conn, draft, is_demo=is_demo, order_id=order_id)
 
-    def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None) -> int:
+    def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None, opening: bool = False) -> int:
         """create_invoice inside a transaction the caller holds (an invoice issued in Forqen gets its number and its
         receivable in one transaction)."""
         now = utc_now()
@@ -515,13 +521,13 @@ class FinanceRepository(TenantScopedRepository):
         cursor = conn.execute(
             """
             INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
-                due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id, opening)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
                 draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
-                customer_id, order_id,
+                customer_id, order_id, int(opening),
             ),
         )  # fmt: skip
         return int(cursor.lastrowid)

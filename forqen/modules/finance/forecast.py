@@ -84,7 +84,7 @@ class ItemKind(StrEnum):
 class StartingBalance:
     amount_paise: int
     as_of: date
-    source: str  # "statement" | "entered"
+    source: str  # "statement" | "entered" | "tally"
     detail: str  # e.g. the statement's file name, or "Bank ₹X + cash ₹Y entered by you"
 
     def days_old(self, today: date) -> int:

@@ -123,3 +123,19 @@ def envelope(*vouchers: str, with_masters: bool = True) -> str:
 
 def file_bytes(*vouchers: str, with_masters: bool = True) -> bytes:
     return envelope(*vouchers, with_masters=with_masters).encode("utf-8")
+
+
+def opening_ledger(name: str, parent: str, opening: int, bills: tuple = ()) -> str:
+    """Tally's sign: negative is a debit. Bills are (name, YYYYMMDD or "", "30 Days" or "", amount)."""
+    allocations = "".join(f"<BILLALLOCATIONS.LIST><NAME>{n}</NAME><BILLDATE>{d}</BILLDATE><BILLCREDITPERIOD>{c}</BILLCREDITPERIOD><OPENINGBALANCE>{_money(a)}</OPENINGBALANCE></BILLALLOCATIONS.LIST>" for n, d, c, a in bills)
+    return f'<TALLYMESSAGE><LEDGER NAME="{name}"><PARENT>{parent}</PARENT><OPENINGBALANCE>{_money(opening)}</OPENINGBALANCE>{allocations}</LEDGER></TALLYMESSAGE>'
+
+
+def openings() -> list[str]:
+    return [opening_ledger("Asha Stores", "Sundry Debtors", -3000_00, (("OLD-1", "20260315", "30 Days", -2000_00),)),
+            opening_ledger("Ravi Wholesale", "Sundry Creditors", 1500_00, (("RW-9", "20260320", "", 1500_00),)),
+            opening_ledger("SBI Current", "Bank Accounts", -40000_00), opening_ledger("Petty Cash", "Cash-in-Hand", -2500_00)]
+
+
+def period_header(day: str = "20260401") -> str:
+    return f"<TALLYMESSAGE><SVFROMDATE>{day}</SVFROMDATE></TALLYMESSAGE>"

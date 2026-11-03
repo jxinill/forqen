@@ -357,6 +357,7 @@ class Invoice:
     is_demo: bool
     customer_id: int | None = None  # shared customer record (forqen/data/parties.py)
     order_id: int | None = None  # the Sales order this invoice bills, if any
+    opening: bool = False  # brought forward from Tally: owed from before the period, never this period's sale
 
 
 @dataclass(frozen=True)

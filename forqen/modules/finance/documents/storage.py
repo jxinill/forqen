@@ -37,5 +37,8 @@ class DocumentStore:
             temporary.replace(path)
         return str(path.relative_to(self.root.resolve())).replace("\\", "/")
 
+    def remove(self, business_id: str, sha256: str, extension: str) -> None:
+        self.path_for(business_id, sha256, extension).unlink(missing_ok=True)
+
     def exists(self, business_id: str, sha256: str, extension: str) -> bool:
         return self.path_for(business_id, sha256, extension).exists()

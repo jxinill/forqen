@@ -126,7 +126,7 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
     if review.issues:
         st.markdown(f"**{len(review.issues)} {'check needs' if len(review.issues) == 1 else 'checks need'} a look**")
         for issue in review.issues:
-            where = issue.field.replace("_", " ").capitalize()
+            where = "Check this" if issue.field == "read" else issue.field.replace("_", " ").capitalize()
             st.warning(f"**{md(where)}:** {md(issue.reason)}", icon=":material/rule:")
     else:
         st.success("Forqen's checks found nothing wrong: line totals, bill total, CGST and SGST, GSTIN and dates.", icon=":material/check_circle:")
