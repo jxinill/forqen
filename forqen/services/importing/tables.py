@@ -5,6 +5,8 @@ Uploaded files are parsed in memory as data and never written to disk or execute
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import csv
 import hashlib
 import io
@@ -57,7 +59,7 @@ def _decode(data: bytes) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValidationError("The file's text encoding is not supported. Save it as “CSV UTF-8” and try again.")
+    raise ValidationError(tr("services.importing.tables.the_file_s_text_encoding_is"))
 
 
 def _read_csv(data: bytes) -> pd.DataFrame:
@@ -72,9 +74,9 @@ def _read_csv(data: bytes) -> pd.DataFrame:
 
 def _tidy(frame: pd.DataFrame) -> pd.DataFrame:
     frame = frame.copy()
-    frame.columns = [clean_text(c) or f"Column {i + 1}" for i, c in enumerate(frame.columns)]
+    frame.columns = [clean_text(c) or tr("services.importing.tables.column", value=i + 1) for i, c in enumerate(frame.columns)]
     if all(str(c).startswith(("Unnamed", "Column ")) for c in frame.columns):
-        raise ValidationError("The first row of the file should contain column headings (e.g. Date, Amount).")
+        raise ValidationError(tr("services.importing.tables.the_first_row_of_the_file"))
     blank_rows = frame.apply(lambda row: all(_is_blank(v) for v in row), axis=1)
     frame = frame.loc[~blank_rows]
     empty_cols = [c for c in frame.columns if str(c).startswith("Unnamed") and frame[c].map(_is_blank).all()]
@@ -83,12 +85,12 @@ def _tidy(frame: pd.DataFrame) -> pd.DataFrame:
 
 def read_table(data: bytes, file_name: str, sheet: str | None = None) -> SourceTable:
     if not data:
-        raise ValidationError("The file is empty.")
+        raise ValidationError(tr("services.importing.tables.the_file_is_empty"))
     if len(data) > MAX_FILE_BYTES:
-        raise ValidationError(f"The file is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB. Split it into smaller files.")
+        raise ValidationError(tr("services.importing.tables.the_file_is_larger_than_mb", value=MAX_FILE_BYTES // (1024 * 1024)))
     extension = Path(file_name).suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
-        raise ValidationError("Upload a .csv or .xlsx file. For older .xls files, open them in Excel and save as .xlsx.")
+        raise ValidationError(tr("services.importing.tables.upload_a_csv_or_xlsx_file"))
     validate_upload(file_name, data)  # content matches the name; an Excel file's unpacked size is checked before opening
 
     sheet_names: tuple[str, ...] = ()
@@ -104,13 +106,13 @@ def read_table(data: bytes, file_name: str, sheet: str | None = None) -> SourceT
         raise
     except Exception as exc:  # pandas/openpyxl raise many exception types for malformed files
         logger.warning("Could not read uploaded file %r: %s", file_name, exc)
-        raise ValidationError("This file could not be read. Check that it is a valid CSV or Excel (.xlsx) file.") from None
+        raise ValidationError(tr("services.importing.tables.this_file_could_not_be_read")) from None
 
     frame = _tidy(frame)
     if frame.empty:
-        raise ValidationError("No data rows were found in the file.")
+        raise ValidationError(tr("services.importing.tables.no_data_rows_were_found_in"))
     if len(frame) > MAX_ROWS:
-        raise ValidationError(f"The file has {len(frame):,} rows. The limit is {MAX_ROWS:,} rows per import.")
+        raise ValidationError(tr("services.importing.tables.the_file_has_rows_the_limit", frame=len(frame), MAX_ROWS=MAX_ROWS))
     return SourceTable(frame, file_name, hashlib.sha256(data).hexdigest(), sheet_names, sheet)
 
 

@@ -6,6 +6,8 @@ fixed set of permissions; anything not listed is denied.
 
 from __future__ import annotations
 
+from forqen.i18n import lt
+
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -56,16 +58,16 @@ _PERMISSION_LABELS = {
     Permission.AUDIT_VIEW: "view the activity log",
     Permission.FINANCE_VIEW: "view finance data",
     Permission.FINANCE_EDIT: "edit finance data",
-    Permission.FINANCE_PACK: "download the CA pack",
+    Permission.FINANCE_PACK: lt("models.identity.download_the_ca_pack"),
     Permission.SALES_VIEW: "view sales data",
     Permission.SALES_EDIT: "edit sales data",
     Permission.INVENTORY_VIEW: "view inventory data",
     Permission.INVENTORY_EDIT: "edit inventory data",
-    Permission.ADMIN_VIEW: "view staff, tasks and reminders",
-    Permission.ADMIN_EDIT: "edit staff, tasks and reminders",
-    Permission.PAYROLL_VIEW: "view pay, advances and payslips",
-    Permission.PAYROLL_EDIT: "change pay, advances and payroll",
-    Permission.DATA_CONTROL: "export or delete the business and choose its AI settings",
+    Permission.ADMIN_VIEW: lt("models.identity.view_staff_tasks_and_reminders"),
+    Permission.ADMIN_EDIT: lt("models.identity.edit_staff_tasks_and_reminders"),
+    Permission.PAYROLL_VIEW: lt("models.identity.view_pay_advances_and_payslips"),
+    Permission.PAYROLL_EDIT: lt("models.identity.change_pay_advances_and_payroll"),
+    Permission.DATA_CONTROL: lt("models.identity.export_or_delete_the_business_and"),
 }
 
 # Only Owners manage team members (invites, roles, removal, password resets) since Phase 4.0.
@@ -104,14 +106,12 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 
-_FINANCE_ACCESS = "Finance access includes all payments, including salary payments."
+_FINANCE_ACCESS = lt("models.identity.finance_access_includes_all_payments_includi")
 ROLE_DESCRIPTIONS: dict[Role, str] = {
-    Role.OWNER: f"Sees and changes everything: all modules, pay and advances, members, export and deletion. {_FINANCE_ACCESS}",
-    Role.ADMIN: "Sees Finance, Sales and Inventory, runs staff, attendance, tasks and reminders, and edits the business profile. "
-                f"Does not see individual pay, advances or payslips. {_FINANCE_ACCESS}",
-    Role.ACCOUNTANT: "Sees and edits Finance, Sales, Inventory and payroll, including individual pay and advances, and downloads the CA pack. Sees staff, "
-                     f"tasks and reminders. {_FINANCE_ACCESS}",
-    Role.VIEWER: f"Sees figures in Finance, Sales, Inventory and Admin, and changes nothing. Does not see individual pay, advances or payslips. {_FINANCE_ACCESS}",
+    Role.OWNER: lt("models.identity.sees_and_changes_everything_all_modules", FINANCE_ACCESS=_FINANCE_ACCESS),
+    Role.ADMIN: lt("models.identity.sees_finance_sales_and_inventory_runs", FINANCE_ACCESS=_FINANCE_ACCESS),
+    Role.ACCOUNTANT: lt("models.identity.sees_and_edits_finance_sales_inventory", FINANCE_ACCESS=_FINANCE_ACCESS),
+    Role.VIEWER: lt("models.identity.sees_figures_in_finance_sales_inventory", FINANCE_ACCESS=_FINANCE_ACCESS),
 }  # fmt: skip
 
 

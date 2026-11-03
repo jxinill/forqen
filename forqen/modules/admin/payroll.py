@@ -20,6 +20,8 @@ much that net pay falls below zero.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import calendar
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -34,12 +36,10 @@ from forqen.models.money import round_half_up
 MAX_REASON = 200
 MAX_LABEL = 60
 MAX_DETAILS = 200
-ADVANCE_DESCRIPTION = "Staff advance (payroll)"
-ADVANCE_NOTE = ("An advance is paid early: its cash goes into Finance when you give it, later net pay is lower by what is recovered, so "
-                "advance plus net pay equals gross pay and nothing is counted twice.")  # fmt: skip
-STATUTORY_NOTE = ("Forqen does not calculate PF, ESI, professional tax or TDS, or check minimum wages. Add any deductions yourself and "
-                  "confirm with your CA.")  # fmt: skip
-WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+ADVANCE_DESCRIPTION = lt("admin.payroll.staff_advance_payroll")
+ADVANCE_NOTE = (lt("admin.payroll.an_advance_is_paid_early_its"))  # fmt: skip
+STATUTORY_NOTE = (lt("admin.payroll.forqen_does_not_calculate_pf_esi"))  # fmt: skip
+WEEKDAYS = (lt("admin.payroll.monday"), lt("admin.payroll.tuesday"), lt("admin.payroll.wednesday"), lt("admin.payroll.thursday"), lt("admin.payroll.friday"), lt("admin.payroll.saturday"), lt("admin.payroll.sunday"))
 
 
 class PayType(StrEnum):
@@ -48,7 +48,7 @@ class PayType(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"monthly": "Monthly salary", "daily": "Daily wage"}[self.value]
+        return {"monthly": tr("admin.payroll.monthly_salary"), "daily": tr("admin.payroll.daily_wage")}[self.value]
 
 
 class Proration(StrEnum):
@@ -58,7 +58,7 @@ class Proration(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"calendar": "Calendar days in the month", "fixed_30": "A fixed 30 day month", "fixed_26": "A fixed 26 day month (working days)"}[self.value]
+        return {"calendar": tr("admin.payroll.calendar_days_in_the_month"), "fixed_30": tr("admin.payroll.a_fixed_30_day_month"), "fixed_26": tr("admin.payroll.a_fixed_26_day_month_working")}[self.value]
 
 
 DEFAULT_PRORATION = Proration.CALENDAR
@@ -78,7 +78,7 @@ class Attendance(StrEnum):
         return self.value.replace("_", " ").capitalize()
 
 
-NOT_MARKED = "Not marked"
+NOT_MARKED = lt("admin.payroll.not_marked")
 _MONTHLY_UNPAID = {Attendance.ABSENT: Fraction(1), Attendance.UNPAID_LEAVE: Fraction(1), Attendance.HALF_DAY: Fraction(1, 2)}
 _DAILY_EARNED = {Attendance.PRESENT: Fraction(1), Attendance.PAID_LEAVE: Fraction(1), Attendance.HALF_DAY: Fraction(1, 2)}
 
@@ -89,7 +89,7 @@ class AdvancePlan(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"monthly": "Fixed amount per month", "one_time": "One time"}[self.value]
+        return {"monthly": tr("admin.payroll.fixed_amount_per_month"), "one_time": tr("admin.payroll.one_time")}[self.value]
 
 
 class ItemKind(StrEnum):
@@ -105,7 +105,7 @@ def month_start(month: str) -> date:
     try:
         return date.fromisoformat(f"{month}-01")
     except (TypeError, ValueError):
-        raise ValidationError("Choose a month.") from None
+        raise ValidationError(tr("admin.payroll.choose_a_month")) from None
 
 
 def month_end(month: str) -> date:
@@ -140,15 +140,15 @@ def days_text(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
-def parse_rupees(text: object, label: str = "Amount") -> int:
+def parse_rupees(text: object, label: str = lt("admin.payroll.amount")) -> int:
     """Rupees as typed ("15,000" or "15000.50") in paise. Blank, negative or more than two decimals is refused."""
     try:
         value = Decimal(str(text or "").replace(",", "").replace("₹", "").strip())
     except InvalidOperation:
-        raise ValidationError(f"{label}: enter an amount in rupees.") from None
+        raise ValidationError(tr("admin.payroll.enter_an_amount_in_rupees", label=label)) from None
     paise = value * 100
     if not value.is_finite() or value <= 0 or paise != paise.to_integral_value():
-        raise ValidationError(f"{label}: enter an amount of more than zero, with at most two decimals.")
+        raise ValidationError(tr("admin.payroll.enter_an_amount_of_more_than", label=label))
     return int(paise)
 
 
@@ -166,15 +166,15 @@ class PaySetupDraft:
 
     def validated(self) -> PaySetupDraft:
         if not isinstance(self.amount_paise, int) or isinstance(self.amount_paise, bool) or self.amount_paise <= 0:
-            raise ValidationError("Enter a pay amount of more than zero.")
+            raise ValidationError(tr("admin.payroll.enter_a_pay_amount_of_more"))
         if not isinstance(self.effective_from, date):
-            raise ValidationError("Choose the date this pay starts from.")
+            raise ValidationError(tr("admin.payroll.choose_the_date_this_pay_starts"))
         off = tuple(sorted(set(self.weekly_off)))
         if any(d not in range(7) for d in off) or len(off) == 7:
-            raise ValidationError("Choose the weekly off days from Monday to Sunday, at most six.")
+            raise ValidationError(tr("admin.payroll.choose_the_weekly_off_days_from"))
         details = " ".join(str(self.payment_details or "").split())
         if len(details) > MAX_DETAILS:
-            raise ValidationError(f"Bank or UPI details can be at most {MAX_DETAILS} characters.")
+            raise ValidationError(tr("admin.payroll.bank_or_upi_details_can_be", MAX_DETAILS=MAX_DETAILS))
         return PaySetupDraft(self.staff_id, PayType(self.pay_type), self.amount_paise, self.effective_from, off, details)
 
 
@@ -200,14 +200,14 @@ class AdvanceDraft:
 
     def validated(self) -> AdvanceDraft:
         if not isinstance(self.amount_paise, int) or isinstance(self.amount_paise, bool) or self.amount_paise <= 0:
-            raise ValidationError("Enter an advance of more than zero.")
+            raise ValidationError(tr("admin.payroll.enter_an_advance_of_more_than"))
         plan = AdvancePlan(self.plan)
         monthly = self.monthly_paise if plan is AdvancePlan.MONTHLY else None
         if plan is AdvancePlan.MONTHLY and (not isinstance(monthly, int) or monthly <= 0):
-            raise ValidationError("Enter the amount to recover each month.")
+            raise ValidationError(tr("admin.payroll.enter_the_amount_to_recover_each"))
         reason = " ".join(str(self.reason or "").split())
         if len(reason) > MAX_REASON:
-            raise ValidationError(f"The reason can be at most {MAX_REASON} characters.")
+            raise ValidationError(tr("admin.payroll.the_reason_can_be_at_most", MAX_REASON=MAX_REASON))
         return AdvanceDraft(self.staff_id, self.given_on, self.amount_paise, reason, plan, monthly)
 
 

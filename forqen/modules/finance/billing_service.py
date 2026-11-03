@@ -5,6 +5,8 @@ forecast include it; like any invoice it is not revenue until a payment is linke
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -89,9 +91,9 @@ class BillingService:
     def _issue(self, ctx: BusinessContext, doc_id: int, status: DocStatus) -> str:
         doc = self._repo(ctx).doc(doc_id)
         if doc.status is DocStatus.DRAFT:
-            unpriced = [f"line {line.line_no} ({line.description[:40]})" for line in doc.lines if line.quantity <= 0 or line.rate_paise <= 0]
+            unpriced = [tr("finance.billing_service.line", line_no=line.line_no, description=line.description[:40]) for line in doc.lines if line.quantity <= 0 or line.rate_paise <= 0]
             if unpriced:
-                raise ValidationError("Every line needs a quantity and a rate above zero before it gets a number. Edit the draft: "
+                raise ValidationError(tr("finance.billing_service.every_line_needs_a_quantity_and")
                                       + ", ".join(unpriced) + ".")  # fmt: skip
         business = ctx.business
         fy = financial_year_label(doc.doc_date, business.fy_start_month)
@@ -104,7 +106,7 @@ class BillingService:
         if self._repo(ctx).data_state().has_demo:
             raise ValidationError(DEMO_BLOCK_MESSAGE)
         if self._repo(ctx).doc(doc_id).kind is not DocKind.INVOICE:
-            raise ValidationError("That is a quotation: send it instead.")
+            raise ValidationError(tr("finance.billing_service.that_is_a_quotation_send_it"))
         number = self._issue(ctx, doc_id, DocStatus.ISSUED)
         doc = self._repo(ctx).doc(doc_id)
         self._audit(ctx, "finance.invoice_issued", f"Issued invoice {number} to {doc.customer_name} for {format_inr(doc.total_paise, decimals=2)}.")
@@ -113,7 +115,7 @@ class BillingService:
     def send_quotation(self, ctx: BusinessContext, doc_id: int) -> str:
         ctx.require(Permission.FINANCE_EDIT)
         if self._repo(ctx).doc(doc_id).kind is not DocKind.QUOTATION:
-            raise ValidationError("That is an invoice: issue it instead.")
+            raise ValidationError(tr("finance.billing_service.that_is_an_invoice_issue_it"))
         number = self._issue(ctx, doc_id, DocStatus.SENT)
         self._audit(ctx, "finance.quotation_sent", f"Quotation {number} marked as sent.")
         return number
@@ -122,9 +124,9 @@ class BillingService:
         ctx.require(Permission.FINANCE_EDIT)
         doc = self._repo(ctx).doc(doc_id)
         if doc.kind is not DocKind.QUOTATION or doc.status is not DocStatus.SENT or status not in (DocStatus.ACCEPTED, DocStatus.DECLINED):
-            raise ValidationError("A sent quotation can be marked as accepted or declined.")
+            raise ValidationError(tr("finance.billing_service.a_sent_quotation_can_be_marked"))
         if doc.due_date < self.today() and status is DocStatus.ACCEPTED:
-            raise ValidationError("This quotation has expired. Make a new one with today's prices.")
+            raise ValidationError(tr("finance.billing_service.this_quotation_has_expired_make_a"))
         self._repo(ctx).set_status(doc_id, status)
         self._audit(ctx, "finance.quotation_status", f"Quotation {doc.number} marked as {status.label.lower()}.")
 
@@ -133,7 +135,7 @@ class BillingService:
         ctx.require(Permission.FINANCE_EDIT)
         reason = " ".join((reason or "").split())
         if len(reason) < 3:
-            raise ValidationError("Give the reason for cancelling.")
+            raise ValidationError(tr("finance.billing_service.give_the_reason_for_cancelling"))
         doc = self._repo(ctx).doc(doc_id)
         self._repo(ctx).cancel_invoice(doc_id, reason[:300])
         self._audit(ctx, "finance.invoice_cancelled", f"Cancelled invoice {doc.number}: {reason[:300]}")
@@ -170,11 +172,11 @@ class BillingService:
     def _accepted(self, ctx: BusinessContext, quotation_id: int) -> BillingDoc:
         quote = self._repo(ctx).doc(quotation_id)
         if quote.kind is not DocKind.QUOTATION:
-            raise NotFoundError("That quotation was not found.")
+            raise NotFoundError(tr("finance.billing_service.that_quotation_was_not_found"))
         if quote.status is not DocStatus.ACCEPTED:
-            raise ValidationError("Only an accepted quotation can be converted.")
+            raise ValidationError(tr("finance.billing_service.only_an_accepted_quotation_can_be"))
         if quote.converted_id is not None:
-            raise ValidationError(f"This quotation was already converted into {'an invoice' if quote.converted_kind == 'invoice' else 'a sales order'}.")
+            raise ValidationError(tr("finance.billing_service.this_quotation_was_already_converted_into", value='an invoice' if quote.converted_kind == 'invoice' else 'a sales order'))
         return quote
 
 

@@ -7,6 +7,8 @@ reason and nothing is corrected. Amounts are integer paise; a value that cannot 
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import json
 import re
 from dataclasses import dataclass, field, replace
@@ -136,21 +138,21 @@ class _Reader:
         try:
             return paise_of(value)
         except ValueError:
-            self.unreadable.append(f"{label}: “{_text(value)}” could not be read as an amount")
+            self.unreadable.append(tr("inventory.bill_photo.could_not_be_read_as_an", label=label, value=_text(value)))
             return None
 
     def round_off(self, value: Any) -> int | None:
         try:
             return signed_paise_of(value)
         except ValueError:
-            self.unreadable.append(f"Round off: “{_text(value)}” could not be read as an amount")
+            self.unreadable.append(tr("inventory.bill_photo.round_off_could_not_be_read", value=_text(value)))
             return None
 
     def number(self, label: str, value: Any) -> Decimal | None:
         try:
             return number_of(value)
         except ValueError:
-            self.unreadable.append(f"{label}: “{_text(value)}” could not be read as a number")
+            self.unreadable.append(tr("inventory.bill_photo.could_not_be_read_as_a", label=label, value=_text(value)))
             return None
 
     def day(self, label: str, value: Any) -> date | None:
@@ -160,7 +162,7 @@ class _Reader:
         try:
             return parse_date(text, DateFormat.DAY_FIRST)
         except (ValueError, ValidationError):
-            self.unreadable.append(f"{label}: “{text}” is not a date")
+            self.unreadable.append(tr("inventory.bill_photo.is_not_a_date", label=label, text=text))
             return None
 
 
@@ -169,23 +171,23 @@ def parse_extraction(text: str) -> BillFields:
     try:
         data = json.loads(re.sub(r"^```(?:json)?|```$", "", (text or "").strip()).strip())
     except json.JSONDecodeError:
-        raise ValidationError("The AI's reply could not be understood. Try again, or enter the bill by hand.") from None
+        raise ValidationError(tr("inventory.bill_photo.the_ai_s_reply_could_not")) from None
     if not isinstance(data, dict):
-        raise ValidationError("The AI's reply could not be understood. Try again, or enter the bill by hand.")
+        raise ValidationError(tr("inventory.bill_photo.the_ai_s_reply_could_not"))
     read = _Reader()
     lines = []
     for n, raw in enumerate(data.get("lines") or [], 1):
         if not isinstance(raw, dict):
             continue
-        label = f"Line {n}"
+        label = tr("inventory.bill_photo.line_2", n=n)
         lines.append(BillLine(_text(raw.get("description")), _text(raw.get("hsn")), read.number(f"{label} quantity", raw.get("quantity")), _text(raw.get("unit")),
-                              read.paise(f"{label} rate", raw.get("rate")), read.paise(f"{label} taxable value", raw.get("taxable_value")),
-                              read.number(f"{label} GST rate", raw.get("gst_rate")), read.paise(f"{label} CGST", raw.get("cgst")),
-                              read.paise(f"{label} SGST", raw.get("sgst")), read.paise(f"{label} IGST", raw.get("igst"))))  # fmt: skip
-    return BillFields(_text(data.get("supplier_name")), _text(data.get("supplier_gstin")), _text(data.get("bill_number")), read.day("Bill date", data.get("bill_date")),
-                      read.day("Due date", data.get("due_date")), tuple(lines), read.paise("Taxable total", data.get("taxable_total")),
-                      read.paise("CGST total", data.get("cgst_total")), read.paise("SGST total", data.get("sgst_total")), read.paise("IGST total", data.get("igst_total")),
-                      read.paise("Bill total", data.get("bill_total")), read.round_off(data.get("round_off")), tuple(read.unreadable))  # fmt: skip
+                              read.paise(f"{label} rate", raw.get("rate")), read.paise(tr("inventory.bill_photo.taxable_value_2", label=label), raw.get("taxable_value")),
+                              read.number(tr("inventory.bill_photo.gst_rate", label=label), raw.get("gst_rate")), read.paise(tr("inventory.bill_photo.cgst_2", label=label), raw.get("cgst")),
+                              read.paise(tr("inventory.bill_photo.sgst_2", label=label), raw.get("sgst")), read.paise(tr("inventory.bill_photo.igst_2", label=label), raw.get("igst"))))  # fmt: skip
+    return BillFields(_text(data.get("supplier_name")), _text(data.get("supplier_gstin")), _text(data.get("bill_number")), read.day(tr("inventory.bill_photo.bill_date"), data.get("bill_date")),
+                      read.day(tr("inventory.bill_photo.due_date"), data.get("due_date")), tuple(lines), read.paise(tr("inventory.bill_photo.taxable_total"), data.get("taxable_total")),
+                      read.paise(tr("inventory.bill_photo.cgst_total"), data.get("cgst_total")), read.paise(tr("inventory.bill_photo.sgst_total"), data.get("sgst_total")), read.paise(tr("inventory.bill_photo.igst_total"), data.get("igst_total")),
+                      read.paise(tr("inventory.bill_photo.bill_total_2"), data.get("bill_total")), read.round_off(data.get("round_off")), tuple(read.unreadable))  # fmt: skip
 
 
 # ------------------------------------------------------------------------------------------------ the checks
@@ -205,24 +207,24 @@ def line_value(line: BillLine) -> int | None:
 def _check_line(n: int, line: BillLine) -> list[BillIssue]:
     label, out = f"line {n}", []
     if line.unit and Unit.parse(line.unit) is None:
-        out.append(BillIssue(label, f"The unit “{line.unit}” is not one Forqen uses. Change it to one of: {', '.join(u.value for u in Unit)}."))
+        out.append(BillIssue(label, tr("inventory.bill_photo.the_unit_is_not_one_forqen", unit=line.unit, value=', '.join(u.value for u in Unit))))
     expected = line_value(line)
     if expected is not None and line.taxable_paise is not None and abs(expected - line.taxable_paise) > LINE_TOLERANCE_PAISE:
-        out.append(BillIssue(label, f"Quantity × rate is {_rupees(expected)}, but the line says {_rupees(line.taxable_paise)}."))
+        out.append(BillIssue(label, tr("inventory.bill_photo.quantity_rate_is_but_the_line", expected=_rupees(expected), taxable_paise=_rupees(line.taxable_paise))))
     out += _check_split(label, line.cgst_paise, line.sgst_paise, line.igst_paise)
     if line.gst_rate is not None and line.taxable_paise is not None and line.tax_paise is not None:
         due = int(round_half_up(Decimal(line.taxable_paise) * line.gst_rate / 100))
         if abs(due - line.tax_paise) > TAX_TOLERANCE_PAISE:
-            out.append(BillIssue(label, f"GST at {format(line.gst_rate.normalize(), 'f')}% on {_rupees(line.taxable_paise)} is {_rupees(due)}, but the line shows {_rupees(line.tax_paise)}."))
+            out.append(BillIssue(label, tr("inventory.bill_photo.gst_at_on_is_but_the", normalize=format(line.gst_rate.normalize(), 'f'), taxable_paise=_rupees(line.taxable_paise), due=_rupees(due), tax_paise=_rupees(line.tax_paise))))
     return out
 
 
 def _check_split(label: str, cgst: int | None, sgst: int | None, igst: int | None) -> list[BillIssue]:
     out = []
     if (cgst or sgst) and abs((cgst or 0) - (sgst or 0)) > SPLIT_TOLERANCE_PAISE:
-        out.append(BillIssue(label, f"CGST ({_rupees(cgst or 0)}) and SGST ({_rupees(sgst or 0)}) should be equal for a sale within one state."))
+        out.append(BillIssue(label, tr("inventory.bill_photo.cgst_and_sgst_should_be_equal", value=_rupees(cgst or 0), value2=_rupees(sgst or 0))))
     if igst and (cgst or sgst):
-        out.append(BillIssue(label, "A bill has either CGST and SGST (same state) or IGST (another state), not both."))
+        out.append(BillIssue(label, tr("inventory.bill_photo.a_bill_has_either_cgst_and")))
     return out
 
 
@@ -251,32 +253,31 @@ def check_bill(fields: BillFields, today: date) -> tuple[BillIssue, ...]:
         out += _check_line(n, line)
     out += _check_split("bill", fields.cgst_total_paise, fields.sgst_total_paise, fields.igst_total_paise)
     if fields.round_off_paise is not None and abs(fields.round_off_paise) > TOTAL_TOLERANCE_PAISE:
-        out.append(BillIssue("round_off", f"A round off of {_rupees(abs(fields.round_off_paise))} is more than ₹1."))
+        out.append(BillIssue("round_off", tr("inventory.bill_photo.a_round_off_of_is_more", round_off_paise=_rupees(abs(fields.round_off_paise)))))
     if fields.bill_total_paise is None:
-        out.append(BillIssue("bill_total", "The bill total is empty, so it could not be checked."))
+        out.append(BillIssue("bill_total", tr("inventory.bill_photo.the_bill_total_is_empty_so")))
     else:
         total, why = _bill_sum(fields)
         if total is None:
-            out.append(BillIssue("bill_total", f"The bill total could not be checked: {why}."))
+            out.append(BillIssue("bill_total", tr("inventory.bill_photo.the_bill_total_could_not_be", why=why)))
         else:
             rounded = fields.round_off_paise or 0
             gap = fields.bill_total_paise - total - rounded
             if gap and rounded:
-                out.append(BillIssue("bill_total", f"Taxable value plus tax plus round off is {_rupees(total + rounded)}, but the bill total says {_rupees(fields.bill_total_paise)}."))
+                out.append(BillIssue("bill_total", tr("inventory.bill_photo.taxable_value_plus_tax_plus_round", value=_rupees(total + rounded), bill_total_paise=_rupees(fields.bill_total_paise))))
             elif gap and abs(gap) <= TOTAL_TOLERANCE_PAISE:
-                out.append(BillIssue("bill_total", f"Taxable value plus tax is {_rupees(total)}, but the bill total says {_rupees(fields.bill_total_paise)}. If this is round off, enter it, "
-                                                   "so the bill keeps its tax."))  # fmt: skip
+                out.append(BillIssue("bill_total", tr("inventory.bill_photo.taxable_value_plus_tax_is_but", total=_rupees(total), bill_total_paise=_rupees(fields.bill_total_paise))))  # fmt: skip
             elif gap:
-                out.append(BillIssue("bill_total", f"Taxable value plus tax is {_rupees(total)}, but the bill total says {_rupees(fields.bill_total_paise)}."))
+                out.append(BillIssue("bill_total", tr("inventory.bill_photo.taxable_value_plus_tax_is_but_2", total=_rupees(total), bill_total_paise=_rupees(fields.bill_total_paise))))
     if fields.supplier_gstin:
         try:
             normalise_gstin(fields.supplier_gstin)
         except ValidationError as exc:
             out.append(BillIssue("supplier_gstin", exc.user_message))
     if fields.bill_date is not None and fields.bill_date > today:
-        out.append(BillIssue("bill_date", f"The bill date, {fields.bill_date:%d %b %Y}, is in the future."))
+        out.append(BillIssue("bill_date", tr("inventory.bill_photo.the_bill_date_is_in_the", bill_date=fields.bill_date)))
     if fields.bill_date is not None and fields.due_date is not None and fields.due_date < fields.bill_date:
-        out.append(BillIssue("due_date", f"The due date, {fields.due_date:%d %b %Y}, is before the bill date."))
+        out.append(BillIssue("due_date", tr("inventory.bill_photo.the_due_date_is_before_the", due_date=fields.due_date)))
     return tuple(out)
 
 

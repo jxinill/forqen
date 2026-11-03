@@ -4,6 +4,8 @@ needs FINANCE_EDIT and is written to the activity log."""
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from datetime import date, timedelta
 
 from forqen.services.payroll_reader import NoPayroll, PayrollReader
@@ -63,24 +65,23 @@ class ForecastService:
             if statements:
                 s = max(statements, key=lambda d: (d.period_end, d.id))
                 options.append(StartingBalance(s.closing_balance_paise, s.period_end, "statement",
-                                               f"Closing balance of the reconciled bank statement {s.file_name}"))  # fmt: skip
+                                               tr("finance.forecast_service.closing_balance_of_the_reconciled_bank", file_name=s.file_name)))  # fmt: skip
         if (entry := self._repo(ctx).latest_balance()) is not None:
             options.append(StartingBalance(entry.total_paise, entry.as_of, "entered",
-                                           f"Bank {format_inr(entry.bank_paise, decimals=2)} + cash {format_inr(entry.cash_paise, decimals=2)}, "
-                                           "entered by you"))  # fmt: skip
+                                           tr("finance.forecast_service.bank_cash_entered_by_you", bank_paise=format_inr(entry.bank_paise, decimals=2), cash_paise=format_inr(entry.cash_paise, decimals=2))))  # fmt: skip
         if not options and not any(d.doc_type.value == "bank_statement" and d.closing_balance_paise is not None for d in (self._documents.documents(ctx) if self._documents else ())):
             opening = ctx.repository(TallyRepository).opening_money()  # only when there is nothing better: never over a statement or what the owner entered
             if opening is not None:
-                options.append(StartingBalance(opening[0], opening[1], "tally", f"Opening balance from Tally ({opening[2]}), as of {opening[1]:%d %b %Y}"))
+                options.append(StartingBalance(opening[0], opening[1], "tally", tr("finance.forecast_service.opening_balance_from_tally_as_of", opening=opening[2], opening2=opening[1])))
         return max(options, key=lambda b: (b.as_of, b.source == "entered"), default=None)
 
     def enter_balance(self, ctx: BusinessContext, *, bank_paise: int, cash_paise: int, as_of: date | None = None) -> int:
         ctx.require(Permission.FINANCE_EDIT)
         as_of = as_of or self.today()
         if as_of > self.today():
-            raise ValidationError("The balance date cannot be in the future.")
+            raise ValidationError(tr("finance.forecast_service.the_balance_date_cannot_be_in"))
         if cash_paise < 0:
-            raise ValidationError("Cash in hand cannot be negative.")
+            raise ValidationError(tr("finance.forecast_service.cash_in_hand_cannot_be_negative"))
         entry_id = self._repo(ctx).add_balance(as_of, bank_paise, cash_paise, user_id=ctx.principal.user.id)
         self._audit(ctx, "finance.balance_entered", f"Entered the balance on {as_of:%d %b %Y}: bank {format_inr(bank_paise, decimals=2)}, "
                     f"cash {format_inr(cash_paise, decimals=2)}.")  # fmt: skip
@@ -104,14 +105,14 @@ class ForecastService:
         ctx.require(Permission.FINANCE_EDIT)
         clean = draft.validated()
         if not self._repo(ctx).update_planned(planned_id, clean, active):
-            raise NotFoundError("That planned payment no longer exists.")
+            raise NotFoundError(tr("finance.forecast_service.that_planned_payment_no_longer_exists"))
         self._audit(ctx, "finance.planned_updated", f"Updated the planned payment {clean.name}" + ("" if active else " (paused)") + ".")
 
     def delete_planned(self, ctx: BusinessContext, planned_id: int) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         found = next((p for p in self._repo(ctx).planned() if p.id == planned_id), None)
         if found is None or not self._repo(ctx).delete_planned(planned_id):
-            raise NotFoundError("That planned payment no longer exists.")
+            raise NotFoundError(tr("finance.forecast_service.that_planned_payment_no_longer_exists"))
         self._audit(ctx, "finance.planned_deleted", f"Removed the planned payment {found.name}.")
 
     def _linked_ids(self, ctx: BusinessContext) -> tuple[set[int], set[tuple[date, int]], set[tuple[date, int]]]:
@@ -134,7 +135,7 @@ class ForecastService:
         ctx.require(Permission.FINANCE_EDIT)
         found = next((s for s in self.suggestions(ctx) if s.key == key), None)
         if found is None:
-            raise NotFoundError("That suggestion is no longer available.")
+            raise NotFoundError(tr("finance.forecast_service.that_suggestion_is_no_longer_available"))
         return self.add_planned(ctx, PlannedPaymentDraft(found.name, amount_paise or found.amount_paise, Frequency.MONTHLY,
                                                          next_date or found.next_date, found.category), source="suggestion")  # fmt: skip
 
@@ -152,7 +153,7 @@ class ForecastService:
     def save_settings(self, ctx: BusinessContext, settings: ForecastSettings) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         if settings.safety_buffer_paise is not None and settings.safety_buffer_paise < 0:
-            raise ValidationError("The safety buffer cannot be negative.")
+            raise ValidationError(tr("finance.forecast_service.the_safety_buffer_cannot_be_negative"))
         self._repo(ctx).save_settings(settings)
         buffer = "none" if settings.safety_buffer_paise is None else format_inr(settings.safety_buffer_paise)
         self._audit(ctx, "finance.forecast_settings", f"Cash forecast settings: safety buffer {buffer}; late payers' dates "
@@ -172,7 +173,7 @@ class ForecastService:
         """The forecast from today, or None when there is no starting balance."""
         ctx.require(Permission.FINANCE_VIEW)
         if horizon not in HORIZONS:
-            raise ValidationError("Choose a forecast of 30, 60 or 90 days.")
+            raise ValidationError(tr("finance.forecast_service.choose_a_forecast_of_30_60"))
         start = self.starting_balance(ctx)
         if start is None:
             return None

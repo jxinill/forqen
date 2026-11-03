@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import sqlite3
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -60,12 +62,12 @@ class SalesRepository(TenantScopedRepository):
         return [o for o in everything if (start is None or o.order_date >= start) and (end is None or o.order_date <= end)]
 
     def _load_orders(self, start: date | None = None, end: date | None = None) -> list[Order]:
-        where, args = ["o.business_id = ?"], [self.business_id]
+        where, args = [tr("sales.repository.o_business_id")], [self.business_id]
         if start:
-            where.append("o.order_date >= ?")
+            where.append(tr("sales.repository.o_order_date"))
             args.append(start.isoformat())
         if end:
-            where.append("o.order_date <= ?")
+            where.append(tr("sales.repository.o_order_date_2"))
             args.append(end.isoformat())
         with self._db.transaction() as conn:
             rows = conn.execute(
@@ -157,7 +159,7 @@ class SalesRepository(TenantScopedRepository):
                         found = customers.find(d.customer_name, conn)
                         if found is None:
                             if not create_missing:
-                                raise ValidationError(f"Customer {d.customer_name} is new; review and confirm new customers first.")
+                                raise ValidationError(tr("sales.repository.customer_is_new_review_and_confirm", customer_name=d.customer_name))
                             customer_ids[key] = customers.create(CustomerDraft(d.customer_name).validated(), is_demo=is_demo, conn=conn)
                             new_customers.append(d.customer_name)
                         else:
@@ -177,7 +179,7 @@ class SalesRepository(TenantScopedRepository):
                         product = products.find(line.product_name, conn)
                         if product is None:
                             if not create_missing:
-                                raise ValidationError(f"Product {line.product_name} is new; review and confirm new products first.")
+                                raise ValidationError(tr("sales.repository.product_is_new_review_and_confirm", product_name=line.product_name))
                             product_ids[key] = products.create(ProductDraft(line.product_name, line.unit, default_price_paise=line.unit_price_paise)
                                                                .validated(), is_demo=is_demo, conn=conn)  # fmt: skip
                             new_products.append(line.product_name)

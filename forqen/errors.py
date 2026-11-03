@@ -6,11 +6,13 @@ stack traces, SQL, file contents or secrets.
 
 from __future__ import annotations
 
+from forqen.i18n import lt
+
 
 class ForqenError(Exception):
     """Base class for expected, user-presentable errors."""
 
-    default_message = "Something went wrong. Please try again."
+    default_message = lt("errors.something_went_wrong_please_try_again")
 
     def __init__(self, message: str | None = None) -> None:
         self.user_message = message or self.default_message
@@ -18,29 +20,29 @@ class ForqenError(Exception):
 
 
 class ConfigurationError(ForqenError):
-    default_message = "Forqen is not configured correctly."
+    default_message = lt("errors.forqen_is_not_configured_correctly")
 
 
 class ValidationError(ForqenError):
-    default_message = "Some of the values entered are not valid."
+    default_message = lt("errors.some_of_the_values_entered_are")
 
 
 class PossibleDuplicate(ValidationError):
     """A record typed in by hand looks like one already saved; it is saved only if the person confirms."""
 
-    default_message = "This looks like a record that is already saved."
+    default_message = lt("errors.this_looks_like_a_record_that")
 
 
 class NotFoundError(ForqenError):
-    default_message = "The requested record was not found."
+    default_message = lt("errors.the_requested_record_was_not_found")
 
 
 class PermissionDeniedError(ForqenError):
-    default_message = "You do not have permission to do that."
+    default_message = lt("errors.you_do_not_have_permission_to")
 
 
 class DatabaseError(ForqenError):
-    default_message = "The database could not complete the request."
+    default_message = lt("errors.the_database_could_not_complete_the")
 
 
 # HTTP statuses worth retrying: rate limited (429) and temporary server trouble (500, 503, 504).
@@ -51,7 +53,7 @@ class AIProviderError(ForqenError):
     """An AI request failed. `status` is the HTTP status when there was one; `retry_after` the seconds the provider
     asked us to wait (Retry-After); `transient` whether trying again may work (the statuses above, or a timeout)."""
 
-    default_message = "The AI provider could not complete the request."
+    default_message = lt("errors.the_ai_provider_could_not_complete")
 
     def __init__(self, message: str | None = None, *, status: int | None = None, retry_after: float | None = None,
                  timeout: bool = False, detail: str = "", kind: str = "") -> None:  # fmt: skip

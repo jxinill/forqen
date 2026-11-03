@@ -7,6 +7,8 @@ in `forqen/frontend/pages/__init__.py`. Nothing else needs to change.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -20,7 +22,7 @@ class ModuleStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"available": "Available", "in_development": "In development", "planned": "Planned"}[self.value]
+        return {"available": tr("registry.available"), "in_development": tr("registry.in_development"), "planned": tr("registry.planned")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -44,64 +46,64 @@ class ModuleSpec:
 MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(
         key="finance",
-        name="Finance AI",
-        summary="Import transactions, track invoices and payments, and see profit, trends and insights.",
+        name=lt("registry.finance_ai"),
+        summary=lt("registry.import_transactions_track_invoices_and_payme"),
         status=ModuleStatus.AVAILABLE,
         phase=1,
         nav_icon="account_balance",
         card_icon="₹",
         required_permission=Permission.FINANCE_VIEW,
         planned_capabilities=(
-            "Import transactions from CSV or Excel with column mapping and validation",
-            "Revenue, expenses, profit, margin and monthly trends",
-            "Invoice and payment tracking with outstanding and overdue amounts",
-            "Rule-based insights explained in plain language",
-            "Later: AI finance assistant, payables, cash-flow forecast",
+            lt("registry.import_transactions_from_csv_or_excel"),
+            lt("registry.revenue_expenses_profit_margin_and_monthly"),
+            lt("registry.invoice_and_payment_tracking_with_outstandin"),
+            lt("registry.rule_based_insights_explained_in_plain"),
+            lt("registry.later_ai_finance_assistant_payables_cash"),
         ),
     ),
     ModuleSpec(
         key="sales",
-        name="Sales AI",
-        summary="Orders, customers and products: what sold, to whom and through which channel.",
+        name=lt("registry.sales_ai"),
+        summary=lt("registry.orders_customers_and_products_what_sold"),
         status=ModuleStatus.AVAILABLE,
         phase=3,
         nav_icon="trending_up",
         card_icon="↗",
         required_permission=Permission.SALES_VIEW,
         planned_capabilities=(
-            "Orders with items, customers and products, imported from CSV or Excel",
-            "Sales booked by period, channel, product and customer",
-            "Later: Sales tools for the AI assistant, quotations that convert into invoices, follow-up suggestions",
+            lt("registry.orders_with_items_customers_and_products"),
+            lt("registry.sales_booked_by_period_channel_product"),
+            lt("registry.later_sales_tools_for_the_ai"),
         ),
     ),
     ModuleSpec(
         key="inventory",
-        name="Inventory AI",
-        summary="Purchases, stock counts and adjustments: expected stock, stock value, low and slow-moving stock.",
+        name=lt("registry.inventory_ai"),
+        summary=lt("registry.purchases_stock_counts_and_adjustments_expec"),
         status=ModuleStatus.AVAILABLE,
         phase=4,
         nav_icon="inventory_2",
         card_icon="▦",
         required_permission=Permission.INVENTORY_VIEW,
         planned_capabilities=(
-            "Purchases imported from CSV or Excel, stock counts and adjustments with reasons",
-            "Expected stock, stock value at weighted average cost, low-stock and slow-moving items",
-            "Later: Inventory tools for the AI assistant, purchase orders linked to Finance payables, demand forecasting",
+            lt("registry.purchases_imported_from_csv_or_excel"),
+            lt("registry.expected_stock_stock_value_at_weighted"),
+            lt("registry.later_inventory_tools_for_the_ai"),
         ),
     ),
     ModuleSpec(
         key="admin",
-        name="Admin AI",
-        summary="Staff directory, tasks and reminders, with what is due today on Home.",
+        name=lt("registry.admin_ai"),
+        summary=lt("registry.staff_directory_tasks_and_reminders_with"),
         status=ModuleStatus.AVAILABLE,
         phase=4,
         nav_icon="admin_panel_settings",
         card_icon="✓",
         required_permission=Permission.ADMIN_VIEW,
         planned_capabilities=(
-            "Staff directory (people who work in the business; most never sign in)",
-            "Tasks with assignees, due dates and priorities; reminders that repeat weekly, monthly or yearly",
-            "Later: documents, compliance calendar (GST, TDS) and vendor paperwork",
+            lt("registry.staff_directory_people_who_work_in"),
+            lt("registry.tasks_with_assignees_due_dates_and"),
+            lt("registry.later_documents_compliance_calendar_gst_tds"),
         ),
     ),
 )
@@ -115,4 +117,4 @@ def get_module(key: str) -> ModuleSpec:
     for module in MODULES:
         if module.key == key:
             return module
-    raise KeyError(f"Unknown module: {key}")
+    raise KeyError(tr("registry.unknown_module", key_=key))

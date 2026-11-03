@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import sqlite3
 from datetime import date
 from decimal import Decimal
@@ -45,7 +47,7 @@ class BillingRepository(FinanceRepository):
     def doc(self, doc_id: int) -> BillingDoc:
         found = next((d for d in self.docs() if d.id == doc_id), None)
         if found is None:
-            raise NotFoundError("That invoice or quotation was not found.")
+            raise NotFoundError(tr("finance.billing_repository.that_invoice_or_quotation_was_not"))
         return found
 
     def save_draft(self, doc_id: int | None, draft: DocDraft, totals: DocTotals, *, customer: tuple[str, str, str],
@@ -69,9 +71,9 @@ class BillingRepository(FinanceRepository):
             else:
                 row = conn.execute("SELECT status FROM finance_billing_docs WHERE id = ? AND business_id = ?", (doc_id, self.business_id)).fetchone()
                 if row is None:
-                    raise NotFoundError("That invoice or quotation was not found.")
+                    raise NotFoundError(tr("finance.billing_repository.that_invoice_or_quotation_was_not"))
                 if row["status"] != "draft":
-                    raise ValidationError("Only drafts can be changed.")
+                    raise ValidationError(tr("finance.billing_repository.only_drafts_can_be_changed"))
                 conn.execute(
                     "UPDATE finance_billing_docs SET customer_id = ?, customer_name = ?, customer_address = ?, customer_state = ?, "
                     "customer_gstin = ?, doc_date = ?, due_date = ?, gst_mode = ?, subtotal_paise = ?, discount_paise = ?, taxable_paise = ?, "
@@ -105,9 +107,9 @@ class BillingRepository(FinanceRepository):
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT * FROM finance_billing_docs WHERE id = ? AND business_id = ?", (doc_id, self.business_id)).fetchone()
             if row is None:
-                raise NotFoundError("That invoice or quotation was not found.")
+                raise NotFoundError(tr("finance.billing_repository.that_invoice_or_quotation_was_not"))
             if row["status"] != "draft":
-                raise ValidationError("Only a draft can be issued.")
+                raise ValidationError(tr("finance.billing_repository.only_a_draft_can_be_issued"))
             kind = DocKind(row["kind"])
             seq, number = self._next_number(conn, kind, fy, prefix)
             finance_invoice_id = None
@@ -132,14 +134,14 @@ class BillingRepository(FinanceRepository):
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT * FROM finance_billing_docs WHERE id = ? AND business_id = ?", (doc_id, self.business_id)).fetchone()
             if row is None:
-                raise NotFoundError("That invoice was not found.")
+                raise NotFoundError(tr("finance.billing_repository.that_invoice_was_not_found"))
             if row["kind"] != "invoice" or row["status"] != "issued":
-                raise ValidationError("Only an issued invoice can be cancelled (a draft has no number yet: just leave it).")
+                raise ValidationError(tr("finance.billing_repository.only_an_issued_invoice_can_be"))
             if row["finance_invoice_id"] is not None:
                 paid = conn.execute("SELECT COUNT(*) FROM finance_invoice_payments WHERE business_id = ? AND invoice_id = ?",
                                     (self.business_id, row["finance_invoice_id"])).fetchone()[0]  # fmt: skip
                 if paid:
-                    raise ValidationError("This invoice has payments recorded. Remove them on the Invoices page before cancelling it.")
+                    raise ValidationError(tr("finance.billing_repository.this_invoice_has_payments_recorded_remove"))
                 conn.execute("DELETE FROM finance_invoices WHERE id = ? AND business_id = ?", (row["finance_invoice_id"], self.business_id))
             conn.execute("UPDATE finance_billing_docs SET status = 'cancelled', cancel_reason = ?, finance_invoice_id = NULL, updated_at = ? "
                          "WHERE id = ? AND business_id = ?", (reason, utc_now(), doc_id, self.business_id))  # fmt: skip

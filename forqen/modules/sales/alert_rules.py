@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Mapping
 
 from forqen.models.identity import Permission
@@ -25,16 +27,15 @@ def sales_alerts(sales) -> AlertManifest:
         for cid, earlier in found:
             last = max(o.order_date for o in earlier)
             booked = sum(o.total_paise for o in earlier)
-            out.append(Alert(f"sales.lapsed:{cid}", "sales.lapsed", "sales", Severity.INFO, f"{earlier[0].customer_name} has stopped buying",
-                             f"{len(earlier)} orders in the year before, none since {last:%d %b %Y} ({(as_of - last).days} days).",
-                             (("Earlier orders", str(len(earlier))), ("Booked then", format_inr(booked, decimals=2 if booked % 100 else 0)),
-                              ("Last order", f"{last:%d %b %Y}")),
-                             ("sales-customers", "Open Customers"), last.isoformat(), 0, parties=((earlier[0].customer_name, "Customer"),)))  # fmt: skip
+            out.append(Alert(f"sales.lapsed:{cid}", "sales.lapsed", "sales", Severity.INFO, tr("sales.alert_rules.has_stopped_buying", customer_name=earlier[0].customer_name),
+                             tr("sales.alert_rules.orders_in_the_year_before_none", earlier=len(earlier), last=last, days=(as_of - last).days),
+                             ((tr("sales.alert_rules.earlier_orders"), str(len(earlier))), (tr("sales.alert_rules.booked_then"), format_inr(booked, decimals=2 if booked % 100 else 0)),
+                              (tr("sales.alert_rules.last_order"), f"{last:%d %b %Y}")),
+                             ("sales-customers", tr("sales.alert_rules.open_customers")), last.isoformat(), 0, parties=((earlier[0].customer_name, tr("sales.alert_rules.customer")),)))  # fmt: skip
         return out
 
-    return AlertManifest("sales", "Sales", (
-        AlertRule("sales.lapsed", "Customer stopped buying", f"When a customer with at least {LAPSED_MIN_EARLIER_ORDERS} orders in the "
-                  f"year before has placed none in the last {LAPSED_QUIET_DAYS} days.", Permission.SALES_VIEW, lapsed),
+    return AlertManifest("sales", tr("sales.alert_rules.sales"), (
+        AlertRule("sales.lapsed", tr("sales.alert_rules.customer_stopped_buying"), tr("sales.alert_rules.when_a_customer_with_at_least", LAPSED_MIN_EARLIER_ORDERS=LAPSED_MIN_EARLIER_ORDERS, LAPSED_QUIET_DAYS=LAPSED_QUIET_DAYS), Permission.SALES_VIEW, lapsed),
     ))  # fmt: skip
 
 

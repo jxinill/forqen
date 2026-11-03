@@ -6,6 +6,8 @@ transactions the user chooses to import are saved (to the local SQLite database)
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import csv
 import io
 import logging
@@ -43,8 +45,8 @@ MAX_TYPE_VALUES = 40
 EARLIEST_DATE = date(1990, 1, 1)
 
 TEMPLATE_HEADERS = (
-    "Date", "Description", "Category", "Transaction type", "Amount",
-    "Customer or supplier", "Payment status", "Invoice number",
+    lt("finance.importer.date"), lt("finance.importer.description"), lt("finance.importer.category"), lt("finance.importer.transaction_type"), lt("finance.importer.amount"),
+    lt("finance.importer.customer_or_supplier"), lt("finance.importer.payment_status"), lt("finance.importer.invoice_number"),
 )  # fmt: skip
 
 
@@ -63,31 +65,31 @@ class ImportField:
 
 
 FIELDS: tuple[ImportField, ...] = (
-    ImportField("date", "Date", True,
+    ImportField("date", lt("finance.importer.date"), True,
                 ("date", "transaction date", "txn date", "value date", "posting date", "entry date", "bill date"),
-                "When the transaction happened."),
-    ImportField("description", "Description", False,
+                lt("finance.importer.when_the_transaction_happened")),
+    ImportField("description", lt("finance.importer.description"), False,
                 ("description", "narration", "particulars", "details", "memo", "remarks", "notes", "note"),
-                "What the transaction was for."),
-    ImportField("category", "Category", False,
+                lt("finance.importer.what_the_transaction_was_for")),
+    ImportField("category", lt("finance.importer.category"), False,
                 ("category", "head", "account head", "expense head", "ledger", "account", "group"),
-                "For example Rent, Salaries, Product sales. Blank becomes “Uncategorised”."),
-    ImportField("type", "Transaction type", True,
+                lt("finance.importer.for_example_rent_salaries_product_sales")),
+    ImportField("type", lt("finance.importer.transaction_type"), True,
                 ("transaction type", "type", "txn type", "entry type", "nature"),
-                "Income, Expense, Refund to customer, Owner investment… You can match your own words in the next step."),
-    ImportField("amount", "Amount", True,
+                lt("finance.importer.income_expense_refund_to_customer_owner")),
+    ImportField("amount", lt("finance.importer.amount"), True,
                 ("amount", "amount inr", "amount rs", "value", "total", "amt"),
-                "A positive amount in rupees. ₹ symbols and commas are fine."),
-    ImportField("counterparty", "Customer or supplier", False,
+                lt("finance.importer.a_positive_amount_in_rupees_symbols")),
+    ImportField("counterparty", lt("finance.importer.customer_or_supplier"), False,
                 ("customer or supplier", "customer", "supplier", "vendor", "party", "party name", "counterparty",
                  "payee", "payer", "name"),
-                "Who you received money from or paid."),
-    ImportField("status", "Payment status", False,
+                lt("finance.importer.who_you_received_money_from_or")),
+    ImportField("status", lt("finance.importer.payment_status"), False,
                 ("payment status", "status"),
-                "Paid or Pending. Blank means not specified."),
-    ImportField("invoice_number", "Invoice number", False,
+                lt("finance.importer.paid_or_pending_blank_means_not")),
+    ImportField("invoice_number", lt("finance.importer.invoice_number"), False,
                 ("invoice number", "invoice no", "invoice", "inv no", "bill no", "bill number"),
-                "Optional. Links an Income row to one of your Forqen invoices as a payment."),
+                lt("finance.importer.optional_links_an_income_row_to")),
 )  # fmt: skip
 
 FIELD_BY_KEY = {f.key: f for f in FIELDS}
@@ -138,8 +140,7 @@ def distinct_values(table: SourceTable, column: str) -> list[str]:
     values = [v for v in counts.index if v]
     if len(values) > MAX_TYPE_VALUES:
         raise ValidationError(
-            f"The column “{column}” has {len(values)} different values. "
-            "Check that it really holds the transaction type (such as Income / Expense)."
+            tr("finance.importer.the_column_has_different_values_check", column=column, values=len(values))
         )
     return values
 
@@ -161,10 +162,10 @@ def build_staging(
     """Rows as plain text, keyed by field, with the file's row number (header = row 1)."""
     missing = [FIELD_BY_KEY[k].label for k in REQUIRED_FIELDS if not mapping.get(k)]
     if missing:
-        raise ValidationError(f"Choose a column for: {', '.join(missing)}.")
+        raise ValidationError(tr("finance.importer.choose_a_column_for", missing=', '.join(missing)))
     chosen = [c for c in mapping.values() if c]
     if len(chosen) != len(set(chosen)):
-        raise ValidationError("Each column can only be used for one field.")
+        raise ValidationError(tr("finance.importer.each_column_can_only_be_used"))
 
     type_values = type_values or {}
     rows: list[dict[str, Any]] = []
@@ -219,10 +220,10 @@ class RowStatus(StrEnum):
     @property
     def label(self) -> str:
         return {
-            "ready": "Ready",
-            "needs_fixing": "Needs fixing",
-            "possible_duplicate": "Possible duplicate",
-            "already_imported": "Already imported",
+            "ready": tr("finance.importer.ready"),
+            "needs_fixing": tr("finance.importer.needs_fixing"),
+            "possible_duplicate": tr("finance.importer.possible_duplicate"),
+            "already_imported": tr("finance.importer.already_imported"),
         }[self.value]
 
 
@@ -264,7 +265,7 @@ class ValidationReport:
 
 def _limited(text: str, limit: int, label: str, warnings: list[str]) -> str:
     if len(text) > limit:
-        warnings.append(f"{label} shortened to {limit} characters.")
+        warnings.append(tr("finance.importer.shortened_to_characters", label=label, limit=limit))
         return text[:limit]
     return text
 
@@ -287,9 +288,9 @@ def validate_rows(
         try:
             txn_date = parse_date(raw.get("date"), options.date_format)
             if txn_date > options.today:
-                errors.append(f"Date {txn_date:%d %b %Y} is in the future.")
+                errors.append(tr("finance.importer.date_is_in_the_future", txn_date=txn_date))
             elif txn_date < EARLIEST_DATE:
-                errors.append(f"Date {txn_date:%d %b %Y} is before 1990. Check the date format.")
+                errors.append(tr("finance.importer.date_is_before_1990_check_the", txn_date=txn_date))
         except ValueError as exc:
             errors.append(str(exc))
 
@@ -297,16 +298,15 @@ def validate_rows(
         try:
             amount = parse_amount(raw.get("amount"))
             if amount == 0:
-                errors.append("Amount is zero.")
+                errors.append(tr("finance.importer.amount_is_zero"))
                 amount = None
             elif amount < 0:
                 if options.negative_as_positive:
                     amount = -amount
-                    warnings.append("Negative amount treated as positive.")
+                    warnings.append(tr("finance.importer.negative_amount_treated_as_positive"))
                 else:
                     errors.append(
-                        "Amount is negative. Use the transaction type to show direction, "
-                        "or tick “Treat negative amounts as positive”."
+                        tr("finance.importer.amount_is_negative_use_the_transaction")
                     )
                     amount = None
         except ValueError as exc:
@@ -316,25 +316,25 @@ def validate_rows(
         txn_type = TransactionType.parse(type_text)
         if txn_type is None:
             if not type_text:
-                errors.append("Transaction type is missing.")
+                errors.append(tr("finance.importer.transaction_type_is_missing"))
             elif normalise_key(type_text) in AMBIGUOUS_TYPE_WORDS:
                 errors.append(
-                    f"“{type_text}” only says which way money moved. Choose a type such as Income or Expense."
+                    tr("finance.importer.only_says_which_way_money_moved", type_text=type_text)
                 )
             else:
-                errors.append(f"Unknown transaction type “{type_text}”.")
+                errors.append(tr("finance.importer.unknown_transaction_type", type_text=type_text))
 
-        description = _limited(clean_text(raw.get("description")), DESCRIPTION_MAX_LENGTH, "Description", warnings)
+        description = _limited(clean_text(raw.get("description")), DESCRIPTION_MAX_LENGTH, tr("finance.importer.description"), warnings)
         category = clean_text(raw.get("category"))
         if not category:
             category = DEFAULT_CATEGORY
-            warnings.append(f"No category: saved as “{DEFAULT_CATEGORY}”.")
-        category = _limited(category, CATEGORY_MAX_LENGTH, "Category", warnings)
-        counterparty = _limited(clean_text(raw.get("counterparty")), COUNTERPARTY_MAX_LENGTH, "Customer or supplier", warnings)
+            warnings.append(tr("finance.importer.no_category_saved_as", DEFAULT_CATEGORY=DEFAULT_CATEGORY))
+        category = _limited(category, CATEGORY_MAX_LENGTH, tr("finance.importer.category"), warnings)
+        counterparty = _limited(clean_text(raw.get("counterparty")), COUNTERPARTY_MAX_LENGTH, tr("finance.importer.customer_or_supplier"), warnings)
 
         status = PaymentStatus.parse(raw.get("status"))
         if status is None:
-            errors.append(f"Unknown payment status “{clean_text(raw.get('status'))}”. Use Paid or Pending, or leave it blank.")
+            errors.append(tr("finance.importer.unknown_payment_status_use_paid_or", value=clean_text(raw.get('status'))))
 
         invoice_number = clean_text(raw.get("invoice_number"))
         invoice_id: int | None = None
@@ -342,15 +342,14 @@ def validate_rows(
             key = normalise_key(invoice_number)
             match = existing.open_invoices.get(key)
             if txn_type is not None and txn_type is not TransactionType.INCOME:
-                errors.append("Only Income transactions can be linked to an invoice.")
+                errors.append(tr("finance.importer.only_income_transactions_can_be_linked"))
             elif match is None:
-                warnings.append(f"No unpaid invoice “{invoice_number}” found. The row will be imported without a link.")
+                warnings.append(tr("finance.importer.no_unpaid_invoice_found_the_row", invoice_number=invoice_number))
                 invoice_number = ""
             elif amount is not None:
                 if amount > remaining[key]:
                     errors.append(
-                        f"Amount is more than the {format_inr(remaining[key], decimals=2)} still due on "
-                        f"invoice {match.invoice_number}."
+                        tr("finance.importer.amount_is_more_than_the_still", remaining=format_inr(remaining[key], decimals=2), invoice_number=match.invoice_number)
                     )
                 else:
                     remaining[key] -= amount
@@ -372,12 +371,12 @@ def validate_rows(
         status, note = RowStatus.READY, ""
         payment_match = existing.invoice_payments.get((draft.date, draft.amount_paise))
         if fingerprint in existing.fingerprints:
-            status, note = RowStatus.ALREADY_IMPORTED, "Already imported earlier. It will be skipped."
+            status, note = RowStatus.ALREADY_IMPORTED, tr("finance.importer.already_imported_earlier_it_will_be")
         elif earlier:
-            status, note = RowStatus.POSSIBLE_DUPLICATE, f"Identical to row {earlier[0]} in this file."
+            status, note = RowStatus.POSSIBLE_DUPLICATE, tr("finance.importer.identical_to_row_in_this_file", earlier=earlier[0])
         elif draft.txn_type is TransactionType.INCOME and payment_match and not invoice_id:
             status = RowStatus.POSSIBLE_DUPLICATE
-            note = f"Same date and amount as the payment already recorded for invoice {payment_match}."
+            note = tr("finance.importer.same_date_and_amount_as_the", payment_match=payment_match)
         earlier.append(row_number)
         checks.append(RowCheck(row_number, status, draft, fingerprint, invoice_id, tuple(errors), tuple(warnings), note))
     return ValidationReport(tuple(checks))
@@ -421,7 +420,7 @@ def build_plan(
         if c.row in included and c.importable and c.draft is not None and c.fingerprint
     )
     if not rows:
-        raise ValidationError("No valid rows are selected for import.")
+        raise ValidationError(tr("finance.importer.no_valid_rows_are_selected_for"))
     return ImportPlan(source_name, file_sha256, rows_in_file if rows_in_file is not None else len(report.checks), rows)
 
 

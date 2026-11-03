@@ -7,6 +7,8 @@ writes a Finance table. The bill goes through Finance's own service, with its ch
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -72,7 +74,7 @@ class NoSupplierBills:
 
     def create_purchase_bill(self, ctx: BusinessContext, *, supplier_name: str, bill_number: str, bill_date: date,
                              due_date: date, amount_paise: int, purchase_id: int, amounts: BillAmounts | None = None) -> int:  # fmt: skip
-        raise ValidationError("Supplier bills are not available in this copy of Forqen, so a purchase cannot be on credit.")
+        raise ValidationError(tr("services.supplier_bills.supplier_bills_are_not_available_in"))
 
     def suggested_due_date(self, ctx: BusinessContext, supplier_name: str, bill_date: date) -> date:
         return bill_date
@@ -81,7 +83,7 @@ class NoSupplierBills:
         return False
 
     def record_purchase_expense(self, ctx: BusinessContext, *, day: date, amount_paise: int, supplier_name: str, reference: str) -> int:
-        raise ValidationError("Finance is not available in this copy of Forqen, so the expense cannot be recorded.")
+        raise ValidationError(tr("services.supplier_bills.finance_is_not_available_in_this"))
 
     def remove_expense(self, ctx: BusinessContext, transaction_id: int) -> None:
         return None

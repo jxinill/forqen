@@ -3,6 +3,8 @@ transaction by id (the database clears the payment if that transaction is delete
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import json
 import sqlite3
 from collections.abc import Iterable, Sequence
@@ -185,7 +187,7 @@ class PayrollRepository(TenantScopedRepository):
                          (utc_now(), self.business_id, month))  # fmt: skip
 
     def lines(self, month: str | None = None) -> list[PayLine]:
-        where, values = "business_id = ?", [self.business_id]
+        where, values = tr("admin.payroll_repository.business_id"), [self.business_id]
         if month is not None:
             where, values = where + " AND month = ?", [*values, month]
         with self._db.transaction() as conn:

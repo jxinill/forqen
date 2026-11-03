@@ -7,6 +7,8 @@ a Dr/Cr indicator, a minus sign, or the change in the running balance.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import csv
 import hashlib
 import io
@@ -63,19 +65,19 @@ _BALANCE_ROW = re.compile(r"opening balance|closing balance|balance b/?f|balance
 _SKIP_LINE = re.compile(r"^\s*(page \d|total|sub ?total|grand total|statement summary|\*+|-{3,})", re.IGNORECASE)
 
 _CURRENCY_MARKERS = {
-    "INR": (r"₹", r"\binr\b", r"\brs\.?\s?\d", r"rupees"),
-    "USD": (r"\busd\b", r"us\$", r"\$\s?\d"),
-    "EUR": (r"\beur\b", r"€"),
-    "GBP": (r"\bgbp\b", r"£"),
-    "AED": (r"\baed\b",),
+    "INR": (r"₹", lt("finance.documents.extract.binr_b"), lt("finance.documents.extract.brs_s_d"), r"rupees"),
+    "USD": (lt("finance.documents.extract.busd_b"), lt("finance.documents.extract.us"), r"\$\s?\d"),
+    "EUR": (lt("finance.documents.extract.beur_b"), r"€"),
+    "GBP": (lt("finance.documents.extract.bgbp_b"), r"£"),
+    "AED": (lt("finance.documents.extract.baed_b"),),
 }
 
 _PNL_LINES = (
-    ("Revenue", r"^(total )?(revenue|sales|turnover|income from operations|total income)\b"),
-    ("Cost of goods sold", r"^(cost of (goods sold|sales)|cogs|purchases)\b"),
-    ("Gross profit", r"^gross (profit|loss)\b"),
-    ("Total expenses", r"^(total (operating )?expenses|operating expenses)\b"),
-    ("Net profit", r"^net (profit|loss|income)|^profit (after|before) tax"),
+    (lt("finance.documents.extract.revenue"), lt("finance.documents.extract.total_revenue_sales_turnover_income_from")),
+    (lt("finance.documents.extract.cost_of_goods_sold"), lt("finance.documents.extract.cost_of_goods_sold_sales_cogs")),
+    (lt("finance.documents.extract.gross_profit"), lt("finance.documents.extract.gross_profit_loss_b")),
+    (lt("finance.documents.extract.total_expenses"), lt("finance.documents.extract.total_operating_expenses_operating_expenses_")),
+    (lt("finance.documents.extract.net_profit"), lt("finance.documents.extract.net_profit_loss_income_profit_after")),
 )
 
 
@@ -96,7 +98,7 @@ def _decode(data: bytes) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValidationError("The file's text encoding is not supported. Save it as CSV UTF-8.")
+    raise ValidationError(tr("finance.documents.extract.the_file_s_text_encoding_is"))
 
 
 def _grid(extension: str, data: bytes) -> list[list[Any]]:
@@ -111,7 +113,7 @@ def _grid(extension: str, data: bytes) -> list[list[Any]]:
     try:
         frame = pd.read_excel(io.BytesIO(data), header=None, dtype=object, engine="openpyxl")
     except Exception:
-        raise ValidationError("This Excel file could not be read.") from None
+        raise ValidationError(tr("finance.documents.extract.this_excel_file_could_not_be")) from None
     return frame.where(pd.notna(frame), None).values.tolist()
 
 
@@ -129,7 +131,7 @@ def _find_header(grid: list[list[Any]]) -> int:
     for index, row in enumerate(grid[:40]):
         if not _is_blank_row(row):
             return index
-    raise ValidationError("No data was found in the file.")
+    raise ValidationError(tr("finance.documents.extract.no_data_was_found_in_the"))
 
 
 def guess_mapping(columns: Sequence[str]) -> dict[str, str | None]:
@@ -158,7 +160,7 @@ def detect_currency(text: str) -> str | None:
     found = {code: n for code, n in counts.items() if n}
     if not found:
         return None
-    return max(found, key=found.get) if len(found) == 1 or max(found.values()) >= 3 * sorted(found.values())[-2] else "MIXED"
+    return max(found, key=found.get) if len(found) == 1 or max(found.values()) >= 3 * sorted(found.values())[-2] else tr("finance.documents.extract.mixed")
 
 
 def token_value(raw: str) -> Decimal | None:
@@ -243,7 +245,7 @@ def records_from_table(rows: list[dict[str, Any]], mapping: dict[str, str | None
 
     records: list[ExtractedRecord] = []
     for offset, row in enumerate(rows):
-        ref = f"Row {first_row_number + offset}"
+        ref = tr("finance.documents.extract.row", value=first_row_number + offset)
         flags: list[str] = []
         description = get(row, "description")
         amount: Decimal | None = None
@@ -255,14 +257,14 @@ def records_from_table(rows: list[dict[str, Any]], mapping: dict[str, str | None
             try:
                 return money_value(raw)
             except ValueError:
-                flags.append(f"{field.capitalize()} “{raw}” is not a number.")
+                flags.append(tr("finance.documents.extract.is_not_a_number", capitalize=field.capitalize(), raw=raw))
                 return None
 
         debit, credit = read("debit"), read("credit")
         debit = abs(debit) if debit else None
         credit = abs(credit) if credit else None
         if debit and credit:
-            flags.append("This row has both a debit and a credit amount. Choose which one is right.")
+            flags.append(tr("finance.documents.extract.this_row_has_both_a_debit"))
         elif debit:
             amount, direction = debit, Direction.OUT
         elif credit:
@@ -276,13 +278,13 @@ def records_from_table(rows: list[dict[str, Any]], mapping: dict[str, str | None
                 if indicator:
                     direction, stated = _direction_from_indicator(indicator)
                     if direction is Direction.UNKNOWN:
-                        flags.append(f"“{indicator}” does not say whether money came in or went out.")
+                        flags.append(tr("finance.documents.extract.does_not_say_whether_money_came", indicator=indicator))
                 elif signed < 0:
                     direction = Direction.OUT
                 elif signed_convention:
                     direction = Direction.IN
                 else:
-                    flags.append("No debit/credit information. Choose Money in or Money out.")
+                    flags.append(tr("finance.documents.extract.no_debit_credit_information_choose_money"))
                 if signed == 0:
                     amount = None
         balance = read("balance")
@@ -290,7 +292,7 @@ def records_from_table(rows: list[dict[str, Any]], mapping: dict[str, str | None
         is_balance_row = bool(_BALANCE_ROW.search(description)) and not get(row, "date")
         is_balance_row = is_balance_row or bool(re.fullmatch(r"\s*(opening|closing) balance.*", description, re.IGNORECASE))
         if amount is None and not is_balance_row and not flags:
-            flags.append("No amount found on this row.")
+            flags.append(tr("finance.documents.extract.no_amount_found_on_this_row"))
         records.append(
             ExtractedRecord(
                 ref=ref, date_text=get(row, "date"), description=description, amount=amount, direction=direction,
@@ -341,7 +343,7 @@ def records_from_text(pages: Sequence[str], opening: Decimal | None) -> list[Ext
                 first, second, balance = value(tokens[0]), value(tokens[1]), _balance_with_sign(*tokens[2])
                 debit, credit = (first, second) if debit_first else (second, first)
                 if debit and credit:
-                    flags.append("Both a withdrawal and a deposit amount on one line.")
+                    flags.append(tr("finance.documents.extract.both_a_withdrawal_and_a_deposit"))
                 elif debit:
                     amount, direction = debit, Direction.OUT
                 elif credit:
@@ -355,23 +357,23 @@ def records_from_text(pages: Sequence[str], opening: Decimal | None) -> list[Ext
                 if tokens[0][1]:
                     direction = Direction.OUT if tokens[0][1].lower() == "dr" else Direction.IN
                 else:
-                    flags.append("Only one amount on this line and no Dr/Cr marker. Choose Money in or Money out.")
+                    flags.append(tr("finance.documents.extract.only_one_amount_on_this_line"))
 
             if balance is not None and previous_balance is not None and amount:
                 delta = balance - previous_balance
                 inferred = Direction.IN if delta == amount else Direction.OUT if delta == -amount else None
                 if inferred is None:
-                    flags.append("The balance change does not match this amount. Check this line.")
+                    flags.append(tr("finance.documents.extract.the_balance_change_does_not_match"))
                 elif direction is Direction.UNKNOWN:
                     direction = inferred
                 elif direction is not inferred:
-                    flags.append("The running balance suggests the opposite direction. Check this line.")
+                    flags.append(tr("finance.documents.extract.the_running_balance_suggests_the_opposite"))
             elif direction is Direction.UNKNOWN and amount and balance is not None:
-                flags.append("Direction could not be confirmed from the balance (no previous balance).")
+                flags.append(tr("finance.documents.extract.direction_could_not_be_confirmed_from"))
             if balance is not None:
                 previous_balance = balance
 
-            records.append(ExtractedRecord(f"Page {page_no}, line {line_no}", match.group("date"), description, amount,
+            records.append(ExtractedRecord(tr("finance.documents.extract.page_line", page_no=page_no, line_no=line_no), match.group("date"), description, amount,
                                            direction, balance, flags=flags))  # fmt: skip
             continuation_budget = 2
     return records
@@ -408,14 +410,13 @@ def extract_document(
             opening_balance=opening, closing_balance=closing, text_excerpt=text[:EXCERPT_CHARS],
         )  # fmt: skip
         if kind.has_transactions and not records:
-            warnings.append("No transaction lines could be read from this PDF's layout. You can ask AI to interpret it, "
-                            "or upload a CSV/Excel export instead.")  # fmt: skip
+            warnings.append(tr("finance.documents.extract.no_transaction_lines_could_be_read"))  # fmt: skip
     else:
         grid = _grid(extension, data)
         if len(grid) > MAX_ROWS:
-            raise ValidationError(f"The file has more than {MAX_ROWS:,} rows. Split it into smaller files.")
+            raise ValidationError(tr("finance.documents.extract.the_file_has_more_than_rows", MAX_ROWS=MAX_ROWS))
         header_index = _find_header(grid)
-        header = [cell_text(c) or f"Column {i + 1}" for i, c in enumerate(grid[header_index])]
+        header = [cell_text(c) or tr("finance.documents.extract.column", value=i + 1) for i, c in enumerate(grid[header_index])]
         preamble = "\n".join(" ".join(cell_text(c) for c in row if cell_text(c)) for row in grid[:header_index])
         body = [r for r in grid[header_index + 1 :] if not _is_blank_row(r)]
         first_row_number = header_index + 2
@@ -444,16 +445,16 @@ def extract_document(
         )  # fmt: skip
         if kind.has_transactions:
             if not mapping.get("date"):
-                warnings.append("No date column was found. Choose it under “Columns”.")
+                warnings.append(tr("finance.documents.extract.no_date_column_was_found_choose"))
             if not any(mapping.get(f) for f in ("debit", "credit", "amount")):
-                warnings.append("No amount, debit or credit column was found. Choose them under “Columns”.")
+                warnings.append(tr("finance.documents.extract.no_amount_debit_or_credit_column"))
 
     # Currency: an explicit currency column wins, then the document's own markers.
     column_currencies = {r.currency for r in document.records if r.currency}
     if len(column_currencies) == 1:
         document.currency, document.currency_source = column_currencies.pop(), "currency column"
     elif len(column_currencies) > 1:
-        document.currency, document.currency_source = "MIXED", "currency column has several currencies"
+        document.currency, document.currency_source = tr("finance.documents.extract.mixed"), "currency column has several currencies"
     else:
         found = detect_currency(text)
         document.currency, document.currency_source = (found, "symbols and codes in the document") if found else (None, "not stated")
@@ -472,12 +473,10 @@ def extract_document(
             document.period_start, document.period_end, document.period_source = min(dates), max(dates), "from transaction dates"
 
     if kind is DocumentType.PROFIT_AND_LOSS:
-        warnings.append("A profit and loss statement reports totals, not individual transactions. Its figures are shown "
-                        "for reference and are not added to your transactions (that would double-count).")  # fmt: skip
+        warnings.append(tr("finance.documents.extract.a_profit_and_loss_statement_reports"))  # fmt: skip
     if kind is DocumentType.SALES_REPORT:
-        warnings.append("Sales reports describe sales; bank statements describe cash received. If you also import the "
-                        "bank statement, the same sale can appear twice. Import revenue from one source only.")  # fmt: skip
+        warnings.append(tr("finance.documents.extract.sales_reports_describe_sales_bank_statements"))  # fmt: skip
     if kind is DocumentType.OTHER:
-        warnings.append("Forqen could not tell what kind of document this is. Choose the document type to continue.")
+        warnings.append(tr("finance.documents.extract.forqen_could_not_tell_what_kind"))
     document.warnings = warnings
     return document

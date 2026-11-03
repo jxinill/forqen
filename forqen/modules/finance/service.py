@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
@@ -56,7 +58,7 @@ from .money import format_inr
 from .repository import FinanceRepository
 
 DEMO_BLOCK_MESSAGE = (
-    "This business has DEMO DATA loaded. Remove the demo data first, so demo and real figures never mix."
+    lt("finance.service.this_business_has_demo_data_loaded")
 )
 
 
@@ -181,7 +183,7 @@ class FinanceService:
         ctx.require(Permission.FINANCE_EDIT)
         drafts = report.ready
         if not drafts:
-            raise ValidationError("There are no new bills to import.")
+            raise ValidationError(tr("finance.service.there_are_no_new_bills_to"))
         self._repo(ctx).insert_bills(drafts, user_id=ctx.principal.user.id, source=f"import: {source_name}"[:120])
         skipped = report.count(BillRowStatus.DUPLICATE)
         self._audit(ctx, "finance.bills_imported", f"Imported {len(drafts)} bills from {source_name}"
@@ -191,7 +193,7 @@ class FinanceService:
     def _bill(self, ctx: BusinessContext, bill_id: int) -> BillView:
         found = next((v for v in self.bills(ctx) if v.bill.id == bill_id), None)
         if found is None:
-            raise NotFoundError("Bill not found.")
+            raise NotFoundError(tr("finance.service.bill_not_found"))
         return found
 
     def record_bill_payment(self, ctx: BusinessContext, bill_id: int, *, amount_paise: int, payment_date: date, note: str = "") -> int:
@@ -199,9 +201,9 @@ class FinanceService:
         ctx.require(Permission.FINANCE_EDIT)
         view = self._bill(ctx, bill_id)
         if amount_paise <= 0:
-            raise ValidationError("Amount must be more than zero.")
+            raise ValidationError(tr("finance.service.amount_must_be_more_than_zero"))
         if payment_date > self.today():
-            raise ValidationError("A payment cannot be dated in the future.")
+            raise ValidationError(tr("finance.service.a_payment_cannot_be_dated_in"))
         payment_id = self._repo(ctx).add_bill_payment(bill_id, amount_paise=amount_paise, payment_date=payment_date,
                                                       note=(note or "").strip()[:200], transaction_id=None,
                                                       user_id=ctx.principal.user.id)  # fmt: skip
@@ -227,13 +229,13 @@ class FinanceService:
         view = self._bill(ctx, bill_id)
         txn = next((t for t in self._all_transactions(ctx) if t.id == transaction_id), None)
         if txn is None:
-            raise NotFoundError("Transaction not found.")
+            raise NotFoundError(tr("finance.service.transaction_not_found"))
         if txn.txn_type.cash_direction != "out":
-            raise ValidationError("Only money paid out (an expense or other payment) can pay a bill.")
+            raise ValidationError(tr("finance.service.only_money_paid_out_an_expense"))
         free = txn.amount_paise - self._repo(ctx).linked_by_transaction().get(txn.id, 0)
         amount = min(view.outstanding_paise, free) if amount_paise is None else amount_paise
         if amount <= 0:
-            raise ValidationError("Nothing is left to link: the bill is paid or the transaction is already fully linked.")
+            raise ValidationError(tr("finance.service.nothing_is_left_to_link_the"))
         payment_id = self._repo(ctx).add_bill_payment(bill_id, amount_paise=amount, payment_date=txn.date, note=txn.description[:200],
                                                       transaction_id=txn.id, user_id=ctx.principal.user.id)  # fmt: skip
         self._audit(ctx, "finance.bill_linked", f"Linked {format_inr(amount, decimals=2)} of the {txn.date:%d %b %Y} transaction "
@@ -274,7 +276,7 @@ class FinanceService:
         ctx.require(Permission.FINANCE_EDIT)
         suggestion = next((s for s in self.link_suggestions(ctx) if (s.kind, s.transaction.id, s.target_id) == (kind, transaction_id, target_id)), None)
         if suggestion is None:
-            raise ValidationError("That suggestion no longer applies: the invoice or bill may be paid, or the transaction linked.")
+            raise ValidationError(tr("finance.service.that_suggestion_no_longer_applies_the"))
         if kind == "invoice":
             self._repo(ctx).link_receipt(target_id, transaction_id)
             self._audit(ctx, "finance.receipt_linked", f"Linked {format_inr(suggestion.amount_paise, decimals=2)} received on "
@@ -286,14 +288,14 @@ class FinanceService:
         """"Not this one": the suggestion is not shown again."""
         ctx.require(Permission.FINANCE_EDIT)
         if kind not in ("invoice", "bill"):
-            raise ValidationError("Unknown kind of link.")
+            raise ValidationError(tr("finance.service.unknown_kind_of_link"))
         self._repo(ctx).dismiss_link(kind, transaction_id, target_id, ctx.principal.user.id)
         self._audit(ctx, "finance.link_dismissed", f"Rejected a suggested link of a transaction to {kind} #{target_id}.")
 
     def delete_bill_payment(self, ctx: BusinessContext, payment_id: int) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         if not self._repo(ctx).delete_bill_payment(payment_id):
-            raise NotFoundError("That payment no longer exists.")
+            raise NotFoundError(tr("finance.service.that_payment_no_longer_exists"))
         self._audit(ctx, "finance.bill_payment_removed", "Removed a payment or transaction link from a bill.")
 
     # ------------------------------------------------------------------ collections
@@ -322,7 +324,7 @@ class FinanceService:
         ctx.require(Permission.FINANCE_EDIT)
         clean = draft.validated(self.today())
         followup_id = self._repo(ctx).add_followup(clean, user_id=ctx.principal.user.id)
-        promise = f"; promised to pay by {clean.promised_date:%d %b %Y}" if clean.promised_date else ""
+        promise = tr("finance.service.promised_to_pay_by", promised_date=clean.promised_date) if clean.promised_date else ""
         self._audit(ctx, "finance.followup", f"Recorded a follow-up with {clean.customer_name}: {clean.kind.label}{promise}.")
         return followup_id
 
@@ -333,14 +335,14 @@ class FinanceService:
         repo = self._repo(ctx)
         current = next((f for f in repo.list_followups() if f.id == followup_id), None)
         if current is None:
-            raise NotFoundError("That follow-up no longer exists.")
+            raise NotFoundError(tr("finance.service.that_follow_up_no_longer_exists"))
         updated = FollowUpDraft(current.customer_name, current.kind, current.followup_date,
                                 current.note if note is None else note, promised_date, current.customer_id,
                                 current.invoice_id, sent).validated(self.today())  # fmt: skip
         repo.update_followup(followup_id, sent=updated.sent, promised_date=updated.promised_date, note=updated.note)
-        changes = ["marked the WhatsApp reminder as sent"] if sent and not current.sent else []
+        changes = [tr("finance.service.marked_the_whatsapp_reminder_as_sent")] if sent and not current.sent else []
         if promised_date and promised_date != current.promised_date:
-            changes.append(f"promised to pay by {promised_date:%d %b %Y}")
+            changes.append(tr("finance.service.promised_to_pay_by_2", promised_date=promised_date))
         if changes:
             self._audit(ctx, "finance.followup_updated", f"Follow-up with {current.customer_name}: {'; '.join(changes)}.")
 
@@ -348,9 +350,8 @@ class FinanceService:
         """An Admin task to chase this customer, through the follow-up task port (Admin checks its own permissions)."""
         ctx.require(Permission.FINANCE_EDIT)
         numbers = ", ".join(i.invoice_number for i in row.invoices)
-        notes = (f"Overdue: {format_inr(row.overdue_paise, decimals=2 if row.overdue_paise % 100 else 0)} on invoice(s) "
-                 f"{numbers}. The oldest is {row.oldest.days_overdue} days overdue.")  # fmt: skip
-        task_id = self.followup_tasks.create_followup_task(ctx, title=f"Follow up payment from {row.customer_name}", notes=notes,
+        notes = (tr("finance.service.overdue_on_invoice_s_the_oldest", overdue_paise=format_inr(row.overdue_paise, decimals=2 if row.overdue_paise % 100 else 0), numbers=numbers, days_overdue=row.oldest.days_overdue))  # fmt: skip
+        task_id = self.followup_tasks.create_followup_task(ctx, title=tr("finance.service.follow_up_payment_from", customer_name=row.customer_name), notes=notes,
                                                           due_date=self.today(), customer_id=row.customer_id)  # fmt: skip
         self._audit(ctx, "finance.followup_task", f"Created a follow-up task for {row.customer_name}.")
         return task_id
@@ -429,8 +430,8 @@ class FinanceService:
         if check.draft is None:
             raise ValidationError(" ".join(check.errors))
         if check.status is not RowStatus.READY and not save_anyway:
-            note = "An identical transaction is already saved." if check.status is RowStatus.ALREADY_IMPORTED else check.note
-            raise PossibleDuplicate(f"{note} Tick “Save it anyway” if this is a separate transaction.")
+            note = tr("finance.service.an_identical_transaction_is_already_saved") if check.status is RowStatus.ALREADY_IMPORTED else check.note
+            raise PossibleDuplicate(tr("finance.service.tick_save_it_anyway_if_this", note=note))
         fingerprint, n = check.fingerprint, 1
         while fingerprint in existing.fingerprints:  # a second identical transaction gets its own fingerprint, as in a file
             n += 1
@@ -464,7 +465,7 @@ class FinanceService:
         ctx.require(Permission.FINANCE_EDIT)
         repo = self._repo(ctx)
         if not repo.data_state().is_empty:
-            raise ValidationError("Demo data can only be loaded into a business with no finance records.")
+            raise ValidationError(tr("finance.service.demo_data_can_only_be_loaded"))
         if dataset is None:
             from forqen.demo.profiles import generate, profile_for  # shared demo generator (finance and sales)
 
@@ -477,7 +478,7 @@ class FinanceService:
             base = draft.fingerprint_base()
             counts[base] = counts.get(base, 0) + 1
             rows.append(PlannedRow(draft, transaction_fingerprint(draft, counts[base])))
-        plan = ImportPlan("DEMO DATA (synthetic)", "", len(rows), tuple(rows))
+        plan = ImportPlan(tr("finance.service.demo_data_synthetic"), "", len(rows), tuple(rows))
         result = repo.insert_import(plan, user_id=ctx.principal.user.id, is_demo=True, source=TransactionSource.DEMO)
         # Each paid demo invoice is linked to the receipt that names it (same day and amount), as an owner would link it.
         receipts = {(t.date, t.amount_paise, t.description.rsplit("– ", 1)[-1]): t.id for t in repo.list_transactions()
@@ -501,9 +502,9 @@ class FinanceService:
         repo = self._require_edit_without_demo(ctx)
         clean = draft.validated()
         if amount_paid_paise < 0 or amount_paid_paise > clean.amount_paise:
-            raise ValidationError("Amount already paid must be between zero and the invoice amount.")
+            raise ValidationError(tr("finance.service.amount_already_paid_must_be_between"))
         if clean.issue_date > self.today():
-            raise ValidationError("Issue date cannot be in the future.")
+            raise ValidationError(tr("finance.service.issue_date_cannot_be_in_the"))
         new_customer = ctx.repository(CustomerRepository).find(clean.customer_name) is None
         invoice_id = repo.create_invoice(clean)
         if new_customer:
@@ -520,8 +521,7 @@ class FinanceService:
         from .billing_repository import BillingRepository
 
         if ctx.repository(BillingRepository).made_in_forqen(invoice_id):
-            raise ValidationError("This invoice was made in Forqen: it cannot be edited or deleted here. Cancel it on the "
-                                  "Create invoices page (it keeps its number).")  # fmt: skip
+            raise ValidationError(tr("finance.service.this_invoice_was_made_in_forqen"))  # fmt: skip
 
     def update_invoice(self, ctx: BusinessContext, invoice_id: int, draft: InvoiceDraft) -> None:
         ctx.require(Permission.FINANCE_EDIT)

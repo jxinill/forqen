@@ -11,6 +11,8 @@ ROUND_HALF_UP).
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -20,8 +22,7 @@ from enum import StrEnum
 from forqen.errors import ValidationError
 from forqen.models.money import round_half_up
 
-TAX_NOTE = ("Forqen calculates tax for your convenience. Please confirm with your CA. Businesses above the government's "
-            "e-invoicing turnover limit must issue invoices through the official e-invoice portal.")  # fmt: skip
+TAX_NOTE = (lt("finance.billing.forqen_calculates_tax_for_your_convenience"))  # fmt: skip
 GST_RATES = (Decimal(0), Decimal("0.25"), Decimal(3), Decimal(5), Decimal(12), Decimal(18), Decimal(28))
 MAX_LINES = 100
 DESCRIPTION_MAX = 200
@@ -33,7 +34,7 @@ class DocKind(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"invoice": "Invoice", "quotation": "Quotation"}[self.value]
+        return {"invoice": tr("finance.billing.invoice"), "quotation": tr("finance.billing.quotation")}[self.value]
 
 
 class DocStatus(StrEnum):
@@ -46,8 +47,8 @@ class DocStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"draft": "Draft", "issued": "Issued", "cancelled": "Cancelled", "sent": "Sent", "accepted": "Accepted",
-                "declined": "Declined"}[self.value]  # fmt: skip
+        return {"draft": tr("finance.billing.draft"), "issued": tr("finance.billing.issued"), "cancelled": tr("finance.billing.cancelled"), "sent": tr("finance.billing.sent"), "accepted": tr("finance.billing.accepted"),
+                "declined": tr("finance.billing.declined")}[self.value]  # fmt: skip
 
 
 class GstMode(StrEnum):
@@ -57,7 +58,7 @@ class GstMode(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"none": "No GST", "intra": "CGST + SGST (same state)", "inter": "IGST (other state)"}[self.value]
+        return {"none": tr("finance.billing.no_gst"), "intra": tr("finance.billing.cgst_sgst_same_state"), "inter": tr("finance.billing.igst_other_state")}[self.value]
 
 
 def gst_mode(business_gstin: str, business_state: str, customer_state: str) -> GstMode:
@@ -80,9 +81,9 @@ def parse_decimal(value: object, label: str) -> Decimal:
     try:
         number = Decimal(str(value).replace(",", "").strip())
     except (InvalidOperation, ValueError) as exc:
-        raise ValidationError(f"{label} must be a number.") from exc
+        raise ValidationError(tr("finance.billing.must_be_a_number", label=label)) from exc
     if not number.is_finite():
-        raise ValidationError(f"{label} must be a number.")
+        raise ValidationError(tr("finance.billing.must_be_a_number", label=label))
     return number
 
 
@@ -100,23 +101,23 @@ class LineDraft:
     def validated(self, n: int) -> LineDraft:
         text = " ".join((self.description or "").split())
         if not text:
-            raise ValidationError(f"Line {n}: add a product or description.")
+            raise ValidationError(tr("finance.billing.line_add_a_product_or_description", n=n))
         if len(text) > DESCRIPTION_MAX:
-            raise ValidationError(f"Line {n}: the description can be at most {DESCRIPTION_MAX} characters.")
-        qty = parse_decimal(self.quantity, f"Line {n}: quantity")
+            raise ValidationError(tr("finance.billing.line_the_description_can_be_at", n=n, DESCRIPTION_MAX=DESCRIPTION_MAX))
+        qty = parse_decimal(self.quantity, tr("finance.billing.line_quantity", n=n))
         if qty <= 0 or qty.as_tuple().exponent < -3:
-            raise ValidationError(f"Line {n}: quantity must be more than zero, with at most 3 decimals.")
+            raise ValidationError(tr("finance.billing.line_quantity_must_be_more_than", n=n))
         if not isinstance(self.rate_paise, int) or self.rate_paise < 0:
-            raise ValidationError(f"Line {n}: the rate cannot be negative.")
-        rate = parse_decimal(self.gst_rate, f"Line {n}: GST rate")
+            raise ValidationError(tr("finance.billing.line_the_rate_cannot_be_negative", n=n))
+        rate = parse_decimal(self.gst_rate, tr("finance.billing.line_gst_rate", n=n))
         if rate not in GST_RATES:
-            raise ValidationError(f"Line {n}: GST rate must be one of " + ", ".join(f"{r.normalize():f}%" for r in GST_RATES) + ".")
+            raise ValidationError(tr("finance.billing.line_gst_rate_must_be_one", n=n) + ", ".join(f"{r.normalize():f}%" for r in GST_RATES) + ".")
         amount = int(round_half_up(qty * self.rate_paise))
         if not 0 <= self.discount_paise <= amount:
-            raise ValidationError(f"Line {n}: the discount must be between zero and the line amount.")
+            raise ValidationError(tr("finance.billing.line_the_discount_must_be_between", n=n))
         code = "".join((self.hsn_sac or "").split())
         if code and not (code.isdigit() and 4 <= len(code) <= 8):
-            raise ValidationError(f"Line {n}: an HSN or SAC code has 4 to 8 digits.")
+            raise ValidationError(tr("finance.billing.line_an_hsn_or_sac_code", n=n))
         return LineDraft(text, qty, self.rate_paise, self.discount_paise, rate, code, " ".join((self.unit or "").split())[:20], self.product_id)
 
 
@@ -179,9 +180,9 @@ class DocTotals:
 
 def compute_totals(lines: Sequence[LineDraft], mode: GstMode) -> DocTotals:
     if not lines:
-        raise ValidationError("Add at least one line.")
+        raise ValidationError(tr("finance.billing.add_at_least_one_line"))
     if len(lines) > MAX_LINES:
-        raise ValidationError(f"A document can have at most {MAX_LINES} lines.")
+        raise ValidationError(tr("finance.billing.a_document_can_have_at_most", MAX_LINES=MAX_LINES))
     out = []
     for n, raw in enumerate(lines, start=1):
         line = raw.validated(n)
@@ -212,12 +213,12 @@ class DocDraft:
     def validated(self, today: date) -> DocDraft:
         name = " ".join((self.customer_name or "").split())
         if not name:
-            raise ValidationError("Choose the customer.")
+            raise ValidationError(tr("finance.billing.choose_the_customer"))
         if self.doc_date > today:
-            raise ValidationError(f"The {self.kind.label.lower()} date cannot be in the future.")
+            raise ValidationError(tr("finance.billing.the_date_cannot_be_in_the", lower=self.kind.label.lower()))
         if self.due_date < self.doc_date:
-            raise ValidationError("The due date cannot be before the invoice date." if self.kind is DocKind.INVOICE
-                                  else "The quotation cannot be valid until a date before it was made.")  # fmt: skip
+            raise ValidationError(tr("finance.billing.the_due_date_cannot_be_before") if self.kind is DocKind.INVOICE
+                                  else tr("finance.billing.the_quotation_cannot_be_valid_until"))  # fmt: skip
         return DocDraft(self.kind, name, self.doc_date, self.due_date, tuple(self.lines), self.customer_id, (self.notes or "").strip()[:500],
                         (self.terms or "").strip()[:500], self.order_id, self.quotation_id)  # fmt: skip
 
@@ -275,12 +276,12 @@ class BillingDoc:
 
     def display_status(self, today: date) -> str:
         if self.kind is DocKind.QUOTATION and self.status in (DocStatus.DRAFT, DocStatus.SENT) and self.due_date < today:
-            return "Expired"
+            return tr("finance.billing.expired")
         return self.status.label
 
     @property
     def title(self) -> str:
-        return f"{self.kind.label} {self.number}" if self.number else f"Draft {self.kind.label.lower()}"
+        return f"{self.kind.label} {self.number}" if self.number else tr("finance.billing.draft_2", lower=self.kind.label.lower())
 
 
 __all__ = ["DESCRIPTION_MAX", "GST_RATES", "MAX_LINES", "TAX_NOTE", "BillingDoc", "BillingLine", "DocDraft", "DocKind", "DocStatus",

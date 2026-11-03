@@ -7,6 +7,8 @@ shown in Forqen (pages and template answers, which run locally) but never sent t
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import re
 from dataclasses import dataclass, replace
 from datetime import date
@@ -47,7 +49,7 @@ class Repeat(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"none": "Does not repeat", "weekly": "Every week", "monthly": "Every month", "yearly": "Every year"}[self.value]
+        return {"none": tr("admin.models.does_not_repeat"), "weekly": tr("admin.models.every_week"), "monthly": tr("admin.models.every_month"), "yearly": tr("admin.models.every_year")}[self.value]
 
 
 class LinkKind(StrEnum):
@@ -63,16 +65,16 @@ class LinkKind(StrEnum):
 def _text(value: str, label: str, limit: int, *, required: bool = False) -> str:
     text = " ".join(str(value or "").split())
     if required and not text:
-        raise ValidationError(f"{label} is required.")
+        raise ValidationError(tr("admin.models.is_required", label=label))
     if len(text) > limit:
-        raise ValidationError(f"{label} can be at most {limit} characters.")
+        raise ValidationError(tr("admin.models.can_be_at_most_characters", label=label, limit=limit))
     return text
 
 
 def _notes(value: str) -> str:
     text = str(value or "").strip()
     if len(text) > MAX_NOTES:
-        raise ValidationError(f"Notes can be at most {MAX_NOTES} characters.")
+        raise ValidationError(tr("admin.models.notes_can_be_at_most_characters", MAX_NOTES=MAX_NOTES))
     return text
 
 
@@ -92,11 +94,11 @@ class StaffDraft:
     def validated(self, today: date | None = None) -> StaffDraft:
         phone = str(self.phone or "").strip()
         if phone and not _PHONE.match(phone):
-            raise ValidationError("Phone can contain only digits, spaces, dashes and a leading +.")
+            raise ValidationError(tr("admin.models.phone_can_contain_only_digits_spaces"))
         if self.joined_on and today and self.joined_on > today:
-            raise ValidationError("The joining date cannot be in the future.")
-        return replace(self, name=_text(self.name, "Name", MAX_NAME, required=True),
-                       job_title=_text(self.job_title, "Job title", MAX_JOB_TITLE), phone=phone,
+            raise ValidationError(tr("admin.models.the_joining_date_cannot_be_in"))
+        return replace(self, name=_text(self.name, tr("admin.models.name"), MAX_NAME, required=True),
+                       job_title=_text(self.job_title, tr("admin.models.job_title"), MAX_JOB_TITLE), phone=phone,
                        member_user_id=self.member_user_id or None)  # fmt: skip
 
 
@@ -129,10 +131,10 @@ class TaskDraft:
 
     def validated(self) -> TaskDraft:
         if self.assignee_staff_id and self.assignee_user_id:
-            raise ValidationError("A task can be assigned to one person: a staff member or an app member.")
+            raise ValidationError(tr("admin.models.a_task_can_be_assigned_to"))
         if (self.link_kind is None) != (self.link_id is None):
-            raise ValidationError("Choose both the kind of record and the record to link, or neither.")
-        return replace(self, title=_text(self.title, "Title", MAX_TITLE, required=True), notes=_notes(self.notes),
+            raise ValidationError(tr("admin.models.choose_both_the_kind_of_record"))
+        return replace(self, title=_text(self.title, tr("admin.models.title"), MAX_TITLE, required=True), notes=_notes(self.notes),
                        priority=Priority(self.priority), link_kind=LinkKind(self.link_kind) if self.link_kind else None,
                        assignee_staff_id=self.assignee_staff_id or None, assignee_user_id=self.assignee_user_id or None)  # fmt: skip
 
@@ -172,10 +174,10 @@ class ReminderDraft:
 
     def validated(self) -> ReminderDraft:
         if not isinstance(self.due_date, date):
-            raise ValidationError("A reminder needs a due date.")
+            raise ValidationError(tr("admin.models.a_reminder_needs_a_due_date"))
         if self.day_of_month is not None and not 1 <= self.day_of_month <= 31:
-            raise ValidationError("The day of the month must be from 1 to 31.")
-        return replace(self, title=_text(self.title, "Title", MAX_TITLE, required=True), notes=_notes(self.notes),
+            raise ValidationError(tr("admin.models.the_day_of_the_month_must"))
+        return replace(self, title=_text(self.title, tr("admin.models.title"), MAX_TITLE, required=True), notes=_notes(self.notes),
                        repeat=Repeat(self.repeat))  # fmt: skip
 
 

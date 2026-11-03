@@ -6,6 +6,8 @@ nothing, an interrupted import can simply be repeated, and a later export adds o
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import hashlib
 from collections import defaultdict
 from collections.abc import Callable
@@ -35,7 +37,7 @@ from .repository import IMPORTED, RECORD_TABLES, RecordRef, SeenVoucher, TallyIm
 SOURCE = "tally"
 _INSIDE_A_RECORD = {"sales_order_lines", "inventory_purchase_lines", "finance_link_dismissals", "inventory_purchase_dismissed"}  # lines go with their record; a refused suggestion means nothing without it
 _TABLE_WORDS = {"finance_invoice_payments": "payment on the invoice", "finance_bill_payments": "payment on the bill", "finance_transactions": "transaction", "finance_followups": "follow up",
-                "finance_billing_docs": "invoice made in Forqen", "inventory_purchases": "purchase", "sales_orders": "order", "finance_bills": "bill", "finance_invoices": "invoice"}  # fmt: skip
+                "finance_billing_docs": lt("finance.tally.service.invoice_made_in_forqen"), "inventory_purchases": "purchase", "sales_orders": "order", "finance_bills": "bill", "finance_invoices": "invoice"}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,7 @@ class TallyImportService:
     def _writable(self, ctx: BusinessContext) -> None:
         ctx.require(Permission.FINANCE_EDIT)
         if ctx.business.is_sample:
-            raise ValidationError("This is a sample business, so nothing can be imported into it.")
+            raise ValidationError(tr("finance.tally.service.this_is_a_sample_business_so"))
         if self._finance._repo(ctx).data_state().has_demo:
             raise ValidationError(DEMO_BLOCK_MESSAGE)
 
@@ -229,7 +231,7 @@ class TallyImportService:
         records: list[RecordRef] = []
         lines = [(i.name, "" if i.quantity is None else format(i.quantity, "f"), i.unit, i.rate_paise, i.amount_paise) for i in p.items]
         if p.txns and run.batch_id is None:
-            run.batch_id = repo.open_batch(f"Tally: {run.upload.file_name}"[:200], run.upload.sha256, len(run.upload.file.vouchers), run.user_id)
+            run.batch_id = repo.open_batch(tr("finance.tally.service.tally", file_name=run.upload.file_name)[:200], run.upload.sha256, len(run.upload.file.vouchers), run.user_id)
         order_id = self._order(ctx, p, run) if p.invoice and p.items else None
         purchase_id = self._purchase(ctx, p, run) if p.bill and p.items else None
         if order_id is not None:
@@ -253,14 +255,14 @@ class TallyImportService:
                 run.transactions += 1
                 records.append(RecordRef("transaction", txn_id, t.draft.amount_paise, not p.paid_in))
                 if target is not None:
-                    payment = fin._insert_payment(conn, target, t.draft.date, t.draft.amount_paise, f"From Tally {p.base.value} {v.number}"[:200], txn_id)
+                    payment = fin._insert_payment(conn, target, t.draft.date, t.draft.amount_paise, tr("finance.tally.service.from_tally", value=p.base.value, number=v.number)[:200], txn_id)
                     records.append(RecordRef("invoice_payment", payment, t.draft.amount_paise, False))
                 elif t.link == "bill":
                     bill_links.append((t, txn_id))
                 if t.note:
                     run.warnings.append(f"{p.base.value} {v.number}: {t.note}")
             if p.base is Base.CREDIT_NOTE:
-                payment = fin._insert_payment(conn, run.invoice_ids[normalise_key(p.note_ref)], v.day, p.amount_paise, f"Credit note {v.number} from Tally"[:200], None)
+                payment = fin._insert_payment(conn, run.invoice_ids[normalise_key(p.note_ref)], v.day, p.amount_paise, tr("finance.tally.service.credit_note_from_tally", number=v.number)[:200], None)
                 records.append(RecordRef("invoice_payment", payment, p.amount_paise))
         for t, txn_id in bill_links:
             payment = fin.add_bill_payment(run.bill_ids[normalise_key(t.link_ref)], amount_paise=t.draft.amount_paise, payment_date=t.draft.date, note=f"From Tally {p.base.value} {v.number}"[:200],
@@ -281,7 +283,7 @@ class TallyImportService:
         try:
             return self.orders.create_order(ctx, customer=p.party, order_date=p.voucher.day, reference=p.voucher.number, lines=rows)
         except ForqenError as exc:
-            run.warnings.append(f"Sales {p.voucher.number}: the invoice is saved, but its order could not be: {exc.user_message}")
+            run.warnings.append(tr("finance.tally.service.sales_the_invoice_is_saved_but", number=p.voucher.number, user_message=exc.user_message))
             return None
 
     def _purchase(self, ctx: BusinessContext, p: Plan, run: _Run) -> int | None:
@@ -292,7 +294,7 @@ class TallyImportService:
         try:
             return self.stock.record_purchase(ctx, day=p.voucher.day, supplier=p.party, reference=p.bill.bill_number, lines=lines, tax_paise=taxes, paid_in=p.paid_in)
         except ForqenError as exc:
-            run.warnings.append(f"Purchase {p.voucher.number}: the bill is saved, but the stock could not be added: {exc.user_message}")
+            run.warnings.append(tr("finance.tally.service.purchase_the_bill_is_saved_but", number=p.voucher.number, user_message=exc.user_message))
             return None
 
     # ------------------------------------------------------------------ undoing an import
@@ -302,7 +304,7 @@ class TallyImportService:
         ctx.require(Permission.FINANCE_EDIT)
         repo = self._repo(ctx)
         if repo.import_row(import_id) is None:
-            raise NotFoundError("That import no longer exists.")
+            raise NotFoundError(tr("finance.tally.service.that_import_no_longer_exists"))
         records = repo.records_of(import_id)
         own: dict[str, set[int]] = defaultdict(set)
         for r in records:
@@ -312,13 +314,13 @@ class TallyImportService:
             for r in records:
                 who = f"{r.base} {r.number}".strip()
                 if not repo.still_as_imported(conn, r):
-                    blockers.append(f"{who}: its {r.kind.replace('_', ' ')} was edited or removed after the import.")
+                    blockers.append(tr("finance.tally.service.its_was_edited_or_removed_after", who=who, value=r.kind.replace('_', ' ')))
                 for table, ids in references(conn, RECORD_TABLES[r.kind], r.record_id).items():
                     if table in _INSIDE_A_RECORD:
                         continue
                     others = [i for i in ids if i not in own[table]]
                     if others:
-                        blockers.append(f"{who}: its {r.kind.replace('_', ' ')} is used by {len(others)} {_TABLE_WORDS.get(table, table.replace('_', ' '))}.")
+                        blockers.append(tr("finance.tally.service.its_is_used_by", who=who, value=r.kind.replace('_', ' '), others=len(others), table=_TABLE_WORDS.get(table, table.replace('_', ' '))))
         return list(dict.fromkeys(blockers))
 
     def undo(self, ctx: BusinessContext, import_id: int) -> int:
@@ -354,7 +356,7 @@ class TallyImportService:
             for kind, record_id, name in masters:
                 table, repository = tables[kind]
                 if references(conn, table, record_id):
-                    used.append(f"{kind.title()} {name} is used by other records.")
+                    used.append(tr("finance.tally.service.is_used_by_other_records", title=kind.title(), name=name))
                 else:
                     ctx.repository(repository).delete(record_id, conn)
             if used:
@@ -405,7 +407,7 @@ class UndoBlocked(ValidationError):
     """An import cannot be undone, and why, each reason on its own."""
 
     def __init__(self, blockers: list[str]) -> None:
-        super().__init__("This import cannot be undone yet: " + " ".join(blockers))
+        super().__init__(tr("finance.tally.service.this_import_cannot_be_undone_yet") + " ".join(blockers))
         self.blockers = tuple(blockers)
 
 
@@ -417,7 +419,7 @@ def _gstin(text: str) -> str:
 
 
 def _base_name(p: Plan) -> str:
-    return p.base.value if p.base else (p.voucher.type_name or "(no type)")
+    return p.base.value if p.base else (p.voucher.type_name or tr("finance.tally.service.no_type"))
 
 
 def _unit_price(amount_paise: int, quantity: Decimal) -> int:

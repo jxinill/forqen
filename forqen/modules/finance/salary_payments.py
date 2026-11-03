@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import re
 from datetime import date
 
@@ -13,7 +15,7 @@ from .models import Transaction, TransactionType
 from .service import FinanceService
 
 _LOOKS_LIKE_SALARY = re.compile(r"\b(?:salar(?:y|ies)|wages?|payroll)\b", re.IGNORECASE)
-COUNTERPARTY = "Staff payroll"  # never a person's name: anyone who may view Finance sees this
+COUNTERPARTY = lt("finance.salary_payments.staff_payroll")  # never a person's name: anyone who may view Finance sees this
 
 
 def _view(t: Transaction) -> SalaryTransaction:
@@ -35,7 +37,7 @@ class FinanceSalaryPayments:
         if found is None:
             return  # already deleted in Finance
         if found.batch_id is None:
-            raise NotFoundError("That transaction cannot be removed from here. Delete it in Finance.")
+            raise NotFoundError(tr("finance.salary_payments.that_transaction_cannot_be_removed_from"))
         self._finance.delete_import(ctx, found.batch_id)
 
     def candidates(self, ctx: BusinessContext, start: date, end: date) -> list[SalaryTransaction]:

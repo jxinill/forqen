@@ -20,6 +20,8 @@ It is an estimate, not a guarantee; every figure carries the rows it came from (
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import calendar
 import re
 from collections.abc import Iterable, Sequence
@@ -54,7 +56,7 @@ class Frequency(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"weekly": "Every week", "monthly": "Every month", "quarterly": "Every 3 months", "yearly": "Every year"}[self.value]
+        return {"weekly": tr("finance.forecast.every_week"), "monthly": tr("finance.forecast.every_month"), "quarterly": tr("finance.forecast.every_3_months"), "yearly": tr("finance.forecast.every_year")}[self.value]
 
 
 PAYROLL_SOURCE = {"finalised": "finalised payroll", "projected": "projected from pay setup"}
@@ -72,8 +74,8 @@ class ItemKind(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"invoice": "Invoices due", "promise": "Promised payments", "bill": "Supplier bills", "planned": "Planned payments",
-                "payroll": "Salaries (from payroll)", "everyday_in": "Estimated everyday sales", "everyday_out": "Estimated everyday spending"}[self.value]  # fmt: skip
+        return {"invoice": tr("finance.forecast.invoices_due"), "promise": tr("finance.forecast.promised_payments"), "bill": tr("finance.forecast.supplier_bills"), "planned": tr("finance.forecast.planned_payments"),
+                "payroll": tr("finance.forecast.salaries_from_payroll"), "everyday_in": tr("finance.forecast.estimated_everyday_sales"), "everyday_out": tr("finance.forecast.estimated_everyday_spending")}[self.value]  # fmt: skip
 
     @property
     def is_in(self) -> bool:
@@ -117,13 +119,13 @@ class PlannedPaymentDraft:
     def validated(self) -> PlannedPaymentDraft:
         name = " ".join((self.name or "").split())
         if not name:
-            raise ValidationError("Give the payment a name, for example Salaries or Shop rent.")
+            raise ValidationError(tr("finance.forecast.give_the_payment_a_name_for"))
         if len(name) > NAME_MAX:
-            raise ValidationError(f"The name can be at most {NAME_MAX} characters.")
+            raise ValidationError(tr("finance.forecast.the_name_can_be_at_most", NAME_MAX=NAME_MAX))
         if not isinstance(self.amount_paise, int) or isinstance(self.amount_paise, bool) or self.amount_paise <= 0:
-            raise ValidationError("Amount must be more than zero.")
+            raise ValidationError(tr("finance.forecast.amount_must_be_more_than_zero"))
         if not isinstance(self.next_date, date):
-            raise ValidationError("Choose the next payment date.")
+            raise ValidationError(tr("finance.forecast.choose_the_next_payment_date"))
         return PlannedPaymentDraft(name, self.amount_paise, Frequency(self.frequency), self.next_date, " ".join((self.category or "").split()))
 
 
@@ -336,15 +338,15 @@ class Forecast:
 
     @property
     def summary_line(self) -> str:
-        parts = ["unpaid invoices on their due dates" + (" (moved for customers who usually pay late)" if self.shifted_by_history else ""),
-                 "payments customers promised", "supplier bills", f"{self.planned_count} planned payment{'s' if self.planned_count != 1 else ''}"]
+        parts = ["unpaid invoices on their due dates" + (tr("finance.forecast.moved_for_customers_who_usually_pay") if self.shifted_by_history else ""),
+                 "payments customers promised", "supplier bills", tr("finance.forecast.planned_payment_2", planned_count=self.planned_count, value='s' if self.planned_count != 1 else '')]
         if self.everyday_included and self.everyday is not None:
             parts.append("estimated everyday sales and spending")
         missing = ["overdue invoices without a promise" + (f" ({format_money(self.overdue_not_counted_paise)})" if self.not_counted else ""),
-                   "supplier bills you have not received yet", "loans, taxes and owner money", "anything not yet recorded in Forqen"]  # fmt: skip
+                   "supplier bills you have not received yet", tr("finance.forecast.loans_taxes_and_owner_money"), tr("finance.forecast.anything_not_yet_recorded_in_forqen")]  # fmt: skip
         if not self.everyday_included:
             missing.insert(1, "everyday sales and spending")
-        return "An estimate, not a guarantee. Includes " + ", ".join(parts) + ". Not included: " + ", ".join(missing) + "."
+        return tr("finance.forecast.an_estimate_not_a_guarantee_includes") + ", ".join(parts) + ". Not included: " + ", ".join(missing) + "."
 
 
 def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour: dict[str, PaymentBehaviour],
@@ -366,9 +368,9 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
         if shift_by_history and b is not None and b.enough_history and b.avg_days_late:
             days = int(round_half_up(b.avg_days_late))
             if days:
-                expected, note = inv.due_date + timedelta(days=days), f"moved {days} days: this customer pays on average {days} days late"
+                expected, note = inv.due_date + timedelta(days=days), tr("finance.forecast.moved_days_this_customer_pays_on", days=days)
         if expected <= end:
-            items.append(ForecastItem(expected, v.outstanding_paise, ItemKind.INVOICE, f"Invoice {inv.invoice_number}", f"invoice:{inv.id}",
+            items.append(ForecastItem(expected, v.outstanding_paise, ItemKind.INVOICE, tr("finance.forecast.invoice", invoice_number=inv.invoice_number), f"invoice:{inv.id}",
                                       inv.customer_name, note))  # fmt: skip
     not_counted = []
     for key, views in overdue.items():
@@ -377,8 +379,7 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
         name = views[0].invoice.customer_name
         promise = promises.get(key)
         if promise is not None and promise.promised_date is not None and today <= promise.promised_date <= end:
-            items.append(ForecastItem(promise.promised_date, amount, ItemKind.PROMISE, f"Promised payment ({len(views)} overdue invoice"
-                                      f"{'s' if len(views) != 1 else ''})", f"followup:{promise.id}", name))  # fmt: skip
+            items.append(ForecastItem(promise.promised_date, amount, ItemKind.PROMISE, tr("finance.forecast.promised_payment_overdue_invoice", views=len(views), value='s' if len(views) != 1 else ''), f"followup:{promise.id}", name))  # fmt: skip
         else:
             reason = ("promised for after this forecast" if promise is not None and promise.promised_date and promise.promised_date > end
                       else "the promised date has passed" if promise is not None and promise.promised_date else "no promised date")  # fmt: skip
@@ -388,8 +389,8 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
             continue
         day = max(v.bill.due_date, today)
         if day <= end:
-            items.append(ForecastItem(day, v.outstanding_paise, ItemKind.BILL, f"Bill {v.bill.bill_number}", f"bill:{v.bill.id}",
-                                      v.bill.supplier_name, f"overdue since {v.bill.due_date:%d %b %Y}" if v.bill.due_date < today else ""))  # fmt: skip
+            items.append(ForecastItem(day, v.outstanding_paise, ItemKind.BILL, tr("finance.forecast.bill", bill_number=v.bill.bill_number), f"bill:{v.bill.id}",
+                                      v.bill.supplier_name, tr("finance.forecast.overdue_since", due_date=v.bill.due_date) if v.bill.due_date < today else ""))  # fmt: skip
     for p in planned:
         for day in occurrences(p, today, end):
             if payroll is not None and payroll.set_up and is_salary_payment(p) and f"{day:%Y-%m}" in payroll.months:
@@ -397,15 +398,15 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
             items.append(ForecastItem(day, p.amount_paise, ItemKind.PLANNED, p.name, f"planned:{p.id}", note=p.frequency.label))
     for due in (payroll.due if payroll is not None else ()):
         if today <= due.day <= end:
-            items.append(ForecastItem(due.day, due.amount_paise, ItemKind.PAYROLL, f"Salaries, {PAYROLL_SOURCE[due.source]}", f"payroll:{due.month}"))
+            items.append(ForecastItem(due.day, due.amount_paise, ItemKind.PAYROLL, tr("finance.forecast.salaries", PAYROLL_SOURCE=PAYROLL_SOURCE[due.source]), f"payroll:{due.month}"))
     if include_everyday and everyday is not None:
         day = today + timedelta(days=1)
         while day <= end:
             if amount := everyday.sales_by_weekday[day.weekday()]:
-                items.append(ForecastItem(day, amount, ItemKind.EVERYDAY_IN, "Estimated everyday sales", "everyday",
+                items.append(ForecastItem(day, amount, ItemKind.EVERYDAY_IN, tr("finance.forecast.estimated_everyday_sales"), "everyday",
                                           note=f"average {day:%A} over the last {everyday.weeks} weeks"))  # fmt: skip
             if amount := everyday.spending_by_weekday[day.weekday()]:
-                items.append(ForecastItem(day, amount, ItemKind.EVERYDAY_OUT, "Estimated everyday spending", "everyday",
+                items.append(ForecastItem(day, amount, ItemKind.EVERYDAY_OUT, tr("finance.forecast.estimated_everyday_spending"), "everyday",
                                           note=f"average {day:%A} over the last {everyday.weeks} weeks"))  # fmt: skip
             day += timedelta(days=1)
     return sorted(items, key=lambda i: (i.day, not i.kind.is_in, -i.amount_paise, i.ref)), not_counted
@@ -417,7 +418,7 @@ def build_forecast(start: StartingBalance, today: date, horizon: int, *, invoice
                    include_everyday: bool = True, shift_by_history: bool = True, safety_buffer_paise: int | None = None,
                    payroll: PayrollOutlook | None = None) -> Forecast:  # fmt: skip
     if horizon not in HORIZONS:
-        raise ValidationError("Choose a forecast of 30, 60 or 90 days.")
+        raise ValidationError(tr("finance.forecast.choose_a_forecast_of_30_60"))
     end = today + timedelta(days=horizon - 1)
     items, not_counted = _items(today, end, invoices=invoices, behaviour=behaviour or {}, promises=promises or {}, bills=bills,
                                 planned=planned, everyday=everyday, include_everyday=include_everyday,

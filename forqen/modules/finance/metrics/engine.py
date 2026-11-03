@@ -13,6 +13,8 @@ never shown as zero:
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -43,12 +45,12 @@ class Category(StrEnum):
 
 
 _CATEGORY_TEXT = {
-    Category.MARKETING: ("Advertising & Marketing", "How efficiently your ad spend turns into clicks, leads, customers and revenue."),
-    Category.PROFITABILITY: ("Finance & Profitability", "How much of your revenue you keep as profit, and how fast revenue and costs are changing."),
-    Category.SALES: ("Sales & Growth", "Order size, revenue per customer, prices and growth."),
-    Category.CUSTOMERS: ("Customer Acquisition & Retention", "What it costs to win customers, how long they stay and what they are worth."),
-    Category.CASH: ("Cash Flow & Liquidity", "Cash coming in and going out, and whether you can pay short-term bills."),
-    Category.INVENTORY: ("Inventory & Operations", "How quickly stock sells and how much money is tied up in it."),
+    Category.MARKETING: (lt("finance.metrics.engine.advertising_marketing"), lt("finance.metrics.engine.how_efficiently_your_ad_spend_turns")),
+    Category.PROFITABILITY: (lt("finance.metrics.engine.finance_profitability"), lt("finance.metrics.engine.how_much_of_your_revenue_you")),
+    Category.SALES: (lt("finance.metrics.engine.sales_growth"), lt("finance.metrics.engine.order_size_revenue_per_customer_prices")),
+    Category.CUSTOMERS: (lt("finance.metrics.engine.customer_acquisition_retention"), lt("finance.metrics.engine.what_it_costs_to_win_customers")),
+    Category.CASH: (lt("finance.metrics.engine.cash_flow_liquidity"), lt("finance.metrics.engine.cash_coming_in_and_going_out")),
+    Category.INVENTORY: (lt("finance.metrics.engine.inventory_operations"), lt("finance.metrics.engine.how_quickly_stock_sells_and_how")),
 }
 
 
@@ -95,8 +97,8 @@ class Status(StrEnum):
     @property
     def label(self) -> str:
         return {
-            "ok": "Calculated", "missing": "Missing information", "invalid": "Invalid input",
-            "undefined": "Cannot be calculated", "not_applicable": "Not applicable", "incompatible": "Not comparable",
+            "ok": tr("finance.metrics.engine.calculated"), "missing": tr("finance.metrics.engine.missing_information"), "invalid": tr("finance.metrics.engine.invalid_input"),
+            "undefined": tr("finance.metrics.engine.cannot_be_calculated"), "not_applicable": tr("finance.metrics.engine.not_applicable"), "incompatible": tr("finance.metrics.engine.not_comparable"),
         }[self.value]  # fmt: skip
 
 
@@ -192,7 +194,7 @@ def evaluate(
     metric: Metric,
     raw: Mapping[str, Any],
     *,
-    currency: str = "INR",
+    currency: str = lt("finance.metrics.engine.inr"),
     confirmations: Mapping[str, bool] | None = None,
 ) -> MetricResult:
     fmt = Formatter(currency)
@@ -205,7 +207,7 @@ def evaluate(
         try:
             value = parse_number(raw.get(spec.key))
         except ValueError:
-            problems.append(f"{spec.label} is not a valid number.")
+            problems.append(tr("finance.metrics.engine.is_not_a_valid_number", label=spec.label))
             continue
         if value is None:
             if spec.required:
@@ -213,11 +215,11 @@ def evaluate(
                 continue
             value = spec.default if spec.default is not None else Decimal(0)
             shown = fmt.money(value) if spec.kind is InputKind.MONEY else fmt.number(value)
-            notes.append(f"{spec.label} was left blank and is treated as {shown}.")
+            notes.append(tr("finance.metrics.engine.was_left_blank_and_is_treated", label=spec.label, shown=shown))
         if value < 0 and not spec.allow_negative:
-            problems.append(f"{spec.label} cannot be negative.")
+            problems.append(tr("finance.metrics.engine.cannot_be_negative", label=spec.label))
         if spec.kind is InputKind.COUNT and value != value.to_integral_value():
-            problems.append(f"{spec.label} must be a whole number.")
+            problems.append(tr("finance.metrics.engine.must_be_a_whole_number", label=spec.label))
         values[spec.key] = value
 
     def result(status: Status, message: str = "", **kw: Any) -> MetricResult:
@@ -226,12 +228,12 @@ def evaluate(
     if problems:
         return result(Status.INVALID, " ".join(problems))
     if missing:
-        return result(Status.MISSING, "Enter " + ", ".join(missing) + " to calculate this.")
+        return result(Status.MISSING, tr("finance.metrics.engine.enter") + ", ".join(missing) + tr("finance.metrics.engine.to_calculate_this"))
     unconfirmed = [c.label for c in metric.confirmations if not (confirmations or {}).get(c.key)]
     if unconfirmed:
         return result(
             Status.INCOMPATIBLE,
-            "These values can only be compared when you confirm: " + " · ".join(unconfirmed),
+            tr("finance.metrics.engine.these_values_can_only_be_compared") + " · ".join(unconfirmed),
         )
 
     try:
@@ -239,7 +241,7 @@ def evaluate(
     except MetricError as exc:
         return result(exc.status, str(exc))
     except (InvalidOperation, ZeroDivisionError):
-        return result(Status.UNDEFINED, "This cannot be calculated with these values (division by zero).")
+        return result(Status.UNDEFINED, tr("finance.metrics.engine.this_cannot_be_calculated_with_these"))
 
     notes.extend(outcome.notes)
     return MetricResult(

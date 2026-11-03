@@ -10,6 +10,8 @@ Cancelled orders are never included. Orders imported as totals only have no line
 
 from __future__ import annotations
 
+from forqen.i18n import lt
+
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
@@ -36,8 +38,7 @@ class SoldQuantitiesReader(Protocol):
 
     def average_selling_prices(self, ctx: BusinessContext, product_ids: Collection[int], *, start: date,
                                end: date) -> dict[int, Decimal]: ...  # fmt: skip
-    """Average selling price per product in the period (exact paise), for those sold in it. Empty for a user who may not
-    view sales: prices, unlike quantities, are Sales figures."""
+    lt("services.sold_quantities.average_selling_price_per_product_in")
 
 
 class NoSalesSource:

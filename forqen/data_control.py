@@ -16,6 +16,8 @@ newest copy of each of the last 7 days and 4 weeks that have a backup is kept; i
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import csv
 import io
 import shutil
@@ -53,55 +55,50 @@ if TYPE_CHECKING:
 
 def backups_note(keep_daily: int = KEEP_DAILY, keep_weekly: int = KEEP_WEEKLY) -> str:
     """What happens to deleted data in backups, with this copy of Forqen's rotation settings."""
-    return (f"Backup copies of the database (in the data/backups folder on the computer running Forqen) can still contain "
-            f"deleted data until they are removed. Each time a backup is made, older copies are removed except the newest "
-            f"copy of each of the last {keep_daily} days and of each of the last {keep_weekly} weeks that have a backup, so "
-            f"deleted data stays in backups for about {keep_weekly} weeks after the last backup that contained it, as long "
-            f"as backups keep being made. Copies someone made by hand are kept until they delete them.")  # fmt: skip
+    return (tr("data_control.backup_copies_of_the_database_in", keep_daily=keep_daily, keep_weekly=keep_weekly))  # fmt: skip
 
 
 BACKUPS_NOTE = backups_note()  # with the default rotation
 SKIP_COLUMNS = {"business_id", "code_hash", "fingerprint", "number_key", "name_key",  # internal keys, no meaning for a reader
                 "image"}  # the logo's bytes: saved as logo.png in the export instead
-HEADER_NAMES = {"is_demo": "Demo data", "is_sample": "Sample business", "txn_date": "Date", "txn_type": "Type",
-                "ai_enabled": "AI explanations on", "share_names": "Names shared with AI",
-                "fy_start_month": "Financial year starts (month)"}  # fmt: skip
+HEADER_NAMES = {"is_demo": lt("data_control.demo_data"), "is_sample": lt("data_control.sample_business"), "txn_date": lt("data_control.date"), "txn_type": lt("data_control.type"),
+                "ai_enabled": lt("data_control.ai_explanations_on"), "share_names": lt("data_control.names_shared_with_ai"),
+                "fy_start_month": lt("data_control.financial_year_starts_month")}  # fmt: skip
 FLAG_COLUMNS = {"ai_enabled", "share_names", "setup_done", "checklist_dismissed", "active"}  # stored as 0/1, shown as no/yes
 TABLE_NOTES = {
-    "finance_transactions": "Income, expenses and other money movements you imported or entered.",
-    "finance_invoices": "Invoices issued to customers.",
-    "finance_invoice_payments": "Payments received against invoices.",
-    "finance_import_batches": "Each file imported into Finance.",
-    "finance_documents": "Uploaded bank statements and documents (the files themselves are in the documents folder).",
-    "finance_saved_metrics": "Calculations saved in the Metrics Center.",
-    "sales_orders": "Sales orders (Sales booked).", "sales_order_lines": "The items of each sales order.",
-    "sales_import_batches": "Each file imported into Sales.",
-    "finance_tally_vouchers": "Each voucher seen in a Tally file, with Tally's identifier, whether it was imported, and why not.",
-    "finance_tally_records": "Which Forqen records each Tally voucher became.",
-    "finance_tally_lines": "Stock lines of the vouchers imported from Tally.",
-    "finance_tally_mappings": "How you chose to read each Tally ledger, remembered for next time.",
-    "finance_tally_imports": "Each Tally file imported.",
-    "finance_tally_masters": "Customers, suppliers and products that a Tally import created.",
-    "inventory_purchase_dismissed": "Bank lines you said were not a given purchase.",
-    "inventory_photo_log": "Bills read from photos: counts of fields only, never a value from a bill.",
-    "inventory_batch_counts": "Stock counts of one batch.", "inventory_purchases": "Stock purchases.", "inventory_purchase_lines": "The items of each stock purchase.",
-    "inventory_counts": "Stock counts.", "inventory_adjustments": "Stock adjustments with their reasons.",
-    "inventory_import_batches": "Each file imported into Inventory.",
-    "customers": "Customers.", "products": "Products and their stock settings.", "suppliers": "Suppliers.",
-    "admin_staff": "Staff directory.", "admin_tasks": "Tasks.", "admin_reminders": "Reminders.",
-    "admin_payroll_settings": "How monthly salary is prorated, and the pay day.", "admin_pay_setups": "Pay of each staff member, with its history.",
-    "admin_attendance": "Attendance per staff member per day.", "admin_advances": "Advances given to staff.",
-    "admin_payroll_items": "Additions and deductions in payroll.", "admin_payroll_months": "Payroll months and their status.",
-    "admin_payroll_lines": "Finalised payroll, one line per staff member per month.", "admin_payroll_payments": "Payments of finalised payroll.",
-    "admin_payroll_dismissed": "Finance transactions rejected as a month's salaries.",
-    "audit_log": "The activity log: who did what, and when.", "invites": "Invitations to join the business (codes are not included).",
-    "memberships": "Who has access, by user id (see members.csv for names).",
-    "business_logos": "When the logo was last changed (the logo itself is logo.png).",
-    "finance_billing_docs": "Invoices and quotations made in Forqen (numbers, customer details, totals, status).",
-    "finance_billing_lines": "The lines of each invoice and quotation made in Forqen.",
-    "finance_number_series": "The last number used for invoices and quotations in each financial year.",
-    "question_log": "Questions asked to the assistant (names replaced by labels), how each was answered, the tools and exact "
-                    "dates used, and thumbs up or down. Answer texts are not kept.",
+    "finance_transactions": lt("data_control.income_expenses_and_other_money_movements"),
+    "finance_invoices": lt("data_control.invoices_issued_to_customers"),
+    "finance_invoice_payments": lt("data_control.payments_received_against_invoices"),
+    "finance_import_batches": lt("data_control.each_file_imported_into_finance"),
+    "finance_documents": lt("data_control.uploaded_bank_statements_and_documents_the"),
+    "finance_saved_metrics": lt("data_control.calculations_saved_in_the_metrics_center"),
+    "sales_orders": lt("data_control.sales_orders_sales_booked"), "sales_order_lines": lt("data_control.the_items_of_each_sales_order"),
+    "sales_import_batches": lt("data_control.each_file_imported_into_sales"),
+    "finance_tally_vouchers": lt("data_control.each_voucher_seen_in_a_tally"),
+    "finance_tally_records": lt("data_control.which_forqen_records_each_tally_voucher"),
+    "finance_tally_lines": lt("data_control.stock_lines_of_the_vouchers_imported"),
+    "finance_tally_mappings": lt("data_control.how_you_chose_to_read_each"),
+    "finance_tally_imports": lt("data_control.each_tally_file_imported"),
+    "finance_tally_masters": lt("data_control.customers_suppliers_and_products_that_a"),
+    "inventory_purchase_dismissed": lt("data_control.bank_lines_you_said_were_not"),
+    "inventory_photo_log": lt("data_control.bills_read_from_photos_counts_of"),
+    "inventory_batch_counts": lt("data_control.stock_counts_of_one_batch"), "inventory_purchases": lt("data_control.stock_purchases"), "inventory_purchase_lines": lt("data_control.the_items_of_each_stock_purchase"),
+    "inventory_counts": lt("data_control.stock_counts"), "inventory_adjustments": lt("data_control.stock_adjustments_with_their_reasons"),
+    "inventory_import_batches": lt("data_control.each_file_imported_into_inventory"),
+    "customers": lt("data_control.customers"), "products": lt("data_control.products_and_their_stock_settings"), "suppliers": lt("data_control.suppliers"),
+    "admin_staff": lt("data_control.staff_directory"), "admin_tasks": lt("data_control.tasks"), "admin_reminders": lt("data_control.reminders"),
+    "admin_payroll_settings": lt("data_control.how_monthly_salary_is_prorated_and"), "admin_pay_setups": lt("data_control.pay_of_each_staff_member_with"),
+    "admin_attendance": lt("data_control.attendance_per_staff_member_per_day"), "admin_advances": lt("data_control.advances_given_to_staff"),
+    "admin_payroll_items": lt("data_control.additions_and_deductions_in_payroll"), "admin_payroll_months": lt("data_control.payroll_months_and_their_status"),
+    "admin_payroll_lines": lt("data_control.finalised_payroll_one_line_per_staff"), "admin_payroll_payments": lt("data_control.payments_of_finalised_payroll"),
+    "admin_payroll_dismissed": lt("data_control.finance_transactions_rejected_as_a_month"),
+    "audit_log": lt("data_control.the_activity_log_who_did_what"), "invites": lt("data_control.invitations_to_join_the_business_codes"),
+    "memberships": lt("data_control.who_has_access_by_user_id"),
+    "business_logos": lt("data_control.when_the_logo_was_last_changed"),
+    "finance_billing_docs": lt("data_control.invoices_and_quotations_made_in_forqen"),
+    "finance_billing_lines": lt("data_control.the_lines_of_each_invoice_and"),
+    "finance_number_series": lt("data_control.the_last_number_used_for_invoices"),
+    "question_log": lt("data_control.questions_asked_to_the_assistant_names"),
 }  # fmt: skip
 
 
@@ -155,19 +152,16 @@ def export_business(services: AppServices, ctx: BusinessContext) -> bytes:
     documents = _documents_folder(services, ctx.business.id)
     files_on_disk = sorted(p for p in documents.iterdir() if p.is_file()) if documents and documents.is_dir() else []
     now = datetime.now(UTC)
-    readme = [f"Forqen export of {ctx.business.name}", f"Made {now:%Y-%m-%d %H:%M} UTC by {ctx.principal.user.display_name}.", "",
-              "Each CSV file is one kind of record. Money is in rupees with paise (for example 1818.75). Dates are "
-              "YYYY-MM-DD; times are in UTC. \"yes\"/\"no\" columns are flags (Demo data marks synthetic records).",
-              "Numbers, including negative ones such as -12.50, are plain numbers that spreadsheet sums can use. A text cell that "
-              "starts with =, +, -, @ or a tab has a leading apostrophe so that spreadsheet programs show it as text and never "
-              "run it as a formula.", "",
-              "Files:", "business.csv: the business profile and its settings.", "members.csv: who has access (name, email, role)."]  # fmt: skip
-    readme += [f"{table}.csv ({n} rows): {TABLE_NOTES.get(table, 'Records of this business.')}" for table, n in counts.items()]
-    readme += ["documents/: the uploaded files." if files_on_disk else "No uploaded files.", "",
+    readme = [tr("data_control.forqen_export_of", name=ctx.business.name), tr("data_control.made_utc_by", now=now, display_name=ctx.principal.user.display_name), "",
+              tr("data_control.each_csv_file_is_one_kind"),
+              tr("data_control.numbers_including_negative_ones_such_as"), "",
+              tr("data_control.files"), tr("data_control.business_csv_the_business_profile_and"), tr("data_control.members_csv_who_has_access_name")]  # fmt: skip
+    readme += [tr("data_control.csv_rows", table=table, n=n, table2=TABLE_NOTES.get(table, 'Records of this business.')) for table, n in counts.items()]
+    readme += [tr("data_control.documents_the_uploaded_files") if files_on_disk else tr("data_control.no_uploaded_files"), "",
                backups_note(services.settings.backup_keep_daily, services.settings.backup_keep_weekly)]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("README.txt", "\n".join(readme) + "\n")
+        zf.writestr(tr("data_control.readme_txt"), "\n".join(readme) + "\n")
         for name, text in files.items():
             zf.writestr(name, "﻿" + text)  # a byte-order mark so spreadsheet programs read ₹ and names as UTF-8
         if files_logo is not None:
@@ -194,9 +188,9 @@ def delete_business(services: AppServices, ctx: BusinessContext, typed_name: str
     ctx.require(Permission.DATA_CONTROL)
     business = ctx.business
     if business.is_demo:
-        raise ValidationError("A seeded demo business cannot be deleted here; reset it with tools/reset_demo_data.py.")
+        raise ValidationError(tr("data_control.a_seeded_demo_business_cannot_be"))
     if " ".join((typed_name or "").split()) != business.name:
-        raise ValidationError("Type the business name exactly as shown to confirm.")
+        raise ValidationError(tr("data_control.type_the_business_name_exactly_as"))
     db, bid = services.db, business.id
     with db.transaction() as conn:  # each owner deletes its own records, in one transaction
         PayrollRepository(db, bid).delete_business_records(conn)  # payroll points at staff and at Finance transactions
@@ -227,9 +221,9 @@ def leave_business(services: AppServices, ctx: BusinessContext) -> None:
     repo = AccountRepository(services.db)
     role = ctx.current_role()
     if role is None:
-        raise PermissionDeniedError("You are no longer a member of this business.")
+        raise PermissionDeniedError(tr("data_control.you_are_no_longer_a_member"))
     if role is Role.OWNER and repo.owners(ctx.business.id) <= 1:
-        raise ValidationError("You are the only Owner. Make another member an Owner first, or delete the business.")
+        raise ValidationError(tr("data_control.you_are_the_only_owner_make"))
     user = ctx.principal.user
     ctx.audit_log().record("member.left", user_id=user.id, details=f"{user.display_name} left the business.")
     repo.remove_member(ctx.business.id, user.id)
@@ -246,12 +240,12 @@ def delete_account(services: AppServices, principal: Principal, password: str) -
     """Delete the signed-in user's account (their sessions, memberships and preferences go with it). Refused while they
     are the last Owner of any business. The password confirms it is really them."""
     if not principal.authenticated:
-        raise PermissionDeniedError("Demo users have no account to delete.")
+        raise PermissionDeniedError(tr("data_control.demo_users_have_no_account_to"))
     if blockers := account_blockers(services, principal):
-        raise ValidationError("You are the only Owner of " + ", ".join(blockers) + ". Make another member an Owner, or delete "
+        raise ValidationError(tr("data_control.you_are_the_only_owner_of") + ", ".join(blockers) + ". Make another member an Owner, or delete "
                               "the business, before deleting your account.")  # fmt: skip
     if not services.accounts.check_password(principal, password):
-        raise ValidationError("That password is not correct.")
+        raise ValidationError(tr("data_control.that_password_is_not_correct"))
     repo = AccountRepository(services.db)
     repo.add_event("account_deleted", user_id=principal.user.id, details="The user deleted their account.")
     repo.delete_user(principal.user.id)

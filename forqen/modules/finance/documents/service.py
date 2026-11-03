@@ -8,6 +8,8 @@ document text are flagged and left out by default.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import hashlib
 import json
 import logging
@@ -143,15 +145,15 @@ class DocumentService:
         if self._finance.data_state(ctx).has_demo:
             raise ValidationError(DEMO_BLOCK_MESSAGE)
         if not confirmed:
-            raise ValidationError("Confirm that you have reviewed the records before importing.")
+            raise ValidationError(tr("finance.documents.service.confirm_that_you_have_reviewed_the"))
         if doc.sha256 != hashlib.sha256(data).hexdigest():
-            raise ValidationError("The file changed after it was reviewed. Upload it again.")
+            raise ValidationError(tr("finance.documents.service.the_file_changed_after_it_was"))
         result = self.review(ctx, doc, rows, date_format=date_format, currency_confirmed=currency_confirmed)
         if result.blockers:
             raise ValidationError(result.blockers[0])
         approved = result.approved
         if not approved:
-            raise ValidationError("No approved records to import.")
+            raise ValidationError(tr("finance.documents.service.no_approved_records_to_import"))
         plan = ImportPlan(doc.file_name, doc.sha256, len(doc.transaction_records), tuple(
             PlannedRow(r.draft, r.fingerprint, None, r.ref, r.original_description[:500]) for r in approved))  # fmt: skip
         meta = self._meta(ctx, doc, data, result.reconciliation.value)
@@ -187,22 +189,21 @@ class DocumentService:
     @staticmethod
     def _require_ai(ctx: BusinessContext) -> None:
         if not ctx.business.ai_enabled:
-            raise ValidationError("AI is switched off for this business, so no document is sent to an AI provider. The Owner "
-                                  "can switch AI on in Settings.")  # fmt: skip
+            raise ValidationError(tr("finance.documents.service.ai_is_switched_off_for_this"))  # fmt: skip
 
     def ai_extract(self, ctx: BusinessContext, doc: ExtractedDocument) -> ExtractedDocument:
         """Ask the AI to read an ambiguous PDF layout. Every value is checked against the document text."""
         ctx.require(Permission.FINANCE_EDIT)
         self._require_ai(ctx)
         if not doc.text_excerpt.strip():
-            raise ValidationError("There is no document text to interpret.")
+            raise ValidationError(tr("finance.documents.service.there_is_no_document_text_to"))
         text = doc.text_excerpt[:AI_TEXT_LIMIT]
         reply = self._provider.chat([ChatMessage("user", text)], system=EXTRACT_PROMPT, json_mode=True)
         try:
             items = json.loads(reply.text).get("records", [])
             assert isinstance(items, list)
         except (json.JSONDecodeError, AttributeError, AssertionError):
-            raise AIProviderError("The AI returned data Forqen could not read. Try again or upload a CSV/Excel export.") from None
+            raise AIProviderError(tr("finance.documents.service.the_ai_returned_data_forqen_could")) from None
 
         haystack, raw_text = _digits(text), text.lower()
         records: list[ExtractedRecord] = []
@@ -211,22 +212,21 @@ class DocumentService:
                 continue
             date_text, description = str(item.get("date") or ""), str(item.get("description") or "")
             amount_text, balance_text = str(item.get("amount") or ""), str(item.get("balance") or "")
-            flags = ["Extracted by AI: check it against the document."]
+            flags = [tr("finance.documents.service.extracted_by_ai_check_it_against")]
             amount = token_value(amount_text) if amount_text else None
             if amount is not None:
                 amount = abs(amount)
             if not amount_text or _digits(amount_text) not in haystack:
-                flags.append("Not found in the document text: the amount could not be verified.")
+                flags.append(tr("finance.documents.service.not_found_in_the_document_text"))
             if not date_text or date_text.lower() not in raw_text:
-                flags.append("Not found in the document text: the date could not be verified.")
+                flags.append(tr("finance.documents.service.not_found_in_the_document_text_2"))
             direction = {"in": Direction.IN, "out": Direction.OUT}.get(str(item.get("direction")).lower(), Direction.UNKNOWN)
             balance = token_value(balance_text) if balance_text and _digits(balance_text) in haystack else None
-            records.append(ExtractedRecord(f"AI item {n}", date_text, description, amount, direction, balance,
+            records.append(ExtractedRecord(tr("finance.documents.service.ai_item", n=n), date_text, description, amount, direction, balance,
                                            flags=flags, ai_extracted=True))  # fmt: skip
         logger.info("AI interpreted a document into %d records", len(records))
         return replace(doc, records=records, method="ai", warnings=[
-            *doc.warnings, f"{len(records)} record(s) were extracted by {self._provider.label}. Each one is checked against "
-            "the document text; anything that could not be verified is left out until you check it."])  # fmt: skip
+            *doc.warnings, tr("finance.documents.service.record_s_were_extracted_by_each", records=len(records), label=self._provider.label)])  # fmt: skip
 
     def ai_categorise(self, ctx: BusinessContext, doc: ExtractedDocument, rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
         """Suggest types/categories for unclassified rows. Sends descriptions and direction only (no amounts)."""
@@ -247,7 +247,7 @@ class DocumentService:
         try:
             suggestions = {int(s["i"]): s for s in json.loads(reply.text).get("items", []) if isinstance(s, dict)}
         except (json.JSONDecodeError, AttributeError, KeyError, TypeError, ValueError):
-            raise AIProviderError("The AI returned suggestions Forqen could not read. Try again.") from None
+            raise AIProviderError(tr("finance.documents.service.the_ai_returned_suggestions_forqen_could")) from None
 
         target_indexes = {int(t["index"]) for t in targets}
         updated = []
@@ -260,7 +260,7 @@ class DocumentService:
                 row["category"] = str(s.get("category") or row.get("category"))[:60]
                 row["proposed_type"] = s["type"]
                 row["certain"] = False
-                row["proposal"] = f"AI suggestion ({s.get('confidence', 'low')} confidence)"
+                row["proposal"] = tr("finance.documents.service.ai_suggestion_confidence", value=s.get('confidence', 'low'))
             updated.append(row)
         return updated
 

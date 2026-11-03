@@ -10,6 +10,8 @@ permission may see who was paid what.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -18,7 +20,7 @@ from forqen.errors import ValidationError
 from forqen.models.parties import name_key
 from forqen.services.auth import BusinessContext
 
-SALARY_CATEGORY = "Salaries"
+SALARY_CATEGORY = lt("services.salary_payments.salaries")
 SALARY_CATEGORIES = frozenset({"salaries", "salary", "staff wages", "wages", "payroll", "staff salaries"})
 
 
@@ -57,7 +59,7 @@ class NoSalaryPayments:
     """Used when no module keeps transactions."""
 
     def record(self, ctx: BusinessContext, *, day: date, amount_paise: int, description: str) -> int:
-        raise ValidationError("Finance is not available in this copy of Forqen, so a payment cannot be recorded.")
+        raise ValidationError(tr("services.salary_payments.finance_is_not_available_in_this"))
 
     def remove(self, ctx: BusinessContext, transaction_id: int) -> None:
         return None

@@ -7,6 +7,8 @@ limit for tables is in tables.py (MAX_ROWS) and applies to every import."""
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import io
 import logging
 import queue
@@ -35,18 +37,18 @@ def validate_upload(file_name: str, data: bytes) -> str:
     """Return the lower-case extension, or raise ValidationError explaining the problem."""
     extension = Path(file_name).suffix.lower()
     if extension not in EXTENSIONS:
-        raise ValidationError("Upload a CSV, Excel (.xlsx) or PDF file.")
+        raise ValidationError(tr("services.importing.uploads.upload_a_csv_excel_xlsx_or"))
     if not data:
-        raise ValidationError("The file is empty.")
+        raise ValidationError(tr("services.importing.uploads.the_file_is_empty"))
     if len(data) > MAX_BYTES:
-        raise ValidationError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
+        raise ValidationError(tr("services.importing.uploads.the_file_is_larger_than_mb", value=MAX_BYTES // (1024 * 1024)))
     head = data[:8]
     if extension == ".pdf" and not head.startswith(b"%PDF-"):
-        raise ValidationError("This file is named .pdf but is not a PDF document.")
+        raise ValidationError(tr("services.importing.uploads.this_file_is_named_pdf_but"))
     if extension == ".xlsx" and not head.startswith(b"PK\x03\x04"):
-        raise ValidationError("This file is named .xlsx but is not an Excel workbook.")
+        raise ValidationError(tr("services.importing.uploads.this_file_is_named_xlsx_but"))
     if extension == ".csv" and (b"\x00" in data[:4096] or head.startswith((b"%PDF", b"PK\x03\x04", b"MZ"))):
-        raise ValidationError("This file is named .csv but does not contain plain text.")
+        raise ValidationError(tr("services.importing.uploads.this_file_is_named_csv_but"))
     if extension == ".xlsx":
         check_workbook_archive(data)
     return extension
@@ -56,21 +58,21 @@ def validate_bill_upload(file_name: str, data: bytes) -> str:
     """A photo or scanned PDF of a supplier bill: the same size and page limits as other uploads. Returns the lower-case extension."""
     extension = Path(file_name).suffix.lower()
     if extension in (".heic", ".heif"):
-        raise ValidationError("HEIC photos cannot be read in this copy of Forqen. On your phone, share the photo as a JPG, or set the camera to Most Compatible.")
+        raise ValidationError(tr("services.importing.uploads.heic_photos_cannot_be_read_in"))
     if extension not in (".jpg", ".jpeg", ".png", ".pdf"):
-        raise ValidationError("Upload a photo (JPG or PNG) or a scanned PDF.")
+        raise ValidationError(tr("services.importing.uploads.upload_a_photo_jpg_or_png"))
     if not data:
-        raise ValidationError("The file is empty.")
+        raise ValidationError(tr("services.importing.uploads.the_file_is_empty"))
     if len(data) > MAX_BYTES:
-        raise ValidationError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
+        raise ValidationError(tr("services.importing.uploads.the_file_is_larger_than_mb", value=MAX_BYTES // (1024 * 1024)))
     if extension == ".pdf":
         if not data[:8].startswith(b"%PDF-"):
-            raise ValidationError("This file is named .pdf but is not a PDF document.")
+            raise ValidationError(tr("services.importing.uploads.this_file_is_named_pdf_but"))
         _check_pdf_pages(data)
     elif extension == ".png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise ValidationError("This file is named .png but is not a PNG image.")
+        raise ValidationError(tr("services.importing.uploads.this_file_is_named_png_but"))
     elif extension in (".jpg", ".jpeg") and not data.startswith(b"\xff\xd8\xff"):
-        raise ValidationError(f"This file is named {extension} but is not a JPG image.")
+        raise ValidationError(tr("services.importing.uploads.this_file_is_named_but_is", extension=extension))
     return extension
 
 
@@ -81,9 +83,9 @@ def _check_pdf_pages(data: bytes) -> None:
     try:
         pages = len(PdfReader(io.BytesIO(data)).pages)
     except (PyPdfError, ValueError, OSError, KeyError) as exc:
-        raise ValidationError("This PDF could not be opened. It may be damaged or password-protected.") from exc
+        raise ValidationError(tr("services.importing.uploads.this_pdf_could_not_be_opened")) from exc
     if pages > MAX_PDF_PAGES:
-        raise ValidationError(f"The PDF has {pages} pages; the limit is {MAX_PDF_PAGES}.")
+        raise ValidationError(tr("services.importing.uploads.the_pdf_has_pages_the_limit", pages=pages, MAX_PDF_PAGES=MAX_PDF_PAGES))
 
 
 def clean_bill_image(data: bytes, extension: str) -> tuple[bytes, str, str]:
@@ -96,13 +98,13 @@ def clean_bill_image(data: bytes, extension: str) -> tuple[bytes, str, str]:
     try:
         with Image.open(io.BytesIO(data)) as image:
             if image.width * image.height > MAX_IMAGE_PIXELS:
-                raise ValidationError("This photo is too large in pixels. Take it again at a lower resolution.")
-            upright = ImageOps.exif_transpose(image).convert("RGB")
+                raise ValidationError(tr("services.importing.uploads.this_photo_is_too_large_in"))
+            upright = ImageOps.exif_transpose(image).convert(tr("services.importing.uploads.rgb"))
             upright.thumbnail((MAX_BILL_IMAGE_SIDE, MAX_BILL_IMAGE_SIDE))
             out = io.BytesIO()
-            upright.save(out, "JPEG", quality=90)
+            upright.save(out, tr("services.importing.uploads.jpeg"), quality=90)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
-        raise ValidationError("This photo could not be opened. It may be damaged.") from exc
+        raise ValidationError(tr("services.importing.uploads.this_photo_could_not_be_opened")) from exc
     return out.getvalue(), ".jpg", "image/jpeg"
 
 
@@ -112,13 +114,12 @@ def check_workbook_archive(data: bytes) -> None:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             parts = archive.infolist()
     except (zipfile.BadZipFile, OSError, ValueError):
-        raise ValidationError("This Excel file is damaged and could not be opened. Save it again in Excel and retry.") from None
+        raise ValidationError(tr("services.importing.uploads.this_excel_file_is_damaged_and")) from None
     unpacked = sum(p.file_size for p in parts)
     too_dense = any(p.compress_size and p.file_size / p.compress_size > MAX_XLSX_RATIO for p in parts if p.file_size > 1_000_000)
     if len(parts) > MAX_XLSX_PARTS or unpacked > MAX_XLSX_UNPACKED_BYTES or too_dense:
         logger.warning("Refused an Excel file: %d parts, %d bytes unpacked", len(parts), unpacked)
-        raise ValidationError("This Excel file unpacks to far more data than a normal workbook, so Forqen did not open it. "
-                              "Export the sheet as CSV, or split it into smaller files.")  # fmt: skip
+        raise ValidationError(tr("services.importing.uploads.this_excel_file_unpacks_to_far"))  # fmt: skip
 
 
 class OcrEngine(Protocol):
@@ -144,8 +145,7 @@ def read_pdf_text(data: bytes, ocr: OcrEngine | None = None, *, max_seconds: flo
         status, value = results.get(timeout=max_seconds)
     except queue.Empty:
         logger.warning("Stopped reading a PDF after %s s", max_seconds)
-        raise ValidationError(f"This PDF took too long to read (over {int(max_seconds)} seconds). Upload a statement with "
-                              "fewer pages, or a CSV or Excel export from your bank.") from None  # fmt: skip
+        raise ValidationError(tr("services.importing.uploads.this_pdf_took_too_long_to", max_seconds=int(max_seconds))) from None  # fmt: skip
     if status == "error":
         raise value
     pages = value
@@ -153,8 +153,7 @@ def read_pdf_text(data: bytes, ocr: OcrEngine | None = None, *, max_seconds: flo
         if ocr is not None:
             return ocr.extract_text(data)
         raise ValidationError(
-            "This PDF has no text layer (it looks scanned or photographed). Scanned documents need OCR, which "
-            "Forqen does not support yet. Download a digital statement from your bank, or upload a CSV/Excel export."
+            tr("services.importing.uploads.this_pdf_has_no_text_layer")
         )
     return pages
 
@@ -164,13 +163,13 @@ def _read_pdf_pages(data: bytes) -> list[str]:
         from pypdf import PdfReader
         from pypdf.errors import PdfReadError
     except ImportError:  # pragma: no cover
-        raise ValidationError("PDF support is not installed. Run: pip install -r requirements.txt") from None
+        raise ValidationError(tr("services.importing.uploads.pdf_support_is_not_installed_run")) from None
     try:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
-            raise ValidationError("This PDF is password-protected. Remove the password and upload it again.")
+            raise ValidationError(tr("services.importing.uploads.this_pdf_is_password_protected_remove"))
         if len(reader.pages) > MAX_PDF_PAGES:
-            raise ValidationError(f"This PDF has more than {MAX_PDF_PAGES} pages. Upload one statement period at a time.")
+            raise ValidationError(tr("services.importing.uploads.this_pdf_has_more_than_pages", MAX_PDF_PAGES=MAX_PDF_PAGES))
         pages = []
         for page in reader.pages:
             try:
@@ -182,5 +181,5 @@ def _read_pdf_pages(data: bytes) -> list[str]:
         raise
     except (PdfReadError, ValueError, KeyError, TypeError, OSError) as exc:
         logger.warning("Unreadable PDF: %s", type(exc).__name__)
-        raise ValidationError("This PDF could not be read. It may be damaged.") from None
+        raise ValidationError(tr("services.importing.uploads.this_pdf_could_not_be_read")) from None
     return pages

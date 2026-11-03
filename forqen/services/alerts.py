@@ -17,6 +17,8 @@ Rules:
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import logging
 import threading
 from collections import OrderedDict
@@ -45,7 +47,7 @@ class Severity(IntEnum):
 
     @property
     def label(self) -> str:
-        return ("Urgent", "Important", "For your information")[self.value]
+        return (tr("services.alerts.urgent"), tr("services.alerts.important"), tr("services.alerts.for_your_information"))[self.value]
 
 
 @dataclass(frozen=True)
@@ -141,7 +143,7 @@ class AlertCenter:
         self._lock = threading.Lock()
         ids = [r.id for m in self._manifests for r in m.rules]
         if len(ids) != len(set(ids)):
-            raise ValueError("Alert rule ids must be unique.")
+            raise ValueError(tr("services.alerts.alert_rule_ids_must_be_unique"))
 
     def today(self) -> date:
         return self._clock()
@@ -155,7 +157,7 @@ class AlertCenter:
     def _rule(self, rule_id: str) -> AlertRule:
         found = next((r for r in self.rules() if r.id == rule_id), None)
         if found is None:
-            raise NotFoundError("Unknown alert rule.")
+            raise NotFoundError(tr("services.alerts.unknown_alert_rule"))
         return found
 
     # ------------------------------------------------------------------ settings
@@ -181,7 +183,7 @@ class AlertCenter:
         for t in rule.thresholds:
             value = int(thresholds.get(t.key, t.default))
             if not t.minimum <= value <= t.maximum:
-                raise ValidationError(f"{t.label} must be between {t.minimum:,} and {t.maximum:,}.")
+                raise ValidationError(tr("services.alerts.must_be_between_and", label=t.label, minimum=t.minimum, maximum=t.maximum))
             if value != t.default:
                 clean[t.key] = value
         ctx.repository(AlertRepository).save_setting(rule_id, enabled, clean, ctx.principal.user.id)
@@ -263,12 +265,12 @@ class AlertCenter:
     def _find(self, ctx: BusinessContext, key: str) -> Alert:
         found = next((a for a in self.current(ctx) if a.key == key), None)
         if found is None:
-            raise NotFoundError("That alert is no longer active.")
+            raise NotFoundError(tr("services.alerts.that_alert_is_no_longer_active"))
         return found
 
     def snooze(self, ctx: BusinessContext, key: str, days: int) -> None:
         if days not in SNOOZE_DAYS.values():
-            raise ValidationError("Snooze for 1 day or 1 week.")
+            raise ValidationError(tr("services.alerts.snooze_for_1_day_or_1"))
         alert = self._find(ctx, key)
         until = self.today() + timedelta(days=days)
         ctx.repository(AlertRepository).set_state(key, "snoozed", until=until, signature=alert.signature, user_id=ctx.principal.user.id)

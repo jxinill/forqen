@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import base64
 import hashlib
 import hmac
@@ -81,13 +83,13 @@ def burn_time(params: ScryptParams = PRODUCTION) -> None:
 def check_password_rules(password: str, email: str = "") -> None:
     """Raise ValidationError (with a message for the user) if the password may not be used."""
     if len(password) < MIN_LENGTH:
-        raise ValidationError(f"Use at least {MIN_LENGTH} characters for your password.")
+        raise ValidationError(tr("services.security.passwords.use_at_least_characters_for_your", MIN_LENGTH=MIN_LENGTH))
     if len(password) > MAX_LENGTH:
-        raise ValidationError("That password is too long.")
+        raise ValidationError(tr("services.security.passwords.that_password_is_too_long"))
     if password.strip().lower() in _common_passwords():
-        raise ValidationError("That password is too common and easy to guess. Choose another one.")
+        raise ValidationError(tr("services.security.passwords.that_password_is_too_common_and"))
     if email and password.strip().lower() == email.strip().lower():
-        raise ValidationError("Your password cannot be your email address.")
+        raise ValidationError(tr("services.security.passwords.your_password_cannot_be_your_email"))
 
 
 def temporary_password() -> str:

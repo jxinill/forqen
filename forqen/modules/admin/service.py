@@ -7,6 +7,8 @@ is assigned to them as done (or open again): assigned to them directly, or to a 
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -139,29 +141,29 @@ class AdminService:
     def _check_task(self, ctx: BusinessContext, draft: TaskDraft) -> TaskDraft:
         draft = draft.validated()
         if draft.assignee_staff_id is not None and draft.assignee_staff_id not in {s.id for s in self._repo(ctx).staff()}:
-            raise ValidationError("That staff member is not in this business.")
+            raise ValidationError(tr("admin.service.that_staff_member_is_not_in"))
         if draft.assignee_user_id is not None and draft.assignee_user_id not in dict(ctx.repository(MemberDirectory).members()):
-            raise ValidationError("That person is not a member of this business.")
+            raise ValidationError(tr("admin.service.that_person_is_not_a_member"))
         if draft.link_kind is not None and self.link_name(ctx, draft.link_kind, draft.link_id) is None:
-            raise ValidationError(f"That {draft.link_kind.value} is not in this business.")
+            raise ValidationError(tr("admin.service.that_is_not_in_this_business", value=draft.link_kind.value))
         return draft
 
     def _check_staff(self, ctx: BusinessContext, draft: StaffDraft) -> StaffDraft:
         draft = draft.validated(self.today())
         if draft.member_user_id is not None and draft.member_user_id not in dict(ctx.repository(MemberDirectory).members()):
-            raise ValidationError("That person is not a member of this business.")
+            raise ValidationError(tr("admin.service.that_person_is_not_a_member"))
         return draft
 
     def _task(self, ctx: BusinessContext, task_id: int) -> Task:
         task = self._repo(ctx).task(task_id)
         if task is None:
-            raise NotFoundError("Task not found.")
+            raise NotFoundError(tr("admin.service.task_not_found"))
         return task
 
     def _reminder(self, ctx: BusinessContext, reminder_id: int) -> Reminder:
         reminder = self._repo(ctx).reminder(reminder_id)
         if reminder is None:
-            raise NotFoundError("Reminder not found.")
+            raise NotFoundError(tr("admin.service.reminder_not_found"))
         return reminder
 
     # ------------------------------------------------------------------ staff
@@ -177,16 +179,16 @@ class AdminService:
         ctx.require(Permission.ADMIN_EDIT)
         draft = self._check_staff(ctx, draft)
         if not self._repo(ctx).update_staff(staff_id, draft):
-            raise NotFoundError("Staff member not found.")
+            raise NotFoundError(tr("admin.service.staff_member_not_found"))
         self._audit(ctx, "admin.staff_edited", f"Edited staff record of {draft.name}" + ("" if draft.active else " (inactive)") + ".")
 
     def delete_staff(self, ctx: BusinessContext, staff_id: int) -> None:
         ctx.require(Permission.ADMIN_EDIT)
         found = next((s for s in self._repo(ctx).staff() if s.id == staff_id), None)
         if found is not None and ctx.repository(PayrollRepository).has_records_for_staff(staff_id):
-            raise ValidationError(f"{found.name} has attendance or payroll records, so the record stays. Mark them inactive instead.")
+            raise ValidationError(tr("admin.service.has_attendance_or_payroll_records_so", name=found.name))
         if found is None or not self._repo(ctx).delete_staff(staff_id):
-            raise NotFoundError("Staff member not found.")
+            raise NotFoundError(tr("admin.service.staff_member_not_found"))
         self._audit(ctx, "admin.staff_deleted", f"Deleted staff record of {found.name}; their tasks are now unassigned.")
 
     # ------------------------------------------------------------------ tasks
@@ -210,7 +212,7 @@ class AdminService:
         task = self._task(ctx, task_id)
         role = ctx.require_any(Permission.ADMIN_EDIT, Permission.ADMIN_VIEW)  # the role now, not when the page was drawn
         if not (role_has_permission(role, Permission.ADMIN_EDIT) or self.is_mine(ctx, task)):
-            raise PermissionDeniedError(f"Your role ({role.label}) can mark only tasks assigned to you as done.")
+            raise PermissionDeniedError(tr("admin.service.your_role_can_mark_only_tasks", label=role.label))
         if done:
             self._repo(ctx).set_task_status(task_id, Status.DONE, on=self.today(), by_user=ctx.principal.user.id, by_name=self._who(ctx))
             self._audit(ctx, "admin.task_completed", f"Marked task “{task.title}” done.")
@@ -252,7 +254,7 @@ class AdminService:
         ctx.require(Permission.ADMIN_EDIT)
         reminder = self._reminder(ctx, reminder_id)
         if not reminder.is_open:
-            raise ValidationError("This reminder is already done.")
+            raise ValidationError(tr("admin.service.this_reminder_is_already_done"))
         nxt = calc.next_occurrence(reminder.due_date, reminder.repeat, repeat_day=reminder.repeat_day, anchor=reminder.anchor_date)
         repo = self._repo(ctx)
         new_id = None
@@ -290,21 +292,21 @@ class AdminService:
                     if draft.link_id is None:
                         draft = replace(draft, link_kind=None)
                 done = (t.done_on, None, staff_names_done(t)) if t.done_on else None
-                repo.add_task(draft.validated(), created_by=(None, "Demo data"), status=Status.DONE if t.done_on else Status.OPEN,
+                repo.add_task(draft.validated(), created_by=(None, tr("admin.service.demo_data")), status=Status.DONE if t.done_on else Status.OPEN,
                               completed=done, is_demo=True, conn=conn)  # fmt: skip
             for r in reminders:
                 draft = r.draft.validated()
                 day, anchor = self._repeat_fields(draft)
-                repo.add_reminder(draft, repeat_day=day, anchor=anchor, series_id=None, created_by_name="Demo data",
+                repo.add_reminder(draft, repeat_day=day, anchor=anchor, series_id=None, created_by_name=tr("admin.service.demo_data"),
                                   status=Status.DONE if r.done_on else Status.OPEN,
-                                  completed=(r.done_on, "Demo data") if r.done_on else None, is_demo=True, conn=conn)  # fmt: skip
+                                  completed=(r.done_on, tr("admin.service.demo_data")) if r.done_on else None, is_demo=True, conn=conn)  # fmt: skip
         count = len(staff) + len(tasks) + len(reminders)
         self._audit(ctx, "admin.demo_loaded", f"Loaded DEMO DATA: {len(staff)} staff, {len(tasks)} tasks, {len(reminders)} reminders.")
         return count
 
 
 def staff_names_done(task: DemoTask) -> str:
-    return task.assignee_staff or "Demo data"
+    return task.assignee_staff or tr("admin.service.demo_data")
 
 
 __all__ = ["AdminService", "DemoReminder", "DemoTask", "DueToday"]

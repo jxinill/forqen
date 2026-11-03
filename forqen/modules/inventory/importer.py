@@ -14,6 +14,8 @@ changed until the import is confirmed.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -38,7 +40,7 @@ class ImportKind(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"purchases": "Purchases", "counts": "Stock counts"}[self.value]
+        return {"purchases": tr("inventory.importer.purchases"), "counts": tr("inventory.importer.stock_counts")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -50,26 +52,26 @@ class InventoryField:
 
 
 PURCHASE_FIELDS: tuple[InventoryField, ...] = (
-    InventoryField("reference", "Purchase reference", ("purchase reference", "bill no", "bill number", "invoice no", "invoice number",
+    InventoryField("reference", lt("inventory.importer.purchase_reference"), ("purchase reference", "bill no", "bill number", "invoice no", "invoice number",
                                                        "purchase no", "grn", "grn no", "reference", "ref")),
-    InventoryField("date", "Purchase date", ("purchase date", "bill date", "invoice date", "date"), True),
-    InventoryField("supplier", "Supplier", ("supplier", "supplier name", "vendor", "vendor name", "party", "seller")),
-    InventoryField("product", "Product", ("product", "item", "item name", "product name", "description", "material"), True),
-    InventoryField("quantity", "Quantity", ("quantity", "qty", "units", "nos"), True),
-    InventoryField("unit_cost", "Unit cost", ("unit cost", "cost", "rate", "purchase price", "price", "cost per unit"), True),
-    InventoryField("line_total", "Line total", ("line total", "amount", "line amount", "value", "item total")),
-    InventoryField("unit", "Unit", ("unit", "uom", "unit of measure")),
-    InventoryField("batch", "Batch reference", ("batch", "batch reference", "batch no", "batch number", "lot", "lot no")),
-    InventoryField("expiry", "Expiry date", ("expiry", "expiry date", "exp date", "best before", "use by")),
-    InventoryField("payment", "Paid in cash or by bank", ("payment", "paid by", "paid in", "payment mode", "mode of payment")),
+    InventoryField("date", lt("inventory.importer.purchase_date"), ("purchase date", "bill date", "invoice date", "date"), True),
+    InventoryField("supplier", lt("inventory.importer.supplier"), ("supplier", "supplier name", "vendor", "vendor name", "party", "seller")),
+    InventoryField("product", lt("inventory.importer.product"), ("product", "item", "item name", "product name", "description", "material"), True),
+    InventoryField("quantity", lt("inventory.importer.quantity"), ("quantity", "qty", "units", "nos"), True),
+    InventoryField("unit_cost", lt("inventory.importer.unit_cost"), ("unit cost", "cost", "rate", "purchase price", "price", "cost per unit"), True),
+    InventoryField("line_total", lt("inventory.importer.line_total"), ("line total", "amount", "line amount", "value", "item total")),
+    InventoryField("unit", lt("inventory.importer.unit"), ("unit", "uom", "unit of measure")),
+    InventoryField("batch", lt("inventory.importer.batch_reference"), ("batch", "batch reference", "batch no", "batch number", "lot", "lot no")),
+    InventoryField("expiry", lt("inventory.importer.expiry_date"), ("expiry", "expiry date", "exp date", "best before", "use by")),
+    InventoryField("payment", lt("inventory.importer.paid_in_cash_or_by_bank"), ("payment", "paid by", "paid in", "payment mode", "mode of payment")),
 )  # fmt: skip
 
 COUNT_FIELDS: tuple[InventoryField, ...] = (
-    InventoryField("product", "Product", ("product", "item", "item name", "product name", "description", "material"), True),
-    InventoryField("counted", "Counted quantity", ("counted quantity", "counted", "count", "quantity", "qty", "stock", "closing stock",
+    InventoryField("product", lt("inventory.importer.product"), ("product", "item", "item name", "product name", "description", "material"), True),
+    InventoryField("counted", lt("inventory.importer.counted_quantity"), ("counted quantity", "counted", "count", "quantity", "qty", "stock", "closing stock",
                                                    "physical stock", "on hand"), True),
-    InventoryField("date", "Count date", ("count date", "date", "stock date", "as of")),
-    InventoryField("unit", "Unit", ("unit", "uom", "unit of measure")),
+    InventoryField("date", lt("inventory.importer.count_date"), ("count date", "date", "stock date", "as of")),
+    InventoryField("unit", lt("inventory.importer.unit"), ("unit", "uom", "unit of measure")),
 )  # fmt: skip
 
 
@@ -124,7 +126,7 @@ class RecordStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"ready": "Ready", "duplicate": "Duplicate — skipped", "error": "Error — skipped"}[self.value]
+        return {"ready": tr("inventory.importer.ready"), "duplicate": tr("inventory.importer.duplicate_skipped"), "error": tr("inventory.importer.error_skipped")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -193,9 +195,9 @@ def _money(value: Any, label: str) -> int:
     try:
         paise = parse_amount(value)
     except (ValueError, ValidationError) as exc:
-        raise ValidationError(f"{label} “{_text(value)}” is not an amount.") from exc
+        raise ValidationError(tr("inventory.importer.is_not_an_amount", label=label, value=_text(value))) from exc
     if paise < 0:
-        raise ValidationError(f"{label} cannot be negative.")
+        raise ValidationError(tr("inventory.importer.cannot_be_negative", label=label))
     return paise
 
 
@@ -205,7 +207,7 @@ def _date(value: Any, options: InventoryParseOptions, label: str) -> date:
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
     if when > options.today:
-        raise ValidationError(f"{label} is in the future.")
+        raise ValidationError(tr("inventory.importer.is_in_the_future", label=label))
     return when
 
 
@@ -213,28 +215,28 @@ def _unit(row: dict[str, Any]) -> Unit:
     text = _text(row.get("unit"))
     unit = Unit.parse(text) if text else Unit.PIECE
     if unit is None:
-        raise ValidationError(f"Unit “{text}” is not recognised.")
+        raise ValidationError(tr("inventory.importer.unit_is_not_recognised", text=text))
     return unit
 
 
 def _purchase_line(row: dict[str, Any], date_format: DateFormat = DateFormat.DAY_FIRST) -> PurchaseLineDraft:
     product = _text(row.get("product"))
     if not product:
-        raise ValidationError("Product is missing.")
+        raise ValidationError(tr("inventory.importer.product_is_missing"))
     quantity = parse_quantity(cell_text(row.get("quantity")))
     given_total = row.get("cost_total")  # never from a file: a photo's line with its GST in the cost
-    cost = int(round_half_up(Decimal(given_total) / quantity)) if given_total is not None else _money(row.get("unit_cost"), "Unit cost")
+    cost = int(round_half_up(Decimal(given_total) / quantity)) if given_total is not None else _money(row.get("unit_cost"), tr("inventory.importer.unit_cost"))
     expected = given_total if given_total is not None else line_total(quantity, cost)
     if _text(row.get("line_total")):
-        given = _money(row.get("line_total"), "Line total")
+        given = _money(row.get("line_total"), tr("inventory.importer.line_total"))
         if given != expected:
-            raise ValidationError(f"Line total {rupees_text(given)} does not equal quantity × unit cost ({rupees_text(expected)}).")
+            raise ValidationError(tr("inventory.importer.line_total_does_not_equal_quantity", given=rupees_text(given), expected=rupees_text(expected)))
     expiry = None
     if _text(row.get("expiry")):
         try:
             expiry = parse_date(row.get("expiry"), date_format)
         except ValueError as exc:
-            raise ValidationError(f"Expiry date: {exc}") from exc
+            raise ValidationError(tr("inventory.importer.expiry_date_2", exc=exc)) from exc
     unit = _unit(row)
     return PurchaseLineDraft(product, quantity, cost, expected, unit, unit if _text(row.get("unit")) else None, _text(row.get("batch")), expiry, given_total is not None)
 
@@ -247,7 +249,7 @@ def _payment(value: Any) -> str:
         return "cash"
     if text in ("bank", "by bank", "paid by bank", "upi", "neft", "rtgs", "imps", "cheque", "card"):
         return "bank"
-    raise ValidationError(f"Payment “{_text(value)}” is not cash or bank.")
+    raise ValidationError(tr("inventory.importer.payment_is_not_cash_or_bank", value=_text(value)))
 
 
 def validate_purchase_rows(
@@ -259,7 +261,7 @@ def validate_purchase_rows(
     known_suppliers: Iterable[str] = (),
 ) -> PurchaseValidationReport:
     if len(rows) > MAX_RECORDS * 10:
-        raise ValidationError("The file has too many rows for one import.")
+        raise ValidationError(tr("inventory.importer.the_file_has_too_many_rows"))
     existing = set(existing_fingerprints)
     tracks = {name_key(n): t for n, t in known_products.items()}
     suppliers = {name_key(n) for n in known_suppliers}
@@ -276,11 +278,11 @@ def validate_purchase_rows(
     for group in groups.values():
         numbers = tuple(r["row"] for r in group)
         try:
-            when = _date(group[0].get("date"), options, "Purchase date")
+            when = _date(group[0].get("date"), options, tr("inventory.importer.purchase_date"))
             supplier = _text(group[0].get("supplier"))
             for other in group[1:]:
                 if _date(other.get("date"), options, "Purchase date") != when or name_key(_text(other.get("supplier"))) != name_key(supplier):
-                    raise ValidationError("Rows of this purchase disagree on date or supplier.")
+                    raise ValidationError(tr("inventory.importer.rows_of_this_purchase_disagree_on"))
             lines = tuple(_purchase_line(r, options.date_format) for r in group)
             draft = PurchaseDraft(when, sum(line.line_total_paise for line in lines), lines, supplier,
                                   _text(group[0].get("reference")), _payment(group[0].get("payment"))).validated()  # fmt: skip
@@ -290,10 +292,10 @@ def validate_purchase_rows(
         fingerprint = draft.fingerprint()
         if fingerprint in existing:
             checks.append(PurchaseCheck(numbers, RecordStatus.DUPLICATE, draft, fingerprint,
-                                        ("Already imported: same date, supplier, reference and lines.",)))  # fmt: skip
+                                        (tr("inventory.importer.already_imported_same_date_supplier_referenc"),)))  # fmt: skip
             continue
         if fingerprint in seen:
-            checks.append(PurchaseCheck(numbers, RecordStatus.DUPLICATE, draft, fingerprint, ("Repeated in this file.",)))
+            checks.append(PurchaseCheck(numbers, RecordStatus.DUPLICATE, draft, fingerprint, (tr("inventory.importer.repeated_in_this_file"),)))
             continue
         seen.add(fingerprint)
         checks.append(PurchaseCheck(numbers, RecordStatus.READY, draft, fingerprint))
@@ -306,7 +308,7 @@ def validate_purchase_rows(
             elif not tracks[key]:
                 start.setdefault(key, line.product_name)
     if len(checks) > MAX_RECORDS:
-        raise ValidationError(f"The file has more than {MAX_RECORDS:,} purchases. Split it into smaller files.")
+        raise ValidationError(tr("inventory.importer.the_file_has_more_than_purchases", MAX_RECORDS=MAX_RECORDS))
     checks.sort(key=lambda c: c.rows[0])
     return PurchaseValidationReport(len(rows), tuple(checks), tuple(sorted(new_products.values(), key=lambda p: p.name.lower())),
                                     tuple(sorted(new_suppliers.values(), key=str.lower)), tuple(sorted(start.values(), key=str.lower)))  # fmt: skip
@@ -320,7 +322,7 @@ def validate_count_rows(
     known_products: Mapping[str, bool] = {},  # noqa: B006 - read only: product name -> tracks stock?
 ) -> CountValidationReport:
     if len(rows) > MAX_RECORDS:
-        raise ValidationError(f"The file has more than {MAX_RECORDS:,} rows. Split it into smaller files.")
+        raise ValidationError(tr("inventory.importer.the_file_has_more_than_rows", MAX_RECORDS=MAX_RECORDS))
     existing = set(existing_fingerprints)
     tracks = {name_key(n): t for n, t in known_products.items()}
     checks: list[CountCheck] = []
@@ -330,14 +332,14 @@ def validate_count_rows(
         try:
             product = _text(row.get("product"))
             if not product:
-                raise ValidationError("Product is missing.")
-            when = _date(row.get("date"), options, "Count date") if _text(row.get("date")) else options.today
+                raise ValidationError(tr("inventory.importer.product_is_missing"))
+            when = _date(row.get("date"), options, tr("inventory.importer.count_date")) if _text(row.get("date")) else options.today
             draft = CountDraft(product, cell_text(row.get("counted")), when, _unit(row)).validated()
             key = name_key(product)
             if key in tracks and not tracks[key]:
-                raise ValidationError(f"{product} does not track stock. Turn on stock tracking for it first.")
+                raise ValidationError(tr("inventory.importer.does_not_track_stock_turn_on", product=product))
             if (key, when) in seen:
-                raise ValidationError(f"{product} is counted more than once for {when:%d %b %Y} in this file.")
+                raise ValidationError(tr("inventory.importer.is_counted_more_than_once_for", product=product, when=when))
         except ValidationError as exc:
             checks.append(CountCheck(row["row"], RecordStatus.ERROR, None, messages=(exc.user_message,)))
             continue
@@ -345,7 +347,7 @@ def validate_count_rows(
         fingerprint = draft.fingerprint()
         if fingerprint in existing:
             checks.append(CountCheck(row["row"], RecordStatus.DUPLICATE, draft, fingerprint,
-                                     ("Already imported: same product, date and counted quantity.",)))  # fmt: skip
+                                     (tr("inventory.importer.already_imported_same_product_date_and"),)))  # fmt: skip
             continue
         checks.append(CountCheck(row["row"], RecordStatus.READY, draft, fingerprint))
         if key not in tracks:

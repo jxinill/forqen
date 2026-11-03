@@ -15,6 +15,8 @@ the wording says so.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -30,9 +32,9 @@ DEFAULT_RISE_PERCENT = 5
 AVERAGE_DAYS = 90
 RECENT_RISE_DAYS = 90
 COMPARISON_DAYS = 180
-MARGIN_ASSUMPTION = "This assumes your selling price stays the same."
+MARGIN_ASSUMPTION = lt("inventory.prices.this_assumes_your_selling_price_stays")
 COMPARE_LAST, COMPARE_AVERAGE = "last", "average"
-COMPARE_LABELS = {COMPARE_LAST: "last purchase", COMPARE_AVERAGE: "90 day average"}
+COMPARE_LABELS = {COMPARE_LAST: "last purchase", COMPARE_AVERAGE: lt("inventory.prices.90_day_average")}
 
 
 def default_compare(tracks_expiry: bool) -> str:
@@ -129,7 +131,7 @@ def price_rises(points: Iterable[CostPoint], today: date, threshold_percent: int
             if rule.compare == COMPARE_LAST and previous is not None and change_percent(point.unit_cost_paise, previous.unit_cost_paise) >= threshold:
                 old, basis = Decimal(previous.unit_cost_paise), "previous purchase"
             elif rule.compare == COMPARE_AVERAGE and average is not None and change_percent(point.unit_cost_paise, average) >= threshold:
-                old, basis = average, "90-day average"
+                old, basis = average, tr("inventory.prices.90_day_average_2")
             if old is None:
                 continue
             if change_percent(lowest_since, old) >= threshold:  # otherwise the price has come back down since

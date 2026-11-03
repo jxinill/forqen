@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import date
@@ -41,11 +43,11 @@ class MetricsService:
         metric_key: str,
         raw: Mapping[str, Any],
         *,
-        currency: str = "INR",
+        currency: str = lt("finance.metrics.service.inr"),
         confirmations: Mapping[str, bool] | None = None,
     ) -> MetricResult:
         if currency not in CURRENCIES:
-            raise ValidationError(f"Unsupported currency {currency}.")
+            raise ValidationError(tr("finance.metrics.service.unsupported_currency", currency=currency))
         return evaluate(get_metric(metric_key), raw, currency=currency, confirmations=confirmations)
 
     def imported_figures(
@@ -56,7 +58,7 @@ class MetricsService:
         *,
         cogs_categories: Iterable[str] = (),
         ad_categories: Iterable[str] = (),
-        currency: str = "INR",
+        currency: str = lt("finance.metrics.service.inr"),
     ) -> ImportedFigures:
         ctx.require(Permission.FINANCE_VIEW)
         return build_imported_figures(
@@ -85,14 +87,14 @@ class MetricsService:
         ctx.require(Permission.FINANCE_EDIT)
         name = clean_text(draft.name)
         if not name:
-            raise ValidationError("Give the calculation a name.")
+            raise ValidationError(tr("finance.metrics.service.give_the_calculation_a_name"))
         if len(name) > NAME_MAX_LENGTH:
-            raise ValidationError(f"The name must be at most {NAME_MAX_LENGTH} characters.")
+            raise ValidationError(tr("finance.metrics.service.the_name_must_be_at_most", NAME_MAX_LENGTH=NAME_MAX_LENGTH))
         if draft.currency not in CURRENCIES:
-            raise ValidationError(f"Unsupported currency {draft.currency}.")
+            raise ValidationError(tr("finance.metrics.service.unsupported_currency", currency=draft.currency))
         metric = get_metric(draft.metric_key)
         if draft.data_source is not DataSource.MANUAL and draft.currency != "INR":
-            raise ValidationError("Calculations using imported records (INR) cannot be saved in another currency.")
+            raise ValidationError(tr("finance.metrics.service.calculations_using_imported_records_inr_cann"))
 
         # Never trust a client-side result: recalculate from the saved inputs.
         result = self.calculate(
@@ -102,7 +104,7 @@ class MetricsService:
             confirmations=draft.confirmations,
         )
         if not result.is_available:
-            raise ValidationError(f"Only calculated results can be saved. {result.message}")
+            raise ValidationError(tr("finance.metrics.service.only_calculated_results_can_be_saved", message=result.message))
         clean = replace(
             draft,
             name=name,

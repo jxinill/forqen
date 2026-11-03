@@ -9,6 +9,8 @@ Imported records are INR. Using them with any other currency is refused, to avoi
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -20,7 +22,7 @@ from forqen.errors import ValidationError
 from ..calculations import InvoiceView, compute_totals
 from ..models import PaymentStatus, Transaction, TransactionType
 
-RECORDS_CURRENCY = "INR"
+RECORDS_CURRENCY = lt("finance.metrics.sources.inr")
 DAYS_PER_MONTH = Decimal("30.4375")  # 365.25 / 12
 
 # Single source of truth: TransactionType.cash_direction (transfers between own accounts are neither).
@@ -36,9 +38,7 @@ def rupees(paise: int) -> Decimal:
 def check_currency(currency: str) -> None:
     if currency != RECORDS_CURRENCY:
         raise ValidationError(
-            f"Your imported records are in {RECORDS_CURRENCY}, but the calculator currency is {currency}. "
-            f"Switch the currency to {RECORDS_CURRENCY} to use imported records, or enter values manually. "
-            "Forqen does not convert currencies."
+            tr("finance.metrics.sources.your_imported_records_are_in_but", RECORDS_CURRENCY=RECORDS_CURRENCY, currency=currency)
         )
 
 
@@ -106,8 +106,8 @@ def previous_period(start: date, end: date) -> tuple[date, date]:
 
 
 def _aging(views: Sequence[InvoiceView]) -> ReceivablesAging:
-    edges = (("Not yet due", 0, 0), ("1–30 days overdue", 1, 30), ("31–60 days overdue", 31, 60),
-             ("61–90 days overdue", 61, 90), ("Over 90 days overdue", 91, 10**9))  # fmt: skip
+    edges = ((tr("finance.metrics.sources.not_yet_due"), 0, 0), (tr("finance.metrics.sources.1_30_days_overdue"), 1, 30), (tr("finance.metrics.sources.31_60_days_overdue"), 31, 60),
+             (tr("finance.metrics.sources.61_90_days_overdue"), 61, 90), (tr("finance.metrics.sources.over_90_days_overdue"), 91, 10**9))  # fmt: skip
     open_views = [v for v in views if v.outstanding_paise > 0]
     buckets = []
     for label, low, high in edges:
@@ -133,10 +133,10 @@ def build_imported_figures(
 ) -> ImportedFigures:
     check_currency(currency)
     if end < start:
-        raise ValidationError("The period end date is before its start date.")
+        raise ValidationError(tr("finance.metrics.sources.the_period_end_date_is_before"))
     cogs_set, ad_set = frozenset(cogs_categories), frozenset(ad_categories)
     if cogs_set & ad_set:
-        raise ValidationError("A category cannot be both cost of goods sold and advertising.")
+        raise ValidationError(tr("finance.metrics.sources.a_category_cannot_be_both_cost"))
 
     period = f"{start:%d %b %Y} – {end:%d %b %Y}"
     prev_start, prev_end = previous_period(start, end)
@@ -150,14 +150,14 @@ def build_imported_figures(
             values[key] = ImportedValue(value, f"{definition} · {period}")
 
     if not in_period:
-        unavailable["*"] = f"No imported transactions between {period}."
+        unavailable["*"] = tr("finance.metrics.sources.no_imported_transactions_between", period=period)
     else:
         totals = compute_totals(in_period)
         put(("revenue", "total_revenue", "current_revenue", "current_sales"), rupees(totals.revenue_paise),
-            "Revenue from imported records (Income − Refunds to customers)")
+            tr("finance.metrics.sources.revenue_from_imported_records_income_refunds"))
         put(("current_expenses", "total_expenses"), rupees(totals.expenses_paise),
-            "Expenses from imported records (Expense − Refunds from suppliers)")
-        put(("net_profit",), rupees(totals.net_profit_paise), "Net profit from imported records (Revenue − Expenses)")
+            tr("finance.metrics.sources.expenses_from_imported_records_expense_refun"))
+        put(("net_profit",), rupees(totals.net_profit_paise), tr("finance.metrics.sources.net_profit_from_imported_records_revenue"))
 
         def expense_in(categories: frozenset[str]) -> Decimal:
             selected = [t for t in in_period if t.category in categories]
@@ -165,57 +165,57 @@ def build_imported_figures(
 
         if cogs_set:
             cogs = expense_in(cogs_set)
-            put(("cogs",), cogs, f"Expenses in categories you marked as COGS ({', '.join(sorted(cogs_set))})")
+            put(("cogs",), cogs, tr("finance.metrics.sources.expenses_in_categories_you_marked_as", cogs_set=', '.join(sorted(cogs_set))))
             put(("operating_expenses",), rupees(totals.expenses_paise) - cogs,
-                "All other expenses from imported records (total expenses − COGS categories)")
+                tr("finance.metrics.sources.all_other_expenses_from_imported_records"))
         else:
-            unavailable["cogs"] = unavailable["operating_expenses"] = "Choose which categories are cost of goods sold."
+            unavailable["cogs"] = unavailable["operating_expenses"] = tr("finance.metrics.sources.choose_which_categories_are_cost_of")
         if ad_set:
-            put(("ad_spend",), expense_in(ad_set), f"Expenses in categories you marked as advertising ({', '.join(sorted(ad_set))})")
+            put(("ad_spend",), expense_in(ad_set), tr("finance.metrics.sources.expenses_in_categories_you_marked_as_2", ad_set=', '.join(sorted(ad_set))))
         else:
-            unavailable["ad_spend"] = "Choose which categories are advertising spend."
+            unavailable["ad_spend"] = tr("finance.metrics.sources.choose_which_categories_are_advertising_spen")
 
         income = [t for t in in_period if t.txn_type is TransactionType.INCOME]
         if income:
-            put(("orders",), Decimal(len(income)), "Number of Income transactions (each counted as one sale: a stand-in for the number of sales)")
+            put(("orders",), Decimal(len(income)), tr("finance.metrics.sources.number_of_income_transactions_each_counted"))
         customers = {t.counterparty.strip().lower() for t in income if t.counterparty.strip()}
         if customers:
-            put(("unique_customers",), Decimal(len(customers)), "Different customer names on Income transactions (approximate)")
+            put(("unique_customers",), Decimal(len(customers)), tr("finance.metrics.sources.different_customer_names_on_income_transacti"))
         else:
-            unavailable["unique_customers"] = "Income transactions have no customer names."
+            unavailable["unique_customers"] = tr("finance.metrics.sources.income_transactions_have_no_customer_names")
 
         paid = [t for t in in_period if t.payment_status is not PaymentStatus.PENDING]
         cash_in = sum(t.amount_paise for t in paid if t.txn_type in CASH_IN_TYPES)
         cash_out = sum(t.amount_paise for t in paid if t.txn_type in CASH_OUT_TYPES)
-        cash_note = "transactions not marked Pending; transfers between own accounts excluded"
-        put(("cash_inflows",), rupees(cash_in), f"Money received ({cash_note})")
-        put(("cash_outflows",), rupees(cash_out), f"Money paid out ({cash_note})")
+        cash_note = tr("finance.metrics.sources.transactions_not_marked_pending_transfers_be")
+        put(("cash_inflows",), rupees(cash_in), tr("finance.metrics.sources.money_received", cash_note=cash_note))
+        put(("cash_outflows",), rupees(cash_out), tr("finance.metrics.sources.money_paid_out", cash_note=cash_note))
 
         def paid_of(*types: TransactionType) -> int:
             return sum(t.amount_paise for t in paid if t.txn_type in types)
 
         put(("cash_from_customers",), rupees(paid_of(TransactionType.INCOME) - paid_of(TransactionType.REFUND_TO_CUSTOMER)),
-            "Income received minus refunds paid to customers (not marked Pending)")
+            tr("finance.metrics.sources.income_received_minus_refunds_paid_to"))
         put(("cash_paid_operating",), rupees(paid_of(TransactionType.EXPENSE) - paid_of(TransactionType.REFUND_FROM_SUPPLIER)),
-            "Expenses paid minus supplier refunds (not marked Pending)")
-        put(("taxes_paid",), rupees(paid_of(TransactionType.TAX_PAYMENT)), "Tax payments (not marked Pending)")
+            tr("finance.metrics.sources.expenses_paid_minus_supplier_refunds_not"))
+        put(("taxes_paid",), rupees(paid_of(TransactionType.TAX_PAYMENT)), tr("finance.metrics.sources.tax_payments_not_marked_pending"))
 
         months = Decimal((end - start).days + 1) / DAYS_PER_MONTH
-        put(("months",), months.quantize(Decimal("0.01")), f"Length of the period in months ({(end - start).days + 1} days)")
-        put(("days_in_period",), Decimal((end - start).days + 1), "Days in the selected period")
+        put(("months",), months.quantize(Decimal("0.01")), tr("finance.metrics.sources.length_of_the_period_in_months", value=(end - start).days + 1))
+        put(("days_in_period",), Decimal((end - start).days + 1), tr("finance.metrics.sources.days_in_the_selected_period"))
         burn = (rupees(cash_out) - rupees(cash_in)) / months
         put(("monthly_net_burn",), burn.quantize(Decimal("0.01")),
-            "(Cash outflows − Cash inflows) ÷ months. Zero or negative means cash is not falling")
+            tr("finance.metrics.sources.cash_outflows_cash_inflows_months_zero"))
 
     if in_previous:
         prev = compute_totals(in_previous)
         prev_label = f"{prev_start:%d %b %Y} – {prev_end:%d %b %Y}"
         for key in ("previous_revenue", "previous_sales"):
-            values[key] = ImportedValue(rupees(prev.revenue_paise), f"Revenue in the previous period of equal length · {prev_label}")
-        values["previous_expenses"] = ImportedValue(rupees(prev.expenses_paise), f"Expenses in the previous period of equal length · {prev_label}")
+            values[key] = ImportedValue(rupees(prev.revenue_paise), tr("finance.metrics.sources.revenue_in_the_previous_period_of", prev_label=prev_label))
+        values["previous_expenses"] = ImportedValue(rupees(prev.expenses_paise), tr("finance.metrics.sources.expenses_in_the_previous_period_of", prev_label=prev_label))
     else:
         unavailable["previous_revenue"] = unavailable["previous_sales"] = unavailable["previous_expenses"] = (
-            f"No imported transactions in the previous period ({prev_start:%d %b %Y} – {prev_end:%d %b %Y})."
+            tr("finance.metrics.sources.no_imported_transactions_in_the_previous", prev_start=prev_start, prev_end=prev_end)
         )
 
     pending_expenses = [t for t in in_period if t.payment_status is PaymentStatus.PENDING and t.txn_type is TransactionType.EXPENSE]

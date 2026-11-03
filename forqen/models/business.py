@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import re
 from dataclasses import dataclass
 from enum import StrEnum
@@ -23,16 +25,16 @@ class Currency:
 
 
 # Forqen launches for India. Add entries here to support more markets.
-SUPPORTED_COUNTRIES: dict[str, Country] = {"IN": Country("IN", "India")}
-SUPPORTED_CURRENCIES: dict[str, Currency] = {"INR": Currency("INR", "Indian Rupee", "₹")}
+SUPPORTED_COUNTRIES: dict[str, Country] = {"IN": Country(lt("models.business.in"), lt("models.business.india"))}
+SUPPORTED_CURRENCIES: dict[str, Currency] = {"INR": Currency(lt("models.business.inr"), lt("models.business.indian_rupee"), "₹")}
 
 INDIAN_STATES_AND_UTS: tuple[str, ...] = (
-    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
-    "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa",
-    "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
-    "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
-    "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim",
-    "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    lt("models.business.andaman_and_nicobar_islands"), lt("models.business.andhra_pradesh"), lt("models.business.arunachal_pradesh"), lt("models.business.assam"), lt("models.business.bihar"),
+    lt("models.business.chandigarh"), lt("models.business.chhattisgarh"), lt("models.business.dadra_and_nagar_haveli_and_daman"), lt("models.business.delhi"), lt("models.business.goa"),
+    lt("models.business.gujarat"), lt("models.business.haryana"), lt("models.business.himachal_pradesh"), lt("models.business.jammu_and_kashmir"), lt("models.business.jharkhand"), lt("models.business.karnataka"),
+    lt("models.business.kerala"), lt("models.business.ladakh"), lt("models.business.lakshadweep"), lt("models.business.madhya_pradesh"), lt("models.business.maharashtra"), lt("models.business.manipur"), lt("models.business.meghalaya"),
+    lt("models.business.mizoram"), lt("models.business.nagaland"), lt("models.business.odisha"), lt("models.business.puducherry"), lt("models.business.punjab"), lt("models.business.rajasthan"), lt("models.business.sikkim"),
+    lt("models.business.tamil_nadu"), lt("models.business.telangana"), lt("models.business.tripura"), lt("models.business.uttar_pradesh"), lt("models.business.uttarakhand"), lt("models.business.west_bengal"),
 )  # fmt: skip
 
 
@@ -50,18 +52,18 @@ class BusinessType(StrEnum):
 
 
 _BUSINESS_TYPE_LABELS = {
-    BusinessType.WHOLESALE_TRADING: "Trader or wholesaler",
-    BusinessType.RETAIL: "Shop or retail",
-    BusinessType.FOOD_AND_HOSPITALITY: "Restaurant or food",
-    BusinessType.MANUFACTURING: "Manufacturer",
-    BusinessType.SERVICES: "Services",
-    BusinessType.OTHER: "Other",
+    BusinessType.WHOLESALE_TRADING: lt("models.business.trader_or_wholesaler"),
+    BusinessType.RETAIL: lt("models.business.shop_or_retail"),
+    BusinessType.FOOD_AND_HOSPITALITY: lt("models.business.restaurant_or_food"),
+    BusinessType.MANUFACTURING: lt("models.business.manufacturer"),
+    BusinessType.SERVICES: lt("models.business.services"),
+    BusinessType.OTHER: lt("models.business.other"),
 }
 # The order setup offers them in.
 BUSINESS_TYPE_CHOICES = (BusinessType.WHOLESALE_TRADING, BusinessType.RETAIL, BusinessType.FOOD_AND_HOSPITALITY,
                          BusinessType.MANUFACTURING, BusinessType.SERVICES, BusinessType.OTHER)  # fmt: skip
-MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-               "November", "December")  # fmt: skip
+MONTH_NAMES = (lt("models.business.january"), lt("models.business.february"), lt("models.business.march"), lt("models.business.april"), lt("models.business.may"), lt("models.business.june"), lt("models.business.july"), lt("models.business.august"), lt("models.business.september"), lt("models.business.october"),
+               lt("models.business.november"), lt("models.business.december"))  # fmt: skip
 
 NAME_MIN_LENGTH = 2
 NAME_MAX_LENGTH = 120
@@ -89,29 +91,29 @@ class BusinessProfileInput:
 
         name = _clean(self.name)
         if not NAME_MIN_LENGTH <= len(name) <= NAME_MAX_LENGTH:
-            errors.append(f"Business name must be {NAME_MIN_LENGTH}–{NAME_MAX_LENGTH} characters.")
+            errors.append(tr("models.business.business_name_must_be_characters", NAME_MIN_LENGTH=NAME_MIN_LENGTH, NAME_MAX_LENGTH=NAME_MAX_LENGTH))
 
         country = _clean(self.country_code).upper()
         if country not in SUPPORTED_COUNTRIES:
-            errors.append(f"Country {country or '(blank)'} is not supported yet.")
+            errors.append(tr("models.business.country_is_not_supported_yet", value=country or '(blank)'))
 
         currency = _clean(self.currency_code).upper()
         if currency not in SUPPORTED_CURRENCIES:
-            errors.append(f"Currency {currency or '(blank)'} is not supported yet.")
+            errors.append(tr("models.business.currency_is_not_supported_yet", value=currency or '(blank)'))
 
         try:
             business_type = BusinessType(self.business_type)
         except ValueError:
             business_type = BusinessType.OTHER
-            errors.append("Choose a valid business type.")
+            errors.append(tr("models.business.choose_a_valid_business_type"))
 
         state = _clean(self.state)
         if state and country == "IN" and state not in INDIAN_STATES_AND_UTS:
-            errors.append("Choose a valid Indian state or union territory.")
+            errors.append(tr("models.business.choose_a_valid_indian_state_or"))
 
         city = _clean(self.city)
         if len(city) > LOCATION_MAX_LENGTH:
-            errors.append(f"City must be at most {LOCATION_MAX_LENGTH} characters.")
+            errors.append(tr("models.business.city_must_be_at_most_characters", LOCATION_MAX_LENGTH=LOCATION_MAX_LENGTH))
 
         if errors:
             raise ValidationError(" ".join(errors))
@@ -136,8 +138,8 @@ class InvoiceProfile:
     bank_name: str = ""
     payment_terms_days: int = 15
     invoice_notes: str = ""
-    invoice_prefix: str = "INV"
-    quotation_prefix: str = "QT"
+    invoice_prefix: str = lt("models.business.inv")
+    quotation_prefix: str = lt("models.business.qt")
 
     def validated(self) -> InvoiceProfile:
         from .gst import normalise_gstin, state_name
@@ -145,31 +147,31 @@ class InvoiceProfile:
         def clean(text: str, limit: int, label: str) -> str:
             value = " ".join((text or "").split())
             if len(value) > limit:
-                raise ValidationError(f"{label} can be at most {limit} characters.")
+                raise ValidationError(tr("models.business.can_be_at_most_characters", label=label, limit=limit))
             return value
 
         address = "\n".join(" ".join(line.split()) for line in (self.address or "").splitlines() if line.strip())
         if len(address) > 300:
-            raise ValidationError("The address can be at most 300 characters.")
+            raise ValidationError(tr("models.business.the_address_can_be_at_most"))
         state = state_name(self.state)
         account = "".join((self.bank_account_number or "").split())
         if account and not (account.isdigit() and 6 <= len(account) <= 20):
-            raise ValidationError("A bank account number has 6 to 20 digits.")
+            raise ValidationError(tr("models.business.a_bank_account_number_has_6"))
         ifsc = "".join((self.bank_ifsc or "").split()).upper()
         if ifsc and not _IFSC.fullmatch(ifsc):
-            raise ValidationError("An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits (for example SBIN0001234).")
+            raise ValidationError(tr("models.business.an_ifsc_has_11_characters_4"))
         if not 0 <= int(self.payment_terms_days) <= 365:
-            raise ValidationError("Payment terms must be between 0 and 365 days.")
+            raise ValidationError(tr("models.business.payment_terms_must_be_between_0"))
         prefixes = []
-        for prefix, label in ((self.invoice_prefix, "Invoice prefix"), (self.quotation_prefix, "Quotation prefix")):
+        for prefix, label in ((self.invoice_prefix, tr("models.business.invoice_prefix")), (self.quotation_prefix, tr("models.business.quotation_prefix"))):
             prefix = (prefix or "").strip()
             if not _PREFIX.fullmatch(prefix):
-                raise ValidationError(f"{label}: 1 to 12 letters, digits or dashes, for example JE or INV.")
+                raise ValidationError(tr("models.business.1_to_12_letters_digits_or", label=label))
             prefixes.append(prefix)
         if prefixes[0].lower() == prefixes[1].lower():
-            raise ValidationError("Invoices and quotations need different prefixes.")
-        return InvoiceProfile(clean(self.legal_name, 120, "Legal name"), address, state, normalise_gstin(self.gstin, state),
-                              clean(self.bank_account_name, 120, "Account name"), account, ifsc, clean(self.bank_name, 80, "Bank name"),
+            raise ValidationError(tr("models.business.invoices_and_quotations_need_different_prefi"))
+        return InvoiceProfile(clean(self.legal_name, 120, tr("models.business.legal_name")), address, state, normalise_gstin(self.gstin, state),
+                              clean(self.bank_account_name, 120, tr("models.business.account_name")), account, ifsc, clean(self.bank_name, 80, tr("models.business.bank_name")),
                               int(self.payment_terms_days), (self.invoice_notes or "").strip()[:500], prefixes[0], prefixes[1])  # fmt: skip
 
 
@@ -202,8 +204,8 @@ class BusinessProfile:
     bank_name: str = ""
     payment_terms_days: int = 15
     invoice_notes: str = ""
-    invoice_prefix: str = "INV"
-    quotation_prefix: str = "QT"
+    invoice_prefix: str = lt("models.business.inv")
+    quotation_prefix: str = lt("models.business.qt")
 
     @property
     def invoice_name(self) -> str:
