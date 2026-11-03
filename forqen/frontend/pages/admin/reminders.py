@@ -3,6 +3,8 @@ delete. Reminders appear only in Forqen."""
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from datetime import timedelta
 
 import streamlit as st
@@ -17,21 +19,20 @@ from ...design.formatting import md, md_html
 from ...state import flash, show_flash
 from .common import REMINDERS_STAY_HERE, admin_eyebrow, can_edit, day, demo_notice, view_only
 
-FILTERS = ("Upcoming", "Overdue", "Repeating", "Done", "All")
+FILTERS = (lt("admin.reminders.upcoming"), lt("admin.reminders.overdue"), lt("admin.reminders.repeating"), lt("admin.reminders.done"), lt("admin.reminders.all"))
 UPCOMING_DAYS = 30
 
 
 def _form(services: AppServices, ctx: BusinessContext, key: str, reminder: Reminder | None = None) -> None:
     with st.form(key, border=True, clear_on_submit=reminder is None):
-        title = st.text_input("Title", value=reminder.title if reminder else "", max_chars=120, placeholder="e.g. Pay shop rent")
+        title = st.text_input(tr("admin.reminders.title"), value=reminder.title if reminder else "", max_chars=120, placeholder=tr("admin.reminders.e_g_pay_shop_rent"))
         left, right = st.columns(2)
-        due = left.date_input("Due date", value=reminder.due_date if reminder else services.admin.today(), format="DD/MM/YYYY")
-        repeat = right.selectbox("Repeats", list(Repeat), index=list(Repeat).index(reminder.repeat) if reminder else 0,
+        due = left.date_input(tr("admin.reminders.due_date"), value=reminder.due_date if reminder else services.admin.today(), format="DD/MM/YYYY")
+        repeat = right.selectbox(tr("admin.reminders.repeats"), list(Repeat), index=list(Repeat).index(reminder.repeat) if reminder else 0,
                                  format_func=lambda r: r.label,
-                                 help="Monthly repeats on the due date's day (the month's last day when shorter); yearly on its "
-                                      "day and month. Marking it done adds the next date.")  # fmt: skip
-        notes = st.text_area("Notes (optional)", value=reminder.notes if reminder else "", max_chars=500, height=70)
-        submitted = st.form_submit_button("Save reminder" if reminder else "Add reminder", type="primary")
+                                 help=tr("admin.reminders.monthly_repeats_on_the_due_date"))  # fmt: skip
+        notes = st.text_area(tr("admin.reminders.notes_optional"), value=reminder.notes if reminder else "", max_chars=500, height=70)
+        submitted = st.form_submit_button(tr("admin.reminders.save_reminder") if reminder else tr("admin.reminders.add_reminder"), type="primary")
     if submitted:
         try:
             draft = ReminderDraft(title, due, repeat, notes)
@@ -42,7 +43,7 @@ def _form(services: AppServices, ctx: BusinessContext, key: str, reminder: Remin
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash("Reminder saved. It is recorded in the activity log.")
+        flash(tr("admin.reminders.reminder_saved_it_is_recorded_in"))
         st.rerun()
 
 
@@ -52,37 +53,37 @@ def _card(services: AppServices, ctx: BusinessContext, r: Reminder) -> None:
     if r.repeat is not Repeat.NONE:
         tags.append(badge(r.repeat.label, "info"))
     if r.is_open and r.due_date < today:
-        tags.append(badge(f"Overdue · {(today - r.due_date).days} days", "warning", dot=True))
+        tags.append(badge(tr("admin.reminders.overdue_days", days=(today - r.due_date).days), "warning", dot=True))
     elif r.is_open and r.due_date == today:
-        tags.append(badge("Due today", "info", dot=True))
+        tags.append(badge(tr("admin.reminders.due_today"), "info", dot=True))
     if not r.is_open:
-        tags.append(badge("Done", "success"))
+        tags.append(badge(tr("admin.reminders.done"), "success"))
     with st.container(border=True, key=f"adm_rem_{r.id}"):
         st.markdown(f"**{md_html(r.title)}** " + " ".join(tags), unsafe_allow_html=True)  # the title is escaped; badges are HTML
-        meta = [f"Due: {day(r.due_date)}"]
+        meta = [tr("admin.reminders.due", due_date=day(r.due_date))]
         if not r.is_open:
-            meta.append(f"Done {day(r.completed_on)} by {md(r.completed_by_name or '—')}")
+            meta.append(tr("admin.reminders.done_by", completed_on=day(r.completed_on), value=md(r.completed_by_name or '—')))
         st.caption(" · ".join(meta))
         if r.notes:
             st.caption(md(r.notes))
         if can_edit(ctx):
             cols = st.columns([1.2, 1, 1, 3])
-            if r.is_open and cols[0].button("Mark done", key=f"adm_rdone_{r.id}", icon=":material/check:"):
+            if r.is_open and cols[0].button(tr("admin.reminders.mark_done"), key=f"adm_rdone_{r.id}", icon=":material/check:"):
                 nxt = services.admin.complete_reminder(ctx, r.id)
-                flash("Reminder done." + (" The next one has been added." if nxt else ""))
+                flash(tr("admin.reminders.reminder_done") + (tr("admin.reminders.the_next_one_has_been_added") if nxt else ""))
                 st.rerun()
-            with cols[1].popover("Edit", icon=":material/edit:"):
+            with cols[1].popover(tr("admin.reminders.edit"), icon=":material/edit:"):
                 _form(services, ctx, f"adm_redit_{r.id}", r)
-            with cols[2].popover("Delete", icon=":material/delete:"):
-                st.write("Delete this reminder? Only this date is deleted; it is recorded in the activity log.")
-                if st.button("Yes, delete", key=f"adm_rdel_{r.id}", type="primary"):
+            with cols[2].popover(tr("admin.reminders.delete"), icon=":material/delete:"):
+                st.write(tr("admin.reminders.delete_this_reminder_only_this_date"))
+                if st.button(tr("admin.reminders.yes_delete"), key=f"adm_rdel_{r.id}", type="primary"):
                     services.admin.delete_reminder(ctx, r.id)
-                    flash("Reminder deleted.")
+                    flash(tr("admin.reminders.reminder_deleted"))
                     st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Reminders", "Bills, renewals and anything that comes round again.", eyebrow=admin_eyebrow(ctx))
+    page_header(tr("admin.reminders.reminders"), tr("admin.reminders.bills_renewals_and_anything_that_comes"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
         st.info("You are not a member of any business yet.", icon=":material/info:")
         return
@@ -90,32 +91,31 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     demo_notice(services, ctx)
     st.caption(REMINDERS_STAY_HERE)
     if can_edit(ctx):
-        with st.expander("Add a reminder", icon=":material/event:"):
+        with st.expander(tr("admin.reminders.add_a_reminder"), icon=":material/event:"):
             _form(services, ctx, "adm_new_reminder")
     else:
         view_only(ctx, "reminders")
     reminders = services.admin.reminders(ctx)
     if not reminders:
-        empty_state("No reminders yet", "Add reminders such as rent, the electricity bill or a licence renewal; repeating ones "
-                    "come back automatically when you mark them done.", glyph="◷")  # fmt: skip
+        empty_state(tr("admin.reminders.no_reminders_yet"), tr("admin.reminders.add_reminders_such_as_rent_the"), glyph="◷")  # fmt: skip
         return
     today = services.admin.today()
-    choice = st.segmented_control("Show", FILTERS, default="Upcoming", key="adm_rem_filter") or "Upcoming"
+    choice = st.segmented_control(tr("admin.reminders.show"), FILTERS, default=tr("admin.reminders.upcoming"), key="adm_rem_filter") or tr("admin.reminders.upcoming")
     keep = {
-        "Upcoming": lambda r: r.is_open and today <= r.due_date <= today + timedelta(days=UPCOMING_DAYS),
-        "Overdue": lambda r: r.is_open and r.due_date < today,
-        "Repeating": lambda r: r.is_open and r.repeat is not Repeat.NONE,
-        "Done": lambda r: not r.is_open,
-        "All": lambda r: True,
+        tr("admin.reminders.upcoming"): lambda r: r.is_open and today <= r.due_date <= today + timedelta(days=UPCOMING_DAYS),
+        tr("admin.reminders.overdue"): lambda r: r.is_open and r.due_date < today,
+        tr("admin.reminders.repeating"): lambda r: r.is_open and r.repeat is not Repeat.NONE,
+        tr("admin.reminders.done"): lambda r: not r.is_open,
+        tr("admin.reminders.all"): lambda r: True,
     }[choice]
     shown = [r for r in reminders if keep(r)]
-    if choice == "Done":
+    if choice == tr("admin.reminders.done"):
         shown.sort(key=lambda r: r.completed_on or r.due_date, reverse=True)
-    section_title(f"{choice} · {len(shown)}" + (f" (next {UPCOMING_DAYS} days)" if choice == "Upcoming" else ""))
+    section_title(f"{choice} · {len(shown)}" + (tr("admin.reminders.next_days", UPCOMING_DAYS=UPCOMING_DAYS) if choice == tr("admin.reminders.upcoming") else ""))
     if not shown:
-        empty_state("Nothing here", "No reminders match this filter.", glyph="◷")
+        empty_state(tr("admin.reminders.nothing_here"), tr("admin.reminders.no_reminders_match_this_filter"), glyph="◷")
         return
     for r in shown[:60]:
         _card(services, ctx, r)
     if len(shown) > 60:
-        st.caption(f"Showing 60 of {len(shown)}.")
+        st.caption(tr("admin.reminders.showing_60_of", shown=len(shown)))

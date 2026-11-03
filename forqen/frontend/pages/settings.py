@@ -4,6 +4,8 @@ business's data and the Privacy page. Each section shows only what the person's 
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import pandas as pd
 import streamlit as st
 
@@ -19,10 +21,8 @@ from ..state import SESSION_TOKEN, flash, page_link, show_flash, switch_business
 from .account import _change_password_form
 from .alerts import settings_section as alerts_settings
 
-AI_SENTENCE = ("When on, Forqen asks an AI service to write explanations from summarised, verified figures. When off, "
-               "nothing is ever sent to an AI service, and every page, figure and verified answer still works.")  # fmt: skip
-NAMES_SENTENCE = ("When off, customer, supplier and staff names are replaced with labels like “Customer A” before anything "
-                  "is sent to the AI. Task and reminder text is never sent either way.")  # fmt: skip
+AI_SENTENCE = (lt("settings.when_on_forqen_asks_an_ai"))  # fmt: skip
+NAMES_SENTENCE = (lt("settings.when_off_customer_supplier_and_staff"))  # fmt: skip
 
 
 def _saved(message: str) -> None:
@@ -31,26 +31,26 @@ def _saved(message: str) -> None:
 
 
 def _account(services: AppServices, principal: Principal) -> None:
-    section_title("Account")
+    section_title(tr("settings.account"))
     with st.container(border=True):
         with st.form("fq_settings_name", border=False):
-            name = st.text_input("Your name", value=principal.user.display_name, max_chars=80)
-            st.text_input("Email", value=principal.user.email, disabled=True, help="Your email is your sign-in and cannot be changed.")
-            if st.form_submit_button("Save name", type="primary"):
+            name = st.text_input(tr("settings.your_name"), value=principal.user.display_name, max_chars=80)
+            st.text_input(tr("settings.email"), value=principal.user.email, disabled=True, help=tr("settings.your_email_is_your_sign_in"))
+            if st.form_submit_button(tr("settings.save_name"), type="primary"):
                 try:
                     services.accounts.rename(principal, name)
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    _saved("Your name was saved.")
-    with st.expander("Change password", icon=":material/key:"):
-        st.caption("Changing your password signs you out on every other device and browser tab.")
+                    _saved(tr("settings.your_name_was_saved"))
+    with st.expander(tr("settings.change_password"), icon=":material/key:"):
+        st.caption(tr("settings.changing_your_password_signs_you_out"))
         _change_password_form(services, principal)
-    with st.expander("Join another business", icon=":material/group_add:"):
-        st.caption("Enter the invite code a business Owner shared with you.")
+    with st.expander(tr("settings.join_another_business"), icon=":material/group_add:"):
+        st.caption(tr("settings.enter_the_invite_code_a_business"))
         with st.form("fq_join", border=False, clear_on_submit=True):
-            code = st.text_input("Invite code", placeholder="FQ-XXXX-XXXX-XXXX")
-            joined = st.form_submit_button("Join")
+            code = st.text_input(tr("settings.invite_code"), placeholder=tr("settings.fq_xxxx_xxxx_xxxx"))
+            joined = st.form_submit_button(tr("settings.join"))
         if joined:
             try:
                 business_id = services.accounts.join_with_invite(principal, code)
@@ -58,8 +58,8 @@ def _account(services: AppServices, principal: Principal) -> None:
                 st.error(exc.user_message, icon=":material/error:")
             else:
                 switch_business(business_id)
-                _saved("You joined the business. It is now selected in the sidebar.")
-    if st.button("Sign out", icon=":material/logout:", key="fq_settings_sign_out"):
+                _saved(tr("settings.you_joined_the_business_it_is"))
+    if st.button(tr("settings.sign_out"), icon=":material/logout:", key="fq_settings_sign_out"):
         services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
         for key in list(st.session_state):
             if str(key).startswith("fq_"):
@@ -69,24 +69,24 @@ def _account(services: AppServices, principal: Principal) -> None:
 
 def _business(services: AppServices, ctx: BusinessContext) -> None:
     business = ctx.business
-    section_title("Business")
+    section_title(tr("settings.business"))
     owner, editor = ctx.can(Permission.DATA_CONTROL), ctx.can(Permission.BUSINESS_EDIT)
     with st.container(border=True):
         if not editor:
-            key_value_list([("Name", business.name), ("Type", business.business_type.label), ("City", business.city or "—"),
-                            ("Financial year starts in", MONTH_NAMES[business.fy_start_month - 1])])  # fmt: skip
-            st.caption("Only an Owner or Admin can change these.")
+            key_value_list([(tr("settings.name"), business.name), (tr("settings.type"), business.business_type.label), (tr("settings.city"), business.city or "—"),
+                            (tr("settings.financial_year_starts_in"), MONTH_NAMES[business.fy_start_month - 1])])  # fmt: skip
+            st.caption(tr("settings.only_an_owner_or_admin_can"))
             return
         types = list(BUSINESS_TYPE_CHOICES)
         with st.form("fq_settings_business", border=False):
-            name = st.text_input("Business name", value=business.name, max_chars=120)
-            kind = st.selectbox("Business type", types, index=types.index(business.business_type) if business.business_type in types
+            name = st.text_input(tr("settings.business_name"), value=business.name, max_chars=120)
+            kind = st.selectbox(tr("settings.business_type"), types, index=types.index(business.business_type) if business.business_type in types
                                 else len(types) - 1, format_func=lambda t: t.label)  # fmt: skip
-            city = st.text_input("City (optional)", value=business.city, max_chars=80)
-            month = st.selectbox("Financial year starts in", list(range(1, 13)), index=business.fy_start_month - 1,
+            city = st.text_input(tr("settings.city_optional"), value=business.city, max_chars=80)
+            month = st.selectbox(tr("settings.financial_year_starts_in"), list(range(1, 13)), index=business.fy_start_month - 1,
                                  format_func=lambda m: MONTH_NAMES[m - 1], disabled=not owner,
-                                 help=None if owner else "Only an Owner can change the financial year.")  # fmt: skip
-            if st.form_submit_button("Save business details", type="primary"):
+                                 help=None if owner else tr("settings.only_an_owner_can_change_the"))  # fmt: skip
+            if st.form_submit_button(tr("settings.save_business_details"), type="primary"):
                 try:
                     services.businesses.update_profile(ctx, BusinessProfileInput(name, business.country_code, business.currency_code,
                                                                                  kind, business.state, city))  # fmt: skip
@@ -96,7 +96,7 @@ def _business(services: AppServices, ctx: BusinessContext) -> None:
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    _saved("Business details saved. The change is recorded in the activity log.")
+                    _saved(tr("settings.business_details_saved_the_change_is"))
 
 
 def _payments(services: AppServices, ctx: BusinessContext) -> None:
@@ -104,20 +104,20 @@ def _payments(services: AppServices, ctx: BusinessContext) -> None:
     if not ctx.can(Permission.DATA_CONTROL):
         return
     business = ctx.business
-    section_title("Payments")
+    section_title(tr("settings.payments"))
     with st.container(border=True):
         with st.form("fq_settings_payments", border=False):
-            upi = st.text_input("UPI ID (optional)", value=business.upi_id, max_chars=120, placeholder="yourshop@okbank",
-                                help="Shown in full in payment reminders, with the amount to pay.")
-            payee = st.text_input("Name shown for payments (optional)", value=business.payee_name, max_chars=60,
-                                  placeholder=business.name, help="Used in reminders and the UPI link. Your business name if empty.")
-            if st.form_submit_button("Save payment details", type="primary"):
+            upi = st.text_input(tr("settings.upi_id_optional"), value=business.upi_id, max_chars=120, placeholder="yourshop@okbank",
+                                help=tr("settings.shown_in_full_in_payment_reminders"))
+            payee = st.text_input(tr("settings.name_shown_for_payments_optional"), value=business.payee_name, max_chars=60,
+                                  placeholder=business.name, help=tr("settings.used_in_reminders_and_the_upi"))
+            if st.form_submit_button(tr("settings.save_payment_details"), type="primary"):
                 try:
                     services.businesses.set_payment_details(ctx, upi_id=upi, payee_name=payee)
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    _saved("Payment details saved. The change is recorded in the activity log.")
+                    _saved(tr("settings.payment_details_saved_the_change_is"))
 
 
 def _invoice_details(services: AppServices, ctx: BusinessContext) -> None:
@@ -125,77 +125,77 @@ def _invoice_details(services: AppServices, ctx: BusinessContext) -> None:
     if not ctx.can(Permission.DATA_CONTROL):
         return
     b = ctx.business
-    section_title("Invoice details")
+    section_title(tr("settings.invoice_details"))
     with st.container(border=True):
-        st.caption("Printed on your invoices and quotations. A GSTIN switches on GST (CGST and SGST, or IGST) on new invoices.")
+        st.caption(tr("settings.printed_on_your_invoices_and_quotations"))
         with st.form("fq_settings_invoice", border=False):
             left, right = st.columns(2)
-            legal = left.text_input("Legal name (optional)", value=b.legal_name, max_chars=120, placeholder=b.name)
+            legal = left.text_input(tr("settings.legal_name_optional"), value=b.legal_name, max_chars=120, placeholder=b.name)
             states = ["", *STATE_NAMES]
-            state = right.selectbox("State", states, index=states.index(b.state) if b.state in states else 0,
-                                    format_func=lambda s: s or "Choose a state")  # fmt: skip
-            address = st.text_area("Address", value=b.address, max_chars=300, height=80)
-            gstin = left.text_input("GSTIN (optional)", value=b.gstin, max_chars=15, help="Checked for its format, check character and state.")
-            terms = right.number_input("Payment terms (days)", min_value=0, max_value=365, value=int(b.payment_terms_days), step=1)
-            account_name = left.text_input("Bank account name", value=b.bank_account_name, max_chars=120)
-            account = right.text_input("Bank account number", value=b.bank_account_number, max_chars=20)
-            ifsc = left.text_input("IFSC", value=b.bank_ifsc, max_chars=11)
-            bank = right.text_input("Bank name", value=b.bank_name, max_chars=80)
-            inv_prefix = left.text_input("Invoice number prefix", value=b.invoice_prefix, max_chars=12, help="For example JE gives JE/2026-27/0001.")
-            qt_prefix = right.text_input("Quotation number prefix", value=b.quotation_prefix, max_chars=12)
-            notes = st.text_area("Notes printed on invoices (optional)", value=b.invoice_notes, max_chars=500, height=70)
-            if st.form_submit_button("Save invoice details", type="primary"):
+            state = right.selectbox(tr("settings.state"), states, index=states.index(b.state) if b.state in states else 0,
+                                    format_func=lambda s: s or tr("settings.choose_a_state"))  # fmt: skip
+            address = st.text_area(tr("settings.address"), value=b.address, max_chars=300, height=80)
+            gstin = left.text_input(tr("settings.gstin_optional"), value=b.gstin, max_chars=15, help=tr("settings.checked_for_its_format_check_character"))
+            terms = right.number_input(tr("settings.payment_terms_days"), min_value=0, max_value=365, value=int(b.payment_terms_days), step=1)
+            account_name = left.text_input(tr("settings.bank_account_name"), value=b.bank_account_name, max_chars=120)
+            account = right.text_input(tr("settings.bank_account_number"), value=b.bank_account_number, max_chars=20)
+            ifsc = left.text_input(tr("settings.ifsc"), value=b.bank_ifsc, max_chars=11)
+            bank = right.text_input(tr("settings.bank_name"), value=b.bank_name, max_chars=80)
+            inv_prefix = left.text_input(tr("settings.invoice_number_prefix"), value=b.invoice_prefix, max_chars=12, help=tr("settings.for_example_je_gives_je_2026"))
+            qt_prefix = right.text_input(tr("settings.quotation_number_prefix"), value=b.quotation_prefix, max_chars=12)
+            notes = st.text_area(tr("settings.notes_printed_on_invoices_optional"), value=b.invoice_notes, max_chars=500, height=70)
+            if st.form_submit_button(tr("settings.save_invoice_details"), type="primary"):
                 try:
                     services.businesses.set_invoice_profile(ctx, InvoiceProfile(legal, address, state, gstin, account_name, account, ifsc, bank,
                                                                                 int(terms), notes, inv_prefix, qt_prefix))  # fmt: skip
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    _saved("Invoice details saved. The change is recorded in the activity log.")
+                    _saved(tr("settings.invoice_details_saved_the_change_is"))
         logo = services.businesses.logo(ctx)
         if logo:
-            st.image(logo, width=160, caption="Current logo")
-        upload = st.file_uploader("Logo (PNG or JPEG, up to 2 MB)", type=["png", "jpg", "jpeg"], key="fq_settings_logo")
+            st.image(logo, width=160, caption=tr("settings.current_logo"))
+        upload = st.file_uploader(tr("settings.logo_png_or_jpeg_up_to"), type=["png", "jpg", "jpeg"], key="fq_settings_logo")
         a, b2 = st.columns(2)
-        if upload is not None and a.button("Save logo", key="fq_settings_logo_save"):
+        if upload is not None and a.button(tr("settings.save_logo"), key="fq_settings_logo_save"):
             try:
                 services.businesses.set_logo(ctx, upload.getvalue())
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                _saved("Logo saved.")
-        if logo and b2.button("Remove logo", key="fq_settings_logo_remove"):
+                _saved(tr("settings.logo_saved"))
+        if logo and b2.button(tr("settings.remove_logo"), key="fq_settings_logo_remove"):
             services.businesses.set_logo(ctx, None)
-            _saved("Logo removed.")
+            _saved(tr("settings.logo_removed"))
 
 
 def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
     business = ctx.business
-    section_title("AI and privacy")
+    section_title(tr("settings.ai_and_privacy"))
     with st.container(border=True):
         if not ctx.can(Permission.DATA_CONTROL):
-            key_value_list([("AI explanations", "On" if business.ai_enabled else "Off"),
-                            ("Names shared with the AI", "Yes" if business.share_names else "No")])  # fmt: skip
-            st.caption("Only an Owner can change these.")
+            key_value_list([(tr("settings.ai_explanations"), tr("settings.on") if business.ai_enabled else tr("settings.off")),
+                            (tr("settings.names_shared_with_the_ai"), tr("settings.yes") if business.share_names else tr("settings.no"))])  # fmt: skip
+            st.caption(tr("settings.only_an_owner_can_change_these"))
         else:
             with st.form("fq_choices", border=False):
-                ai = st.toggle("Use AI to write explanations", value=business.ai_enabled)
+                ai = st.toggle(tr("settings.use_ai_to_write_explanations"), value=business.ai_enabled)
                 st.caption(AI_SENTENCE)
-                names = st.toggle("Share customer, supplier and staff names with the AI", value=business.share_names)
+                names = st.toggle(tr("settings.share_customer_supplier_and_staff_names"), value=business.share_names)
                 st.caption(NAMES_SENTENCE)
-                if st.form_submit_button("Save AI choices", type="primary"):
+                if st.form_submit_button(tr("settings.save_ai_choices"), type="primary"):
                     try:
                         services.businesses.set_choices(ctx, ai_enabled=ai, share_names=names, fy_start_month=business.fy_start_month)
                     except ForqenError as exc:
                         st.error(exc.user_message, icon=":material/error:")
                     else:
-                        _saved("AI choices saved. The change is recorded in the activity log.")
-        page_link("privacy", "What is sent, and when: Privacy", ":material/shield:")
+                        _saved(tr("settings.ai_choices_saved_the_change_is"))
+        page_link("privacy", tr("settings.what_is_sent_and_when_privacy"), ":material/shield:")
 
 
-PATH_LABELS = {"template": "Verified answer", "verified_figures": "Verified figures (AI off)", "ai": "AI written, checked",
-               "ai_rejected": "AI answer rejected, verified figures shown", "ai_error": "AI unavailable, verified figures shown",
-               "ai_general": "General explanation, no business data"}  # fmt: skip
+PATH_LABELS = {"template": lt("settings.verified_answer"), "verified_figures": lt("settings.verified_figures_ai_off"), "ai": lt("settings.ai_written_checked"),
+               "ai_rejected": lt("settings.ai_answer_rejected_verified_figures_shown"), "ai_error": lt("settings.ai_unavailable_verified_figures_shown"),
+               "ai_general": lt("settings.general_explanation_no_business_data")}  # fmt: skip
 
 
 def _tools_and_dates(entry) -> str:
@@ -203,48 +203,47 @@ def _tools_and_dates(entry) -> str:
     for t in entry.tools:
         dates = f"{t.start} to {t.end}" if t.start and t.end else "no dates"
         parts.append(f"{t.tool}: {dates}" + (f" ({t.period})" if t.period else ""))
-    return "; ".join(parts) or "No tools"
+    return "; ".join(parts) or tr("settings.no_tools")
 
 
 def _assistant_activity(services: AppServices, ctx: BusinessContext) -> None:
     """Owner only: how the assistant's answers went, and the questions people marked as not helpful."""
     if not ctx.can(Permission.DATA_CONTROL):
         return
-    section_title("Assistant activity")
+    section_title(tr("settings.assistant_activity"))
     with st.container(border=True):
         summary = services.questions.summary(ctx)
         days = services.questions.retention_days
-        st.caption(f"Questions asked in this business, with customer, supplier and staff names hidden. Only Owners see this. "
-                   f"Entries are deleted after {days} days.")  # fmt: skip
+        st.caption(tr("settings.questions_asked_in_this_business_with", days=days))  # fmt: skip
         if not summary.questions:
-            st.caption("No questions yet.")
+            st.caption(tr("settings.no_questions_yet"))
             return
-        key_value_list([("Questions", f"{summary.questions:,}"),
+        key_value_list([(tr("settings.questions"), f"{summary.questions:,}"),
                         *((PATH_LABELS.get(p, p), f"{n:,}") for p, n in sorted(summary.by_path.items(), key=lambda x: -x[1])),
-                        ("AI answers rejected by the figure check", f"{summary.rejected:,}"),
-                        ("Thumbs up", f"{summary.thumbs_up:,}"), ("Thumbs down", f"{summary.thumbs_down:,}")])  # fmt: skip
+                        (tr("settings.ai_answers_rejected_by_the_figure"), f"{summary.rejected:,}"),
+                        (tr("settings.thumbs_up"), f"{summary.thumbs_up:,}"), (tr("settings.thumbs_down"), f"{summary.thumbs_down:,}")])  # fmt: skip
         if summary.down_by_reason:
-            st.markdown("**Thumbs down by reason**")
+            st.markdown(tr("settings.thumbs_down_by_reason"))
             key_value_list([(reason, f"{n:,}") for reason, n in sorted(summary.down_by_reason.items(), key=lambda x: -x[1])])
         down = services.questions.thumbs_down(ctx)
         if down:
-            st.markdown("**Questions marked not helpful**")
-            st.dataframe(pd.DataFrame([{"Asked": q.created_at[:10], "Question": q.entry.question, "Reason": q.feedback_reason or "—",
-                                        "Answered by": PATH_LABELS.get(q.entry.answer_path, q.entry.answer_path),
-                                        "Tools and exact dates": _tools_and_dates(q.entry)} for q in down]),
+            st.markdown(tr("settings.questions_marked_not_helpful"))
+            st.dataframe(pd.DataFrame([{tr("settings.asked"): q.created_at[:10], tr("settings.question"): q.entry.question, tr("settings.reason"): q.feedback_reason or "—",
+                                        tr("settings.answered_by"): PATH_LABELS.get(q.entry.answer_path, q.entry.answer_path),
+                                        tr("settings.tools_and_exact_dates"): _tools_and_dates(q.entry)} for q in down]),
                          hide_index=True, width="stretch")  # fmt: skip
 
 
 def _links(ctx: BusinessContext | None) -> None:
-    section_title("Team and your data")
+    section_title(tr("settings.team_and_your_data"))
     with st.container(border=True):
         if ctx is not None and ctx.can(Permission.MEMBERS_MANAGE):
-            page_link("members", "Team: invite people and manage their roles", ":material/group:")
-        page_link("data", "Your data: export, leave the business, delete the business or your account", ":material/folder_zip:")
+            page_link("members", tr("settings.team_invite_people_and_manage_their"), ":material/group:")
+        page_link("data", tr("settings.your_data_export_leave_the_business"), ":material/folder_zip:")
 
 
 def render(services: AppServices, ctx: BusinessContext | None, principal: Principal | None = None) -> None:
-    page_header("Settings", "Your account, your business and how Forqen uses AI.", eyebrow="Workspace")
+    page_header(tr("settings.settings"), tr("settings.your_account_your_business_and_how"), eyebrow=tr("settings.workspace"))
     show_flash()
     principal = principal or (ctx.principal if ctx else None)
     if principal is not None and principal.authenticated:

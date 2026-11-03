@@ -8,6 +8,8 @@ conversation is visually separate from the verified figures.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from datetime import datetime
 from html import escape
 from typing import Any
@@ -36,31 +38,31 @@ from .finance.common import money
 from ..design.charts import show_chart
 
 SUGGESTED_PROMPTS = (
-    "Analyse my financial performance.",
-    "Explain my revenue and expenses.",
-    "Review my outstanding invoices.",
-    "Identify unusual transactions.",
+    lt("home.analyse_my_financial_performance"),
+    lt("home.explain_my_revenue_and_expenses"),
+    lt("home.review_my_outstanding_invoices"),
+    lt("home.identify_unusual_transactions"),
 )
 # Shown only when the business has sales orders and the user may view Sales.
 SALES_PROMPTS = (
-    "Which products sold best last month?",
-    "Which customers stopped buying?",
-    "Which days are busiest?",
-    "Why are my sales higher than revenue received?",
+    lt("home.which_products_sold_best_last_month"),
+    lt("home.which_customers_stopped_buying"),
+    lt("home.which_days_are_busiest"),
+    lt("home.why_are_my_sales_higher_than"),
 )
 # Shown only when the business has inventory records and the user may view Inventory; the loss question also needs
 # Finance (it uses the Finance and Inventory bridge).
 INVENTORY_PROMPTS = (
-    "What is running low?",
-    "Do I have dead stock?",
-    "What is my stock worth?",
+    lt("home.what_is_running_low"),
+    lt("home.do_i_have_dead_stock"),
+    lt("home.what_is_my_stock_worth"),
 )
-STOCK_LOSS_PROMPT = "Why did I make a loss last month?"
+STOCK_LOSS_PROMPT = lt("home.why_did_i_make_a_loss")
 # Shown only when the business has staff, tasks or reminders and the user may view Admin.
 ADMIN_PROMPTS = (
-    "What is due today?",
-    "What tasks are overdue?",
-    "Which reminders are coming up?",
+    lt("home.what_is_due_today"),
+    lt("home.what_tasks_are_overdue"),
+    lt("home.which_reminders_are_coming_up"),
 )
 DUE_TODAY_ROWS = 4  # per group in the Home panel; the Tasks and Reminders pages list everything
 # Which module's suggestions come first after Finance's, by business type (every group still appears).
@@ -81,7 +83,7 @@ def _icon(name: str) -> str:
 
 def _greeting() -> str:
     hour = datetime.now().hour
-    return "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
+    return tr("home.good_morning") if hour < 12 else tr("home.good_afternoon") if hour < 17 else tr("home.good_evening")
 
 
 # ------------------------------------------------------------------ assistant answers (unchanged behaviour)
@@ -111,8 +113,8 @@ def _go_to_search() -> None:
 def _top_bar(ctx: BusinessContext) -> None:
     left, _, right = st.columns([5, 3, 3], vertical_alignment="center")
     with left, st.container(key="fq-search"):
-        st.text_input("Search", key="fq_search_q", placeholder="Search transactions…", label_visibility="collapsed",
-                      on_change=_go_to_search, help="Searches descriptions and customer/supplier names on the Transactions page.")  # fmt: skip
+        st.text_input(tr("home.search"), key="fq_search_q", placeholder=tr("home.search_transactions"), label_visibility="collapsed",
+                      on_change=_go_to_search, help=tr("home.searches_descriptions_and_customer_supplier_"))  # fmt: skip
     user = ctx.principal.user
     initials = "".join(part[0] for part in user.display_name.split()[:2]).upper() or "U"
     right.html(f'<div class="fq-avatar"><span class="name">{escape(user.display_name)} · {escape(ctx.role.label)}</span>'
@@ -122,9 +124,9 @@ def _top_bar(ctx: BusinessContext) -> None:
 
 
 _SHORT_NAMES = {
-    PeriodName.ALL: "All dates", PeriodName.THIS_MONTH: "This month", PeriodName.LAST_MONTH: "Last month",
-    PeriodName.LAST_3_MONTHS: "Last 3 months", PeriodName.LAST_6_MONTHS: "Last 6 months",
-    PeriodName.THIS_FINANCIAL_YEAR: "This FY", PeriodName.LAST_FINANCIAL_YEAR: "Last FY",
+    PeriodName.ALL: lt("home.all_dates"), PeriodName.THIS_MONTH: lt("home.this_month"), PeriodName.LAST_MONTH: lt("home.last_month"),
+    PeriodName.LAST_3_MONTHS: lt("home.last_3_months"), PeriodName.LAST_6_MONTHS: lt("home.last_6_months"),
+    PeriodName.THIS_FINANCIAL_YEAR: lt("home.this_fy"), PeriodName.LAST_FINANCIAL_YEAR: lt("home.last_fy"),
 }  # fmt: skip
 
 
@@ -144,7 +146,7 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period
               f'<p>{_greeting()}! Here\'s what\'s happening with {escape(ctx.business.name.rstrip("."))}.</p></div>')  # fmt: skip
     today = services.finance.today()
     periods = {name: resolve_period(name.value, today) for name in PERIOD_CHOICES}
-    choice = right.selectbox("Reporting period", list(periods), key="fq_home_period", label_visibility="collapsed",
+    choice = right.selectbox(tr("home.reporting_period"), list(periods), key="fq_home_period", label_visibility="collapsed",
                              format_func=lambda n: _period_label(periods[n], bounds, n))  # fmt: skip
     return periods[choice]
 
@@ -177,17 +179,17 @@ def _due_today_card(services: AppServices, ctx: BusinessContext) -> None:
     with st.container(border=True, key="fq-card-due"):
         st.html(_card_head("Due today", "task_alt", f"{today:%d %b}"))
         if due.is_empty:
-            _no_data("Nothing is due today or overdue.")
+            _no_data(tr("home.nothing_is_due_today_or_overdue"))
         else:
-            groups = (("Overdue tasks", "warning", [(t.title, f"due {t.due_date:%d %b}") for t in due.overdue_tasks]),
-                      ("Tasks due today", "task_alt", [(t.title, "high priority" if t.priority.value == "high" else "") for t in due.tasks_today]),
-                      ("Overdue reminders", "event_busy", [(r.title, f"due {r.due_date:%d %b}") for r in due.overdue_reminders]),
-                      ("Reminders today", "event", [(r.title, r.repeat.label.lower() if r.repeat.value != "none" else "") for r in due.reminders_today]))  # fmt: skip
+            groups = ((tr("home.overdue_tasks"), "warning", [(t.title, f"due {t.due_date:%d %b}") for t in due.overdue_tasks]),
+                      (tr("home.tasks_due_today"), "task_alt", [(t.title, "high priority" if t.priority.value == "high" else "") for t in due.tasks_today]),
+                      (tr("home.overdue_reminders"), "event_busy", [(r.title, f"due {r.due_date:%d %b}") for r in due.overdue_reminders]),
+                      (tr("home.reminders_today"), "event", [(r.title, r.repeat.label.lower() if r.repeat.value != "none" else "") for r in due.reminders_today]))  # fmt: skip
             html = ""
             for title, icon, items in groups:
                 if not items:
                     continue
-                more = f" · {len(items) - DUE_TODAY_ROWS} more" if len(items) > DUE_TODAY_ROWS else ""
+                more = tr("home.more", value=len(items) - DUE_TODAY_ROWS) if len(items) > DUE_TODAY_ROWS else ""
                 html += (f'<div class="line"><span class="k"><span class="ic">{_icon(icon)}</span><span>{escape(title)}'
                          f'<small>{len(items)} in all{escape(more)}</small></span></span></div>')  # fmt: skip
                 html += "".join(f'<div class="line"><span class="k"><span>{escape(name)}<small>{escape(sub)}</small></span></span></div>'
@@ -195,9 +197,9 @@ def _due_today_card(services: AppServices, ctx: BusinessContext) -> None:
             st.html(f'<div class="fq-acc">{html}</div>')
         left, right = st.columns(2)
         with left:
-            page_link("admin-tasks", "Tasks", ":material/arrow_forward:")
+            page_link("admin-tasks", tr("home.tasks"), ":material/arrow_forward:")
         with right:
-            page_link("admin-reminders", "Reminders", ":material/arrow_forward:")
+            page_link("admin-reminders", tr("home.reminders"), ":material/arrow_forward:")
 
 
 def _getting_started(services: AppServices, ctx: BusinessContext) -> None:
@@ -209,21 +211,21 @@ def _getting_started(services: AppServices, ctx: BusinessContext) -> None:
     with st.container(border=True, key="fq-card-start"):
         st.html(_card_head("Getting started", "checklist", f"{done} of {len(items)} done"))
         for step in items:
-            mark, colour = ("check_circle", "var(--fq-success, #22c55e)") if step.done else ("radio_button_unchecked", "var(--fq-muted)")
+            mark, colour = ("check_circle", tr("home.var_fq_success_22c55e")) if step.done else ("radio_button_unchecked", "var(--fq-muted)")
             left, right = st.columns([5, 2], vertical_alignment="center")
             left.html(f'<div class="fq-start-step"><span class="msr" style="color:{colour}">{mark}</span> '
                       f'<b>{escape(step.title)}</b><br><small>{escape(step.hint)}</small></div>')  # fmt: skip
             if not step.done:
                 with right:
-                    page_link(step.page, "Open", ":material/arrow_forward:")
+                    page_link(step.page, tr("home.open"), ":material/arrow_forward:")
         bottom_left, bottom_right = st.columns([3, 1], vertical_alignment="center")
         with bottom_left:
             if services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
                 from .sample_ui import explore_sample_button
 
-                st.caption("Not ready to import yet? Look around a separate sample business with synthetic records.")
+                st.caption(tr("home.not_ready_to_import_yet_look"))
                 explore_sample_button(services, ctx, key="fq_home_sample")
-        if bottom_right.button("Dismiss", key="fq_dismiss_start", help="Hide this list for everyone in this business."):
+        if bottom_right.button(tr("home.dismiss"), key="fq_dismiss_start", help=tr("home.hide_this_list_for_everyone_in")):
             services.businesses.dismiss_checklist(ctx)
             st.rerun()
 
@@ -248,15 +250,15 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
         for prompt in SUGGESTED_PROMPTS + tuple(p for g in order for p in groups[g]):
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
-        value = st.chat_input("Ask anything…", accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
+        value = st.chat_input(tr("home.ask_anything"), accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,
                               key="fq_home_chat")  # fmt: skip
         if services.ai.available and not ctx.business.ai_enabled:
-            note = "AI is off · answers come from your verified records only, and nothing is sent to an AI service"
+            note = tr("home.ai_is_off_answers_come_from")
         elif services.ai.available:
-            note = "Summarised figures only are sent to the AI · names hidden" if not ctx.business.share_names else (
-                "Summarised figures are sent to the AI")  # fmt: skip
+            note = tr("home.summarised_figures_only_are_sent_to") if not ctx.business.share_names else (
+                tr("home.summarised_figures_are_sent_to_the"))  # fmt: skip
         else:
-            note = "AI is off · answers come from your verified records only"
+            note = tr("home.ai_is_off_answers_come_from_2")
         st.html(f'<div class="fq-ai-note">{escape(note or "Verified figures still work without AI")}</div>')
     return submitted or value
 
@@ -311,7 +313,7 @@ def _kpi_cards(data: dict[str, Any], period: Period) -> None:
         k1.html(_kpi("Total revenue", "payments", totals.revenue_paise if has else None,
                      _change(totals.revenue_paise, previous.revenue_paise if previous else None) if has else "",
                      compare if has else "No transactions in this period"))  # fmt: skip
-        label = "Net loss" if has and totals.net_profit_paise < 0 else "Net profit"
+        label = tr("home.net_loss") if has and totals.net_profit_paise < 0 else tr("home.net_profit")
         k2.html(_kpi(label, "account_balance_wallet", totals.net_profit_paise if has else None,
                      _change(totals.net_profit_paise, previous.net_profit_paise if previous else None) if has else "",
                      (f"margin {format_percent(totals.profit_margin_pct)} · " if totals.profit_margin_pct is not None else "") + compare
@@ -325,16 +327,16 @@ def _trend_card(data: dict[str, Any]) -> None:
         if len(monthly) >= 1 and data["overview"].totals.transaction_count:
             show_chart(st, trend_area_chart(monthly), width="stretch")
         else:
-            _no_data("Import transactions or upload a bank statement to see your monthly trend.")
+            _no_data(tr("home.import_transactions_or_upload_a_bank"))
 
 
 def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, Any]) -> None:
     receivables = data["overview"].receivables
-    lines = [("receipt_long", "Owed by customers", f"{receivables.open_count} open invoice(s) · as of today",
-              receivables.outstanding_paise if receivables.has_invoices else "No invoices", not receivables.has_invoices,
+    lines = [("receipt_long", tr("home.owed_by_customers"), tr("home.open_invoice_s_as_of_today", open_count=receivables.open_count),
+              receivables.outstanding_paise if receivables.has_invoices else tr("home.no_invoices"), not receivables.has_invoices,
               False)]  # fmt: skip
     if receivables.has_invoices:
-        lines.append(("schedule", "Overdue", f"{receivables.overdue_count} invoice(s) past due",
+        lines.append(("schedule", tr("home.overdue"), tr("home.invoice_s_past_due", overdue_count=receivables.overdue_count),
                       receivables.overdue_paise, False, receivables.overdue_paise > 0))  # fmt: skip
     if data["start"] and data["end"] and data["overview"].totals.transaction_count:
         try:
@@ -342,13 +344,13 @@ def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, A
             cash_in, cash_out = figures.get("cash_inflows"), figures.get("cash_outflows")
             if cash_in and cash_out:
                 net = int((cash_in.value - cash_out.value) * 100)
-                lines.append(("swap_vert", "Net cash flow", "money in − money out · this period (not Pending)", net, False, net < 0))
+                lines.append(("swap_vert", tr("home.net_cash_flow"), tr("home.money_in_money_out_this_period"), net, False, net < 0))
         except ForqenError:
             pass
     statement = services.documents.latest_bank_balance(ctx)
     if statement is not None:
         when = f"{statement.period_end:%d %b %Y}" if statement.period_end else "latest statement"
-        lines.append(("account_balance", "Bank balance", f"per statement · {when}", statement.closing_balance_paise, False,
+        lines.append(("account_balance", tr("home.bank_balance"), tr("home.per_statement", when=when), statement.closing_balance_paise, False,
                       statement.closing_balance_paise < 0))  # fmt: skip
     with money_view(v for *_, v, _m, _n in lines if isinstance(v, int)):  # one card, one precision
         lines = [(*line[:3], money(line[3]) if isinstance(line[3], int) else line[3], *line[4:]) for line in lines]
@@ -360,7 +362,7 @@ def _summary_card(services: AppServices, ctx: BusinessContext, data: dict[str, A
     with st.container(border=True, key="fq-card-summary"):
         st.html(_card_head("Cash & receivables", "account_balance_wallet", "Verified"))
         st.html(f'<div class="fq-acc">{html}</div>')
-        page_link("finance-invoices", "Open invoices", ":material/arrow_forward:")
+        page_link("finance-invoices", tr("home.open_invoices"), ":material/arrow_forward:")
 
 
 def _expense_card(data: dict[str, Any]) -> None:
@@ -368,7 +370,7 @@ def _expense_card(data: dict[str, Any]) -> None:
     with st.container(border=True, key="fq-card-expenses"):
         st.html(_card_head("Expense breakdown", "donut_large"))
         if not categories:
-            _no_data("No expenses in this period.")
+            _no_data(tr("home.no_expenses_in_this_period"))
             return
         chart, legend = expense_donut(categories, size=150)
         row = st.container(horizontal=True, wrap=True, gap="medium", vertical_alignment="center", key="fq-donut-row")
@@ -383,7 +385,7 @@ def _profit_card(data: dict[str, Any]) -> None:
     with st.container(border=True, key="fq-card-profit"):
         st.html(_card_head("Monthly profit", "bar_chart"))
         if not monthly or not data["overview"].totals.transaction_count:
-            _no_data("No transactions in this period.")
+            _no_data(tr("home.no_transactions_in_this_period"))
             return
         show_chart(st, profit_bars(monthly), width="stretch")
 
@@ -394,7 +396,7 @@ def _profit_card(data: dict[str, Any]) -> None:
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is None:
         st.html(f'<div style="text-align:center;padding:3rem 0 1rem">{logo_img(48)}</div>')
-        empty_state("No business yet", "You are not a member of any business. Ask an owner to invite you.")
+        empty_state(tr("home.no_business_yet"), tr("home.you_are_not_a_member_of"))
         return
 
     can_view = ctx.can(Permission.FINANCE_VIEW)
@@ -417,15 +419,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         if data:
             _trend_card(data)
         else:
-            empty_state("Finance access needed", "Your role cannot view finance figures.")
+            empty_state(tr("home.finance_access_needed"), tr("home.your_role_cannot_view_finance_figures"))
 
     _send_to_assistant(submitted)
 
     if data:
         if data["overview"].state.is_empty:
-            empty_state("No financial records yet", "Upload a bank statement or import a transactions file to fill this dashboard "
-                        "with your own verified figures.", glyph="₹")  # fmt: skip
-            page_link("finance-import", "Upload documents", ":material/upload_file:")
+            empty_state(tr("home.no_financial_records_yet"), tr("home.upload_a_bank_statement_or_import"), glyph="₹")  # fmt: skip
+            page_link("finance-import", tr("home.upload_documents"), ":material/upload_file:")
         c1, c2, c3 = st.columns([1.05, 0.7, 0.65], gap="medium")
         with c1:
             _summary_card(services, ctx, data)
@@ -434,5 +435,5 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         with c3:
             _profit_card(data)
         if data["overview"].state.has_demo:
-            st.caption("Figures include DEMO DATA.")
-        st.caption(f"All figures: {_period_label(period, bounds)} · same calculations as the Finance overview.")
+            st.caption(tr("home.figures_include_demo_data"))
+        st.caption(tr("home.all_figures_same_calculations_as_the", period=_period_label(period, bounds)))

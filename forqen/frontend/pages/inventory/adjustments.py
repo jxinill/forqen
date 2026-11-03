@@ -3,6 +3,8 @@ required, and every adjustment is recorded in the activity log."""
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import pandas as pd
 import streamlit as st
 
@@ -19,33 +21,33 @@ from .common import can_edit, demo_banner, inventory_eyebrow, qty
 
 
 def _form(services: AppServices, ctx: BusinessContext) -> None:
-    section_title("Record an adjustment")
+    section_title(tr("inventory.adjustments.record_an_adjustment"))
     tracked = [p for p in services.inventory.products(ctx) if p.tracks_stock]
     if not tracked:
-        st.caption("No products track stock yet, so there is nothing to adjust.")
+        st.caption(tr("inventory.adjustments.no_products_track_stock_yet_so"))
         return
     by_id = {p.id: p for p in tracked}
     with st.form("inv_adjust", border=True, clear_on_submit=True):
-        product_id = st.selectbox("Product", list(by_id), format_func=lambda i: f"{by_id[i].name} ({by_id[i].unit.label})")
+        product_id = st.selectbox(tr("inventory.adjustments.product"), list(by_id), format_func=lambda i: f"{by_id[i].name} ({by_id[i].unit.label})")
         left, right = st.columns(2)
-        change = left.text_input("Quantity change", placeholder="e.g. -3 or -0.5",
-                                 help="Negative takes stock away, positive adds it (only for a correction or “Other”).")  # fmt: skip
-        when = right.date_input("Date", value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
-        reason = st.selectbox("Reason (required)", [None, *AdjustmentReason], format_func=lambda r: "Choose a reason…" if r is None else r.label)
-        note = st.text_input("Note", placeholder="Required when the reason is “Other”", max_chars=200)
-        submitted = st.form_submit_button("Save adjustment", type="primary")
+        change = left.text_input(tr("inventory.adjustments.quantity_change"), placeholder=tr("inventory.adjustments.e_g_3_or_0_5"),
+                                 help=tr("inventory.adjustments.negative_takes_stock_away_positive_adds"))  # fmt: skip
+        when = right.date_input(tr("inventory.adjustments.date"), value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
+        reason = st.selectbox(tr("inventory.adjustments.reason_required"), [None, *AdjustmentReason], format_func=lambda r: tr("inventory.adjustments.choose_a_reason") if r is None else r.label)
+        note = st.text_input(tr("inventory.adjustments.note"), placeholder=tr("inventory.adjustments.required_when_the_reason_is_other"), max_chars=200)
+        submitted = st.form_submit_button(tr("inventory.adjustments.save_adjustment"), type="primary")
     if submitted:
         try:
             services.inventory.adjust(ctx, AdjustmentDraft(product_id, when, change.strip(), reason, note))
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
             return
-        flash(f"Adjustment saved for {md(by_id[product_id].name)}. It is recorded in the activity log.")
+        flash(tr("inventory.adjustments.adjustment_saved_for_it_is_recorded", name=md(by_id[product_id].name)))
         st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Adjustments", "Stock that was damaged, expired, lost, returned or corrected, always with a reason.",
+    page_header(tr("inventory.adjustments.adjustments"), tr("inventory.adjustments.stock_that_was_damaged_expired_lost"),
                 eyebrow=inventory_eyebrow(ctx))  # fmt: skip
     if ctx is None:
         st.info("You are not a member of any business yet.", icon=":material/info:")
@@ -58,16 +60,16 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
         sample_notice("record your own adjustments")
     elif services.inventory.data_state(ctx).has_demo:
-        notice("This business has DEMO DATA. Remove it before recording your own adjustments.", title="DEMO DATA loaded", tone="warning")
+        notice(tr("inventory.adjustments.this_business_has_demo_data_remove"), title=tr("inventory.adjustments.demo_data_loaded"), tone="warning")
     else:
         _form(services, ctx)
-    section_title("Adjustment history")
+    section_title(tr("inventory.adjustments.adjustment_history"))
     adjustments = services.inventory.adjustments(ctx)
     if not adjustments:
-        empty_state("No adjustments yet", "Damaged, expired, lost or returned stock will appear here with its reason.", glyph="◇")
+        empty_state(tr("inventory.adjustments.no_adjustments_yet"), tr("inventory.adjustments.damaged_expired_lost_or_returned_stock"), glyph="◇")
         return
     products = {p.id: p for p in services.inventory.products(ctx)}
-    st.dataframe(pd.DataFrame([{"Date": a.adjustment_date, "Product": products[a.product_id].name,
-                                "Change": ("+" if a.quantity_change > 0 else "") + qty(a.quantity_change, products[a.product_id]),
-                                "Reason": a.reason.label, "Note": a.note or "—", "By": a.created_by_name or "—"}
+    st.dataframe(pd.DataFrame([{tr("inventory.adjustments.date"): a.adjustment_date, tr("inventory.adjustments.product"): products[a.product_id].name,
+                                tr("inventory.adjustments.change"): ("+" if a.quantity_change > 0 else "") + qty(a.quantity_change, products[a.product_id]),
+                                tr("inventory.adjustments.reason"): a.reason.label, tr("inventory.adjustments.note"): a.note or "—", tr("inventory.adjustments.by"): a.created_by_name or "—"}
                                for a in adjustments[:500]]), hide_index=True, width="stretch")  # fmt: skip

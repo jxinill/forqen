@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import logging
 
 import streamlit as st
@@ -21,7 +23,7 @@ from .pages import account, build_navigation, setup
 from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
-DEMO_BANNER = "Demo mode, not secure, synthetic data only"
+DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
 BRAND = PROJECT_ROOT / "assets" / "brand"
 LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
@@ -33,7 +35,7 @@ logger = logging.getLogger("forqen.frontend")
 def _sidebar_identity(container, services: AppServices) -> Principal:
     users = services.auth.available_users()
     if not users:
-        st.error("No demo users exist. Set FORQEN_SEED_DEMO_DATA=true in .env, delete data/forqen.db and restart.")
+        st.error(tr("main.no_demo_users_exist_set_forqen"))
         st.stop()
     by_id = {user.id: user for user in users}
     if st.session_state.get(SESSION_USER_ID) not in by_id:
@@ -42,11 +44,11 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
     with container:
         st.html(badge("Demo mode · not secure", "warning", dot=True))
         st.selectbox(
-            "View as demo user",
+            tr("main.view_as_demo_user"),
             list(by_id),
             key=SESSION_USER_ID,
             format_func=lambda uid: by_id[uid].display_name,
-            help="Switches between synthetic users to show roles and data separation. This is not authentication.",
+            help=tr("main.switches_between_synthetic_users_to_show"),
         )
         st.caption(md(by_id[st.session_state[SESSION_USER_ID]].email))
     return services.auth.sign_in(st.session_state[SESSION_USER_ID])
@@ -55,9 +57,9 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
 def _sidebar_business(container, services: AppServices, principal: Principal) -> BusinessContext | None:
     options = services.access.accessible_businesses(principal)
     with container:
-        sidebar_label("Business")
+        sidebar_label(tr("main.business"))
         if not options:
-            st.caption("No businesses available.")
+            st.caption(tr("main.no_businesses_available"))
             return None
         names = {business.id: business.name for business, _ in options}
         if (pending := st.session_state.pop(SESSION_SWITCH_TO, None)) in names:
@@ -68,7 +70,7 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             preferred = services.access.preferred_business(principal)
             st.session_state[SESSION_BUSINESS_ID] = preferred if preferred in names else options[0][0].id
         st.selectbox(
-            "Business",
+            tr("main.business"),
             list(names),
             key=SESSION_BUSINESS_ID,
             format_func=names.__getitem__,
@@ -83,7 +85,7 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
     return ctx
 
 
-FRIENDLY_ERROR = "Something unexpected went wrong. The details have been logged. Reload the page to continue."
+FRIENDLY_ERROR = lt("main.something_unexpected_went_wrong_the_details")
 
 
 def run() -> None:
@@ -98,7 +100,7 @@ def run() -> None:
 
 def _run() -> None:
     st.set_page_config(
-        page_title="Forqen",
+        page_title=tr("main.forqen"),
         page_icon=str(ICON),
         layout="wide",
         initial_sidebar_state="auto",
@@ -108,11 +110,11 @@ def _run() -> None:
     try:
         services = get_services()
     except ForqenError as exc:
-        st.error(f"**Forqen could not start.** {exc.user_message}", icon=":material/error:")
-        st.caption("Compare your .env file with .env.example, fix the value, then restart the app.")
+        st.error(tr("main.forqen_could_not_start", user_message=exc.user_message), icon=":material/error:")
+        st.caption(tr("main.compare_your_env_file_with_env"))
         st.stop()
     # Streamlit's own error display (anything that still escapes): full details in development, nothing elsewhere.
-    st.set_option("client.showErrorDetails", "full" if services.settings.shows_error_details else "none")
+    st.set_option(tr("main.client_showerrordetails"), "full" if services.settings.shows_error_details else "none")
 
     st.logo(str(LOGO), size="large", icon_image=str(MARK))
 
@@ -127,7 +129,7 @@ def _run() -> None:
             _signed_out_navigation(services)
             return
         if services.accounts.must_change_password(principal):
-            st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title="Choose a new password",
+            st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title=tr("main.choose_a_new_password"),
                                    icon=":material/key:", url_path="change-password", default=True)],
                           position="hidden").run()  # fmt: skip
             return
@@ -151,7 +153,7 @@ def _run() -> None:
     if (not services.settings.demo_mode and ctx is not None and not ctx.business.setup_done
             and ctx.can(Permission.DATA_CONTROL)):  # fmt: skip
         # A new business: its Owner sets it up first (name, type, financial year, the AI choice).
-        st.navigation([st.Page(lambda: setup.render(services, ctx), title="Set up your business", icon=":material/storefront:",
+        st.navigation([st.Page(lambda: setup.render(services, ctx), title=tr("main.set_up_your_business"), icon=":material/storefront:",
                                url_path="setup", default=True)], position="hidden").run()  # fmt: skip
         return
     with financial_year(ctx.business.fy_start_month if ctx else 4):
@@ -160,9 +162,9 @@ def _run() -> None:
 
 def _signed_out_navigation(services: AppServices) -> None:
     """Only Sign in and Sign up exist without a session: any other page address shows Sign in."""
-    login = st.Page(lambda: account.render_sign_in(services), title="Sign in", icon=":material/login:",
+    login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:",
                     url_path="login", default=True)  # fmt: skip
-    signup = st.Page(lambda: account.render_sign_up(services), title="Create account", icon=":material/person_add:",
+    signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
                      url_path="signup")  # fmt: skip
     st.session_state["fq_auth_pages"] = {"login": login, "signup": signup}
     st.navigation([login, signup], position="hidden").run()
@@ -171,8 +173,8 @@ def _signed_out_navigation(services: AppServices) -> None:
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
     with container:
         st.markdown(f"**{md(principal.user.display_name)}**")
-        st.caption(md(principal.user.email) + (f" · {ctx.role.label} in this business" if ctx else ""))
-        if st.button("Log out", icon=":material/logout:", key="fq_log_out", width="stretch"):
+        st.caption(md(principal.user.email) + (tr("main.in_this_business", label=ctx.role.label) if ctx else ""))
+        if st.button(tr("main.log_out"), icon=":material/logout:", key="fq_log_out", width="stretch"):
             services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
             for key in list(st.session_state):
                 if str(key).startswith("fq_"):

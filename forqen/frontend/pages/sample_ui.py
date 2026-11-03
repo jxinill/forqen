@@ -6,6 +6,8 @@ instead and switches to it. Demo mode (development) keeps its own "Load DEMO DAT
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Callable
 
 import streamlit as st
@@ -17,35 +19,32 @@ from forqen.services.auth import BusinessContext
 
 from ..state import flash, switch_business
 
-SAMPLE_BANNER = ("SAMPLE BUSINESS · synthetic data for exploring Forqen, kept apart from your real businesses. Delete it "
-                 "any time from Settings → Your data.")  # fmt: skip
+SAMPLE_BANNER = (lt("sample_ui.sample_business_synthetic_data_for_exploring"))  # fmt: skip
 
 
-SAMPLE_KEEPS = ("This is a sample business: its synthetic records stay until you delete the whole sample (Settings → "
-                "Your data).")  # fmt: skip
+SAMPLE_KEEPS = (lt("sample_ui.this_is_a_sample_business_its"))  # fmt: skip
 
 
 def sample_notice(action: str) -> None:
     """In a sample business, instead of "remove the demo data first": the sample is emptied only by deleting it."""
     from ..design.components import notice
 
-    notice(f"{SAMPLE_KEEPS} To {action}, switch to your own business in the sidebar.", title="Sample business", tone="info")
+    notice(tr("sample_ui.to_switch_to_your_own_business", SAMPLE_KEEPS=SAMPLE_KEEPS, action=action), title=tr("sample_ui.sample_business"), tone="info")
 
 
 def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: str, kind: str | None = None) -> None:
     kind = kind or sample_for(ctx.business.business_type)
     name, _, about = SAMPLES[kind]
-    if st.button(f"Explore a sample business ({name.removeprefix('Sample: ')})", key=f"{key}_sample", icon=":material/science:",
-                 help=f"Opens “{name}”: {about.lower()}, filled with 12 months of synthetic records. It is a separate business; "
-                      "nothing is added to this one."):  # fmt: skip
-        with st.spinner("Creating the sample business…"):
+    if st.button(tr("sample_ui.explore_a_sample_business", value=name.removeprefix('Sample: ')), key=f"{key}_sample", icon=":material/science:",
+                 help=tr("sample_ui.opens_filled_with_12_months_of", name=name, lower=about.lower())):  # fmt: skip
+        with st.spinner(tr("sample_ui.creating_the_sample_business")):
             try:
                 business_id = create_sample(services, ctx.principal, kind)
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
                 return
         switch_business(business_id)
-        flash(f"Opened {name}. Switch back to your business in the sidebar any time.")
+        flash(tr("sample_ui.opened_switch_back_to_your_business", name=name))
         st.rerun()
 
 

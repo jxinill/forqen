@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import pandas as pd
 import streamlit as st
 
@@ -17,53 +19,50 @@ from .common import demo_banner, filter_bar, finance_eyebrow, money, period_labe
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
-        "Financial insights",
-        "Observations calculated from your records with transparent rules, plus transactions worth a second look.",
+        tr("finance.insights.financial_insights"),
+        tr("finance.insights.observations_calculated_from_your_records_wi"),
         eyebrow=finance_eyebrow(ctx),
     )
     if ctx is None:
-        empty_state("No business selected", "You are not a member of any business yet.")
+        empty_state(tr("finance.insights.no_business_selected"), tr("finance.insights.you_are_not_a_member_of"))
         return
     show_flash()
     state = services.finance.data_state(ctx)
     demo_banner(services, ctx, state, key="fin_insights")
     if state.is_empty:
-        empty_state("No financial records yet", "Upload a statement or import transactions to see insights.", glyph="◎")
-        page_link("finance-import", "Upload documents", ":material/upload_file:")
+        empty_state(tr("finance.insights.no_financial_records_yet"), tr("finance.insights.upload_a_statement_or_import_transactions"), glyph="◎")
+        page_link("finance-import", tr("finance.insights.upload_documents"), ":material/upload_file:")
         return
 
     bounds, categories = services.finance.filter_options(ctx)
     flt = filter_bar(bounds, categories, key="fin_insights")
     overview = services.finance.overview(ctx, flt)
 
-    section_title("Observations", badge_html=badge("Rule-based · verified data", "success"))
-    st.caption(f"{period_label(flt)}. Each observation shows the comparison behind it.")
+    section_title(tr("finance.insights.observations"), badge_html=badge(tr("finance.insights.rule_based_verified_data"), "success"))
+    st.caption(tr("finance.insights.each_observation_shows_the_comparison_behind", flt=period_label(flt)))
     for insight in overview.insights:
         insight_card(insight.kind.value, insight.title, insight.explanation)
 
-    section_title("Unusual transactions", badge_html=badge("Rule-based", "neutral"))
+    section_title(tr("finance.insights.unusual_transactions"), badge_html=badge(tr("finance.insights.rule_based"), "neutral"))
     found = find_unusual_transactions(filter_transactions(services.finance.transactions(ctx), flt))
     if not found:
-        st.caption("Nothing unusual found with the current rules: unusually large for its category (≥ 5 to compare), "
-                   "one expense over 25% of spending, or the same payment recorded twice.")  # fmt: skip
+        st.caption(tr("finance.insights.nothing_unusual_found_with_the_current"))  # fmt: skip
     else:
         st.dataframe(
-            pd.DataFrame([{"Date": a.transaction.date, "Description": a.transaction.description, "Category": a.transaction.category,
-                           "Type": a.transaction.txn_type.label, "Amount": money(a.transaction.amount_paise, 2), "Why": a.reason}
+            pd.DataFrame([{tr("finance.insights.date"): a.transaction.date, tr("finance.insights.description"): a.transaction.description, tr("finance.insights.category"): a.transaction.category,
+                           tr("finance.insights.type"): a.transaction.txn_type.label, tr("finance.insights.amount"): money(a.transaction.amount_paise, 2), tr("finance.insights.why"): a.reason}
                           for a in found]),
             hide_index=True, width="stretch",
-            column_config={"Date": st.column_config.DateColumn(format="DD MMM YYYY")},
+            column_config={tr("finance.insights.date"): st.column_config.DateColumn(format="DD MMM YYYY")},
         )  # fmt: skip
-        st.caption("Unusual does not mean wrong. Check each one against your bills or bank statement.")
+        st.caption(tr("finance.insights.unusual_does_not_mean_wrong_check"))
 
     uncategorised = [t for t in services.finance.transactions(ctx) if t.txn_type.value.startswith("uncategorised")]
     if uncategorised:
-        notice(f"{len(uncategorised)} bank movement(s) totalling {money(sum(t.amount_paise for t in uncategorised))} are not "
-               "classified yet, so they are not in revenue or expenses. Classify them on the Transactions page.",
-               title="Unclassified money", tone="warning")  # fmt: skip
+        notice(tr("finance.insights.bank_movement_s_totalling_are_not", uncategorised=len(uncategorised), value=money(sum(t.amount_paise for t in uncategorised))),
+               title=tr("finance.insights.unclassified_money"), tone="warning")  # fmt: skip
 
     st.divider()
-    if st.button("Discuss these insights with Forqen AI", icon=":material/auto_awesome:", type="primary"):
-        st.session_state["fq_pending_prompt"] = (f"Explain my financial insights and any unusual transactions for "
-                                                 f"{period_label(flt).lower()}, and suggest what to check first.")  # fmt: skip
+    if st.button(tr("finance.insights.discuss_these_insights_with_forqen_ai"), icon=":material/auto_awesome:", type="primary"):
+        st.session_state["fq_pending_prompt"] = (tr("finance.insights.explain_my_financial_insights_and_any", lower=period_label(flt).lower()))  # fmt: skip
         switch_to("assistant")

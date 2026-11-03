@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import pandas as pd
 import streamlit as st
 
@@ -16,77 +18,76 @@ from .common import BOOKED_HELP, date_range, demo_banner, empty_sales, money, pe
 from ...design.charts import show_chart
 
 
-BOOKED_CARD_HELP = "Total of completed orders placed in the period."
-AOV_CARD_HELP = "Sales booked ÷ number of completed orders."
+BOOKED_CARD_HELP = lt("sales.overview.total_of_completed_orders_placed_in")
+AOV_CARD_HELP = lt("sales.overview.sales_booked_number_of_completed_orders")
 # The definitions these cards show, as "Name = formula" (checked against every other metric name in the app).
-CARD_HELP = f"Sales booked = {BOOKED_CARD_HELP} Average order value = {AOV_CARD_HELP}"
+CARD_HELP = lt("sales.overview.sales_booked_average_order_value", BOOKED_CARD_HELP=BOOKED_CARD_HELP, AOV_CARD_HELP=AOV_CARD_HELP)
 
 def _delta(pct: float | None, days: int) -> str | None:
-    return None if pct is None else f"{format_percent(pct, signed=True)} vs previous {days} days"
+    return None if pct is None else tr("sales.overview.vs_previous_days", pct=format_percent(pct, signed=True), days=days)
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Sales overview", "Orders placed, what sold and who bought it.", eyebrow=sales_eyebrow(ctx),
-                badge_html=badge("Available", "primary", dot=True))  # fmt: skip
+    page_header(tr("sales.overview.sales_overview"), tr("sales.overview.orders_placed_what_sold_and_who"), eyebrow=sales_eyebrow(ctx),
+                badge_html=badge(tr("sales.overview.available"), "primary", dot=True))  # fmt: skip
     if ctx is None:
-        empty_state("No business selected", "You are not a member of any business yet.")
+        empty_state(tr("sales.overview.no_business_selected"), tr("sales.overview.you_are_not_a_member_of"))
         return
     show_flash()
     state = services.sales.data_state(ctx)
     demo_banner(services, ctx, key="sales_overview")
-    notice(BOOKED_HELP, title="Sales booked is not money received", tone="info")
+    notice(BOOKED_HELP, title=tr("sales.overview.sales_booked_is_not_money_received"), tone="info")
     if state.is_empty:
         empty_sales(services, ctx, key="sales_overview")
         return
 
     start, end = date_range(services.sales.date_bounds(ctx), key="sales_overview_dates")
-    with st.spinner("Calculating…"):
+    with st.spinner(tr("sales.overview.calculating")):
         overview = services.sales.overview(ctx, start, end)
     totals = overview.totals
     days = (end - start).days + 1 if start and end else 0
 
-    section_title("Sales booked", badge_html=badge("Orders placed", "primary"))
-    st.caption(f"{period_text(start, end)} · completed orders only"
-               + (f" · {totals.cancelled_orders:,} cancelled order(s) not counted" if totals.cancelled_orders else "")
-               + ("" if overview.previous else " · no earlier period with orders to compare"))  # fmt: skip
+    section_title(tr("sales.overview.sales_booked"), badge_html=badge(tr("sales.overview.orders_placed"), "primary"))
+    st.caption(tr("sales.overview.completed_orders_only", start=period_text(start, end))
+               + (tr("sales.overview.cancelled_order_s_not_counted", cancelled_orders=totals.cancelled_orders) if totals.cancelled_orders else "")
+               + ("" if overview.previous else tr("sales.overview.no_earlier_period_with_orders_to")))  # fmt: skip
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-sales")
     with money_view((totals.booked_paise, totals.average_order_paise)):  # one card group, one precision
-        row.metric("Sales booked", money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
+        row.metric(tr("sales.overview.sales_booked"), money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
                    help=BOOKED_CARD_HELP)  # fmt: skip
-        row.metric("Orders", f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
-        row.metric("Average order value (Sales booked)", money(totals.average_order_paise), border=True,
+        row.metric(tr("sales.overview.orders"), f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
+        row.metric(tr("sales.overview.average_order_value_sales_booked"), money(totals.average_order_paise), border=True,
                    help=AOV_CARD_HELP)  # fmt: skip
     if totals.totals_only_orders:
-        st.caption(f"{totals.totals_only_orders:,} order(s) were imported as totals only, without items, so they count in "
-                   "Sales booked but not in the product figures.")  # fmt: skip
+        st.caption(tr("sales.overview.order_s_were_imported_as_totals", totals_only_orders=totals.totals_only_orders))  # fmt: skip
 
     if totals.orders == 0:
-        empty_state("No orders in this period", "Widen the date range to see Sales booked.", glyph="⌕")
+        empty_state(tr("sales.overview.no_orders_in_this_period"), tr("sales.overview.widen_the_date_range_to_see"), glyph="⌕")
         return
 
     left, right = st.columns([3, 2], gap="medium")
     with left, st.container(border=True):
-        st.markdown("**Sales booked by month**")
+        st.markdown(tr("sales.overview.sales_booked_by_month"))
         show_chart(st, sales_trend_chart(overview.monthly), width="stretch")
     with right, st.container(border=True):
-        st.markdown("**Sales booked by channel**")
+        st.markdown(tr("sales.overview.sales_booked_by_channel"))
         show_chart(st, channel_chart(overview.channels), width="stretch")
 
     left, right = st.columns(2, gap="medium")
     with left, st.container(border=True):
-        st.markdown("**Top products** · Sales booked")
+        st.markdown(tr("sales.overview.top_products_sales_booked"))
         if overview.top_products:
             with money_view(p.booked_paise for p in overview.top_products):
-                rows = [{"Product": p.name, "Quantity sold": f"{quantity(p.quantity)} {p.unit.label}",
-                         "Sales booked": money(p.booked_paise)} for p in overview.top_products]  # fmt: skip
+                rows = [{tr("sales.overview.product"): p.name, tr("sales.overview.quantity_sold"): f"{quantity(p.quantity)} {p.unit.label}",
+                         tr("sales.overview.sales_booked"): money(p.booked_paise)} for p in overview.top_products]  # fmt: skip
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
-            st.caption("No item-level orders in this period (totals-only imports have no products).")
+            st.caption(tr("sales.overview.no_item_level_orders_in_this"))
     with right, st.container(border=True):
-        st.markdown("**Top customers** · Sales booked")
+        st.markdown(tr("sales.overview.top_customers_sales_booked"))
         if overview.top_customers:
             with money_view(c.booked_paise for c in overview.top_customers):
-                rows = [{"Customer": c.name, "Orders": c.orders, "Sales booked": money(c.booked_paise)} for c in overview.top_customers]
+                rows = [{tr("sales.overview.customer"): c.name, tr("sales.overview.orders"): c.orders, tr("sales.overview.sales_booked"): money(c.booked_paise)} for c in overview.top_customers]
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
-            st.caption("No orders from named customers in this period (walk-in and counter sales have no customer).")
+            st.caption(tr("sales.overview.no_orders_from_named_customers_in"))
