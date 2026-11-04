@@ -8,6 +8,8 @@ separate and unchanged.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import uuid
 from typing import TYPE_CHECKING
 
@@ -42,7 +44,7 @@ def create_sample(services: AppServices, principal: Principal, kind: str) -> str
     from forqen.demo.loader import load_demo
 
     if kind not in SAMPLES:
-        raise ValidationError("Choose a sample business: traders or restaurant.")
+        raise ValidationError(tr("samples.choose_a_sample_business_traders_or"))
     if (found := existing_sample(services, principal, kind)) is not None:
         return found
     name, business_type, _ = SAMPLES[kind]

@@ -10,6 +10,9 @@ Two kinds:
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+
 import sqlite3
 
 from forqen.data.database import Database, utc_now
@@ -32,6 +35,7 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         is_sample=bool(row["is_sample"]),
+        default_language=row["default_language"],
         ai_enabled=bool(row["ai_enabled"]),
         share_names=bool(row["share_names"]),
         fy_start_month=int(row["fy_start_month"]),
@@ -46,7 +50,7 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
 
 
 def _to_user(row: sqlite3.Row) -> User:
-    return User(id=row["id"], email=row["email"], display_name=row["display_name"])
+    return User(id=row["id"], email=row["email"], display_name=row["display_name"], language=row["language"])
 
 
 class UserRepository:
@@ -65,7 +69,7 @@ class UserRepository:
         with self._db.transaction() as conn:
             row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is None:
-            raise NotFoundError("User not found.")
+            raise NotFoundError(tr("data.repositories.user_not_found"))
         return _to_user(row)
 
     def list_all(self) -> list[User]:
@@ -99,9 +103,13 @@ class BusinessRepository:
             )  # fmt: skip
         return self.get(business_id)
 
+    def set_default_language(self, business_id: str, language: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE businesses SET default_language = ?, updated_at = ? WHERE id = ?", (language, utc_now(), business_id))
+
     def set_choices(self, business_id: str, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
         if not 1 <= fy_start_month <= 12:
-            raise ValidationError("Choose the month the financial year starts.")
+            raise ValidationError(tr("data.repositories.choose_the_month_the_financial_year"))
         with self._db.transaction() as conn:
             conn.execute("UPDATE businesses SET ai_enabled = ?, share_names = ?, fy_start_month = ?, updated_at = ? WHERE id = ?",
                          (int(ai_enabled), int(share_names), fy_start_month, utc_now(), business_id))  # fmt: skip
@@ -152,7 +160,7 @@ class BusinessRepository:
         with self._db.transaction() as conn:
             row = conn.execute("SELECT * FROM businesses WHERE id = ?", (business_id,)).fetchone()
         if row is None:
-            raise NotFoundError("Business not found.")
+            raise NotFoundError(tr("data.repositories.business_not_found"))
         return _to_business(row)
 
     def update(self, business_id: str, data: BusinessProfileInput) -> BusinessProfile:
@@ -171,7 +179,7 @@ class BusinessRepository:
                 ),
             )  # fmt: skip
         if cursor.rowcount == 0:
-            raise NotFoundError("Business not found.")
+            raise NotFoundError(tr("data.repositories.business_not_found"))
         return self.get(business_id)
 
     def count(self) -> int:
@@ -269,7 +277,7 @@ class TenantScopedRepository:
 
     def __init__(self, db: Database, business_id: str) -> None:
         if not business_id:
-            raise ValueError("A tenant-scoped repository requires a business_id.")
+            raise ValueError(tr("data.repositories.a_tenant_scoped_repository_requires_a"))
         self._db = db
         self.business_id = business_id
 
@@ -297,7 +305,7 @@ class BusinessExportReader(TenantScopedRepository):
 
     def rows(self, table: str) -> tuple[list[str], list[tuple]]:
         if table not in self.tables():
-            raise ValueError(f"Not a business table: {table}")
+            raise ValueError(tr("data.repositories.not_a_business_table", table=table))
         with self._db.transaction() as conn:
             cursor = conn.execute(f"SELECT * FROM {table} WHERE business_id = ? ORDER BY rowid", (self.business_id,))  # noqa: S608
             return [d[0] for d in cursor.description], [tuple(r) for r in cursor.fetchall()]

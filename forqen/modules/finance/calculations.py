@@ -13,6 +13,8 @@ Rules (also shown in the app under "How these numbers are calculated"):
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -203,7 +205,7 @@ class InvoiceView:
     @property
     def status_label(self) -> str:
         if self.status is InvoiceStatus.OVERDUE and self.is_partially_paid:
-            return "Overdue · part paid"
+            return tr("finance.calculations.overdue_part_paid")
         return self.status.label
 
 

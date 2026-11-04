@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, reads_any_language, tr
+
 import hashlib
 import re
 from dataclasses import dataclass
@@ -40,11 +42,11 @@ class ProfitEffect(StrEnum):
     @property
     def label(self) -> str:
         return {
-            "revenue": "Adds to revenue",
-            "revenue_reduction": "Reduces revenue",
-            "expense": "Adds to expenses",
-            "expense_reduction": "Reduces expenses",
-            "excluded": "Not counted in profit",
+            "revenue": tr("finance.models.adds_to_revenue"),
+            "revenue_reduction": tr("finance.models.reduces_revenue"),
+            "expense": tr("finance.models.adds_to_expenses"),
+            "expense_reduction": tr("finance.models.reduces_expenses"),
+            "excluded": tr("finance.models.not_counted_in_profit"),
         }[self.value]
 
 
@@ -65,7 +67,7 @@ class TransactionType(StrEnum):
 
     @property
     def label(self) -> str:
-        return _TYPE_INFO[self][0]
+        return str(_TYPE_INFO[self][0])
 
     @property
     def cash_direction(self) -> str | None:
@@ -78,9 +80,10 @@ class TransactionType(StrEnum):
 
     @property
     def description(self) -> str:
-        return _TYPE_INFO[self][2]
+        return str(_TYPE_INFO[self][2])
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> TransactionType | None:
         """Match a value, label or known synonym, ignoring case and punctuation."""
         key = normalise_key(clean_text(text))
@@ -89,57 +92,56 @@ class TransactionType(StrEnum):
 
 _TYPE_INFO: dict[TransactionType, tuple[str, ProfitEffect, str]] = {
     TransactionType.INCOME: (
-        "Income", ProfitEffect.REVENUE,
-        "Money earned from selling goods or services.",
+        lt("finance.models.income"), ProfitEffect.REVENUE,
+        lt("finance.models.money_earned_from_selling_goods_or"),
     ),
     TransactionType.EXPENSE: (
-        "Expense", ProfitEffect.EXPENSE,
-        "Day-to-day business costs: rent, salaries, stock purchases, utilities, loan interest.",
+        lt("finance.models.expense"), ProfitEffect.EXPENSE,
+        lt("finance.models.day_to_day_business_costs_rent"),
     ),
     TransactionType.REFUND_TO_CUSTOMER: (
-        "Refund to customer", ProfitEffect.REVENUE_REDUCTION,
-        "Money returned to a customer. Reduces revenue rather than counting as an expense.",
+        lt("finance.models.refund_to_customer"), ProfitEffect.REVENUE_REDUCTION,
+        lt("finance.models.money_returned_to_a_customer_reduces"),
     ),
     TransactionType.REFUND_FROM_SUPPLIER: (
-        "Refund from supplier", ProfitEffect.EXPENSE_REDUCTION,
-        "Money returned by a supplier. Reduces expenses rather than counting as revenue.",
+        lt("finance.models.refund_from_supplier"), ProfitEffect.EXPENSE_REDUCTION,
+        lt("finance.models.money_returned_by_a_supplier_reduces"),
     ),
     TransactionType.OWNER_INVESTMENT: (
-        "Owner investment", ProfitEffect.EXCLUDED,
-        "Money the owner puts into the business. It is capital, not revenue.",
+        lt("finance.models.owner_investment"), ProfitEffect.EXCLUDED,
+        lt("finance.models.money_the_owner_puts_into_the"),
     ),
     TransactionType.OWNER_WITHDRAWAL: (
-        "Owner withdrawal", ProfitEffect.EXCLUDED,
-        "Money the owner takes out (drawings). It is not a business expense.",
+        lt("finance.models.owner_withdrawal"), ProfitEffect.EXCLUDED,
+        lt("finance.models.money_the_owner_takes_out_drawings"),
     ),
     TransactionType.LOAN_RECEIVED: (
-        "Loan received", ProfitEffect.EXCLUDED,
-        "Borrowed money. It must be repaid, so it is not revenue.",
+        lt("finance.models.loan_received"), ProfitEffect.EXCLUDED,
+        lt("finance.models.borrowed_money_it_must_be_repaid"),
     ),
     TransactionType.LOAN_REPAYMENT: (
-        "Loan repayment", ProfitEffect.EXCLUDED,
-        "Repaying loan principal. Record the interest part separately as an Expense.",
+        lt("finance.models.loan_repayment"), ProfitEffect.EXCLUDED,
+        lt("finance.models.repaying_loan_principal_record_the_interest"),
     ),
     TransactionType.ASSET_PURCHASE: (
-        "Asset purchase", ProfitEffect.EXCLUDED,
-        "Buying equipment, vehicles or other long-term assets. Not treated as a monthly expense here.",
+        lt("finance.models.asset_purchase"), ProfitEffect.EXCLUDED,
+        lt("finance.models.buying_equipment_vehicles_or_other_long"),
     ),
     TransactionType.TAX_PAYMENT: (
-        "Tax payment", ProfitEffect.EXCLUDED,
-        "Payments to tax authorities (e.g. GST, TDS, income tax). Shown separately; "
-        "ask your accountant how they affect your profit.",
+        lt("finance.models.tax_payment"), ProfitEffect.EXCLUDED,
+        lt("finance.models.payments_to_tax_authorities_e_g"),
     ),
     TransactionType.TRANSFER: (
-        "Transfer", ProfitEffect.EXCLUDED,
-        "Moving money between your own accounts. Not income or spending.",
+        lt("finance.models.transfer"), ProfitEffect.EXCLUDED,
+        lt("finance.models.moving_money_between_your_own_accounts"),
     ),
     TransactionType.UNCATEGORISED_IN: (
-        "Uncategorised money in", ProfitEffect.EXCLUDED,
-        "Money received (e.g. from a bank statement) that is not yet classified. Not counted as revenue until you classify it.",
+        lt("finance.models.uncategorised_money_in"), ProfitEffect.EXCLUDED,
+        lt("finance.models.money_received_e_g_from_a"),
     ),
     TransactionType.UNCATEGORISED_OUT: (
-        "Uncategorised money out", ProfitEffect.EXCLUDED,
-        "Money paid out (e.g. from a bank statement) that is not yet classified. Not counted as an expense until you classify it.",
+        lt("finance.models.uncategorised_money_out"), ProfitEffect.EXCLUDED,
+        lt("finance.models.money_paid_out_e_g_from"),
     ),
 }  # fmt: skip
 
@@ -183,9 +185,10 @@ class PaymentStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"paid": "Paid", "pending": "Pending", "not_specified": "Not specified"}[self.value]
+        return {"paid": tr("finance.models.paid"), "pending": tr("finance.models.pending"), "not_specified": tr("finance.models.not_specified")}[self.value]
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> PaymentStatus | None:
         key = normalise_key(clean_text(text))
         if not key:
@@ -213,8 +216,8 @@ class TransactionSource(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"import": "Imported file", "invoice_payment": "Invoice payment", "demo": "DEMO DATA", "tally": "Imported from Tally",
-                "document": "Uploaded statement"}[self.value]  # fmt: skip
+        return {"import": tr("finance.models.imported_file"), "invoice_payment": tr("finance.models.invoice_payment"), "demo": tr("finance.models.demo_data"), "tally": tr("finance.models.imported_from_tally"),
+                "document": tr("finance.models.uploaded_statement")}[self.value]  # fmt: skip
 
 
 # --------------------------------------------------------------------------------------
@@ -311,7 +314,7 @@ class InvoiceStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"paid": "Paid", "partially_paid": "Partially paid", "unpaid": "Unpaid", "overdue": "Overdue"}[self.value]
+        return {"paid": tr("finance.models.paid"), "partially_paid": tr("finance.models.partially_paid"), "unpaid": tr("finance.models.unpaid"), "overdue": tr("finance.models.overdue")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -327,19 +330,19 @@ class InvoiceDraft:
         number = clean_text(self.invoice_number)
         customer = clean_text(self.customer_name)
         if not number:
-            errors.append("Invoice number is required.")
+            errors.append(tr("finance.models.invoice_number_is_required"))
         elif len(number) > INVOICE_NUMBER_MAX_LENGTH:
-            errors.append(f"Invoice number must be at most {INVOICE_NUMBER_MAX_LENGTH} characters.")
+            errors.append(tr("finance.models.invoice_number_must_be_at_most", INVOICE_NUMBER_MAX_LENGTH=INVOICE_NUMBER_MAX_LENGTH))
         if not customer:
-            errors.append("Customer name is required.")
+            errors.append(tr("finance.models.customer_name_is_required"))
         elif len(customer) > COUNTERPARTY_MAX_LENGTH:
-            errors.append(f"Customer name must be at most {COUNTERPARTY_MAX_LENGTH} characters.")
+            errors.append(tr("finance.models.customer_name_must_be_at_most", COUNTERPARTY_MAX_LENGTH=COUNTERPARTY_MAX_LENGTH))
         if self.due_date < self.issue_date:
-            errors.append("Due date cannot be before the issue date.")
+            errors.append(tr("finance.models.due_date_cannot_be_before_the"))
         if self.amount_paise <= 0:
-            errors.append("Invoice amount must be greater than zero.")
+            errors.append(tr("finance.models.invoice_amount_must_be_greater_than"))
         elif self.amount_paise > MAX_AMOUNT_PAISE:
-            errors.append("Invoice amount is too large.")
+            errors.append(tr("finance.models.invoice_amount_is_too_large"))
         if errors:
             raise ValidationError(" ".join(errors))
         return InvoiceDraft(number, customer, self.issue_date, self.due_date, self.amount_paise)
@@ -357,6 +360,7 @@ class Invoice:
     is_demo: bool
     customer_id: int | None = None  # shared customer record (forqen/data/parties.py)
     order_id: int | None = None  # the Sales order this invoice bills, if any
+    opening: bool = False  # brought forward from Tally: owed from before the period, never this period's sale
 
 
 @dataclass(frozen=True)
@@ -365,20 +369,19 @@ class PaymentDraft:
     payment_date: date
     note: str = ""
     add_as_income: bool = False
-    income_category: str = "Sales"
+    income_category: str = lt("finance.models.sales")
 
     def validated(self, *, outstanding_paise: int, today: date) -> PaymentDraft:
         errors: list[str] = []
         if self.amount_paise <= 0:
-            errors.append("Payment amount must be greater than zero.")
+            errors.append(tr("finance.models.payment_amount_must_be_greater_than"))
         elif self.amount_paise > outstanding_paise:
             errors.append(
-                f"Payment of {format_inr(self.amount_paise, decimals=2)} is more than the "
-                f"{format_inr(outstanding_paise, decimals=2)} still due. Overpayments are not supported."
+                tr("finance.models.payment_of_is_more_than_the", amount_paise=format_inr(self.amount_paise, decimals=2), outstanding_paise=format_inr(outstanding_paise, decimals=2))
             )
         if self.payment_date > today:
-            errors.append("Payment date cannot be in the future.")
-        category = clean_text(self.income_category) or "Sales"
+            errors.append(tr("finance.models.payment_date_cannot_be_in_the"))
+        category = clean_text(self.income_category) or tr("finance.models.sales")
         if errors:
             raise ValidationError(" ".join(errors))
         return PaymentDraft(self.amount_paise, self.payment_date, clean_text(self.note)[:200], self.add_as_income, category[:CATEGORY_MAX_LENGTH])

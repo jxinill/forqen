@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import sqlite3
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -157,7 +159,7 @@ class SalesRepository(TenantScopedRepository):
                         found = customers.find(d.customer_name, conn)
                         if found is None:
                             if not create_missing:
-                                raise ValidationError(f"Customer {d.customer_name} is new; review and confirm new customers first.")
+                                raise ValidationError(tr("sales.repository.customer_is_new_review_and_confirm", customer_name=d.customer_name))
                             customer_ids[key] = customers.create(CustomerDraft(d.customer_name).validated(), is_demo=is_demo, conn=conn)
                             new_customers.append(d.customer_name)
                         else:
@@ -177,7 +179,7 @@ class SalesRepository(TenantScopedRepository):
                         product = products.find(line.product_name, conn)
                         if product is None:
                             if not create_missing:
-                                raise ValidationError(f"Product {line.product_name} is new; review and confirm new products first.")
+                                raise ValidationError(tr("sales.repository.product_is_new_review_and_confirm", product_name=line.product_name))
                             product_ids[key] = products.create(ProductDraft(line.product_name, line.unit, default_price_paise=line.unit_price_paise)
                                                                .validated(), is_demo=is_demo, conn=conn)  # fmt: skip
                             new_products.append(line.product_name)
@@ -190,6 +192,11 @@ class SalesRepository(TenantScopedRepository):
                     "line_total_paise) VALUES (?, ?, ?, ?, ?, ?, ?)", line_rows,
                 )  # fmt: skip
         return InsertResult(batch_id, len(planned), tuple(new_customers), tuple(new_products), order_ids)
+
+    def batch_of_order(self, order_id: int) -> int | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT batch_id FROM sales_orders WHERE business_id = ? AND id = ?", (self.business_id, order_id)).fetchone()
+        return row[0] if row else None
 
     def batch_order_ids(self, batch_id: int) -> list[int]:
         with self._db.transaction() as conn:

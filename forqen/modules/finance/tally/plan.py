@@ -6,6 +6,10 @@ what Forqen already holds comes in as `Existing`. Journals are never guessed: on
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+from forqen.i18n import lt
+
 import copy
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
@@ -29,6 +33,8 @@ class Base(StrEnum):
     JOURNAL = "Journal"
     CREDIT_NOTE = "Credit Note"
     DEBIT_NOTE = "Debit Note"
+    OPENING = "Opening balance"
+    OPENING_MONEY = "Opening bank and cash"
 
 
 class Role(StrEnum):
@@ -59,6 +65,7 @@ _GROUP_ROLES = {"sundry debtors": Role.CUSTOMER, "sundry creditors": Role.SUPPLI
                 "purchase accounts": Role.EXPENSE, "direct expenses": Role.EXPENSE, "indirect expenses": Role.EXPENSE, "expenses direct": Role.EXPENSE, "expenses indirect": Role.EXPENSE,
                 "duties taxes": Role.TAX}  # fmt: skip
 ROLE_NEEDS_CATEGORY = (Role.INCOME, Role.EXPENSE)
+OPENING_LABEL = lt("finance.tally.plan.opening_balance_from_tally")
 _OTHER_IN = {"capital account": TransactionType.OWNER_INVESTMENT, "loans liability": TransactionType.LOAN_RECEIVED, "secured loans": TransactionType.LOAN_RECEIVED, "unsecured loans": TransactionType.LOAN_RECEIVED}
 _OTHER_OUT = {"capital account": TransactionType.OWNER_WITHDRAWAL, "loans liability": TransactionType.LOAN_REPAYMENT, "secured loans": TransactionType.LOAN_REPAYMENT, "unsecured loans": TransactionType.LOAN_REPAYMENT,
               "fixed assets": TransactionType.ASSET_PURCHASE}  # fmt: skip
@@ -126,6 +133,7 @@ class Plan:
     party: str = ""
     items: tuple[Item, ...] = ()
     paid_in: str = ""  # a sale or purchase settled on the spot: "cash" or "bank"
+    opening: bool = False  # brought forward from before the period
 
 
 @dataclass(frozen=True)
@@ -161,6 +169,11 @@ class TallyPlan:
                 out.append(TypeRow(name, len(group), sum(p.amount_paise for p in group), len(made), sum(p.amount_paise for p in made),
                                    ", ".join(sorted({part for p in made for part in p.creates.split(", ")})), len(already), len(group) - len(made) - len(already)))  # fmt: skip
         return out
+
+    @property
+    def has_work(self) -> bool:
+        """Whether confirming would change anything: otherwise there is nothing to import, and nothing to record."""
+        return any(p.status is Status.CREATE for p in self.plans) or bool(self.new_customers or self.new_suppliers or self.new_products)
 
     def not_created(self) -> list[Plan]:
         return [p for p in self.plans if p.status not in (Status.CREATE, Status.ALREADY, Status.JOURNAL)]
@@ -279,11 +292,11 @@ def _invoice_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, to
     v = p.voucher
     party = _party_entry(v, ledgers, (Role.CUSTOMER, Role.BANK, Role.CASH))
     if party is None:
-        return _not_created(p, Status.SKIPPED, "It has no customer or bank ledger.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_has_no_customer_or_bank"))
     if not v.number:
-        return _not_created(p, Status.SKIPPED, "It has no voucher number, which an invoice needs.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_has_no_voucher_number_which"))
     if normalise_key(v.number) in existing.invoice_numbers:
-        return _not_created(p, Status.SKIPPED, f"Invoice number {v.number} is already in Forqen, and did not come from this voucher.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.invoice_number_is_already_in_forqen", number=v.number))
     p.tax = _tax_split(v, ledgers, p.amount_paise, 1)
     role = ledgers[party.ledger].role
     p.party = party.ledger
@@ -292,11 +305,11 @@ def _invoice_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, to
         p.party = "Cash sales" if role is Role.CASH else "Bank sales"
         p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Sales {v.number}", "Sales", TransactionType.INCOME, p.amount_paise, p.party), "invoice", v.number),)
     elif role is not Role.CUSTOMER:
-        return _not_created(p, Status.REVIEW, f"{party.ledger} is mapped as {role.value}, not as a customer.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.is_mapped_as_not_as_a", ledger=party.ledger, value=role.value))
     p.invoice = InvoiceDraft(v.number, p.party, v.day, v.day + timedelta(days=DEFAULT_CREDIT_DAYS), p.amount_paise)
     p.items = v.items
     p.ref_names = _names_of(v, party)
-    p.creates = "invoice" + (", order" if v.items else "")
+    p.creates = "invoice" + (tr("finance.tally.plan.order") if v.items else "")
     due = Due(None, 0 if p.paid_in else p.amount_paise)
     for name in p.ref_names:
         existing.invoices.setdefault(normalise_key(name), due)
@@ -308,10 +321,10 @@ def _bill_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, today
     v = p.voucher
     party = _party_entry(v, ledgers, (Role.SUPPLIER, Role.BANK, Role.CASH))
     if party is None:
-        return _not_created(p, Status.SKIPPED, "It has no supplier or bank ledger.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_has_no_supplier_or_bank"))
     number = v.reference or v.number
     if not number:
-        return _not_created(p, Status.SKIPPED, "It has no bill or voucher number, which a bill needs.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_has_no_bill_or_voucher"))
     role = ledgers[party.ledger].role
     p.party = party.ledger
     if role in (Role.BANK, Role.CASH):
@@ -319,9 +332,9 @@ def _bill_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, today
         p.party = "Cash purchases" if role is Role.CASH else "Bank purchases"
         p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Purchase {number}", "Stock purchases", TransactionType.EXPENSE, p.amount_paise, p.party), "bill", number),)
     elif role is not Role.SUPPLIER:
-        return _not_created(p, Status.REVIEW, f"{party.ledger} is mapped as {role.value}, not as a supplier.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.is_mapped_as_not_as_a_2", ledger=party.ledger, value=role.value))
     if (name_key(p.party), name_key(number)) in existing.bill_keys:
-        return _not_created(p, Status.SKIPPED, f"Bill {number} from {p.party} is already in Forqen, and did not come from this voucher.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.bill_from_is_already_in_forqen", number=number, party=p.party))
     p.tax = _tax_split(v, ledgers, p.amount_paise, -1)
     taxable, cgst, sgst, igst, rounded = p.tax
     with_tax = BillDraft(p.party, number, v.day, v.day + timedelta(days=DEFAULT_CREDIT_DAYS), p.amount_paise, BillCategory.STOCK_PURCHASES if v.items else BillCategory.OTHER,
@@ -329,7 +342,7 @@ def _bill_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, today
     p.bill = _valid_bill(with_tax, today, p)
     p.items = v.items
     p.ref_names = _names_of(v, party)
-    p.creates = "supplier bill" + (", purchase" if v.items else "")
+    p.creates = tr("finance.tally.plan.supplier_bill") + (tr("finance.tally.plan.purchase") if v.items else "")
     due = Due(None, 0 if p.paid_in else p.amount_paise)
     for name in p.ref_names:
         existing.bills.setdefault(normalise_key(name), due)
@@ -381,11 +394,11 @@ def _money_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing) -> N
     money = [e for e in v.entries if ledgers[e.ledger].role in (Role.BANK, Role.CASH)]
     others = [e for e in v.entries if ledgers[e.ledger].role not in (Role.BANK, Role.CASH)]
     if not money:
-        return _not_created(p, Status.SKIPPED, "It has no bank or cash ledger. Check how its ledgers are mapped.")
+        return _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_has_no_bank_or_cash"))
     if not others:
-        return _not_created(p, Status.REVIEW, "All its ledgers are bank or cash, so it looks like a transfer. Enter it as a Contra in Tally.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.all_its_ledgers_are_bank_or"))
     if any(e.amount_paise * sign <= 0 for e in others) or sum(e.amount_paise * sign for e in others) != p.amount_paise:
-        return _not_created(p, Status.REVIEW, "Its entries run both ways, for example a deduction, so it is listed rather than guessed.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.its_entries_run_both_ways_for"))
     txns = []
     label = f"Tally {base.value} {v.number}".strip()
     for e in others:
@@ -396,21 +409,21 @@ def _money_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing) -> N
         for b in e.bills if store is not None else ():
             if b.bill_type.lower().startswith("agst") and 0 < b.amount_paise <= left:
                 matched = _take(store, b.name, b.amount_paise)
-                note = "" if matched else f"Tally's bill {b.name} was not found with this much due, so this is left unlinked."
+                note = "" if matched else tr("finance.tally.plan.tally_s_bill_was_not_found", name=b.name)
                 txns.append(PlannedTxn(TransactionDraft(v.day, label, category, txn_type, b.amount_paise, e.ledger), link if matched else "", b.name if matched else "", note))
                 left -= b.amount_paise
         if left:
             txns.append(PlannedTxn(TransactionDraft(v.day, label, category, txn_type, left, e.ledger)))
     p.txns = tuple(txns)
     linked = sum(1 for t in txns if t.link)
-    p.creates = "transaction" + (", link to its bill" if linked else "")
+    p.creates = "transaction" + (tr("finance.tally.plan.link_to_its_bill") if linked else "")
     return None
 
 
 def _contra_plan(p: Plan, ledgers: dict[str, LedgerMap]) -> None:
     v = p.voucher
     if any(ledgers[e.ledger].role not in (Role.BANK, Role.CASH) for e in v.entries):
-        return _not_created(p, Status.REVIEW, "A Contra should only move money between bank and cash, and this one has another ledger. Check how its ledgers are mapped.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.a_contra_should_only_move_money"))
     into = next((e.ledger for e in v.entries if e.amount_paise < 0), "")
     out = next((e.ledger for e in v.entries if e.amount_paise > 0), "")
     p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Contra {v.number}: {out} to {into}".strip(), "Transfer", TransactionType.TRANSFER, p.amount_paise)),)
@@ -425,18 +438,91 @@ def _note_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing) -> No
     what = "invoice" if credit else "bill"
     store = existing.invoices if credit else existing.bills
     if not names:
-        return _not_created(p, Status.REVIEW, f"It names no {what} to reduce.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.it_names_no_to_reduce", what=what))
     name = next((n for n in names if _take(store, n, p.amount_paise)), None)
     if name is None:
-        return _not_created(p, Status.REVIEW, f"{what.title()} {names[0]} was not found with this much due.")
+        return _not_created(p, Status.REVIEW, tr("finance.tally.plan.was_not_found_with_this_much", title=what.title(), names=names[0]))
     p.note_ref = name
     p.party = party.ledger if party else ""
-    p.creates = f"reduces its {what}"
+    p.creates = tr("finance.tally.plan.reduces_its", what=what)
     return None
 
 
 def _not_created(p: Plan, status: Status, reason: str) -> None:
     p.status, p.reason = status, reason
+
+
+def period_start(file: TallyFile, today: date) -> date:
+    days = [v.day for v in file.vouchers if v.day]
+    return file.period_start or (min(days) if days else today)
+
+
+def _opening_plan(file: TallyFile, ledger_name: str, number: str, key_part: str, day: date, due: date, amount: int, role: Role, state: Existing, today: date) -> Plan:
+    gstin = file.ledgers[ledger_name].gstin
+    voucher = Voucher(f"opening:{ledger_name}:{key_part}", Base.OPENING.value, number, day, party=ledger_name)
+    p = Plan(voucher, Base.OPENING, amount, Status.CREATE, party=ledger_name, opening=True, ref_names=(number,))
+    seen = state.vouchers.get(voucher.key)
+    if seen and seen[0] == "imported":
+        if seen[1] == amount:
+            _not_created(p, Status.ALREADY, "")
+        else:
+            _not_created(p, Status.CHANGED, tr("finance.tally.plan.it_was_imported_before_and_its"))
+    elif role is Role.CUSTOMER:
+        if normalise_key(number) in state.invoice_numbers:
+            _not_created(p, Status.SKIPPED, tr("finance.tally.plan.invoice_number_is_already_in_forqen_2", number=number))
+        else:
+            p.invoice, p.creates = InvoiceDraft(number, ledger_name, day, due, amount), tr("finance.tally.plan.opening_invoice")
+            state.invoice_numbers.add(normalise_key(number))
+            state.invoices.setdefault(normalise_key(number), Due(None, amount))
+    elif (name_key(ledger_name), name_key(number)) in state.bill_keys:
+        _not_created(p, Status.SKIPPED, tr("finance.tally.plan.bill_from_is_already_in_forqen_2", number=number, ledger_name=ledger_name))
+    else:
+        p.bill = _valid_bill(BillDraft(ledger_name, number, day, due, amount, BillCategory.OTHER, OPENING_LABEL, gstin), today, p)
+        p.creates = tr("finance.tally.plan.opening_bill")
+        state.bill_keys.add((name_key(ledger_name), name_key(number)))
+        state.bills.setdefault(normalise_key(number), Due(None, amount))
+    return p
+
+
+def _openings(file: TallyFile, ledgers: dict[str, LedgerMap], state: Existing, today: date) -> list[Plan]:
+    """What customers and suppliers owed at the start of the period, bill by bill where Tally keeps them, and the bank and cash balances.
+    Other ledgers' opening balances, such as capital, stay in Tally: no record in Forqen holds them."""
+    out: list[Plan] = []
+    start = period_start(file, today)
+    for name, master in file.ledgers.items():
+        role = ledgers[name].role
+        if master.problem and role in (Role.CUSTOMER, Role.SUPPLIER, Role.BANK, Role.CASH):
+            p = Plan(Voucher(f"opening:{name}", Base.OPENING.value, name, start, party=name), Base.OPENING, 0, Status.SKIPPED, master.problem)
+            out.append(p)
+        elif role in (Role.BANK, Role.CASH) and master.opening_paise:
+            amount = -master.opening_paise  # a debit is money held
+            v = Voucher(f"opening:{name}", Base.OPENING_MONEY.value, name, start, party=name)
+            p = Plan(v, Base.OPENING_MONEY, amount, Status.CREATE, creates=tr("finance.tally.plan.forecast_starting_point_if_there_is"), opening=True, party=name)
+            seen = state.vouchers.get(v.key)
+            if seen and seen[0] == "imported":
+                _not_created(p, Status.ALREADY if seen[1] == amount else Status.CHANGED, "" if seen[1] == amount else tr("finance.tally.plan.it_was_imported_before_and_has"))
+            out.append(p)
+        elif role in (Role.CUSTOMER, Role.SUPPLIER) and (master.opening_paise or master.opening_bills):
+            sign = -1 if role is Role.CUSTOMER else 1  # customers owe a debit, suppliers are owed a credit
+            placed = 0
+            for b in master.opening_bills:
+                amount = b.amount_paise * sign
+                placed += amount
+                day = b.day or start
+                if amount > 0 and b.name:
+                    out.append(_opening_plan(file, name, b.name, b.name, day, day + timedelta(days=DEFAULT_CREDIT_DAYS if b.credit_days is None else b.credit_days), amount, role, state, today))
+                elif amount:
+                    p = Plan(Voucher(f"opening:{name}:{b.name}", Base.OPENING.value, b.name or name, day, party=name), Base.OPENING, abs(amount), Status.REVIEW,
+                             tr("finance.tally.plan.an_advance_or_a_bill_with"))  # fmt: skip
+                    out.append(p)
+            left = master.opening_paise * sign - placed
+            if left > 0:
+                number = f"OB-{name}"[:60]
+                out.append(_opening_plan(file, name, number, "balance", start, start + timedelta(days=DEFAULT_CREDIT_DAYS), left, role, state, today))
+            elif left < 0:
+                out.append(Plan(Voucher(f"opening:{name}:balance", Base.OPENING.value, name, start, party=name), Base.OPENING, -left, Status.REVIEW,
+                                tr("finance.tally.plan.the_ledger_s_balance_runs_the")))  # fmt: skip
+    return out
 
 
 def _order(p: Voucher, file: TallyFile) -> tuple[int, date]:
@@ -455,30 +541,30 @@ def build_plan(file: TallyFile, ledgers: dict[str, LedgerMap], existing: Existin
     state = copy.deepcopy(existing)
     choices = journal_choices or {}
     gstins = _gstins(file)
-    plans, unknown = [], Counter()
+    plans, unknown = _openings(file, ledgers, state, today), Counter()  # first, so a receipt finds the bill it settles
     for v in sorted(file.vouchers, key=lambda x: _order(x, file)):
         base = base_of(v.type_name, file)
         p = Plan(v, base, voucher_total(v, base, ledgers), Status.CREATE)
         plans.append(p)
         seen = state.vouchers.get(v.key)
         if v.cancelled:
-            _not_created(p, Status.CANCELLED, "Cancelled or optional in Tally.")
+            _not_created(p, Status.CANCELLED, tr("finance.tally.plan.cancelled_or_optional_in_tally"))
         elif base is None:
             unknown[v.type_name or "(no type)"] += 1
-            _not_created(p, Status.UNKNOWN, f"Forqen does not know the voucher type “{v.type_name}”.")
+            _not_created(p, Status.UNKNOWN, tr("finance.tally.plan.forqen_does_not_know_the_voucher", type_name=v.type_name))
         elif v.problem:
             _not_created(p, Status.SKIPPED, v.problem)
         elif v.day is None or v.day > today:
-            _not_created(p, Status.SKIPPED, "It is dated after today.")
+            _not_created(p, Status.SKIPPED, tr("finance.tally.plan.it_is_dated_after_today"))
         elif sum(e.amount_paise for e in v.entries) != 0:
-            _not_created(p, Status.SKIPPED, "Its debits and credits do not balance.")
+            _not_created(p, Status.SKIPPED, tr("finance.tally.plan.its_debits_and_credits_do_not"))
         elif p.amount_paise <= 0:
-            _not_created(p, Status.SKIPPED, "Its amount is zero.")
+            _not_created(p, Status.SKIPPED, tr("finance.tally.plan.its_amount_is_zero"))
         elif seen and seen[0] == "imported":
             if seen[1] == p.amount_paise:
                 _not_created(p, Status.ALREADY, "")
             else:
-                _not_created(p, Status.CHANGED, "It was imported before and its amount has since changed in Tally. Forqen keeps what it imported.")
+                _not_created(p, Status.CHANGED, tr("finance.tally.plan.it_was_imported_before_and_its"))
         elif base is Base.SALES:
             _invoice_plan(p, ledgers, state, today)
         elif base is Base.PURCHASE:
@@ -492,12 +578,12 @@ def build_plan(file: TallyFile, ledgers: dict[str, LedgerMap], existing: Existin
         elif v.key in choices:
             c = choices[v.key]
             p.txns = (PlannedTxn(TransactionDraft(v.day, f"Tally Journal {v.number}".strip(), c.category, c.txn_type, p.amount_paise)),)
-            p.creates = "transaction, as you mapped it"
+            p.creates = tr("finance.tally.plan.transaction_as_you_mapped_it")
         else:
-            _not_created(p, Status.JOURNAL, "Journals are imported only when you map them.")
+            _not_created(p, Status.JOURNAL, tr("finance.tally.plan.journals_are_imported_only_when_you"))
     made = [p for p in plans if p.status is Status.CREATE]
     customers = sorted({m.name for m in ledgers.values() if m.role is Role.CUSTOMER} | {p.party for p in made if p.invoice})
-    suppliers = sorted({m.name for m in ledgers.values() if m.role is Role.SUPPLIER} | {p.party for p in made if p.bill})
+    suppliers = sorted({m.name for m in ledgers.values() if m.role is Role.SUPPLIER} | {p.party for p in made if p.bill})  # names in the masters too, used or not
     items = sorted({*file.stock_items, *(i.name for p in made for i in p.items if i.name)})
     return TallyPlan(plans, ledgers, dict(unknown), [c for c in customers if normalise_key(c) not in known_customers], [s for s in suppliers if normalise_key(s) not in known_suppliers],
                      [i for i in items if i not in known_products], [i for i in items if i in known_products])  # fmt: skip
@@ -514,4 +600,4 @@ def months_of(plans: list[Plan]) -> dict[tuple[str, str], tuple[int, int]]:
     return {k: (v[0], v[1]) for k, v in out.items()}
 
 
-__all__ = ["ROLE_NEEDS_CATEGORY", "Base", "Due", "Existing", "JournalChoice", "LedgerMap", "Plan", "PlannedTxn", "Role", "Status", "TallyPlan", "TypeRow", "base_of", "build_plan", "default_role", "ledger_maps", "months_of", "voucher_total"]
+__all__ = ["OPENING_LABEL", "ROLE_NEEDS_CATEGORY", "Base", "Due", "Existing", "JournalChoice", "LedgerMap", "Plan", "PlannedTxn", "Role", "Status", "TallyPlan", "TypeRow", "base_of", "build_plan", "default_role", "ledger_maps", "months_of", "voucher_total"]

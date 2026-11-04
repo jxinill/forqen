@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import json
 import sqlite3
 from dataclasses import dataclass
@@ -22,7 +24,7 @@ class DataSource(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"manual": "Manual input", "imported": "Imported records", "mixed": "Imported + manual"}[self.value]
+        return {"manual": tr("finance.metrics.repository.manual_input"), "imported": tr("finance.metrics.repository.imported_records"), "mixed": tr("finance.metrics.repository.imported_manual")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -95,7 +97,7 @@ class SavedMetricsRepository(TenantScopedRepository):
                 "SELECT 1 FROM finance_saved_metrics WHERE business_id = ? AND name_key = ?",
                 (self.business_id, normalise_key(draft.name)),
             ).fetchone():
-                raise ValidationError(f"A saved calculation called “{draft.name}” already exists. Choose a different name.")
+                raise ValidationError(tr("finance.metrics.repository.a_saved_calculation_called_already_exists", name=draft.name))
             cursor = conn.execute(
                 """
                 INSERT INTO finance_saved_metrics (business_id, name, name_key, metric_key, inputs_json,
@@ -132,4 +134,4 @@ class SavedMetricsRepository(TenantScopedRepository):
                 "DELETE FROM finance_saved_metrics WHERE business_id = ? AND id = ?", (self.business_id, saved_id)
             )
             if cursor.rowcount == 0:
-                raise NotFoundError("Saved calculation not found.")
+                raise NotFoundError(tr("finance.metrics.repository.saved_calculation_not_found"))

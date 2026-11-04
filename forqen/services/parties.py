@@ -6,6 +6,8 @@ needs SALES_EDIT; adding a supplier needs INVENTORY_EDIT. A product's stock sett
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from dataclasses import dataclass
 
 from forqen.data.parties import CustomerRepository, ProductRepository, SupplierRepository
@@ -19,7 +21,7 @@ from forqen.services.auth import BusinessContext
 
 def _require_view(ctx: BusinessContext) -> None:
     ctx.require_any(Permission.SALES_VIEW, Permission.FINANCE_VIEW, Permission.INVENTORY_VIEW,
-                    message="Your role ({role}) does not allow you to view customers and products.")  # fmt: skip
+                    message=tr("services.parties.your_role_does_not_allow_you"))  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,7 @@ class PartiesService:
         clean = draft.validated()
         repo = ctx.repository(CustomerRepository)
         if repo.find(clean.name):
-            raise ValidationError(f"A customer called {clean.name} already exists.")
+            raise ValidationError(tr("services.parties.a_customer_called_already_exists", name=clean.name))
         customer_id = repo.create(clean)
         self._audit(ctx, "customer.created", f"Added customer {clean.name} ({clean.customer_type.label}).")
         return customer_id
@@ -70,10 +72,10 @@ class PartiesService:
         clean = draft.validated()
         repo = ctx.repository(CustomerRepository)
         if repo.get(customer_id) is None:
-            raise NotFoundError("Customer not found.")
+            raise NotFoundError(tr("services.parties.customer_not_found"))
         other = repo.find(clean.name)
         if other and other.id != customer_id:
-            raise ValidationError(f"A customer called {clean.name} already exists.")
+            raise ValidationError(tr("services.parties.a_customer_called_already_exists", name=clean.name))
         repo.update(customer_id, clean)
         self._audit(ctx, "customer.updated", f"Updated customer {clean.name}.")
 
@@ -82,7 +84,7 @@ class PartiesService:
         clean = draft.validated()
         repo = ctx.repository(ProductRepository)
         if repo.find(clean.name):
-            raise ValidationError(f"A product called {clean.name} already exists.")
+            raise ValidationError(tr("services.parties.a_product_called_already_exists", name=clean.name))
         product_id = repo.create(clean)
         self._audit(ctx, "product.created", f"Added product {clean.name} (per {clean.unit.label}).")
         return product_id
@@ -90,28 +92,28 @@ class PartiesService:
     def set_billing(self, ctx: BusinessContext, customer_id: int, *, address: str, state: str, gstin: str) -> None:
         """A customer's billing address, state and optional GSTIN (checked: format, check character, state code)."""
         ctx.require_any(Permission.SALES_EDIT, Permission.FINANCE_EDIT,
-                        message="Your role ({role}) does not allow you to change customer details.")  # fmt: skip
+                        message=tr("services.parties.your_role_does_not_allow_you_2"))  # fmt: skip
         clean_state = state_name(state)
         clean_gstin = normalise_gstin(gstin, clean_state)
         clean_address = "\n".join(" ".join(line.split()) for line in (address or "").splitlines() if line.strip())
         if len(clean_address) > 300:
-            raise ValidationError("The address can be at most 300 characters.")
+            raise ValidationError(tr("services.parties.the_address_can_be_at_most"))
         repo = ctx.repository(CustomerRepository)
         customer = repo.get(customer_id)
         if customer is None:
-            raise NotFoundError("Customer not found.")
+            raise NotFoundError(tr("services.parties.customer_not_found"))
         repo.set_billing(customer_id, address=clean_address, state=clean_state, gstin=clean_gstin)
         self._audit(ctx, "customer.billing", f"Updated the billing details of customer {customer.name}.")
 
     def set_whatsapp(self, ctx: BusinessContext, customer_id: int, number: str) -> str:
         """A customer's WhatsApp number for payment reminders (Sales or Finance edit rights). Returns it normalised."""
         ctx.require_any(Permission.SALES_EDIT, Permission.FINANCE_EDIT,
-                        message="Your role ({role}) does not allow you to change customer details.")  # fmt: skip
+                        message=tr("services.parties.your_role_does_not_allow_you_2"))  # fmt: skip
         clean = normalise_whatsapp(number)
         repo = ctx.repository(CustomerRepository)
         customer = repo.get(customer_id)
         if customer is None:
-            raise NotFoundError("Customer not found.")
+            raise NotFoundError(tr("services.parties.customer_not_found"))
         repo.set_whatsapp(customer_id, clean)
         self._audit(ctx, "customer.whatsapp", f"{'Set' if clean else 'Removed'} the WhatsApp number of customer {customer.name}.")
         return clean
@@ -122,26 +124,26 @@ class PartiesService:
         clean = draft.validated()
         repo = ctx.repository(SupplierRepository)
         if repo.find(clean.name):
-            raise ValidationError(f"A supplier called {clean.name} already exists.")
+            raise ValidationError(tr("services.parties.a_supplier_called_already_exists", name=clean.name))
         supplier_id = repo.create(clean)
         self._audit(ctx, "supplier.created", f"Added supplier {clean.name}.")
         return supplier_id
 
     def suppliers(self, ctx: BusinessContext) -> list[Supplier]:
         ctx.require_any(Permission.INVENTORY_VIEW, Permission.FINANCE_VIEW,
-                        message="Your role ({role}) does not allow you to view suppliers.")  # fmt: skip
+                        message=tr("services.parties.your_role_does_not_allow_you_3"))  # fmt: skip
         return ctx.repository(SupplierRepository).list()
 
     def set_credit_days(self, ctx: BusinessContext, supplier_id: int, days: int | None) -> None:
         """A supplier's default credit days (0 to 365, or none), used to suggest due dates for its bills."""
         ctx.require_any(Permission.INVENTORY_EDIT, Permission.FINANCE_EDIT,
-                        message="Your role ({role}) does not allow you to change supplier details.")  # fmt: skip
+                        message=tr("services.parties.your_role_does_not_allow_you_4"))  # fmt: skip
         if days is not None and not 0 <= days <= 365:
-            raise ValidationError("Credit days must be between 0 and 365.")
+            raise ValidationError(tr("services.parties.credit_days_must_be_between_0"))
         repo = ctx.repository(SupplierRepository)
         supplier = repo.get(supplier_id)
         if supplier is None:
-            raise NotFoundError("Supplier not found.")
+            raise NotFoundError(tr("services.parties.supplier_not_found"))
         repo.set_credit_days(supplier_id, days)
         self._audit(ctx, "supplier.credit_days", f"Credit days for supplier {supplier.name}: "
                     + ("none" if days is None else f"{days} days") + ".")  # fmt: skip

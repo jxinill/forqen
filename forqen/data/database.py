@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import threading
 import sys
 import tempfile
 import uuid
@@ -1280,6 +1281,34 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               for t in ("finance_tally_vouchers", "finance_tally_records", "finance_tally_lines", "finance_tally_mappings", "finance_tally_imports") for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        29,
+        (  # Opening balances from Tally are marked, so no register reads them as this period's. An import can be undone: it knows what it created.
+            "ALTER TABLE finance_invoices ADD COLUMN opening INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE finance_bills ADD COLUMN opening INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE finance_tally_vouchers ADD COLUMN import_id INTEGER",
+            "ALTER TABLE finance_tally_records ADD COLUMN snapshot TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE finance_tally_imports ADD COLUMN batch_id INTEGER",
+            """
+            CREATE TABLE finance_tally_masters (  -- customers, suppliers and products an import created
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                import_id INTEGER NOT NULL REFERENCES finance_tally_imports(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL,
+                record_id INTEGER NOT NULL,
+                name TEXT NOT NULL
+            )
+            """,
+            *(f"CREATE TRIGGER finance_tally_masters_{op.lower()}_revision AFTER {op} ON finance_tally_masters BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END" for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
+    (
+        30,
+        (  # Each person's language, and the business's default for members who have not chosen one.
+            "ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE businesses ADD COLUMN default_language TEXT NOT NULL DEFAULT 'en'",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -1353,6 +1382,7 @@ class SQLiteDatabase(Database):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         guard_database_path(self.path)  # before anything touches the file
+        self._shared = threading.local()  # the connection of an atomic() block, for this thread
         self._guarded = self.path  # the path last checked: the check is repeated only if the path changes
         self._folder_ready = False
 
@@ -1386,7 +1416,33 @@ class SQLiteDatabase(Database):
         return conn
 
     @contextmanager
+    def atomic(self) -> Iterator[sqlite3.Connection]:
+        """Everything inside commits together or not at all, across repositories: transaction() joins this connection."""
+        if getattr(self._shared, "conn", None) is not None:
+            yield self._shared.conn
+            return
+        conn = self._connect()
+        self._shared.conn = conn
+        try:
+            with conn:
+                yield conn
+            for listener in _WRITE_LISTENERS:
+                listener()
+        except sqlite3.IntegrityError as exc:
+            logger.warning("Integrity error: %s", exc)
+            raise DatabaseError("That change conflicts with existing data.") from exc
+        except sqlite3.Error as exc:
+            logger.exception("Database error")
+            raise DatabaseError() from exc
+        finally:
+            self._shared.conn = None
+            conn.close()
+
+    @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
+        if getattr(self._shared, "conn", None) is not None:
+            yield self._shared.conn
+            return
         try:
             conn = self._connect()
         except (OSError, sqlite3.Error) as exc:

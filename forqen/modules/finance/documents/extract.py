@@ -7,6 +7,9 @@ a Dr/Cr indicator, a minus sign, or the change in the running balance.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+
 import csv
 import hashlib
 import io
@@ -96,7 +99,7 @@ def _decode(data: bytes) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValidationError("The file's text encoding is not supported. Save it as CSV UTF-8.")
+    raise ValidationError(tr("finance.documents.extract.the_file_s_text_encoding_is"))
 
 
 def _grid(extension: str, data: bytes) -> list[list[Any]]:
@@ -111,7 +114,7 @@ def _grid(extension: str, data: bytes) -> list[list[Any]]:
     try:
         frame = pd.read_excel(io.BytesIO(data), header=None, dtype=object, engine="openpyxl")
     except Exception:
-        raise ValidationError("This Excel file could not be read.") from None
+        raise ValidationError(tr("finance.documents.extract.this_excel_file_could_not_be")) from None
     return frame.where(pd.notna(frame), None).values.tolist()
 
 
@@ -129,7 +132,7 @@ def _find_header(grid: list[list[Any]]) -> int:
     for index, row in enumerate(grid[:40]):
         if not _is_blank_row(row):
             return index
-    raise ValidationError("No data was found in the file.")
+    raise ValidationError(tr("finance.documents.extract.no_data_was_found_in_the"))
 
 
 def guess_mapping(columns: Sequence[str]) -> dict[str, str | None]:
@@ -413,7 +416,7 @@ def extract_document(
     else:
         grid = _grid(extension, data)
         if len(grid) > MAX_ROWS:
-            raise ValidationError(f"The file has more than {MAX_ROWS:,} rows. Split it into smaller files.")
+            raise ValidationError(tr("finance.documents.extract.the_file_has_more_than_rows", MAX_ROWS=MAX_ROWS))
         header_index = _find_header(grid)
         header = [cell_text(c) or f"Column {i + 1}" for i, c in enumerate(grid[header_index])]
         preamble = "\n".join(" ".join(cell_text(c) for c in row if cell_text(c)) for row in grid[:header_index])

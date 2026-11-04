@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from decimal import Decimal
 
 import streamlit as st
@@ -24,17 +26,13 @@ from ...state import flash, page_link, switch_to
 
 PRODUCT_KEY = "fq_inventory_product"  # the product open on the Product stock page
 
-EXPECTED_HELP = ("Expected stock = the latest count + purchases − sales of products that are sold and tracked ± adjustments, "
-                 "each dated after that count. A count describes stock at the end of its day. A product that has never been "
-                 "counted starts from zero on its first purchase.")  # fmt: skip
-COSTING_METHOD = "Weighted average cost: total purchase cost ÷ total quantity purchased, per product."
-NO_RECIPES = ("Forqen does not know your recipes, so selling a dish does not reduce ingredient stock. Ingredient stock "
-              "changes only through purchases, counts and adjustments. The difference at each count is shown as "
-              "“Used between counts”: mostly what went into cooking, not a loss.")  # fmt: skip
+EXPECTED_HELP = (lt("inventory.common.expected_stock_the_latest_count_purchases"))  # fmt: skip
+COSTING_METHOD = lt("inventory.common.weighted_average_cost_total_purchase_cost")
+NO_RECIPES = (lt("inventory.common.forqen_does_not_know_your_recipes"))  # fmt: skip
 
 
 def inventory_eyebrow(ctx: BusinessContext | None) -> str:
-    return f"Inventory · {ctx.business.name}" if ctx else "Inventory"
+    return tr("inventory.common.inventory", name=ctx.business.name) if ctx else tr("inventory.common.inventory_2")
 
 
 def can_edit(ctx: BusinessContext) -> bool:
@@ -58,20 +56,20 @@ def status_text(stock: ProductStock) -> str:
 
 def difference_label(product: Product) -> str:
     """What the difference at a count means: usage for stock items that are not sold, variance otherwise."""
-    return "Used between counts" if counts_as_usage(product) else "Count variance"
+    return tr("inventory.common.used_between_counts") if counts_as_usage(product) else tr("inventory.common.count_variance")
 
 
 def difference_text(product: Product, difference: Decimal | None) -> str:
     """Variance = counted − expected; for stock items, used = expected − counted."""
     if difference is None:
-        return "— (first count)"
+        return tr("inventory.common.first_count")
     if counts_as_usage(product):
         return qty(-difference, product)
     return ("+" if difference > 0 else "") + qty(difference, product)
 
 
 def kind_label(product: Product) -> str:
-    return product.kind.label + ("" if product.tracks_stock or product.kind is ProductKind.STOCK else " · stock not tracked")
+    return product.kind.label + ("" if product.tracks_stock or product.kind is ProductKind.STOCK else tr("inventory.common.stock_not_tracked"))
 
 
 def open_product(product_id: int) -> None:
@@ -82,43 +80,38 @@ def open_product(product_id: int) -> None:
 def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
     if not services.inventory.data_state(ctx).has_demo:
         return
-    notice("The inventory records here are synthetic DEMO DATA for a fictional business, not real figures.",
-           title="DEMO DATA", tone="warning")  # fmt: skip
+    notice(tr("inventory.common.the_inventory_records_here_are_synthetic"),
+           title=tr("inventory.common.demo_data"), tone="warning")  # fmt: skip
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT):
-        with st.popover("Remove demo data", icon=":material/delete:"):
-            st.write("This deletes every DEMO DATA record for this business: purchases, stock counts and adjustments, sales "
-                     "orders, transactions, invoices and the demo customers, products and suppliers. Your own records are "
-                     "not affected.")  # fmt: skip
-            if st.button("Yes, remove demo data", key=f"{key}_remove_demo", type="primary"):
-                with st.spinner("Removing demo data…"):
+        with st.popover(tr("inventory.common.remove_demo_data"), icon=":material/delete:"):
+            st.write(tr("inventory.common.this_deletes_every_demo_data_record"))  # fmt: skip
+            if st.button(tr("inventory.common.yes_remove_demo_data"), key=f"{key}_remove_demo", type="primary"):
+                with st.spinner(tr("inventory.common.removing_demo_data")):
                     remove_demo(services, ctx)
-                flash("Demo data removed.")
+                flash(tr("inventory.common.demo_data_removed"))
                 st.rerun()
 
 
-def empty_inventory(services: AppServices, ctx: BusinessContext, *, key: str, title: str = "No stock records yet") -> None:
-    empty_state(title, "Import your purchases (what you bought, from whom, at what cost) and count your stock to see "
-                       "expected stock, stock value and low stock here.", glyph="▦")  # fmt: skip
+def empty_inventory(services: AppServices, ctx: BusinessContext, *, key: str, title: str = lt("inventory.common.no_stock_records_yet")) -> None:
+    empty_state(title, tr("inventory.common.import_your_purchases_what_you_bought"), glyph="▦")  # fmt: skip
     c1, c2, c3 = st.columns(3)
     with c1:
-        page_link("inventory-purchases", "Import purchases", ":material/local_shipping:")
+        page_link("inventory-purchases", tr("inventory.common.import_purchases"), ":material/local_shipping:")
     with c2:
-        page_link("inventory-counts", "Count stock", ":material/fact_check:")
+        page_link("inventory-counts", tr("inventory.common.count_stock"), ":material/fact_check:")
     with c3:
         def demo_button() -> None:
             everything_empty = (services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty
                                 and services.inventory.data_state(ctx).is_empty)  # fmt: skip
             if not (everything_empty and can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT)):
                 return
-            if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
-                         help="Adds 12 months of synthetic finance, sales and inventory records suited to this business, "
-                              "labelled DEMO DATA."):  # fmt: skip
-                with st.spinner("Loading demo data…"):
+            if st.button(tr("inventory.common.load_demo_data"), key=f"{key}_load_demo", icon=":material/science:",
+                         help=tr("inventory.common.adds_12_months_of_synthetic_finance")):  # fmt: skip
+                with st.spinner(tr("inventory.common.loading_demo_data")):
                     result = load_demo(services, ctx)
-                flash(f"Loaded DEMO DATA: {result.inventory_records} inventory records, {result.orders} sales orders and "
-                      f"{result.transactions} transactions.")  # fmt: skip
+                flash(tr("inventory.common.loaded_demo_data_inventory_records_sales", inventory_records=result.inventory_records, orders=result.orders, transactions=result.transactions))  # fmt: skip
                 st.rerun()
 
         demo_or_sample(services, ctx, key=key, demo_button=demo_button)
@@ -134,16 +127,16 @@ def price_alert_form(services: AppServices, ctx: BusinessContext, product: Produ
     """A product's supplier price alert: what its price is compared with, its own threshold and a mute switch. The defaults
     are labelled as defaults. Used on the Product stock page and on the alert itself."""
     default = default_compare(product.tracks_expiry)
-    labels = {"": f"{COMPARE_LABELS[default].capitalize()} (the default{' for products that track expiry' if product.tracks_expiry else ''})",
+    labels = {"": tr("inventory.common.the_default", capitalize=COMPARE_LABELS[default].capitalize(), value=tr("inventory.common.for_products_that_track_expiry") if product.tracks_expiry else ""),
               **{k: v.capitalize() for k, v in COMPARE_LABELS.items()}}  # fmt: skip
     rule = services.inventory.rise_threshold(ctx)
     with st.form(f"{key}_{product.id}", border=False):
         choices = list(labels)
-        compare = st.selectbox("Compare price with", choices, index=choices.index(product.price_compare or ""), format_func=labels.get)
-        threshold = st.number_input(f"Alert at a rise of (%). Blank uses the rule's {rule}%, the default", min_value=1, max_value=100,
+        compare = st.selectbox(tr("inventory.common.compare_price_with"), choices, index=choices.index(product.price_compare or ""), format_func=labels.get)
+        threshold = st.number_input(tr("inventory.common.alert_at_a_rise_of_blank", rule=rule), min_value=1, max_value=100,
                                     value=product.price_threshold, step=1, placeholder=f"{rule}")  # fmt: skip
-        muted = st.toggle("Mute price alerts", value=product.price_alerts_muted)
-        saved = st.form_submit_button("Save price alert settings")
+        muted = st.toggle(tr("inventory.common.mute_price_alerts"), value=product.price_alerts_muted)
+        saved = st.form_submit_button(tr("inventory.common.save_price_alert_settings"))
     if saved:
         try:
             services.inventory.update_price_alert_settings(ctx, product.id, compare=compare or None, threshold=None if threshold is None else int(threshold),
@@ -151,6 +144,6 @@ def price_alert_form(services: AppServices, ctx: BusinessContext, product: Produ
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:
-            flash(f"Saved the price alert settings for {md(product.name)}.")
+            flash(tr("inventory.common.saved_the_price_alert_settings_for", name=md(product.name)))
             st.rerun()
 

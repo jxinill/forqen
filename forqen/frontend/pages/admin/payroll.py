@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+
 from datetime import date
 
 import pandas as pd
@@ -68,35 +71,35 @@ def _months(today: date) -> list[str]:
 
 
 def _rows(view: PayrollMonth) -> list[dict]:
-    return [{"Name": x.staff_name, "Paid days": days_text(x.paid_days), "Gross": money(x.gross_paise), "Net": money(x.net_paise), "Paid": _paid_text(x), "Additions": money(x.additions_paise),
-             "Deductions": money(x.deductions_paise), "Advance recovered": money(x.advance_recovered_paise), "Advance left": money(x.advance_balance_paise),
-             "Not marked": len(x.unmarked)} for x in view.lines]  # fmt: skip
+    return [{tr("admin.payroll.name"): x.staff_name, tr("admin.payroll.paid_days"): days_text(x.paid_days), tr("admin.payroll.gross"): money(x.gross_paise), tr("admin.payroll.net"): money(x.net_paise), tr("admin.payroll.paid"): _paid_text(x), tr("admin.payroll.additions"): money(x.additions_paise),
+             tr("admin.payroll.deductions"): money(x.deductions_paise), tr("admin.payroll.advance_recovered"): money(x.advance_recovered_paise), tr("admin.payroll.advance_left"): money(x.advance_balance_paise),
+             tr("admin.payroll.not_marked"): len(x.unmarked)} for x in view.lines]  # fmt: skip
 
 
 def _paid_text(x: PayLine) -> str:
     if not x.payments:
-        return "not yet"
-    return "paid " + ", ".join(sorted({f"{p.paid_on:%d %b}" for p in x.payments})) if x.unpaid_paise == 0 else "part paid"
+        return tr("admin.payroll.not_yet")
+    return tr("admin.payroll.paid_on", days=", ".join(sorted({f"{p.paid_on:%d %b}" for p in x.payments}))) if x.unpaid_paise == 0 else tr("admin.payroll.part_paid")
 
 
 def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -> None:
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     label = month_label(view.month)
-    rule = view.proration.label + (" (the default)" if view.proration_is_default else "")
-    st.caption(f"{'Finalised' if view.finalised else 'Draft'}. Monthly salary is prorated by: {rule.lower()}.")
+    rule = view.proration.label + (tr("admin.payroll.the_default") if view.proration_is_default else "")
+    st.caption(tr("admin.payroll.monthly_salary_is_prorated_by", value=tr("admin.payroll.finalised") if view.finalised else tr("admin.payroll.draft"), lower=rule.lower()))
     if not view.lines:
-        empty_state("No pay set up for this month", "Set up pay below, then come back to run the month.", glyph="₹")
+        empty_state(tr("admin.payroll.no_pay_set_up_for_this"), tr("admin.payroll.set_up_pay_below_then_come"), glyph="₹")
         return
     amounts = [v for x in view.lines for v in (x.gross_paise, x.net_paise, x.additions_paise, x.deductions_paise, x.advance_recovered_paise, x.advance_balance_paise)]
     with money_view(amounts):
         row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-payroll")
-        row.metric("Gross", money(view.gross_paise), border=True)
-        row.metric("Net payable", money(view.net_paise), border=True)
-        row.metric("Left to pay" if view.finalised else "People", money(view.unpaid_paise) if view.finalised else len(view.lines), border=True)
+        row.metric(tr("admin.payroll.gross"), money(view.gross_paise), border=True)
+        row.metric(tr("admin.payroll.net_payable"), money(view.net_paise), border=True)
+        row.metric(tr("admin.payroll.left_to_pay") if view.finalised else tr("admin.payroll.people"), money(view.unpaid_paise) if view.finalised else len(view.lines), border=True)
         st.dataframe(pd.DataFrame(_rows(view)), hide_index=True, width="stretch",
-                     column_config={c: st.column_config.TextColumn(c, width="medium") for c in ("Name", "Gross", "Net", "Paid")})  # fmt: skip
+                     column_config={c: st.column_config.TextColumn(c, width="medium") for c in (tr("admin.payroll.name"), tr("admin.payroll.gross"), tr("admin.payroll.net"), tr("admin.payroll.paid"))})  # fmt: skip
     if view.not_set_up:
-        st.caption(f"No pay set up, so not in this month: {md(', '.join(view.not_set_up))}.")
+        st.caption(tr("admin.payroll.no_pay_set_up_so_not", not_set_up=md(', '.join(view.not_set_up))))
     if view.assumption:
         st.warning(md(view.assumption), icon=":material/rule:")
     if not view.finalised:
@@ -107,157 +110,157 @@ def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMon
 
 def _draft_actions(services: AppServices, ctx: BusinessContext, view: PayrollMonth, edit: bool, label: str) -> None:
     if view.unmarked:
-        section_title(f"Days not marked ({len(view.unmarked)})")
-        st.caption("Draft figures count these days, and days still to come, as paid. Days up to today block finalising until they are marked on the Attendance page, or the Owner accepts them as a stated assumption.")
+        section_title(tr("admin.payroll.days_not_marked", unmarked=len(view.unmarked)))
+        st.caption(tr("admin.payroll.draft_figures_count_these_days_and"))
         per_person: dict[str, list[str]] = {}
         for name, day in view.unmarked:
             per_person.setdefault(name, []).append(f"{day:%d}")
         for name, days in per_person.items():
             st.markdown(f"**{md(name)}**: {', '.join(days)} {label}")
-        if view.blocking and edit and ctx.role is Role.OWNER and st.button("Accept: count these days as paid", icon=":material/rule:", key=f"{KEY}_accept"):
-            _do(lambda: services.payroll.accept_unmarked(ctx, view.month), "Accepted as a stated assumption. It is shown on the payslips.")
+        if view.blocking and edit and ctx.role is Role.OWNER and st.button(tr("admin.payroll.accept_count_these_days_as_paid"), icon=":material/rule:", key=f"{KEY}_accept"):
+            _do(lambda: services.payroll.accept_unmarked(ctx, view.month), tr("admin.payroll.accepted_as_a_stated_assumption_it"))
     if not edit:
         return
-    with st.expander("Add an addition or deduction", icon=":material/add:"):
+    with st.expander(tr("admin.payroll.add_an_addition_or_deduction"), icon=":material/add:"):
         people = {x.staff_id: x.staff_name for x in view.lines}
         with st.form(f"{KEY}_item_{view.month}", border=False):
-            who = st.selectbox("Who", list(people), format_func=people.get)
-            kind = st.radio("Type", list(ItemKind), format_func=lambda k: k.value.capitalize(), horizontal=True)
-            text = st.text_input("Label", max_chars=60, placeholder="e.g. Overtime, Bonus, Uniform")
-            amount = st.text_input("Amount in rupees")
-            saved = st.form_submit_button("Add")
+            who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
+            kind = st.radio(tr("admin.payroll.type"), list(ItemKind), format_func=lambda k: str(k.value.capitalize()), horizontal=True)
+            text = st.text_input(tr("admin.payroll.label"), max_chars=60, placeholder=tr("admin.payroll.e_g_overtime_bonus_uniform"))
+            amount = st.text_input(tr("admin.payroll.amount_in_rupees"))
+            saved = st.form_submit_button(tr("admin.payroll.add"))
         if saved:
-            _do(lambda: services.payroll.add_item(ctx, view.month, who, kind, text, parse_rupees(amount, "Amount")), "Added.")
+            _do(lambda: services.payroll.add_item(ctx, view.month, who, kind, text, parse_rupees(amount, tr("admin.payroll.amount"))), tr("admin.payroll.added"))
         for x in view.lines:
             for i in x.items:
                 left, right = st.columns([4, 1], vertical_alignment="center")
                 left.markdown(f"{md(x.staff_name)}: {md(i.label)}, {'+' if i.kind is ItemKind.ADDITION else '−'}{money(i.amount_paise)}")
-                if right.button("Remove", key=f"{KEY}_item_del_{i.id}"):
-                    _do(lambda d=i.id: services.payroll.delete_item(ctx, view.month, d), "Removed.")
-    if st.button(f"Finalise {label}", type="primary", icon=":material/lock:", key=f"{KEY}_finalise", disabled=bool(view.blocking)):
-        _do(lambda: services.payroll.finalise(ctx, view.month), f"Finalised {label}. Its figures are locked.")
+                if right.button(tr("admin.payroll.remove"), key=f"{KEY}_item_del_{i.id}"):
+                    _do(lambda d=i.id: services.payroll.delete_item(ctx, view.month, d), tr("admin.payroll.removed"))
+    if st.button(tr("admin.payroll.finalise", label=label), type="primary", icon=":material/lock:", key=f"{KEY}_finalise", disabled=bool(view.blocking)):
+        _do(lambda: services.payroll.finalise(ctx, view.month), tr("admin.payroll.finalised_its_figures_are_locked", label=label))
 
 
 def _payment_actions(services: AppServices, ctx: BusinessContext, view: PayrollMonth, edit: bool, label: str) -> None:
     if edit:
         suggestions = services.payroll.suggestions(ctx, view.month)
         if suggestions:
-            section_title("Already in Finance?")
-            st.caption("These salary transactions match what is unpaid. Link one, or say it is something else. Forqen never links them by itself.")
+            section_title(tr("admin.payroll.already_in_finance"))
+            st.caption(tr("admin.payroll.these_salary_transactions_match_what_is"))
             for s in suggestions:
                 t = s.transaction
                 st.markdown(f"{t.day:%d %b %Y} · {money(t.amount_paise)} · {md(t.description)} → **{md(s.who)}**")
                 a, b = st.columns(2)
-                if a.button("Link it", key=f"{KEY}_link_{s.key}", type="primary"):
-                    _do(lambda x=s: services.payroll.accept_link(ctx, view.month, x.transaction.id, x.staff_ids), "Linked. This salary is counted once.")
-                if b.button("Not this", key=f"{KEY}_nolink_{s.key}"):
-                    _do(lambda x=s: services.payroll.reject_link(ctx, view.month, x.transaction.id), "Noted.")
+                if a.button(tr("admin.payroll.link_it"), key=f"{KEY}_link_{s.key}", type="primary"):
+                    _do(lambda x=s: services.payroll.accept_link(ctx, view.month, x.transaction.id, x.staff_ids), tr("admin.payroll.linked_this_salary_is_counted_once"))
+                if b.button(tr("admin.payroll.not_this"), key=f"{KEY}_nolink_{s.key}"):
+                    _do(lambda x=s: services.payroll.reject_link(ctx, view.month, x.transaction.id), tr("admin.payroll.noted"))
         unpaid = [x for x in view.lines if x.unpaid_paise > 0]
         if unpaid:
-            section_title("Record payment")
-            st.caption("This adds an expense in Finance in the Salaries category. Its description never names the person, because anyone who may view Finance can see it.")
+            section_title(tr("admin.payroll.record_payment"))
+            st.caption(tr("admin.payroll.this_adds_an_expense_in_finance"))
             with st.form(f"{KEY}_pay_{view.month}", border=False):
-                people = {0: f"Everyone ({money(view.unpaid_paise)})", **{x.staff_id: f"{x.staff_name} ({money(x.unpaid_paise)})" for x in unpaid}}
-                who = st.selectbox("Who", list(people), format_func=people.get)
+                people = {0: tr("admin.payroll.everyone", unpaid_paise=money(view.unpaid_paise)), **{x.staff_id: f"{x.staff_name} ({money(x.unpaid_paise)})" for x in unpaid}}
+                who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
                 left, right = st.columns(2)
-                day = left.date_input("Payment date", value=services.payroll.today(), max_value=services.payroll.today(), format="DD/MM/YYYY")
-                method = right.selectbox("Method", METHODS)
-                separate = st.checkbox("This is separate from any transaction suggested above", disabled=not suggestions)
-                paid = st.form_submit_button("Record payment", type="primary")
+                day = left.date_input(tr("admin.payroll.payment_date"), value=services.payroll.today(), max_value=services.payroll.today(), format="DD/MM/YYYY")
+                method = right.selectbox(tr("admin.payroll.method"), METHODS)
+                separate = st.checkbox(tr("admin.payroll.this_is_separate_from_any_transaction"), disabled=not suggestions)
+                paid = st.form_submit_button(tr("admin.payroll.record_payment"), type="primary")
             if paid:
                 _do(lambda: services.payroll.record_payment(ctx, view.month, staff_ids=None if who == 0 else [who], day=day, method=method, ignore_matches=separate),
-                    "Payment recorded in Finance.")  # fmt: skip
+                    tr("admin.payroll.payment_recorded_in_finance"))  # fmt: skip
     _payslips(services, ctx, view)
     if edit:
-        with st.expander("Change a finalised month", icon=":material/lock_open:"):
+        with st.expander(tr("admin.payroll.change_a_finalised_month"), icon=":material/lock_open:"):
             payments = sorted({(p.txn_id, p.created_txn, p.paid_on) for x in view.lines for p in x.payments})
             for txn, created, paid_on in payments:
                 left, right = st.columns([3, 1], vertical_alignment="center")
-                left.markdown(f"Payment on {paid_on:%d %b %Y}" + ("" if created else " (a linked transaction: it stays in Finance)"))
-                if right.button("Remove", key=f"{KEY}_unpay_{txn}"):
-                    _do(lambda t=txn: services.payroll.remove_payment(ctx, view.month, t), "Payment removed.")
-            st.caption("Reopening unlocks the month. It needs its payments removed first, and it is recorded in the activity log.")
-            if st.button(f"Reopen {label}", icon=":material/lock_open:", key=f"{KEY}_reopen", disabled=bool(payments)):
-                _do(lambda: services.payroll.reopen(ctx, view.month), f"Reopened {label}.")
+                left.markdown(tr("admin.payroll.payment_on", paid_on=paid_on) + ("" if created else tr("admin.payroll.a_linked_transaction_it_stays_in")))
+                if right.button(tr("admin.payroll.remove"), key=f"{KEY}_unpay_{txn}"):
+                    _do(lambda t=txn: services.payroll.remove_payment(ctx, view.month, t), tr("admin.payroll.payment_removed"))
+            st.caption(tr("admin.payroll.reopening_unlocks_the_month_it_needs"))
+            if st.button(tr("admin.payroll.reopen", label=label), icon=":material/lock_open:", key=f"{KEY}_reopen", disabled=bool(payments)):
+                _do(lambda: services.payroll.reopen(ctx, view.month), tr("admin.payroll.reopened", label=label))
 
 
 def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -> None:
-    section_title("Payslips")
+    section_title(tr("admin.payroll.payslips"))
     people = {x.staff_id or -n: x for n, x in enumerate(view.lines, 1)}
-    pick = st.selectbox("Payslip for", list(people), format_func=lambda k: people[k].staff_name, key=f"{KEY}_slip_{view.month}")
+    pick = st.selectbox(tr("admin.payroll.payslip_for"), list(people), format_func=lambda k: str(people[k].staff_name), key=f"{KEY}_slip_{view.month}")
     line = people[pick]
     pdf = payslip_pdf(line, view.month, ctx.business, view.proration, view.assumption)
     name = file_name(line, view.month)
     a, b = st.columns([1, 2], vertical_alignment="center")
-    a.download_button("Download payslip", pdf, file_name=name, mime="application/pdf", icon=":material/download:", key=f"{KEY}_dl_{pick}")
+    a.download_button(tr("admin.payroll.download_payslip"), pdf, file_name=name, mime="application/pdf", icon=":material/download:", key=f"{KEY}_dl_{pick}")
     with b:
-        share_file_button(pdf, name, "application/pdf", "Share payslip")
-    language = st.radio("Message language", list(Language), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_lang_{pick}")
+        share_file_button(pdf, name, "application/pdf", tr("admin.payroll.share_payslip"))
+    language = st.radio(tr("admin.payroll.message_language"), list(Language), format_func=lambda x: str(x.label), horizontal=True, key=f"{KEY}_lang_{pick}")
     message = payslip_message(language, line, view.month, ctx.business.name)
-    text = st.text_area("WhatsApp message", message, key=f"{KEY}_msg_{pick}_{language.value}_{line.paid_paise}", height=90)  # a payment refreshes it
-    st.link_button("Open in WhatsApp", whatsapp_link("", text), icon=":material/chat:", key=f"{KEY}_wa_{pick}")
-    st.caption("WhatsApp opens with the message filled in; you choose the contact and attach the payslip. Forqen sends nothing.")
+    text = st.text_area(tr("admin.payroll.whatsapp_message"), message, key=f"{KEY}_msg_{pick}_{language.value}_{line.paid_paise}", height=90)  # a payment refreshes it
+    st.link_button(tr("admin.payroll.open_in_whatsapp"), whatsapp_link("", text), icon=":material/chat:", key=f"{KEY}_wa_{pick}")
+    st.caption(tr("admin.payroll.whatsapp_opens_with_the_message_filled"))
 
 
 def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
-    section_title("Advances")
+    section_title(tr("admin.payroll.advances"))
     st.caption(ADVANCE_NOTE)
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     balances = services.payroll.advance_balances(ctx)
     if balances:
         with money_view(v for b in balances for v in (b.given_paise, b.recovered_paise, b.balance_paise)):
-            st.dataframe(pd.DataFrame([{"Name": b.name, "Given": money(b.given_paise), "Recovered": money(b.recovered_paise), "Balance": money(b.balance_paise)}
+            st.dataframe(pd.DataFrame([{tr("admin.payroll.name"): b.name, tr("admin.payroll.given"): money(b.given_paise), tr("admin.payroll.recovered"): money(b.recovered_paise), tr("admin.payroll.balance"): money(b.balance_paise)}
                                        for b in balances]), hide_index=True, width="stretch")  # fmt: skip
-        with st.expander("Each advance", icon=":material/list_alt:"):
+        with st.expander(tr("admin.payroll.each_advance"), icon=":material/list_alt:"):
             for b in balances:
                 for a in b.advances:
-                    plan = a.plan.label if a.monthly_paise is None else f"{money(a.monthly_paise)} per month"
-                    plan += ", in Finance" if a.txn_id is not None else ", not in Finance"
+                    plan = a.plan.label if a.monthly_paise is None else tr("admin.payroll.per_month", monthly_paise=money(a.monthly_paise))
+                    plan += tr("admin.payroll.in_finance") if a.txn_id is not None else tr("admin.payroll.not_in_finance")
                     left, right = st.columns([4, 1], vertical_alignment="center")
                     left.markdown(f"{md(b.name)}, {a.given_on:%d %b %Y}: {money(a.amount_paise)}, {md(plan)}" + (f" · {md(a.reason)}" if a.reason else ""))
-                    if edit and right.button("Delete", key=f"{KEY}_adv_del_{a.id}"):
-                        _do(lambda i=a.id: services.payroll.delete_advance(ctx, i), "Advance deleted.")
+                    if edit and right.button(tr("admin.payroll.delete"), key=f"{KEY}_adv_del_{a.id}"):
+                        _do(lambda i=a.id: services.payroll.delete_advance(ctx, i), tr("admin.payroll.advance_deleted"))
     else:
-        st.caption("No advances recorded.")
+        st.caption(tr("admin.payroll.no_advances_recorded"))
     if edit and staff:
-        with st.expander("Record an advance", icon=":material/add:"):
+        with st.expander(tr("admin.payroll.record_an_advance"), icon=":material/add:"):
             people = {s.id: s.name for s in staff}
             with st.form(f"{KEY}_advance", border=False, clear_on_submit=True):
-                who = st.selectbox("Who", list(people), format_func=people.get)
+                who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
                 left, right = st.columns(2)
-                given = left.date_input("Date", value=services.payroll.today(), max_value=services.payroll.today(), format="DD/MM/YYYY")
-                amount = right.text_input("Amount in rupees")
-                reason = st.text_input("Reason (stays in Forqen, never sent to AI)", max_chars=200)
-                plan = st.radio("Recovery", list(AdvancePlan), format_func=lambda p: p.label, horizontal=True)
-                monthly = st.text_input("Amount per month in rupees (for a fixed amount per month)")
-                cash = st.checkbox("Record the cash paid in Finance", value=True,
-                                   help="Adds a Salaries expense described as a staff advance, with no name in it. Leave this off if the transaction is already in Finance: it is then suggested below.")  # fmt: skip
-                saved = st.form_submit_button("Save advance")
+                given = left.date_input(tr("admin.payroll.date"), value=services.payroll.today(), max_value=services.payroll.today(), format="DD/MM/YYYY")
+                amount = right.text_input(tr("admin.payroll.amount_in_rupees"))
+                reason = st.text_input(tr("admin.payroll.reason_stays_in_forqen_never_sent"), max_chars=200)
+                plan = st.radio(tr("admin.payroll.recovery"), list(AdvancePlan), format_func=lambda p: str(p.label), horizontal=True)
+                monthly = st.text_input(tr("admin.payroll.amount_per_month_in_rupees_for"))
+                cash = st.checkbox(tr("admin.payroll.record_the_cash_paid_in_finance"), value=True,
+                                   help=tr("admin.payroll.adds_a_salaries_expense_described_as"))  # fmt: skip
+                saved = st.form_submit_button(tr("admin.payroll.save_advance"))
             if saved:
-                _do(lambda: services.payroll.add_advance(ctx, AdvanceDraft(who, given, parse_rupees(amount, "Amount"), reason, plan,
-                                                                           parse_rupees(monthly, "Amount per month") if plan is AdvancePlan.MONTHLY else None),
+                _do(lambda: services.payroll.add_advance(ctx, AdvanceDraft(who, given, parse_rupees(amount, tr("admin.payroll.amount")), reason, plan,
+                                                                           parse_rupees(monthly, tr("admin.payroll.amount_per_month")) if plan is AdvancePlan.MONTHLY else None),
                                                          record_in_finance=cash),
-                    "Advance recorded. It is recovered from payroll by its plan.")  # fmt: skip
+                    tr("admin.payroll.advance_recorded_it_is_recovered_from"))  # fmt: skip
     if edit:
         _advance_links(services, ctx, {b.staff_id: b.name for b in balances})
 
 
 def _advance_links(services: AppServices, ctx: BusinessContext, names: dict[int, str]) -> None:
     for a, t in services.payroll.advance_suggestions(ctx):
-        st.markdown(f"**{md(names.get(a.staff_id, ''))}**'s advance of {money(a.amount_paise)} on {a.given_on:%d %b %Y} may be this transaction: {t.day:%d %b %Y}, {md(t.description)}.")
+        st.markdown(tr("admin.payroll.s_advance_of_on_may_be", staff_id=md(names.get(a.staff_id, '')), amount_paise=money(a.amount_paise), given_on=a.given_on, day=t.day, description=md(t.description)))
         left, right = st.columns(2)
-        if left.button("Link it", key=f"{KEY}_advlink_{a.id}_{t.id}", type="primary"):
-            _do(lambda x=a.id, y=t.id: services.payroll.link_advance(ctx, x, y), "Linked. The advance is counted once.")
-        if right.button("Not this", key=f"{KEY}_advno_{a.id}_{t.id}"):
-            _do(lambda x=a.id, y=t.id: services.payroll.reject_advance_link(ctx, x, y), "Noted.")
+        if left.button(tr("admin.payroll.link_it"), key=f"{KEY}_advlink_{a.id}_{t.id}", type="primary"):
+            _do(lambda x=a.id, y=t.id: services.payroll.link_advance(ctx, x, y), tr("admin.payroll.linked_the_advance_is_counted_once"))
+        if right.button(tr("admin.payroll.not_this"), key=f"{KEY}_advno_{a.id}_{t.id}"):
+            _do(lambda x=a.id, y=t.id: services.payroll.reject_advance_link(ctx, x, y), tr("admin.payroll.noted"))
     for b in services.payroll.advance_balances(ctx):
         for a in b.advances:
-            if a.txn_id is None and st.button(f"Record the cash paid in Finance: {b.name}, {money(a.amount_paise)}", key=f"{KEY}_advcash_{a.id}"):
-                _do(lambda x=a.id: services.payroll.record_advance_cash(ctx, x), "The cash paid is now in Finance.")
+            if a.txn_id is None and st.button(tr("admin.payroll.record_the_cash_paid_in_finance_2", name=b.name, amount_paise=money(a.amount_paise)), key=f"{KEY}_advcash_{a.id}"):
+                _do(lambda x=a.id: services.payroll.record_advance_cash(ctx, x), tr("admin.payroll.the_cash_paid_is_now_in"))
 
 
 def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
-    section_title("Pay setup")
+    section_title(tr("admin.payroll.pay_setup"))
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     today = services.payroll.today()
     setups = services.payroll.setups(ctx)
@@ -266,65 +269,64 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
         for person in staff:
             own = [s for s in setups if s.staff_id == person.id]
             current = setup_on(own, today) or (own[-1] if own else None)
-            rows.append({"Name": person.name, "Pay": money(current.amount_paise) if current else "not set up", "Type": current.pay_type.label if current else "",
-                         "Weekly off": ", ".join(WEEKDAYS[d][:3] for d in current.weekly_off) if current else "", "From": current.effective_from if current else None,
-                         "Bank or UPI": current.payment_details if current else "", "Changes": max(0, len(own) - 1)})  # fmt: skip
+            rows.append({tr("admin.payroll.name"): person.name, tr("admin.payroll.pay"): money(current.amount_paise) if current else tr("admin.payroll.not_set_up"), tr("admin.payroll.type"): current.pay_type.label if current else "",
+                         tr("admin.payroll.weekly_off"): ", ".join(WEEKDAYS[d][:3] for d in current.weekly_off) if current else "", tr("admin.payroll.from"): current.effective_from if current else None,
+                         tr("admin.payroll.bank_or_upi"): current.payment_details if current else "", tr("admin.payroll.changes"): max(0, len(own) - 1)})  # fmt: skip
     if rows:
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={"From": st.column_config.DateColumn("From", format="DD MMM YYYY")})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={tr("admin.payroll.from"): st.column_config.DateColumn(tr("admin.payroll.from"), format="DD MMM YYYY")})
     if not edit or not staff:
         return
-    with st.expander("Set or change pay", icon=":material/edit:"):
-        st.caption("A change from a new date keeps the earlier pay: a month with both is worked out day by day.")
+    with st.expander(tr("admin.payroll.set_or_change_pay"), icon=":material/edit:"):
+        st.caption(tr("admin.payroll.a_change_from_a_new_date"))
         people = {s.id: s.name for s in staff}
         with st.form(f"{KEY}_setup", border=False):
-            who = st.selectbox("Who", list(people), format_func=people.get)
+            who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
             left, right = st.columns(2)
-            kind = left.radio("Pay type", list(PayType), format_func=lambda p: p.label)
-            amount = right.text_input("Amount in rupees (per month, or per day for a daily wage)")
-            off = st.multiselect("Weekly off days", range(7), format_func=lambda d: WEEKDAYS[d])
-            start = st.date_input("Effective from", value=today, format="DD/MM/YYYY")
-            details = st.text_input("Bank or UPI details (optional; never sent to AI)", max_chars=200)
-            saved = st.form_submit_button("Save pay", type="primary")
+            kind = left.radio(tr("admin.payroll.pay_type"), list(PayType), format_func=lambda p: str(p.label))
+            amount = right.text_input(tr("admin.payroll.amount_in_rupees_per_month_or"))
+            off = st.multiselect(tr("admin.payroll.weekly_off_days"), range(7), format_func=lambda d: str(WEEKDAYS[d]))
+            start = st.date_input(tr("admin.payroll.effective_from"), value=today, format="DD/MM/YYYY")
+            details = st.text_input(tr("admin.payroll.bank_or_upi_details_optional_never"), max_chars=200)
+            saved = st.form_submit_button(tr("admin.payroll.save_pay"), type="primary")
         if saved:
-            _do(lambda: services.payroll.save_setup(ctx, PaySetupDraft(who, kind, parse_rupees(amount, "Amount"), start, tuple(off), details)), "Pay saved.")
+            _do(lambda: services.payroll.save_setup(ctx, PaySetupDraft(who, kind, parse_rupees(amount, tr("admin.payroll.amount")), start, tuple(off), details)), tr("admin.payroll.pay_saved"))
 
 
 def _settings(services: AppServices, ctx: BusinessContext) -> None:
     proration, is_default, pay_day = services.payroll.settings(ctx)
-    section_title("Payroll settings")
-    st.caption(f"Monthly salary is prorated by: {proration.label.lower()}{' (the default)' if is_default else ''}. It is shown on every payslip. "
-               f"Salaries are paid on: {f'day {pay_day} of the month' if pay_day else 'the last day of the month (the default)'}.")  # fmt: skip
+    section_title(tr("admin.payroll.payroll_settings"))
+    st.caption(tr("admin.payroll.monthly_salary_is_prorated_by_it", lower=proration.label.lower(), value=tr("admin.payroll.the_default") if is_default else '', value2=tr("admin.payroll.day_of_the_month", pay_day=pay_day) if pay_day else tr("admin.payroll.the_last_day_of_the_month")))  # fmt: skip
     if ctx.role is not Role.OWNER or ctx.business.is_sample:
         return
-    with st.expander("Change (Owner only)", icon=":material/tune:"):
+    with st.expander(tr("admin.payroll.change_owner_only"), icon=":material/tune:"):
         with st.form(f"{KEY}_settings", border=False):
             choices = [None, *Proration]
-            rule = st.selectbox("How monthly salary is prorated", choices, index=0 if is_default else choices.index(proration),
-                                format_func=lambda p: f"{DEFAULT_PRORATION.label} (the default)" if p is None else p.label)  # fmt: skip
-            day = st.number_input("Pay day of the month. Blank means the last day, the default", min_value=1, max_value=31, value=pay_day, step=1)
-            saved = st.form_submit_button("Save settings")
+            rule = st.selectbox(tr("admin.payroll.how_monthly_salary_is_prorated"), choices, index=0 if is_default else choices.index(proration),
+                                format_func=lambda p: str(tr("admin.payroll.the_default_2", label=DEFAULT_PRORATION.label) if p is None else p.label))  # fmt: skip
+            day = st.number_input(tr("admin.payroll.pay_day_of_the_month_blank"), min_value=1, max_value=31, value=pay_day, step=1)
+            saved = st.form_submit_button(tr("admin.payroll.save_settings"))
         if saved:
-            _do(lambda: services.payroll.save_settings(ctx, rule, None if day is None else int(day)), "Payroll settings saved.")
+            _do(lambda: services.payroll.save_settings(ctx, rule, None if day is None else int(day)), tr("admin.payroll.payroll_settings_saved"))
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Payroll", "A month's pay per person, worked out from attendance and pay setup.", eyebrow=admin_eyebrow(ctx))
+    page_header(tr("admin.payroll.payroll"), tr("admin.payroll.a_month_s_pay_per_person"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
-        st.info("You are not a member of any business yet.", icon=":material/info:")
+        st.info(tr("admin.payroll.you_are_not_a_member_of"), icon=":material/info:")
         return
     ctx.require(Permission.PAYROLL_VIEW)
     show_flash()
     if ctx.business.is_sample:
-        notice("This is a sample business with synthetic staff and pay: its payroll stays as it is.", title="Sample business", tone="neutral")
-    notice(STATUTORY_NOTE, title="Not calculated", tone="neutral")
+        notice(tr("admin.payroll.this_is_a_sample_business_with"), title=tr("admin.payroll.sample_business"), tone="neutral")
+    notice(STATUTORY_NOTE, title=tr("admin.payroll.not_calculated"), tone="neutral")
     staff = services.payroll.payroll_staff(ctx)
     today = services.payroll.today()
     months = _months(today)
     finalised = [m for m in months if services.payroll.month(ctx, m).finalised]
     latest_open = next_month(finalised[0]) if finalised and next_month(finalised[0]) in months else months[0]
-    month = st.selectbox("Month", months, index=months.index(latest_open), format_func=month_label, key=f"{KEY}_month")
+    month = st.selectbox(tr("admin.payroll.month"), months, index=months.index(latest_open), format_func=month_label, key=f"{KEY}_month")
     _month_section(services, ctx, services.payroll.month(ctx, month))
     _advances(services, ctx, staff)
     _pay_setup(services, ctx, staff)
     _settings(services, ctx)
-    st.caption(f"{count_noun(len(staff), 'active staff member', 'active staff members')} paid through payroll. Pay, advances and payslips are visible only to the Owner and Accountants.")
+    st.caption(tr("admin.payroll.paid_through_payroll_pay_advances_and", staff=count_noun(len(staff), tr("admin.payroll.active_staff_member"), tr("admin.payroll.active_staff_members"))))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -116,12 +118,12 @@ class SalesService:
         review step has shown them)."""
         ctx.require(Permission.SALES_EDIT)
         if not planned:
-            raise ValidationError("There are no orders to import.")
+            raise ValidationError(tr("sales.service.there_are_no_orders_to_import"))
         repo = self._repo(ctx)
         if repo.data_state().has_demo:
-            raise ValidationError("This business has DEMO DATA. Remove it before importing real sales.")
+            raise ValidationError(tr("sales.service.this_business_has_demo_data_remove"))
         if max(p.draft.order_date for p in planned) > self.today():
-            raise ValidationError("Order dates cannot be in the future.")
+            raise ValidationError(tr("sales.service.order_dates_cannot_be_in_the"))
         result = repo.insert_orders(planned, source_name=source_name, shape=shape, rows_in_file=rows_in_file,
                                     user_id=ctx.principal.user.id, file_sha256=file_sha256, create_missing=confirmed_new)  # fmt: skip
         self._audit(ctx, "sales.imported", f"Imported {result.orders} orders from {source_name} ({shape}).")
@@ -137,7 +139,7 @@ class SalesService:
         product line (product, quantity, unit_price). A possible duplicate is saved only with `save_anyway`."""
         ctx.require(Permission.SALES_EDIT)
         if not rows:
-            raise ValidationError("Add at least one product line or an order total.")
+            raise ValidationError(tr("sales.service.add_at_least_one_product_line"))
         shape = Shape.TOTALS if "total" in rows[0] else Shape.LINES
         grouped = [{**r, "row": i + 2, "reference": rows[0].get("reference") or "manual"} for i, r in enumerate(rows)]  # one order
         existing = self.existing_fingerprints(ctx)
@@ -145,16 +147,22 @@ class SalesService:
                                      known_customers=[c.name for c in ctx.repository(CustomerRepository).list()],
                                      known_products=[p.name for p in ctx.repository(ProductRepository).list()])  # fmt: skip
         if len(report.orders) != 1 or report.orders[0].draft is None:
-            raise ValidationError(" ".join(m for o in report.orders for m in o.messages) or "The order could not be read.")
+            raise ValidationError(" ".join(m for o in report.orders for m in o.messages) or tr("sales.service.the_order_could_not_be_read"))
         draft = replace(report.orders[0].draft, reference=rows[0].get("reference") or "")
         n = 1
         while order_fingerprint(draft, n) in existing:  # a second identical order gets its own fingerprint, as in a file
             n += 1
         if n > 1 and not save_anyway:
-            raise PossibleDuplicate("An identical order is already saved. Tick “Save it anyway” if this is a separate order.")
+            raise PossibleDuplicate(tr("sales.service.an_identical_order_is_already_saved"))
         planned = [PlannedOrder(draft, order_fingerprint(draft, n), 2)]
         return self.import_orders(ctx, planned, source_name="Added by hand", shape=shape.value, rows_in_file=len(rows),
                                   confirmed_new=True)  # fmt: skip
+
+    def remove_order(self, ctx: BusinessContext, order_id: int) -> None:
+        """An order that came by itself in its own batch, through the order entry port."""
+        batch_id = self._repo(ctx).batch_of_order(order_id)
+        if batch_id is not None:
+            self.delete_import(ctx, batch_id)
 
     def delete_import(self, ctx: BusinessContext, batch_id: int) -> int:
         ctx.require(Permission.SALES_EDIT)

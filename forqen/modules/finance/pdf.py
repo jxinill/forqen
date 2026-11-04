@@ -5,6 +5,8 @@ as reference, plus the UPI ID written out. Fonts: Noto Sans (static/fonts), whic
 
 from __future__ import annotations
 
+from forqen.i18n import in_english
+
 import io
 from decimal import Decimal
 
@@ -53,6 +55,7 @@ def upi_qr_payload(business: BusinessProfile, doc: BillingDoc, amount_paise: int
     return upi_link(business.upi_id, business.payment_name, amount_paise, f"Invoice {doc.number}")
 
 
+@in_english
 def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None = None, amount_due_paise: int | None = None) -> bytes:
     _fonts()
     buffer = io.BytesIO()

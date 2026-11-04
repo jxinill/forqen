@@ -6,6 +6,8 @@ module implements and `app_factory` supplies. Inventory never reads Sales' table
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -108,7 +110,7 @@ class InventoryService:
         if sold_ids and self._sales.available:
             for sale in self._sales.sold_quantities(ctx, sold_ids, end=as_of):
                 movements.setdefault(sale.product_id, []).append(
-                    calc.Movement(calc.MovementKind.SALE, sale.sale_date, sale.quantity, 0, "Sold (completed orders)"))
+                    calc.Movement(calc.MovementKind.SALE, sale.sale_date, sale.quantity, 0, tr("inventory.service.sold_completed_orders")))
         return movements
 
     def _stocks(self, ctx: BusinessContext, as_of: date) -> list[calc.ProductStock]:
@@ -123,7 +125,7 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_VIEW)
         today = self.today()
         if as_of is not None and as_of > today:
-            raise ValidationError("Stock can only be shown up to today, not for a future date.")
+            raise ValidationError(tr("inventory.service.stock_can_only_be_shown_up"))
         as_of = as_of or today
         stocks = self._stocks(ctx, as_of)
         return InventoryOverview(as_of, calc.summarise(stocks, as_of), tuple(s for s in stocks if s.product.tracks_stock),
@@ -137,7 +139,7 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_VIEW)
         product = ctx.repository(ProductRepository).get(product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         as_of = self.today()
         movements = self._movements(ctx, [product], as_of).get(product.id, [])
         stock = calc.product_stock(product, movements, as_of, slow_moving_days=self.slow_moving_days,
@@ -185,7 +187,7 @@ class InventoryService:
             product = products.get(r.product_id)
             if product is None or r.unit is not product.unit:
                 continue
-            price, source = sold.get(r.product_id), f"average selling price, last {SELLING_PRICE_DAYS} days"
+            price, source = sold.get(r.product_id), tr("inventory.service.average_selling_price_last_days", SELLING_PRICE_DAYS=SELLING_PRICE_DAYS)
             if price is None:
                 price, source = product.default_price_paise, "default selling price"
             effect = prices.margin_effect(price, source, r.old_cost_paise, r.new_cost_paise)
@@ -256,7 +258,7 @@ class InventoryService:
 
     def _refuse_over_demo(self, ctx: BusinessContext) -> None:  # also used by bill photos
         if self._repo(ctx).data_state().has_demo:
-            raise ValidationError("This business has DEMO DATA. Remove it before adding real inventory records.")
+            raise ValidationError(tr("inventory.service.this_business_has_demo_data_remove"))
 
     def import_purchases(self, ctx: BusinessContext, report: PurchaseValidationReport, *, source_name: str, file_sha256: str = "",
                          confirmed: bool = False) -> PurchaseInsertResult:  # fmt: skip
@@ -265,12 +267,12 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         planned = [PlannedPurchase(c.draft, c.fingerprint, c.rows[0]) for c in report.ready]
         if not planned:
-            raise ValidationError("There are no purchases to import.")
+            raise ValidationError(tr("inventory.service.there_are_no_purchases_to_import"))
         if report.needs_confirmation and not confirmed:
-            raise ValidationError("Review the new products, suppliers and products to track, then confirm the import.")
+            raise ValidationError(tr("inventory.service.review_the_new_products_suppliers_and"))
         self._refuse_over_demo(ctx)
         if max(p.draft.purchase_date for p in planned) > self.today():
-            raise ValidationError("Purchase dates cannot be in the future.")
+            raise ValidationError(tr("inventory.service.purchase_dates_cannot_be_in_the"))
         result = self._repo(ctx).insert_purchases(planned, source_name=source_name, rows_in_file=report.rows_in_file,
                                                   user_id=ctx.principal.user.id, file_sha256=file_sha256,
                                                   create_missing=confirmed, start_tracking=confirmed)  # fmt: skip
@@ -285,7 +287,7 @@ class InventoryService:
         return result
 
     def add_purchase(self, ctx: BusinessContext, rows: Sequence[dict], *, on_credit: bool = False, due_date: date | None = None,
-                     source_name: str = "Added by hand", bill_amounts: BillAmounts | None = None, payment_method: str = "", record_expense: bool = False) -> PurchaseInsertResult:  # fmt: skip
+                     source_name: str = lt("inventory.service.added_by_hand"), bill_amounts: BillAmounts | None = None, payment_method: str = "", record_expense: bool = False) -> PurchaseInsertResult:  # fmt: skip
         """Save one purchase typed in by hand, through the purchase import's own checks, duplicate check, permission
         check and activity log. `rows` use the import's field keys, one per product line (date, supplier, reference,
         product, quantity, unit_cost). New products and suppliers typed here are added and start tracking stock.
@@ -296,16 +298,15 @@ class InventoryService:
         `payment_method`, paid now only: "cash" (`record_expense` also adds the Finance expense) or "bank" (the bank line becomes a suggestion when it arrives)."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not rows:
-            raise ValidationError("Add at least one product line.")
+            raise ValidationError(tr("inventory.service.add_at_least_one_product_line"))
         if on_credit and payment_method:
-            raise ValidationError("A purchase on credit is not paid yet, so it has no payment method: its bill is paid in Finance.")
+            raise ValidationError(tr("inventory.service.a_purchase_on_credit_is_not"))
         if record_expense and payment_method != "cash":
-            raise ValidationError("Only a purchase paid in cash can record its expense here.")
+            raise ValidationError(tr("inventory.service.only_a_purchase_paid_in_cash"))
         if on_credit:
-            ctx.require_any(Permission.FINANCE_EDIT, message="Your role ({role}) cannot add the supplier bill that a purchase on "
-                        "credit needs. Record it as paid now, or ask an Owner or Accountant.")  # fmt: skip
+            ctx.require_any(Permission.FINANCE_EDIT, message=tr("inventory.service.your_role_cannot_add_the_supplier"))  # fmt: skip
             if not (rows[0].get("supplier") or "").strip():
-                raise ValidationError("A purchase on credit needs a supplier: the bill is owed to them.")
+                raise ValidationError(tr("inventory.service.a_purchase_on_credit_needs_a"))
         grouped = [{**r, "row": i + 2, "reference": rows[0].get("reference") or "manual"} for i, r in enumerate(rows)]  # one purchase
         report = validate_purchase_rows(grouped, InventoryParseOptions(today=self.today()), known_products=self.known_products(ctx),
                                         known_suppliers=self.supplier_names(ctx))  # fmt: skip
@@ -314,8 +315,7 @@ class InventoryService:
             raise ValidationError(" ".join(check.messages))
         draft = replace(check.draft, reference=rows[0].get("reference") or "", payment_method=payment_method or check.draft.payment_method)
         if draft.fingerprint() in self.purchase_fingerprints(ctx):
-            raise PossibleDuplicate("An identical purchase is already saved (same date, supplier, reference and lines). "
-                                    "If this is a separate purchase, add its bill number as the reference.")  # fmt: skip
+            raise PossibleDuplicate(tr("inventory.service.an_identical_purchase_is_already_saved"))  # fmt: skip
         report = replace(report, purchases=(replace(check, status=RecordStatus.READY, draft=draft, fingerprint=draft.fingerprint()),))
         result = self.import_purchases(ctx, report, source_name=source_name, confirmed=True)
         if on_credit:
@@ -347,13 +347,13 @@ class InventoryService:
 
     def stock_cost_rule(self, ctx: BusinessContext) -> str:
         if self.tax_claimable(ctx):
-            return "Your business has a GSTIN, so stock is valued before GST: the tax can be claimed back."
-        return "Your business has no GSTIN, so stock is valued including GST: the tax is part of its cost. Purchases already saved keep their cost."
+            return tr("inventory.service.your_business_has_a_gstin_so")
+        return tr("inventory.service.your_business_has_no_gstin_so")
 
     def _purchase(self, ctx: BusinessContext, purchase_id: int) -> Purchase:
         found = next((p for p in self._repo(ctx).purchases() if p.id == purchase_id), None)
         if found is None:
-            raise NotFoundError("Purchase not found.")
+            raise NotFoundError(tr("inventory.service.purchase_not_found"))
         return found
 
     def record_cash_expense(self, ctx: BusinessContext, purchase_id: int) -> int:
@@ -361,11 +361,11 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         p = self._purchase(ctx, purchase_id)
         if p.on_credit:
-            raise ValidationError("This purchase is on credit: its bill is paid in Finance, so it needs no expense here.")
+            raise ValidationError(tr("inventory.service.this_purchase_is_on_credit_its"))
         if p.payment_method != "cash":
-            raise ValidationError("Only a purchase paid in cash can record its expense here.")
+            raise ValidationError(tr("inventory.service.only_a_purchase_paid_in_cash"))
         if p.txn_id is not None:
-            raise ValidationError("This purchase already has its transaction in Finance.")
+            raise ValidationError(tr("inventory.service.this_purchase_already_has_its_transaction"))
         txn = self.supplier_bills.record_purchase_expense(ctx, day=p.purchase_date, amount_paise=p.amount_paid_paise, supplier_name=p.supplier_name, reference=p.reference)
         self._repo(ctx).set_purchase_payment(purchase_id, txn, created=True)
         self._audit(ctx, "inventory.cash_expense", f"Recorded the cash paid for a purchase from {p.supplier_name or 'no supplier named'} in Finance.")
@@ -391,14 +391,14 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         p, repo = self._purchase(ctx, purchase_id), self._repo(ctx)
         if p.txn_id is not None or p.on_credit:
-            raise ValidationError("This purchase already has its payment.")
+            raise ValidationError(tr("inventory.service.this_purchase_already_has_its_payment"))
         if transaction_id in repo.linked_payment_transactions():
-            raise ValidationError("That transaction already pays another purchase.")
+            raise ValidationError(tr("inventory.service.that_transaction_already_pays_another_purcha"))
         found = next((t for t in self.supplier_bills.payment_candidates(ctx, date.min, self.today()) if t.id == transaction_id), None)
         if found is None:
-            raise NotFoundError("That transaction was not found, or it already pays a bill.")
+            raise NotFoundError(tr("inventory.service.that_transaction_was_not_found_or"))
         if found.amount_paise != p.amount_paid_paise:
-            raise ValidationError("That transaction's amount is not this purchase's.")
+            raise ValidationError(tr("inventory.service.that_transaction_s_amount_is_not"))
         repo.set_purchase_payment(purchase_id, transaction_id, created=False)
         self._audit(ctx, "inventory.payment_linked", f"Linked a Finance transaction to a purchase from {p.supplier_name or 'no supplier named'}.")
 
@@ -430,23 +430,23 @@ class InventoryService:
         """Counts entered in the app (a few items at a time). Each is a new record; history is never overwritten."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not entries:
-            raise ValidationError("Enter at least one counted quantity.")
+            raise ValidationError(tr("inventory.service.enter_at_least_one_counted_quantity"))
         when = count_date or self.today()
         if when > self.today():
-            raise ValidationError("A count cannot be dated in the future.")
+            raise ValidationError(tr("inventory.service.a_count_cannot_be_dated_in"))
         self._refuse_over_demo(ctx)
         products = {p.id: p for p in ctx.repository(ProductRepository).list()}
         rows = []
         for entry in entries:
             product = products.get(entry.product_id)
             if product is None:
-                raise NotFoundError("Product not found.")
+                raise NotFoundError(tr("inventory.service.product_not_found"))
             if not product.tracks_stock:
-                raise ValidationError(f"{product.name} does not track stock. Turn on stock tracking for it first.")
+                raise ValidationError(tr("inventory.service.does_not_track_stock_turn_on", name=product.name))
             if any(r.product is product for r in rows):
-                raise ValidationError(f"{product.name} is entered twice; enter each product once per count.")
+                raise ValidationError(tr("inventory.service.is_entered_twice_enter_each_product", name=product.name))
             rows.append(_NewCount(product.name, product, product.unit, parse_quantity(entry.counted, allow_zero=True,
-                                                                                      label="Counted quantity"), when))  # fmt: skip
+                                                                                      label=tr("inventory.service.counted_quantity")), when))  # fmt: skip
         planned = self._plan_counts(ctx, rows)
         result = self._repo(ctx).insert_counts(planned, source=CountSource.ENTRY, user_id=ctx.principal.user.id,
                                                user_name=ctx.principal.user.display_name)  # fmt: skip
@@ -459,9 +459,9 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         ready = report.ready
         if not ready:
-            raise ValidationError("There are no counts to import.")
+            raise ValidationError(tr("inventory.service.there_are_no_counts_to_import"))
         if report.new_products and not confirmed:
-            raise ValidationError("Review the new products, then confirm the import.")
+            raise ValidationError(tr("inventory.service.review_the_new_products_then_confirm"))
         self._refuse_over_demo(ctx)
         repo = ctx.repository(ProductRepository)
         rows = []
@@ -469,7 +469,7 @@ class InventoryService:
             d = check.draft
             rows.append(_NewCount(d.product_name, repo.find(d.product_name), d.unit, d.counted_quantity, d.count_date, check.fingerprint))
         if max(r.when for r in rows) > self.today():
-            raise ValidationError("A count cannot be dated in the future.")
+            raise ValidationError(tr("inventory.service.a_count_cannot_be_dated_in"))
         planned = self._plan_counts(ctx, rows)
         result = self._repo(ctx).insert_counts(planned, source=CountSource.IMPORT, user_id=ctx.principal.user.id,
                                                user_name=ctx.principal.user.display_name, source_name=source_name,
@@ -485,11 +485,11 @@ class InventoryService:
         clean = draft.validated()
         product = ctx.repository(ProductRepository).get(clean.product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         if not product.tracks_stock:
-            raise ValidationError(f"{product.name} does not track stock, so it cannot be adjusted.")
+            raise ValidationError(tr("inventory.service.does_not_track_stock_so_it", name=product.name))
         if clean.adjustment_date > self.today():
-            raise ValidationError("An adjustment cannot be dated in the future.")
+            raise ValidationError(tr("inventory.service.an_adjustment_cannot_be_dated_in"))
         self._refuse_over_demo(ctx)
         adjustment_id = self._repo(ctx).insert_adjustment(clean, user_id=ctx.principal.user.id, user_name=ctx.principal.user.display_name)
         self._audit(ctx, "inventory.adjusted", f"Adjusted {product.name} by {clean.quantity_change:+} {product.unit.label} on "
@@ -499,7 +499,7 @@ class InventoryService:
     def write_off_excess(self, ctx: BusinessContext, product_id: int, quantity: Decimal | str) -> tuple[Decimal, Decimal] | None:
         """(the quantity entered, total expected stock) when the quantity is more than the product's expected stock, else None."""
         ctx.require(Permission.INVENTORY_VIEW)
-        amount = parse_quantity(quantity, label="Quantity to write off")
+        amount = parse_quantity(quantity, label=tr("inventory.service.quantity_to_write_off"))
         batches = self.product_batches(ctx, product_id)
         expected = (batches.expected if batches is not None else None) or Decimal(0)
         return (amount, expected) if amount > expected else None
@@ -510,11 +510,10 @@ class InventoryService:
         adjustment rules and activity log. It comes from the named batch first. More than the product's total expected stock
         needs `over_expected_confirmed`: the owner has seen both quantities."""
         ctx.require(Permission.INVENTORY_EDIT)
-        amount = parse_quantity(quantity, label="Quantity to write off")
+        amount = parse_quantity(quantity, label=tr("inventory.service.quantity_to_write_off"))
         if not over_expected_confirmed and (excess := self.write_off_excess(ctx, product_id, amount)):
-            raise ValidationError(f"{format(excess[0].normalize(), 'f')} is more than the total expected stock of {format(excess[1].normalize(), 'f')}. "
-                                  "Confirm it to write it off.")  # fmt: skip
-        note = f"Batch {batch_ref}" if batch_ref else "No batch recorded"
+            raise ValidationError(tr("inventory.service.is_more_than_the_total_expected", normalize=format(excess[0].normalize(), 'f'), normalize2=format(excess[1].normalize(), 'f')))  # fmt: skip
+        note = tr("inventory.service.batch", batch_ref=batch_ref) if batch_ref else tr("inventory.service.no_batch_recorded")
         return self.adjust(ctx, AdjustmentDraft(product_id, when or self.today(), -amount, AdjustmentReason.EXPIRED, note, batch_ref))
 
     def record_batch_count(self, ctx: BusinessContext, product_id: int, counts: Sequence[tuple[str, Decimal | str]], count_date: date | None = None) -> None:
@@ -523,16 +522,16 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         when = count_date or self.today()
         if when > self.today():
-            raise ValidationError("A count cannot be dated in the future.")
+            raise ValidationError(tr("inventory.service.a_count_cannot_be_dated_in"))
         self._refuse_over_demo(ctx)
         product = ctx.repository(ProductRepository).get(product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         if not product.tracks_expiry:
-            raise ValidationError(f"{product.name} does not track expiry, so it has no batches to count.")
-        clean = [(" ".join(ref.split()), parse_quantity(q, allow_zero=True, label="Counted quantity")) for ref, q in counts]
+            raise ValidationError(tr("inventory.service.does_not_track_expiry_so_it", name=product.name))
+        clean = [(" ".join(ref.split()), parse_quantity(q, allow_zero=True, label=tr("inventory.service.counted_quantity"))) for ref, q in counts]
         if not clean or any(not ref for ref, _ in clean):
-            raise ValidationError("Enter a batch reference and a quantity for each batch counted.")
+            raise ValidationError(tr("inventory.service.enter_a_batch_reference_and_a"))
         self._repo(ctx).insert_batch_counts(product_id, clean, when, user_id=ctx.principal.user.id, user_name=ctx.principal.user.display_name)
         self._audit(ctx, "inventory.batch_counted", f"Counted {product.name} by batch on {when:%d %b %Y}: "
                     + ", ".join(f"{ref} {q}" for ref, q in clean) + ".")  # fmt: skip
@@ -543,9 +542,9 @@ class InventoryService:
         repo = ctx.repository(ProductRepository)
         product = repo.get(product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         if window_days is not None and not 1 <= window_days <= 365:
-            raise ValidationError("The expiry window must be between 1 and 365 days.")
+            raise ValidationError(tr("inventory.service.the_expiry_window_must_be_between"))
         repo.set_expiry_settings(product_id, tracks_expiry, window_days)
         self._audit(ctx, "product.expiry_settings", f"{product.name}: {'tracks expiry' if tracks_expiry else 'does not track expiry'}"
                     + (f", expiring soon within {window_days} days." if tracks_expiry and window_days else "."))  # fmt: skip
@@ -556,11 +555,11 @@ class InventoryService:
         repo = ctx.repository(ProductRepository)
         product = repo.get(product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         if compare is not None and compare not in prices.COMPARE_LABELS:
-            raise ValidationError("Compare with the last purchase or the 90 day average.")
+            raise ValidationError(tr("inventory.service.compare_with_the_last_purchase_or"))
         if threshold is not None and not 1 <= threshold <= 100:
-            raise ValidationError("The price alert threshold must be between 1% and 100%.")
+            raise ValidationError(tr("inventory.service.the_price_alert_threshold_must_be"))
         repo.set_price_alert_settings(product_id, compare, threshold, muted)
         self._audit(ctx, "product.price_alert_settings", f"{product.name}: price alerts {'muted' if muted else 'on'}, compared with "
                     f"{prices.COMPARE_LABELS[compare or prices.default_compare(product.tracks_expiry)]}"
@@ -572,12 +571,12 @@ class InventoryService:
         repo = ctx.repository(ProductRepository)
         product = repo.get(product_id)
         if product is None:
-            raise NotFoundError("Product not found.")
+            raise NotFoundError(tr("inventory.service.product_not_found"))
         errors = stock_settings_errors(ProductKind(kind), tracks_stock, reorder_level)
         if errors:
             raise ValidationError(" ".join(errors))
         repo.set_stock_settings(product_id, ProductKind(kind), tracks_stock, reorder_level)
-        level = "no reorder level" if reorder_level is None else f"reorder level {reorder_level} {product.unit.label}"
+        level = "no reorder level" if reorder_level is None else tr("inventory.service.reorder_level", reorder_level=reorder_level, label=product.unit.label)
         self._audit(ctx, "product.stock_settings", f"{product.name}: {ProductKind(kind).label}, "
                     f"{'tracks stock' if tracks_stock else 'does not track stock'}, {level}.")  # fmt: skip
 
@@ -588,7 +587,7 @@ class InventoryService:
         ctx.require(Permission.INVENTORY_EDIT)
         repo = self._repo(ctx)
         if not repo.data_state().is_empty:
-            raise ValidationError("Demo inventory can only be loaded into a business with no inventory records.")
+            raise ValidationError(tr("inventory.service.demo_inventory_can_only_be_loaded"))
         products = ctx.repository(ProductRepository)
         if purchases:
             repo.insert_purchases(purchases, source_name="DEMO DATA (synthetic)", rows_in_file=len(purchases),
@@ -596,13 +595,13 @@ class InventoryService:
         for name, draft in adjustments:
             product = products.find(name)
             if product is None:
-                raise NotFoundError(f"Demo product {name} is missing.")
-            repo.insert_adjustment(replace(draft, product_id=product.id).validated(), user_id=None, user_name="Demo data", is_demo=True)
+                raise NotFoundError(tr("inventory.service.demo_product_is_missing", name=name))
+            repo.insert_adjustment(replace(draft, product_id=product.id).validated(), user_id=None, user_name=tr("inventory.service.demo_data"), is_demo=True)
         rows = [_NewCount(name, products.find(name), Unit.PIECE, quantity, when) for name, when, quantity in counts]
         if any(r.product is None for r in rows):
-            raise NotFoundError("A demo product for a stock count is missing.")
+            raise NotFoundError(tr("inventory.service.a_demo_product_for_a_stock"))
         if rows:
-            repo.insert_counts(self._plan_counts(ctx, rows), source=CountSource.DEMO, user_id=None, user_name="Demo data",
+            repo.insert_counts(self._plan_counts(ctx, rows), source=CountSource.DEMO, user_id=None, user_name=tr("inventory.service.demo_data"),
                                source_name="DEMO DATA (synthetic)", rows_in_file=len(rows), is_demo=True)  # fmt: skip
         total = len(purchases) + len(counts) + len(adjustments)
         self._audit(ctx, "inventory.demo_loaded", f"Loaded DEMO DATA: {len(purchases)} purchases, {len(counts)} stock counts and "

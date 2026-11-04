@@ -3,6 +3,8 @@ per day). Only completed orders with lines count; cancelled orders and totals-on
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Collection
 from datetime import date
 from decimal import Decimal
@@ -22,7 +24,7 @@ class SalesSoldQuantities:
                         start: date | None = None, end: date | None = None) -> list[SoldQuantity]:  # fmt: skip
         # Quantities alone (no customers or prices) are part of stock figures, so stock viewers may read them too.
         ctx.require_any(Permission.SALES_VIEW, Permission.INVENTORY_VIEW,
-                        message="Your role ({role}) does not allow you to view quantities sold.")  # fmt: skip
+                        message=tr("sales.sold_quantities.your_role_does_not_allow_you"))  # fmt: skip
         return ctx.repository(SalesRepository).sold_quantities(product_ids, start, end)
 
     def average_selling_prices(self, ctx: BusinessContext, product_ids: Collection[int], *, start: date, end: date) -> dict[int, Decimal]:

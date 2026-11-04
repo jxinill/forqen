@@ -7,6 +7,8 @@ paths, so path traversal is impossible. Files are written as data and never open
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import re
 from pathlib import Path
 
@@ -21,10 +23,10 @@ class DocumentStore:
 
     def path_for(self, business_id: str, sha256: str, extension: str) -> Path:
         if not _SAFE_ID.match(business_id) or not _SHA.match(sha256) or extension not in _EXTENSIONS:
-            raise ValueError("Unsafe document storage key.")
+            raise ValueError(tr("finance.documents.storage.unsafe_document_storage_key"))
         path = (self.root / business_id / f"{sha256}{extension}").resolve()
         if self.root.resolve() not in path.parents:
-            raise ValueError("Unsafe document storage path.")
+            raise ValueError(tr("finance.documents.storage.unsafe_document_storage_path"))
         return path
 
     def save(self, business_id: str, sha256: str, extension: str, data: bytes) -> str:
@@ -36,6 +38,9 @@ class DocumentStore:
             temporary.write_bytes(data)
             temporary.replace(path)
         return str(path.relative_to(self.root.resolve())).replace("\\", "/")
+
+    def remove(self, business_id: str, sha256: str, extension: str) -> None:
+        self.path_for(business_id, sha256, extension).unlink(missing_ok=True)
 
     def exists(self, business_id: str, sha256: str, extension: str) -> bool:
         return self.path_for(business_id, sha256, extension).exists()

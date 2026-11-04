@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from datetime import date
 
 import streamlit as st
@@ -18,14 +20,12 @@ from ...design.components import empty_state, notice
 from ...state import flash, page_link
 
 BOOKED_HELP = (
-    "Sales booked counts the orders placed in the period (completed orders, on their order date). "
-    "Finance counts the money actually received. The two can differ: orders sold on credit are booked now and "
-    "paid later, part payments and unpaid invoices are still booked, and cancelled orders are not counted at all."
+    lt("sales.common.sales_booked_counts_the_orders_placed")
 )
 
 
 def sales_eyebrow(ctx: BusinessContext | None) -> str:
-    return f"Sales · {ctx.business.name}" if ctx else "Sales"
+    return tr("sales.common.sales", name=ctx.business.name) if ctx else tr("sales.common.sales_2")
 
 
 def can_edit(ctx: BusinessContext) -> bool:
@@ -44,44 +44,43 @@ def quantity(value) -> str:
 def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
     if not services.sales.data_state(ctx).has_demo:
         return
-    notice("The sales records here are synthetic DEMO DATA for a fictional business, not real figures.",
-           title="DEMO DATA", tone="warning")  # fmt: skip
+    notice(tr("sales.common.the_sales_records_here_are_synthetic"),
+           title=tr("sales.common.demo_data"), tone="warning")  # fmt: skip
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT):
-        with st.popover("Remove demo data", icon=":material/delete:"):
-            st.write("This deletes every DEMO DATA record for this business: sales orders, transactions, invoices and the "
-                     "demo customers and products. Your own records are not affected.")  # fmt: skip
-            if st.button("Yes, remove demo data", key=f"{key}_remove_demo", type="primary"):
-                with st.spinner("Removing demo data…"):
+        with st.popover(tr("sales.common.remove_demo_data"), icon=":material/delete:"):
+            st.write(tr("sales.common.this_deletes_every_demo_data_record"))  # fmt: skip
+            if st.button(tr("sales.common.yes_remove_demo_data"), key=f"{key}_remove_demo", type="primary"):
+                with st.spinner(tr("sales.common.removing_demo_data")):
                     remove_demo(services, ctx)
-                flash("Demo data removed.")
+                flash(tr("sales.common.demo_data_removed"))
                 st.rerun()
 
 
-def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title: str = "No sales recorded yet") -> None:
-    empty_state(title, "Import your orders from a CSV or Excel file (one row per item sold, or one row per order or day "
-                       "with a total) to see Sales booked, customers and products here.", glyph="↗")  # fmt: skip
+def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title: str = lt("sales.common.no_sales_recorded_yet")) -> None:
+    empty_state(title, tr("sales.common.import_your_orders_from_a_csv"), glyph="↗")  # fmt: skip
     c1, c2 = st.columns(2)
     with c1:
-        page_link("sales-import", "Import sales", ":material/upload_file:")
+        page_link("sales-import", tr("sales.common.import_sales"), ":material/upload_file:")
     with c2:
         def demo_button() -> None:
             if not (can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and services.finance.data_state(ctx).is_empty):
                 return
-            if st.button("Load DEMO DATA", key=f"{key}_load_demo", icon=":material/science:",
-                         help="Adds 12 months of synthetic sales and finance records suited to this business, labelled DEMO DATA."):  # fmt: skip
-                with st.spinner("Loading demo data…"):
+            if st.button(tr("sales.common.load_demo_data"), key=f"{key}_load_demo", icon=":material/science:",
+                         help=tr("sales.common.adds_12_months_of_synthetic_sales")):  # fmt: skip
+                with st.spinner(tr("sales.common.loading_demo_data")):
                     result = load_demo(services, ctx)
-                flash(f"Loaded DEMO DATA: {result.orders} sales orders, {result.transactions} transactions and {result.invoices} invoices.")
+                flash(tr("sales.common.loaded_demo_data_sales_orders_transactions", orders=result.orders, transactions=result.transactions, invoices=result.invoices))
                 st.rerun()
 
         demo_or_sample(services, ctx, key=key, demo_button=demo_button)
 
 
-def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = "Order dates") -> tuple[date | None, date | None]:
+def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = "") -> tuple[date | None, date | None]:
     if bounds is None:
         return None, None
+    label = label or tr("sales.common.order_dates")
     low, high = bounds
     picked = st.date_input(label, value=(low, high), min_value=low, max_value=high, format="DD/MM/YYYY", key=f"{key}_{low}_{high}")
     if isinstance(picked, tuple):
@@ -90,7 +89,7 @@ def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = "Orde
 
 
 def period_text(start: date | None, end: date | None) -> str:
-    return f"{start:%d %b %Y} – {end:%d %b %Y}" if start and end else "All dates"
+    return f"{start:%d %b %Y} – {end:%d %b %Y}" if start and end else tr("sales.common.all_dates")
 
 
 __all__ = ["BOOKED_HELP", "can_edit", "date_range", "demo_banner", "empty_sales", "money", "period_text", "quantity", "sales_eyebrow"]

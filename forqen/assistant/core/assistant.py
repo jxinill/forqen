@@ -6,6 +6,10 @@ Module-agnostic: tools, routing rules and module-specific prompt wording all com
 
 from __future__ import annotations
 
+from forqen.i18n import DEFAULT_LANGUAGE, current_language, from_english, in_language, lt, tr
+
+from .phrasings import answer_language
+
 import json
 import logging
 from collections.abc import Callable, Sequence
@@ -34,8 +38,7 @@ MAX_TOOL_CALLS = 6
 HISTORY_TURNS = 6
 GENERAL_ROLE = "business assistant"  # when several modules are available
 GENERAL_EXAMPLE = "what is a profit margin?"
-PRIVACY_BLOCK = ("a privacy check found a customer or supplier name in the data, so nothing was sent to the AI. "
-                 "Your verified figures are shown instead")  # fmt: skip
+PRIVACY_BLOCK = (lt("assistant.assistant.a_privacy_check_found_a_customer"))  # fmt: skip
 
 PLANNER_PROMPT = """You are the planning step of Forqen, {role} for small and medium-sized businesses in India.
 Decide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.
@@ -43,6 +46,11 @@ Decide which read-only Forqen tools are needed to answer the user's latest quest
 {module_rules}- If the question is general knowledge (e.g. "{example}") and needs no business data, answer briefly in text instead.
 Today's date is {today}. Amounts are in Indian rupees (INR)."""
 
+_LANGUAGE_RULE = ("\n\nWrite the whole answer in {name}, in {script} script, in the plain everyday words a shop owner uses, keeping common business words such as {examples} as people say them. "
+                  "Everything in the rules above still holds, and these do too: write every figure exactly as in VERIFIED DATA, with Latin digits, the ₹ sign and Indian digit grouping, never in {name} digits and never in words. "
+                  "Copy any label such as Party A exactly as written, in Latin letters, and do not translate or transliterate it. "
+                  "Write the section headings (such as What your records show) and the names of periods in {name} too.")  # fmt: skip
+_LANGUAGE_RULES = {"hi": _LANGUAGE_RULE.format(name="Hindi", script="Devanagari", examples="पेमेंट, बिल, स्टॉक, कस्टमर"), "gu": _LANGUAGE_RULE.format(name="Gujarati", script="Gujarati", examples="પેમેન્ટ, બિલ, સ્ટોક, ગ્રાહક")}
 ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
@@ -106,8 +114,7 @@ def results_payload(results: Sequence[ToolResult]) -> str:
     return json.dumps([r.payload() for r in results], ensure_ascii=False, indent=1)
 
 
-AI_OFF = ("AI is switched off for this business, so nothing was sent to an AI provider. These are the verified figures; "
-          "the Owner can switch AI on in Settings.")  # fmt: skip
+AI_OFF = (lt("assistant.assistant.ai_is_switched_off_for_this"))  # fmt: skip
 
 @dataclass
 class Assistant:
@@ -144,7 +151,7 @@ class Assistant:
         return ANSWER_PROMPT.format(
             role=self._role(), module_rules="".join(f"{i}. {rule}\n" for i, rule in enumerate(rules, start=6)),
             last=6 + len(rules), data=results_payload(results),
-        )  # fmt: skip
+        ) + _LANGUAGE_RULES.get(current_language(), "")  # fmt: skip
 
     def needs_data(self, question: str) -> bool:
         text = f" {question.lower()} "
@@ -168,7 +175,12 @@ class Assistant:
             tools.append(ProviderTool(wire_name(COMPARE_TOOL), COMPARE_DESCRIPTION, COMPARE_PARAMETERS))
         return tools
 
-    def _run(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "",
+    def _run(self, *args, **kwargs):
+        """Tools always speak English: their labels are how templates find a figure, and what the AI is given. Only the answer is written in the person's language."""
+        with in_language(DEFAULT_LANGUAGE):
+            return self._run_tools(*args, **kwargs)
+
+    def _run_tools(self, ctx: BusinessContext, calls: Sequence[ToolCall], share_names: bool, question: str = "",
              names: Redactor | None = None) -> tuple[ToolResult, ...]:  # fmt: skip
         compare = [c for c in calls if c.name in (COMPARE_TOOL, wire_name(COMPARE_TOOL))]
         unique: list[ToolCall] = []
@@ -203,8 +215,8 @@ class Assistant:
         Home passes its selected reporting period; otherwise the last complete month."""
         question = question.strip()
         if not question:
-            raise ValueError("Empty question")
-        with financial_year(ctx.business.fy_start_month):
+            raise ValueError(tr("assistant.assistant.empty_question"))
+        with financial_year(ctx.business.fy_start_month), in_language(answer_language(question, current_language())):
             return self._answer(ctx, question, history, share_names=share_names, default_period=default_period)
 
     def _answer(self, ctx: BusinessContext, question: str, history: Sequence[ChatMessage], *, share_names: bool,
@@ -251,7 +263,12 @@ class Assistant:
         if any(r.error for r in results) or set(by_tool) != set(intent.tools):
             logger.info("Template %s not used: a tool did not run (%s).", intent.id, "; ".join(r.error for r in results if r.error))
             return None
-        text = intent.render(TemplateInput(by_tool, match_opening(found, today)))
+        with in_language("en"):
+            when_english = match_opening(found, today)
+        text = intent.render(TemplateInput(by_tool, match_opening(found, today), when_english))
+        if text is not None:
+            for note in sorted({n for r in results for n in r.missing}, key=len, reverse=True):
+                text = text.replace(note, from_english(note))
         if text is None:
             logger.info("Template %s declined: its results do not fit the question; the normal path answers it.", intent.id)
             return None
@@ -344,11 +361,10 @@ class Assistant:
         if unverified:
             # Core principle: an AI answer is shown only if every figure in it is verified. Otherwise the user sees the
             # verified figures, labelled; the AI's text is kept only for the answer details, marked as rejected.
-            reason = (f"the AI's answer contained {'a figure' if len(unverified) == 1 else 'figures'} that could not be "
-                      f"matched to your records ({', '.join(unverified)}), so it is not shown")  # fmt: skip
+            reason = (tr("assistant.assistant.the_ai_s_answer_contained_that", value='a figure' if len(unverified) == 1 else 'figures', unverified=', '.join(unverified)))  # fmt: skip
             logger.warning("AI answer rejected by the grounding check: %d unverified figure(s).", len(unverified))
             return AssistantAnswer(
-                question, offline_text(results, reason, heading="The AI's answer could not be verified"), AnswerMode.AI_REJECTED,
+                question, offline_text(results, reason, heading=tr("assistant.assistant.the_ai_s_answer_could_not")), AnswerMode.AI_REJECTED,
                 results, unverified, provider_label=label, error=reason, planned_by=planned_by, model=model,
                 rejected_text=reply.text,
             )  # fmt: skip
@@ -357,14 +373,14 @@ class Assistant:
                                planned_by=planned_by, model=model)  # fmt: skip
 
 
-def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = "AI explanation is not available") -> str:
+def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: str = lt("assistant.assistant.ai_explanation_is_not_available")) -> str:
     """A plain, non-AI rendering of verified results."""
     lines = [f"**{heading}**" + (f": {reason}" if reason else "."),
-             "These are the verified figures from your records that relate to your question — no AI was used to write this."]  # fmt: skip
+             tr("assistant.assistant.these_are_the_verified_figures_from")]  # fmt: skip
     for r in results:
         lines.append(f"\n**{r.title}**" + (f" · {r.period}" if r.period else ""))
         if r.error:
-            lines.append(f"- Could not calculate: {r.error}")
+            lines.append(tr("assistant.assistant.could_not_calculate", error=r.error))
         lines.extend(f"- {f.label}: {f.value}" for f in r.facts)
         for row in r.rows[:8]:
             if "observation" in row:
@@ -372,6 +388,6 @@ def offline_text(results: Sequence[ToolResult], reason: str = "", *, heading: st
             else:
                 lines.append("- " + " · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in row.items()))
         if len(r.rows) > 8:
-            lines.append(f"- … {len(r.rows) - 8} more in “Verified data used”")
-        lines.extend(f"- Missing: {m}" for m in r.missing)
+            lines.append(tr("assistant.assistant.more_in_verified_data_used", value=len(r.rows) - 8))
+        lines.extend(tr("assistant.assistant.missing", m=m) for m in r.missing)
     return "\n".join(lines)

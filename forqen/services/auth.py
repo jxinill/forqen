@@ -14,6 +14,8 @@ the same `Principal` with authenticated=True, so access control and services are
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from dataclasses import dataclass, field
 
 from forqen.config import AuthMode, Settings, running_tests
@@ -62,23 +64,23 @@ class BusinessContext:
         (every page run and every question opens a fresh context), which avoids a database lookup on every read."""
         if permission.is_view:
             if not role_has_permission(self.role, permission):
-                raise PermissionDeniedError(f"Your role ({self.role.label}) does not allow you to {permission.label}.")
+                raise PermissionDeniedError(tr("services.auth.your_role_does_not_allow_you", label=self.role.label, label2=permission.label))
             return
         role = self.current_role()
         if role is None:
-            raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
+            raise PermissionDeniedError(tr("services.auth.you_no_longer_have_access_to"))
         if not role_has_permission(role, permission):
-            raise PermissionDeniedError(f"Your role ({role.label}) does not allow you to {permission.label}.")
+            raise PermissionDeniedError(tr("services.auth.your_role_does_not_allow_you", label=role.label, label2=permission.label))
 
     def require_any(self, *permissions: Permission, message: str = "") -> Role:
         """Like require(), for actions allowed by any one of several permissions. Returns the role checked: the role now
         when any of them is a change, the request's role when all are view permissions."""
         role = self.role if all(p.is_view for p in permissions) else self.current_role()
         if role is None:
-            raise PermissionDeniedError("You no longer have access to this business. Reload the page.")
+            raise PermissionDeniedError(tr("services.auth.you_no_longer_have_access_to"))
         if not any(role_has_permission(role, p) for p in permissions):
             raise PermissionDeniedError(message.format(role=role.label) if message else
-                                        f"Your role ({role.label}) does not allow you to {permissions[0].label}.")  # fmt: skip
+                                        tr("services.auth.your_role_does_not_allow_you", label=role.label, label2=permissions[0].label))  # fmt: skip
         return role
 
     def current_role(self) -> Role | None:
@@ -117,7 +119,7 @@ class AccessControl:
 
     def remember_business(self, principal: Principal, business_id: str) -> None:
         if self._memberships.get_role(principal.user.id, business_id) is None:
-            raise PermissionDeniedError("You do not have access to this business.")
+            raise PermissionDeniedError(tr("services.auth.you_do_not_have_access_to"))
         self._preferences.set(principal.user.id, LAST_BUSINESS_PREF, business_id)
 
     def open_business(self, principal: Principal, business_id: str) -> BusinessContext:
@@ -128,11 +130,11 @@ class AccessControl:
         """
         role = self._memberships.get_role(principal.user.id, business_id)
         if role is None:
-            raise PermissionDeniedError("You do not have access to this business.")
+            raise PermissionDeniedError(tr("services.auth.you_do_not_have_access_to"))
         try:
             business = self._businesses.get(business_id)
         except NotFoundError:
-            raise PermissionDeniedError("You do not have access to this business.") from None
+            raise PermissionDeniedError(tr("services.auth.you_do_not_have_access_to")) from None
         return BusinessContext(principal=principal, business=business, role=role, _db=self._db)
 
 
@@ -143,7 +145,7 @@ class DemoAuthProvider:
 
     def __init__(self, settings: Settings, db: Database) -> None:
         if settings.is_production or not running_tests():
-            raise ConfigurationError("The demo user switcher exists only for the test suite.")
+            raise ConfigurationError(tr("services.auth.the_demo_user_switcher_exists_only"))
         self._users = UserRepository(db)
 
     def available_users(self) -> list[User]:

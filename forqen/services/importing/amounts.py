@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import math
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -22,9 +24,9 @@ def parse_amount(value: Any) -> int:
     accounting-style negatives "(1,200)". Raises ValueError with a readable message.
     """
     if value is None or isinstance(value, bool):
-        raise ValueError("Amount is missing.")
+        raise ValueError(tr("services.importing.amounts.amount_is_missing"))
     if isinstance(value, float) and math.isnan(value):
-        raise ValueError("Amount is missing.")
+        raise ValueError(tr("services.importing.amounts.amount_is_missing"))
 
     if isinstance(value, (int, float, Decimal)):
         number = Decimal(str(value))
@@ -32,7 +34,7 @@ def parse_amount(value: Any) -> int:
         original = str(value).strip()
         text = original.replace(" ", " ")
         if text.lower() in _EMPTY_TOKENS:
-            raise ValueError("Amount is missing.")
+            raise ValueError(tr("services.importing.amounts.amount_is_missing"))
         negative = False
         if text.startswith("(") and text.endswith(")"):
             negative, text = True, text[1:-1]
@@ -42,7 +44,7 @@ def parse_amount(value: Any) -> int:
         elif text.startswith("+"):
             text = text[1:]
         if not _NUMBER.fullmatch(text):
-            raise ValueError(f"“{original}” is not a valid amount.")
+            raise ValueError(tr("services.importing.amounts.is_not_a_valid_amount", original=original))
         number = Decimal(text)
         if negative:
             number = -number
@@ -50,9 +52,9 @@ def parse_amount(value: Any) -> int:
     try:
         paise = int((number * PAISE_PER_RUPEE).quantize(Decimal(1), rounding=ROUND_HALF_UP))
     except (InvalidOperation, ValueError, OverflowError):
-        raise ValueError("Amount is not a valid number.") from None
+        raise ValueError(tr("services.importing.amounts.amount_is_not_a_valid_number")) from None
     if abs(paise) > MAX_AMOUNT_PAISE:
-        raise ValueError("Amount is too large.")
+        raise ValueError(tr("services.importing.amounts.amount_is_too_large"))
     return paise
 
 

@@ -7,6 +7,8 @@ and UTF-8 are both read, and the control characters Tally exports often contain,
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import codecs
 import re
 from collections.abc import Iterable, Iterator
@@ -28,9 +30,19 @@ CHUNK = 64 * 1024
 
 _RAW_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
 _CHAR_REFERENCE = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
-_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER"}
+_RECORDS = {"GROUP", "LEDGER", "STOCKITEM", "VOUCHERTYPE", "VOUCHER", "SVFROMDATE"}
 _ENTRY_TAGS = {"ALLLEDGERENTRIES.LIST", "LEDGERENTRIES.LIST"}
 _ITEM_TAGS = {"ALLINVENTORYENTRIES.LIST", "INVENTORYENTRIES.LIST"}
+
+
+@dataclass(frozen=True)
+class OpeningBill:
+    """One bill outstanding at the start of the period, from the ledger's bill wise details."""
+
+    name: str
+    day: date | None
+    credit_days: int | None
+    amount_paise: int  # Tally's sign: negative is a debit
 
 
 @dataclass(frozen=True)
@@ -39,6 +51,9 @@ class Ledger:
     parent: str
     gstin: str = ""
     state: str = ""
+    opening_paise: int = 0  # Tally's sign: negative is a debit
+    opening_bills: tuple[OpeningBill, ...] = ()
+    problem: str = ""  # an opening balance that could not be read
 
 
 @dataclass(frozen=True)
@@ -95,6 +110,7 @@ class TallyFile:
     vouchers: list[Voucher] = field(default_factory=list)
     encoding: str = "utf-8"
     characters_removed: int = 0
+    period_start: date | None = None
 
 
 @dataclass
@@ -159,15 +175,15 @@ def _clean_text(pieces: Iterable[str], file: TallyFile) -> Iterator[str]:
 
 
 def _refuse_dtd(*_: Any) -> None:
-    raise ValidationError("This file declares a DTD or an entity, which a Tally export does not need, so it was not read.")
+    raise ValidationError(tr("finance.tally.parser.this_file_declares_a_dtd_or"))
 
 
 def parse_tally(data: bytes) -> TallyFile:
     """Everything the file holds, or ValidationError saying why it cannot be read. Nothing is fetched and nothing is expanded."""
     if not data.strip():
-        raise ValidationError("This file is empty.")
+        raise ValidationError(tr("finance.tally.parser.this_file_is_empty"))
     if len(data) > MAX_FILE_BYTES:
-        raise ValidationError(f"This file is larger than the {MAX_FILE_BYTES // (1024 * 1024)} MB limit. Export a shorter date range.")
+        raise ValidationError(tr("finance.tally.parser.this_file_is_larger_than_the", value=MAX_FILE_BYTES // (1024 * 1024)))
     file = TallyFile()
     file.encoding, skip = _encoding_of(data[:4])
     decoder = codecs.getincrementaldecoder(file.encoding)(errors="replace")
@@ -185,11 +201,11 @@ def parse_tally(data: bytes) -> TallyFile:
         counts["elements"] += 1
         counts["depth"] += 1
         if counts["elements"] > MAX_ELEMENTS or counts["depth"] > MAX_DEPTH:
-            raise ValidationError("This file has more elements, or deeper nesting, than Forqen reads. Export a shorter date range.")
+            raise ValidationError(tr("finance.tally.parser.this_file_has_more_elements_or"))
         if stack or tag in _RECORDS:
             counts["record"] = counts["record"] + 1 if stack else 1
             if counts["record"] > MAX_RECORD_ELEMENTS:
-                raise ValidationError("One record in this file is too large to read.")
+                raise ValidationError(tr("finance.tally.parser.one_record_in_this_file_is"))
             node = _Node(tag, dict(attrs))
             if stack:
                 stack[-1].children.append(node)
@@ -220,9 +236,9 @@ def parse_tally(data: bytes) -> TallyFile:
             parser.Parse(text.encode("utf-8"), False)
         parser.Parse(b"", True)
     except expat.ExpatError as exc:
-        raise ValidationError(f"This is not a readable XML file: {expat.errors.messages[exc.code]} at line {exc.lineno}.") from None
+        raise ValidationError(tr("finance.tally.parser.this_is_not_a_readable_xml", messages=expat.errors.messages[exc.code], lineno=exc.lineno)) from None
     if not (file.vouchers or file.ledgers or file.stock_items or file.groups):
-        raise ValidationError("No Tally masters or vouchers were found in this file.")
+        raise ValidationError(tr("finance.tally.parser.no_tally_masters_or_vouchers_were"))
     return file
 
 
@@ -234,6 +250,8 @@ def _take(node: _Node, file: TallyFile) -> None:
     name = _name(node)
     if node.tag == "VOUCHER":
         file.vouchers.append(_voucher(node))
+    elif node.tag == "SVFROMDATE":
+        file.period_start = _day("".join(node.text).strip())
     elif not name:
         return
     elif node.tag == "GROUP":
@@ -241,11 +259,31 @@ def _take(node: _Node, file: TallyFile) -> None:
     elif node.tag == "VOUCHERTYPE":
         file.voucher_types[name] = _spaced(node.value("PARENT"))
     elif node.tag == "LEDGER":
-        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or node.value("INCOMETAXNUMBER") and "").upper(),
-                                    _spaced(node.value("LEDSTATENAME")))  # fmt: skip
+        opening, bills, problem = _opening(node)
+        file.ledgers[name] = Ledger(name, _spaced(node.value("PARENT")), (node.value("PARTYGSTIN") or node.value("GSTIN") or "").upper(), _spaced(node.value("LEDSTATENAME")), opening, bills, problem)
     elif node.tag == "STOCKITEM":
         hsn = node.value("HSNCODE") or node.value("GSTHSNCODE") or next((c.value("HSNCODE") for c in node.all({"GSTDETAILS.LIST", "HSNDETAILS.LIST"}) if c.value("HSNCODE")), "")
         file.stock_items[name] = StockItem(name, _spaced(node.value("BASEUNITS")), hsn)
+
+
+def _day(text: str) -> date | None:
+    try:
+        return date(int(text[:4]), int(text[4:6]), int(text[6:8]))
+    except ValueError:
+        return None
+
+
+def _opening(node: _Node) -> tuple[int, tuple[OpeningBill, ...], str]:
+    """A ledger's opening balance and, where Tally keeps them, the bills that make it up."""
+    try:
+        total = paise(node.value("OPENINGBALANCE") or "0")
+        bills = []
+        for b in node.all({"BILLALLOCATIONS.LIST"}):
+            days = re.match(r"\s*([0-9]+)", b.value("BILLCREDITPERIOD"))
+            bills.append(OpeningBill(_spaced(b.value("NAME")), _day(b.value("BILLDATE")), int(days[1]) if days else None, paise(b.value("OPENINGBALANCE") or "0")))
+    except ValueError as exc:
+        return 0, (), tr("finance.tally.parser.the_opening_balance_could_not_be", exc=exc)
+    return total, tuple(bills), ""
 
 
 def _spaced(text: str) -> str:
@@ -286,7 +324,7 @@ def _voucher(node: _Node) -> Voucher:
     try:
         day = date(int(raw_day[:4]), int(raw_day[4:6]), int(raw_day[6:8]))
     except ValueError:
-        problem = f"The date “{raw_day}” could not be read."
+        problem = tr("finance.tally.parser.the_date_could_not_be_read", raw_day=raw_day)
     key = node.value("GUID") or node.attrs.get("REMOTEID") or f"{type_name}|{number}|{raw_day}"
     try:
         entries = [_entry(e) for e in node.all(_ENTRY_TAGS)]
@@ -295,10 +333,10 @@ def _voucher(node: _Node) -> Voucher:
             items.append(Item(_spaced(item.value("STOCKITEMNAME")), quantity, unit, _rate(item.value("RATE")), abs(paise(item.value("AMOUNT") or "0"))))
             entries += [_entry(a) for a in item.all({"ACCOUNTINGALLOCATIONS.LIST"})]  # an invoice keeps its sales or purchase ledger here
     except ValueError as exc:
-        problem = f"The amount “{exc}” could not be read."
+        problem = tr("finance.tally.parser.the_amount_could_not_be_read", exc=exc)
     flags = (node.value("ISCANCELLED"), node.value("ISOPTIONAL"), node.value("ISDELETED"))
     return Voucher(key, type_name, number, day, _spaced(node.value("PARTYLEDGERNAME") or node.value("PARTYNAME")), _spaced(node.value("REFERENCE")), _spaced(node.value("NARRATION"))[:500],
                    any(f.lower() == "yes" for f in flags), tuple(entries), tuple(items), problem)  # fmt: skip
 
 
-__all__ = ["MAX_FILE_BYTES", "BillAllocation", "Entry", "Item", "Ledger", "StockItem", "TallyFile", "Voucher", "paise", "parse_tally"]
+__all__ = ["MAX_FILE_BYTES", "BillAllocation", "Entry", "Item", "Ledger", "OpeningBill", "StockItem", "TallyFile", "Voucher", "paise", "parse_tally"]

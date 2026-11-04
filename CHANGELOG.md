@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.12.0 (2026-11-04) Languages
+
+- Hindi and Gujarati across every page, button, label, empty state, error, alert, notice and answer, written in everyday business words and marked "to review". English is the fallback. Each person chooses in Settings → Account; the business has a default for those who chose none.
+- Numbers stay Latin digits with Indian grouping and ₹ in every language. Compact amounts use लाख/करोड़ and લાખ/કરોડ. Noto Sans Devanagari and Noto Sans Gujarati are bundled with their licences.
+- Assistant: template answers in all three languages with exactly the same figures; phrasings in Hindi, Gujarati, Hinglish and Gujarati in Latin letters for the existing intents and periods, staying conservative: anything else goes to the AI path. A question written in Devanagari or Gujarati script is answered in that script whatever the setting.
+- Grounding reads lakh and crore in Hindi and Gujarati, Latin digits inside those scripts, and rejects invented figures in them. Name redaction and the leak check work across scripts and Unicode forms.
+- Review spreadsheet: tools/export_translations.py writes logs/translations-review.xlsx, tools/apply_translations.py brings corrections back; `--gujarati` limits it to one language. A correction whose placeholders do not fit is refused.
+- The Privacy page in Hindi and Gujarati says the English version is the reference.
+- PDFs, the CA pack contents, file templates and the audit log stay in English. WhatsApp messages keep their own language, chosen when sending, unchanged byte for byte.
+- Tally: ledger opening balances and bill-wise outstanding become opening invoices and bills, labelled "Opening balance from Tally"; they appear in Collections, Bills to pay, ageing and the forecast, never as revenue or expense in the period. Bank and cash opening balances start the forecast only with no bank statement balance, labelled with their source.
+- Tally: "Undo this import" removes what a batch created through each module's own repository, audit logged; it refuses and lists blockers if anything was later linked, paid, edited or used.
+- Tally upload page: the file clears after an import, the button is disabled with nothing new to import, and a progress bar counts vouchers.
+- Database schema 30: a backup is made before the update.
+
 ## v1.11.0 (2026-11-02) Tally import
 
 - Import from Tally, under Finance after Documents & Imports, for Owner and Accountant. It takes an XML export of masters and vouchers: Sales, Purchase, Receipt, Payment, Contra, Journal, Credit Note and Debit Note. The help is marked "Steps to be checked against your Tally version". It has been tested on synthetic files only, not yet on an export from Tally itself.

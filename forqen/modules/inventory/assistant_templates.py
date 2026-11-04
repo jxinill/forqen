@@ -7,6 +7,8 @@ answer suggests how much to reorder.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
 from forqen.models.wording import count_noun
 
@@ -36,8 +38,8 @@ def _empty(inp: TemplateInput, tool: str) -> str | None:
     result = inp.result(tool)
     if result.facts:
         return None
-    reason = result.missing[0] if result.missing else "No inventory records yet."
-    return f"{inp.when}, there is nothing to show: {_sentence(reason)}"
+    reason = result.missing[0] if result.missing else tr("inventory.assistant_templates.no_inventory_records_yet")
+    return tr("inventory.assistant_templates.there_is_nothing_to_show", when=inp.when, reason=_sentence(reason))
 
 
 _plural = count_noun  # "1 product is" / "3 products are"
@@ -51,10 +53,9 @@ def low_stock(inp: TemplateInput) -> str:
         return empty
     n = inp.amount(LOW, "Products low on stock")
     if not n:
-        return " ".join([f"{inp.when}, no product is at or below its reorder level."] + _notes(inp, LOW))
-    lines = [f"{inp.when}, {_plural(n, 'product is', 'products are')} at or below the reorder level you set:"]
-    lines += [f"- {r['product']}: {r['expected_stock']} expected in stock (reorder level {r['reorder_level']}), "
-              f"days of stock left: {r['days_of_stock_left']}" for r in inp.result(LOW).rows[:LIST]]  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.no_product_is_at_or_below", when=inp.when)] + _notes(inp, LOW))
+    lines = [tr("inventory.assistant_templates.at_or_below_the_reorder_level", when=inp.when, n=_plural(n, 'product is', 'products are'))]
+    lines += [tr("inventory.assistant_templates.expected_in_stock_reorder_level_days", r=r['product'], r2=r['expected_stock'], r3=r['reorder_level'], r4=r['days_of_stock_left']) for r in inp.result(LOW).rows[:LIST]]  # fmt: skip
     return "\n".join(lines + _notes(inp, LOW))
 
 
@@ -63,9 +64,8 @@ def slow_moving(inp: TemplateInput) -> str:
         return empty
     n, days = inp.amount(SLOW, "Slow-moving products"), inp.value(SLOW, "Days without sales")
     if not n:
-        return " ".join([f"{inp.when}, no product that you sell and track has gone {days} days without a sale."] + _notes(inp, SLOW))
-    lines = [f"{inp.when}, {_plural(n, 'product has', 'products have')} stock but no sales in the last {days} days, worth "
-             f"{inp.value(SLOW, 'Dead stock value')} at cost:"]  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.no_product_that_you_sell_and", when=inp.when, days=days)] + _notes(inp, SLOW))
+    lines = [tr("inventory.assistant_templates.stock_but_no_sales_in_the", when=inp.when, n=_plural(n, 'product has', 'products have'), days=days, SLOW=inp.value(SLOW, "Dead stock value"))]  # fmt: skip
     lines += [f"- {r['product']}: {r['expected_stock']}, {r['value_at_cost']}" for r in inp.result(SLOW).rows[:LIST]]
     return "\n".join(lines + _notes(inp, SLOW))
 
@@ -74,16 +74,14 @@ def stock_value(inp: TemplateInput) -> str:
     if empty := _empty(inp, STOCK):
         return empty
     tracked = inp.amount(STOCK, "Products tracked")
-    lines = [f"{inp.when}, your stock is worth {inp.value(STOCK, 'Stock value at cost')} at cost (weighted average purchase "
-             f"cost), across {_plural(tracked, 'tracked product')}."]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.your_stock_is_worth_at_cost", when=inp.when, STOCK=inp.value(STOCK, "Stock value at cost"), tracked=_plural(tracked, 'tracked product'))]  # fmt: skip
     low, never = inp.amount(STOCK, "Products low on stock"), inp.amount(STOCK, "Products never counted")
-    low_text = f"{_plural(low, 'product is', 'products are')} low on stock" if low else "No product is low on stock"
-    never_text = (f"{_plural(never, 'product has', 'products have')} never been counted" if never else
+    low_text = tr("inventory.assistant_templates.low_on_stock", low=_plural(low, 'product is', 'products are')) if low else tr("inventory.assistant_templates.no_product_is_low_on_stock")
+    never_text = (tr("inventory.assistant_templates.never_been_counted", never=_plural(never, 'product has', 'products have')) if never else
                   "every tracked product has been counted at least once")  # fmt: skip
-    lines.append(f"{low_text} and {never_text}.")
+    lines.append(tr("inventory.assistant_templates.and", low_text=low_text, never_text=never_text))
     if inp.amount(STOCK, "Dead stock products"):
-        lines.append(f"Dead stock (sold and tracked, no recent sales) is worth "
-                     f"{inp.value(STOCK, next(f.label for f in inp.result(STOCK).facts if f.label.startswith('Dead stock value')))}.")
+        lines.append(tr("inventory.assistant_templates.dead_stock_sold_and_tracked_no", STOCK=inp.value(STOCK, next(f.label for f in inp.result(STOCK).facts if f.label.startswith('Dead stock value')))))
     return " ".join(lines + _notes(inp, STOCK))
 
 
@@ -92,16 +90,15 @@ def purchases(inp: TemplateInput) -> str:
         return empty
     count = inp.amount(PURCHASES, "Purchases")
     if not count:
-        return " ".join([f"{inp.when}, no stock purchases are recorded in Inventory."] + _notes(inp, PURCHASES)[1:])
+        return " ".join([tr("inventory.assistant_templates.no_stock_purchases_are_recorded_in", when=inp.when)] + _notes(inp, PURCHASES)[1:])
     rows = inp.result(PURCHASES).rows
-    lines = [f"{inp.when}, your Inventory purchase records show {inp.value(PURCHASES, 'Stock purchases (Inventory purchase records)')} "
-             f"of stock bought in {_plural(count, 'purchase')} from {_plural(inp.amount(PURCHASES, 'Suppliers'), 'supplier')}."]  # fmt: skip
+    lines = [tr("inventory.assistant_templates.your_inventory_purchase_records_show_of", when=inp.when, PURCHASES=inp.value(PURCHASES, "Stock purchases (Inventory purchase records)"), count=_plural(count, 'purchase'), PURCHASES2=_plural(inp.amount(PURCHASES, "Suppliers"), 'supplier'))]  # fmt: skip
     products = [r for r in rows if "product" in r][:SHORT]
     suppliers = [r for r in rows if "supplier" in r][:SHORT]
     total_products = inp.amount(PURCHASES, "Products bought")
-    lines.append(f"Largest by product ({len(products)} of {_plural(total_products, 'product')}):")
+    lines.append(tr("inventory.assistant_templates.largest_by_product_of", products=len(products), total_products=_plural(total_products, 'product')))
     lines += [f"- {r['product']}: {r['purchased']} ({r['quantity']})" for r in products]
-    lines.append(f"Largest by supplier ({len(suppliers)} of {inp.amount(PURCHASES, 'Suppliers')}):")
+    lines.append(tr("inventory.assistant_templates.largest_by_supplier_of", suppliers=len(suppliers), PURCHASES=inp.amount(PURCHASES, "Suppliers")))
     lines += [f"- {r['supplier']}: {r['purchased']}" for r in suppliers]
     notes = [n for n in _notes(inp, PURCHASES) if not n.startswith(("Products:", "Suppliers:"))]
     return "\n".join(lines + notes)
@@ -112,9 +109,8 @@ def usage(inp: TemplateInput) -> str:
         return empty
     items = inp.amount(USAGE, "Stock items with usage")
     if not items:
-        return " ".join([f"{inp.when}, no usage can be worked out."] + _notes(inp, USAGE))
-    lines = [f"{inp.when}, stock items worth {inp.value(USAGE, 'Value used at cost')} at cost were used between counts. "
-             "The largest:"]  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.no_usage_can_be_worked_out", when=inp.when)] + _notes(inp, USAGE))
+    lines = [tr("inventory.assistant_templates.stock_items_worth_at_cost_were", when=inp.when, USAGE=inp.value(USAGE, "Value used at cost"))]  # fmt: skip
     lines += [f"- {r['product']}: {r['used']} ({r['value_at_cost']})" for r in inp.result(USAGE).rows[:LIST]]
     return "\n".join(lines + _notes(inp, USAGE))
 
@@ -124,16 +120,12 @@ def variances(inp: TemplateInput) -> str:
         return empty
     compared, differ = inp.amount(VARIANCES, "Counts compared"), inp.amount(VARIANCES, "Counts with a difference")
     if not compared:
-        return " ".join([f"{inp.when}, there are no stock counts to compare."] + _notes(inp, VARIANCES))
-    lines = [f"{inp.when}, {_plural(compared, 'stock count')} of products you sell and track were compared with expected "
-             f"stock, and {differ} showed a difference. Less on the shelf than expected: "
-             f"{inp.value(VARIANCES, 'Value of shortfalls (less than expected)')} at cost; more than expected: "
-             f"{inp.value(VARIANCES, 'Value of surpluses (more than expected)')}."]  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.there_are_no_stock_counts_to", when=inp.when)] + _notes(inp, VARIANCES))
+    lines = [tr("inventory.assistant_templates.of_products_you_sell_and_track", when=inp.when, compared=_plural(compared, 'stock count'), differ=differ, VARIANCES=inp.value(VARIANCES, "Value of shortfalls (less than expected)"), VARIANCES2=inp.value(VARIANCES, "Value of surpluses (more than expected)"))]  # fmt: skip
     if differ:
-        lines.append("The largest differences:")
-        lines += [f"- {r['product']}, counted {r['count_date']}: {r['counted']} counted, {r['expected']} expected "
-                  f"(difference {r['difference']}, {r['value_at_cost']})" for r in inp.result(VARIANCES).rows[:LIST]]  # fmt: skip
-        lines.append("A shortfall can be loss, theft, breakage or a recording mistake; the records cannot tell which.")
+        lines.append(tr("inventory.assistant_templates.the_largest_differences"))
+        lines += [tr("inventory.assistant_templates.counted_counted_expected_difference", r=r['product'], r2=r['count_date'], r3=r['counted'], r4=r['expected'], r5=r['difference'], r6=r['value_at_cost']) for r in inp.result(VARIANCES).rows[:LIST]]  # fmt: skip
+        lines.append(tr("inventory.assistant_templates.a_shortfall_can_be_loss_theft"))
     return "\n".join(lines + _notes(inp, VARIANCES))
 
 
@@ -142,14 +134,14 @@ def price_rises(inp: TemplateInput) -> str:
         return empty
     n = inp.amount(PRICES, "Price rises")
     if not n:
-        return " ".join([f"{inp.when}, no supplier has raised a price by {inp.value(PRICES, 'Counts as a rise from')} or more in the last 90 days."]
+        return " ".join([tr("inventory.assistant_templates.no_supplier_has_raised_a_price", when=inp.when, PRICES=inp.value(PRICES, "Counts as a rise from"))]
                         + _notes(inp, PRICES))  # fmt: skip
-    lines = [f"{inp.when}, {_plural(n, 'supplier price has', 'supplier prices have')} gone up by {inp.value(PRICES, 'Counts as a rise from')} or more:"]
+    lines = [tr("inventory.assistant_templates.gone_up_by_or_more", when=inp.when, n=_plural(n, 'supplier price has', 'supplier prices have'), PRICES=inp.value(PRICES, "Counts as a rise from"))]
     for r in inp.result(PRICES).rows[:LIST]:
-        margin = "" if r["gross_margin_old"] == "no selling price" else f"; gross margin {r['gross_margin_old']} to {r['gross_margin_new']}"
-        lines.append(f"- {r['product']} from {r['supplier']}: {r['old_cost']} to {r['new_cost']} per {r['unit']}, up {r['rise']} since {r['rose_on']}{margin}")
+        margin = "" if r["gross_margin_old"] == "no selling price" else tr("inventory.assistant_templates.gross_margin_to", r=r['gross_margin_old'], r2=r['gross_margin_new'])
+        lines.append(tr("inventory.assistant_templates.from_to_per_up_since", r=r['product'], r2=r['supplier'], r3=r['old_cost'], r4=r['new_cost'], r5=r['unit'], r6=r['rise'], r7=r['rose_on'], margin=margin))
     if any(r["gross_margin_old"] != "no selling price" for r in inp.result(PRICES).rows[:LIST]):
-        lines.append("Gross margin assumes your selling price stays the same.")
+        lines.append(tr("inventory.assistant_templates.gross_margin_assumes_your_selling_price"))
     return "\n".join(lines + _notes(inp, PRICES))
 
 
@@ -160,13 +152,13 @@ def cheapest(inp: TemplateInput) -> str | None:
         return None
     product = rows[0]["product"]
     best = [r for r in rows if r["cheapest_for_this_unit"] == "yes"]
-    lines = [f"{inp.when}, for {product}:"] if best else [f"{inp.when}, for {product} no supplier is clearly cheapest in the same unit:"]
-    lines += [f"- {r['supplier']}: {r['latest_price']} per {r['unit']} on {r['date']}" + (" (cheapest)" if r["cheapest_for_this_unit"] == "yes" else "") for r in rows]
+    lines = [tr("inventory.assistant_templates.for", when=inp.when, product=product)] if best else [tr("inventory.assistant_templates.for_no_supplier_is_clearly_cheapest", when=inp.when, product=product)]
+    lines += [tr("inventory.assistant_templates.per_on", r=r['supplier'], r2=r['latest_price'], r3=r['unit'], r4=r['date']) + (" (cheapest)" if r["cheapest_for_this_unit"] == "yes" else "") for r in rows]
     return "\n".join(lines)
 
 
 def _batches(rows) -> list[str]:
-    return [f"- {r['product']}, batch {r['batch']}: {r['quantity']}, {r['value_at_cost']}, expiry {r['expiry']}" for r in rows]
+    return [tr("inventory.assistant_templates.batch_expiry", r=r['product'], r2=r['batch'], r3=r['quantity'], r4=r['value_at_cost'], r5=r['expiry']) for r in rows]
 
 
 def expiring(inp: TemplateInput) -> str:
@@ -174,9 +166,8 @@ def expiring(inp: TemplateInput) -> str:
         return empty
     rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expiring soon"]
     if not rows:
-        return " ".join([f"{inp.when}, nothing is expiring soon among the products that track expiry."] + _notes(inp, EXPIRY))
-    return "\n".join([f"{inp.when}, {inp.value(EXPIRY, 'Expiring soon value at cost')} of stock at cost is expiring soon (quantities estimated, "
-                      "first expiry first out):", *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.nothing_is_expiring_soon_among_the", when=inp.when)] + _notes(inp, EXPIRY))
+    return "\n".join([tr("inventory.assistant_templates.of_stock_at_cost_is_expiring", when=inp.when, EXPIRY=inp.value(EXPIRY, "Expiring soon value at cost")), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
 
 
 def expired(inp: TemplateInput) -> str:
@@ -184,9 +175,8 @@ def expired(inp: TemplateInput) -> str:
         return empty
     rows = [r for r in inp.result(EXPIRY).rows if r["status"] == "expired"]
     if not rows:
-        return " ".join([f"{inp.when}, no stock has expired among the products that track expiry."] + _notes(inp, EXPIRY))
-    return "\n".join([f"{inp.when}, you have {inp.value(EXPIRY, 'Expired value at cost')} of expired stock at cost (quantities estimated, first "
-                      "expiry first out):", *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
+        return " ".join([tr("inventory.assistant_templates.no_stock_has_expired_among_the", when=inp.when)] + _notes(inp, EXPIRY))
+    return "\n".join([tr("inventory.assistant_templates.you_have_of_expired_stock_at", when=inp.when, EXPIRY=inp.value(EXPIRY, "Expired value at cost")), *_batches(rows[:LIST]), *_notes(inp, EXPIRY)])  # fmt: skip
 
 
 INTENTS = (

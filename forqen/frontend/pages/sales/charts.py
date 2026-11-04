@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Sequence
 
 import altair as alt
@@ -26,7 +28,7 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
         .encode(
             x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, "labelOverlap": "greedy"})),
             y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
-            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Orders:Q")],
+            tooltip=[alt.Tooltip("Month:N", title=tr("sales.charts.month")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
         .properties(height=height)
     )
@@ -41,10 +43,10 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
         .encode(
             y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
-            x=alt.X("Share:Q", title="Share of Sales booked (%)", axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
+            x=alt.X("Share:Q", title=tr("sales.charts.share_of_sales_booked"), axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
             color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
-            tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title="Sales booked"), alt.Tooltip("Share:Q", title="Share %"),
-                     alt.Tooltip("Orders:Q")],
+            tooltip=[alt.Tooltip("Channel:N", title=tr("sales.charts.channel")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Share:Q", title=tr("sales.charts.share_2")),
+                     alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
     )
     labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"),

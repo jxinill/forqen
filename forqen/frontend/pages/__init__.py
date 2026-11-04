@@ -7,6 +7,8 @@ pages yet use the generic module overview.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import logging
 from collections.abc import Callable
 
@@ -47,9 +49,9 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
         st.error(exc.user_message, icon=":material/error:")
     except Exception as exc:  # Last-resort handler; st.rerun/st.stop use BaseException and pass through.
         logger.exception("Unhandled error while rendering a page")
-        st.error("Something unexpected went wrong on this page. The details have been logged.", icon=":material/error:")
+        st.error(tr("nav.something_unexpected_went_wrong_on_this"), icon=":material/error:")
         if services.settings.shows_error_details:  # development only: never a traceback or a file path for users
-            with st.expander("Developer details"):
+            with st.expander(tr("nav.developer_details")):
                 st.exception(exc)
 
 
@@ -59,35 +61,35 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
         def run_page() -> None:
             guarded(services, lambda: render(services, ctx))
 
-        return st.Page(run_page, title=title, icon=f":material/{icon}:", url_path=url_path, default=default)
+        return st.Page(run_page, title=str(title), icon=f":material/{icon}:", url_path=url_path, default=default)
 
     def overview_page(spec: ModuleSpec) -> st.Page:
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
 
     # Home on its own, then one section per built module (e.g. "Finance", "Sales"), then the workspace pages.
-    sections: dict[str, list[st.Page]] = {"": [page(home.render, "Home", "home", "home", default=True),
-                                               page(assistant.render, "Assistant", "forum", "assistant"),
-                                               page(alerts.render, "Alerts", "notifications", "alerts")]}  # fmt: skip
+    sections: dict[str, list[st.Page]] = {"": [page(home.render, tr("nav.home"), "home", "home", default=True),
+                                               page(assistant.render, tr("nav.assistant"), "forum", "assistant"),
+                                               page(alerts.render, tr("nav.alerts"), "notifications", "alerts")]}  # fmt: skip
     building: list[st.Page] = []
     planned: list[st.Page] = []
     for spec in list_modules():
         if spec.key in MODULE_PAGES:
-            sections[spec.section_title] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]
+            sections[str(spec.section_title)] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]
                                             if p.permission is None or ctx is None or ctx.can(p.permission)]  # fmt: skip
         elif spec.status is ModuleStatus.PLANNED:
             planned.append(overview_page(spec))
         else:
             building.append(overview_page(spec))
     # Settings holds the account, the business profile and the AI choices (Phase 4.6); developer guides live in docs/.
-    sections["Workspace"] = [page(lambda s, c: settings.render(s, c, principal), "Settings", "settings", "settings")]
+    sections[tr("nav.workspace")] = [page(lambda s, c: settings.render(s, c, principal), tr("nav.settings"), "settings", "settings")]
     if ctx is not None and ctx.can(Permission.MEMBERS_MANAGE):
-        sections["Workspace"].append(page(members.render, "Members", "group", "members"))
-    sections["Workspace"].append(page(lambda s, c: data.render(s, c, principal), "Your data", "folder_zip", "data"))
-    sections["Workspace"].append(page(privacy.render, "Privacy", "shield", "privacy"))
+        sections[tr("nav.workspace")].append(page(members.render, tr("nav.members"), "group", "members"))
+    sections[tr("nav.workspace")].append(page(lambda s, c: data.render(s, c, principal), tr("nav.your_data"), "folder_zip", "data"))
+    sections[tr("nav.workspace")].append(page(privacy.render, tr("nav.privacy"), "shield", "privacy"))
     if building:
-        sections["Building now"] = building
+        sections[tr("nav.building_now")] = building
     if planned:
-        sections["Coming soon"] = planned
+        sections[tr("nav.coming_soon")] = planned
 
     register_pages({p.url_path: p for pages in sections.values() for p in pages})
     return sections

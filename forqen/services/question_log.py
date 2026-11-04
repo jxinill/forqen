@@ -6,6 +6,8 @@ Owner (DATA_CONTROL) sees the business's log. Entries are deleted after `retenti
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from forqen.data.database import Database
 from forqen.data.question_log import (
     FEEDBACK_REASONS,
@@ -38,11 +40,11 @@ class QuestionLogService:
     def feedback(self, ctx: BusinessContext, entry_id: int, value: str, reason: str = "") -> None:
         """Thumbs up or down on one of the member's own answers."""
         if value not in ("up", "down"):
-            raise ValidationError("Choose thumbs up or thumbs down.")
+            raise ValidationError(tr("services.question_log.choose_thumbs_up_or_thumbs_down"))
         if reason and reason not in FEEDBACK_REASONS:
-            raise ValidationError("Choose one of the listed reasons.")
+            raise ValidationError(tr("services.question_log.choose_one_of_the_listed_reasons"))
         if not ctx.repository(QuestionLogRepository).set_feedback(entry_id, ctx.principal.user.id, value, reason):
-            raise NotFoundError("That answer is no longer in the question log.")
+            raise NotFoundError(tr("services.question_log.that_answer_is_no_longer_in"))
 
     def summary(self, ctx: BusinessContext) -> ActivitySummary:
         ctx.require(Permission.DATA_CONTROL)

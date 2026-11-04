@@ -6,6 +6,8 @@ tools' local rows) and real names. Each names its date first and inserts figures
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from datetime import date, timedelta
 
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput
@@ -27,8 +29,8 @@ def _empty(inp: TemplateInput, tool: str) -> str | None:
     result = inp.result(tool)
     if result.facts:
         return None
-    reason = result.missing[0] if result.missing else "Nothing has been added yet."
-    return f"{inp.when}, there is nothing to show: {reason}"
+    reason = result.missing[0] if result.missing else tr("admin.assistant_templates.nothing_has_been_added_yet")
+    return tr("admin.assistant_templates.there_is_nothing_to_show", when=inp.when, reason=reason)
 
 
 def _day(iso: str) -> str:
@@ -37,14 +39,14 @@ def _day(iso: str) -> str:
 
 def _task_line(row: dict) -> str:
     who = "" if row["assignee"] == "Not assigned" else f" ({row['assignee']})"
-    flag = " · high priority" if row["priority"] == "high" else ""
-    late = f", {count_noun(row['days_overdue'], 'day')} overdue" if "days_overdue" in row else ""
-    return f"- {row['title']}{who}: due {_day(row['due_date'])}{late}{flag}"
+    flag = tr("admin.assistant_templates.high_priority") if row["priority"] == "high" else ""
+    late = tr("admin.assistant_templates.overdue", row=count_noun(row['days_overdue'], 'day')) if "days_overdue" in row else ""
+    return tr("admin.assistant_templates.due", row=row['title'], who=who, row2=_day(row['due_date']), late=late, flag=flag)
 
 
 def _reminder_line(row: dict) -> str:
     repeat = "" if row["repeats"] == "Does not repeat" else f" ({row['repeats'].lower()})"
-    return f"- {row['title']}: {_day(row['due_date'])}{repeat}" + (" · overdue" if row["status"] == "overdue" else "")
+    return f"- {row['title']}: {_day(row['due_date'])}{repeat}" + (tr("admin.assistant_templates.overdue_2") if row["status"] == "overdue" else "")
 
 
 def _demo(inp: TemplateInput, tool: str) -> list[str]:
@@ -55,12 +57,12 @@ def _demo(inp: TemplateInput, tool: str) -> list[str]:
 def _due_and_late(due: int, late: int, noun: str) -> str:
     """'2 tasks are due and 3 are overdue', '1 reminder is overdue', 'no reminders are due or overdue'."""
     if not due and not late:
-        return f"no {noun}s are due or overdue"
+        return tr("admin.assistant_templates.no_s_are_due_or_overdue", noun=noun)
     if not late:
         return f"{count_noun(due, noun)} {agree(due, 'is', 'are')} due"
     if not due:
         return f"{count_noun(late, noun)} {agree(late, 'is', 'are')} overdue"
-    return f"{count_noun(due, noun)} {agree(due, 'is', 'are')} due and {late} {agree(late, 'is', 'are')} overdue"
+    return tr("admin.assistant_templates.due_and_overdue", due=count_noun(due, noun), due2=agree(due, 'is', 'are'), late=late, late2=agree(late, 'is', 'are'))
 
 
 # ------------------------------------------------------------------ the answers
@@ -74,15 +76,15 @@ def due_today(inp: TemplateInput) -> str:
     today_tasks, late_tasks = [t for t in tasks if not t["overdue"]], [t for t in tasks if t["overdue"]]
     reminders = list(r.local_rows)
     if not tasks and not reminders:
-        return f"{inp.when}, nothing is due: no tasks or reminders are due today or overdue."
+        return tr("admin.assistant_templates.nothing_is_due_no_tasks_or", when=inp.when)
     lines = [f"{inp.when}, {_due_and_late(len(today_tasks), len(late_tasks), 'task')}; "
-             f"{_due_and_late(inp.amount(REMINDERS, 'Reminders due today'), inp.amount(REMINDERS, 'Overdue reminders'), 'reminder')}."]  # fmt: skip
+             f"{_due_and_late(inp.amount(REMINDERS, "Reminders due today"), inp.amount(REMINDERS, "Overdue reminders"), 'reminder')}."]  # fmt: skip
     if today_tasks:
-        lines += ["", "Tasks due today:"] + [_task_line(t) for t in today_tasks[:LIST]]
+        lines += ["", tr("admin.assistant_templates.tasks_due_today")] + [_task_line(t) for t in today_tasks[:LIST]]
     if late_tasks:
-        lines += ["", "Overdue tasks:"] + [_task_line(t) for t in late_tasks[:LIST]]
+        lines += ["", tr("admin.assistant_templates.overdue_tasks")] + [_task_line(t) for t in late_tasks[:LIST]]
     if reminders:
-        lines += ["", "Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
+        lines += ["", tr("admin.assistant_templates.reminders")] + [_reminder_line(x) for x in reminders[:LIST]]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
@@ -91,17 +93,16 @@ def overdue(inp: TemplateInput) -> str:
         return empty
     rows = inp.result(OVERDUE).local_rows
     if not rows:
-        return f"{inp.when}, no task is overdue."
-    lines = [f"{inp.when}, {count_noun(len(rows), 'task is', 'tasks are')} overdue, the oldest by "
-             f"{count_noun(inp.amount(OVERDUE, 'Days overdue (oldest)'), 'day')}:"]  # fmt: skip
+        return tr("admin.assistant_templates.no_task_is_overdue", when=inp.when)
+    lines = [tr("admin.assistant_templates.overdue_the_oldest_by", when=inp.when, rows=count_noun(len(rows), 'task is', 'tasks are'), OVERDUE=count_noun(inp.amount(OVERDUE, "Days overdue (oldest)"), 'day'))]  # fmt: skip
     lines += [_task_line(r) + (f" · {r['linked_to']}" if r["linked_to"] else "") for r in rows[:LIST]]
     if len(rows) > LIST:
-        lines += ["", f"…and {count_noun(len(rows) - LIST, 'more task')}."]
+        lines += ["", tr("admin.assistant_templates.and", value=count_noun(len(rows) - LIST, 'more task'))]
     return "\n".join(lines + _demo(inp, OVERDUE))
 
 
 def this_week(inp: TemplateInput) -> str | None:
-    if not inp.when.startswith("This week"):
+    if not inp.when_english.startswith("This week"):
         return None  # "last week" is not a to-do question: the normal path answers it
     if empty := _empty(inp, SUMMARY):
         return empty
@@ -111,15 +112,14 @@ def this_week(inp: TemplateInput) -> str | None:
     tasks = list(s.local_rows)
     reminders = [x for x in r.local_rows if x["due_date"] <= sunday]  # this week only (ISO dates compare as text)
     if not tasks and not reminders:
-        return f"{inp.when}, nothing is due: no open tasks or reminders are due this week or overdue."
+        return tr("admin.assistant_templates.nothing_is_due_no_open_tasks", when=inp.when)
     mine = sum(1 for t in tasks if t["mine"])
-    yours = "none of them assigned to you" if not mine else f"{mine} of them assigned to you"
+    yours = "none of them assigned to you" if not mine else tr("admin.assistant_templates.of_them_assigned_to_you", mine=mine)
     due_reminders = f"{count_noun(len(reminders), 'reminder')} {agree(len(reminders), 'is', 'are')} due" if reminders else "no reminders are due"
-    lines = [f"{inp.when}, {count_noun(len(tasks), 'task')} {agree(len(tasks), 'needs', 'need')} doing (due this week or "
-             f"overdue), {yours}, and {due_reminders}:"]  # fmt: skip
-    lines += [_task_line(t) + (" · yours" if t["mine"] else "") for t in tasks[:LIST]]
+    lines = [tr("admin.assistant_templates.doing_due_this_week_or_overdue", when=inp.when, tasks=count_noun(len(tasks), 'task'), tasks2=agree(len(tasks), 'needs', 'need'), yours=yours, due_reminders=due_reminders)]  # fmt: skip
+    lines += [_task_line(t) + (tr("admin.assistant_templates.yours") if t["mine"] else "") for t in tasks[:LIST]]
     if reminders:
-        lines += ["", "Reminders:"] + [_reminder_line(x) for x in reminders[:LIST]]
+        lines += ["", tr("admin.assistant_templates.reminders")] + [_reminder_line(x) for x in reminders[:LIST]]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
@@ -128,10 +128,10 @@ def reminders(inp: TemplateInput) -> str:
         return empty
     rows = inp.result(REMINDERS).local_rows
     if not rows:
-        return f"{inp.when}, no reminders are overdue or due in the next 14 days."
-    lines = [f"{inp.when}, {count_noun(len(rows), 'reminder')} {agree(len(rows), 'is', 'are')} overdue or due in the next 14 days:"]
+        return tr("admin.assistant_templates.no_reminders_are_overdue_or_due", when=inp.when)
+    lines = [tr("admin.assistant_templates.overdue_or_due_in_the_next", when=inp.when, rows=count_noun(len(rows), 'reminder'), rows2=agree(len(rows), 'is', 'are'))]
     lines += [_reminder_line(r) for r in rows[:LIST]]
-    lines += ["", "Reminders are shown only in Forqen; nothing is sent by message or email."]
+    lines += ["", tr("admin.assistant_templates.reminders_are_shown_only_in_forqen")]
     return "\n".join(lines + _demo(inp, REMINDERS))
 
 
@@ -141,22 +141,22 @@ def most_open(inp: TemplateInput) -> str:
     rows = [r for r in inp.result(SUMMARY).rows if r["assignee"] != "Not assigned"]
     unassigned = next((r["open"] for r in inp.result(SUMMARY).rows if r["assignee"] == "Not assigned"), 0)
     if not rows:
-        return f"{inp.when}, no open task is assigned to anyone" + (f" ({count_noun(unassigned, 'open task')} not assigned)." if unassigned else ".")
+        return tr("admin.assistant_templates.no_open_task_is_assigned_to", when=inp.when) + (tr("admin.assistant_templates.not_assigned", unassigned=count_noun(unassigned, 'open task')) if unassigned else ".")
     top = rows[0]
-    lines = [f"{inp.when}, {top['assignee']} has the most open tasks: {top['open']} ({top['overdue']} overdue). Open tasks by person:"]
-    lines += [f"- {r['assignee']}: {count_noun(r['open'], 'open task')}, {r['overdue']} overdue, {r['due_this_week']} due this week"
+    lines = [tr("admin.assistant_templates.has_the_most_open_tasks_overdue", when=inp.when, top=top['assignee'], top2=top['open'], top3=top['overdue'])]
+    lines += [tr("admin.assistant_templates.overdue_due_this_week", r=r['assignee'], r2=count_noun(r['open'], 'open task'), r3=r['overdue'], r4=r['due_this_week'])
               for r in rows[:LIST]]  # fmt: skip
     if unassigned:
-        lines += ["", f"{count_noun(unassigned, 'open task')} {agree(unassigned, 'is', 'are')} not assigned to anyone."]
+        lines += ["", tr("admin.assistant_templates.not_assigned_to_anyone", unassigned=count_noun(unassigned, 'open task'), unassigned2=agree(unassigned, 'is', 'are'))]
     return "\n".join(lines + _demo(inp, SUMMARY))
 
 
 def salary_bill(inp: TemplateInput) -> str:
     rows = inp.result(BILL).local_rows
     if not rows:
-        return f"{inp.when}, there is nothing to show: {inp.result(BILL).missing[0]}"
+        return tr("admin.assistant_templates.there_is_nothing_to_show_2", when=inp.when, missing=inp.result(BILL).missing[0])
     total = rows[0]
-    lines = [f"{inp.when}, the salary bill is {total['net']} net payable ({total['gross']} gross) for {count_noun(total['people'], 'person', 'people')}, {total['status']}:"]
+    lines = [tr("admin.assistant_templates.the_salary_bill_is_net_payable", when=inp.when, total=total['net'], total2=total['gross'], total3=count_noun(total['people'], 'person', 'people'), total4=total['status'])]
     lines += [f"- {r['name']}: {r['net']}" for r in rows[1:]]
     return "\n".join([*lines, "", STATUTORY_NOTE])
 
@@ -164,16 +164,16 @@ def salary_bill(inp: TemplateInput) -> str:
 def advances(inp: TemplateInput) -> str:
     rows = inp.result(ADVANCES).local_rows
     if len(rows) < 2:
-        return f"{inp.when}, no staff member has an advance outstanding."
-    lines = [f"{inp.when}, {count_noun(rows[0]['people'], 'person has', 'people have')} advances outstanding, {rows[0]['total']} in all:"]
-    return "\n".join(lines + [f"- {r['name']}: {r['balance']} left of {r['given']} given" for r in rows[1:]])
+        return tr("admin.assistant_templates.no_staff_member_has_an_advance", when=inp.when)
+    lines = [tr("admin.assistant_templates.advances_outstanding_in_all", when=inp.when, value=count_noun(rows[0]['people'], 'person has', 'people have'), value2=rows[0]['total'])]
+    return "\n".join(lines + [tr("admin.assistant_templates.left_of_given", r=r['name'], r2=r['balance'], r3=r['given']) for r in rows[1:]])
 
 
 def absent(inp: TemplateInput) -> str:
     rows = inp.result(ABSENCES).local_rows
     if not rows:
-        return f"{inp.when}, nobody is marked absent, on a half day or on unpaid leave."
-    return "\n".join([f"{inp.when}, as marked:", *(f"- {r['name']}: {r['status'].lower()}, {_day(r['date'])}" for r in rows[:LIST])])
+        return tr("admin.assistant_templates.nobody_is_marked_absent_on_a", when=inp.when)
+    return "\n".join([tr("admin.assistant_templates.as_marked", when=inp.when), *(f"- {r['name']}: {r['status'].lower()}, {_day(r['date'])}" for r in rows[:LIST])])
 
 
 INTENTS = (

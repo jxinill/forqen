@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -23,9 +25,9 @@ class DocumentType(StrEnum):
     @property
     def label(self) -> str:
         return {
-            "bank_statement": "Bank statement", "transaction_export": "Transaction export",
-            "profit_and_loss": "Profit and loss statement", "expense_report": "Expense report",
-            "sales_report": "Sales report", "other": "Other financial document", "tally_export": "Tally export", "supplier_bill": "Supplier bill photo",
+            "bank_statement": tr("finance.documents.models.bank_statement"), "transaction_export": tr("finance.documents.models.transaction_export"),
+            "profit_and_loss": tr("finance.documents.models.profit_and_loss_statement"), "expense_report": tr("finance.documents.models.expense_report"),
+            "sales_report": tr("finance.documents.models.sales_report"), "other": tr("finance.documents.models.other_financial_document"), "tally_export": tr("finance.documents.models.tally_export"), "supplier_bill": tr("finance.documents.models.supplier_bill_photo"),
         }[self.value]  # fmt: skip
 
     @property
@@ -41,7 +43,7 @@ class Direction(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"in": "Money in", "out": "Money out", "unknown": "Unclear"}[self.value]
+        return {"in": tr("finance.documents.models.money_in"), "out": tr("finance.documents.models.money_out"), "unknown": tr("finance.documents.models.unclear")}[self.value]
 
     @classmethod
     def from_label(cls, text: str) -> Direction:
@@ -58,8 +60,8 @@ class Reconciliation(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"matched": "Balances reconcile", "mismatch": "Balances do not reconcile",
-                "not_possible": "Cannot check balances"}[self.value]  # fmt: skip
+        return {"matched": tr("finance.documents.models.balances_reconcile"), "mismatch": tr("finance.documents.models.balances_do_not_reconcile"),
+                "not_possible": tr("finance.documents.models.cannot_check_balances")}[self.value]  # fmt: skip
 
 
 @dataclass

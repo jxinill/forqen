@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Any
@@ -237,6 +238,7 @@ class ToolRegistry:
         names = self._party_names(ctx)
         if not names:
             return None
+        names = {unicodedata.normalize("NFC", n) for n in names}
         return re.compile("|".join(rf"(?<!\w){re.escape(n)}(?!\w)" for n in sorted(names, key=len, reverse=True)), re.IGNORECASE)
 
     def _fixed_phrases(self) -> re.Pattern[str] | None:
@@ -250,6 +252,7 @@ class ToolRegistry:
         pattern = self._names_pattern(ctx)
         if pattern is None or not text:
             return text
+        text = unicodedata.normalize("NFC", text)
         fixed = self._fixed_phrases()
         pieces = fixed.split(text) if fixed else [text]
         kept = fixed.findall(text) if fixed else []
@@ -271,6 +274,7 @@ class ToolRegistry:
         if pattern is None:
             return False
         fixed = self._fixed_phrases()
+        texts = [unicodedata.normalize("NFC", t) for t in texts]
         return any(pattern.search(fixed.sub(" ", t) if fixed else t) for t in texts)
 
     # ------------------------------------------------------------------ private free text (never sent to an AI provider)

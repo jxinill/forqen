@@ -7,6 +7,8 @@ dismiss the list; it is not shown for sample or seeded demo businesses.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -41,15 +43,14 @@ def steps(services: AppServices, ctx: BusinessContext) -> list[Step]:
     members = len(team.members(ctx.business.id))
     invited = bool(team.pending_invites(ctx.business.id, iso(datetime.now(UTC))))
     items = {
-        "money": Step("money", "Import a bank statement or transactions", "Upload a statement (PDF) or a CSV or Excel file of "
-                      "income and expenses.", "finance-import", finance.real_transactions > 0),
-        "sales": Step("sales", "Import your sales", "A file of orders, one row per item or per order total.", "sales-import",
+        "money": Step("money", tr("onboarding.import_a_bank_statement_or_transactions"), tr("onboarding.upload_a_statement_pdf_or_a"), "finance-import", finance.real_transactions > 0),
+        "sales": Step("sales", tr("onboarding.import_your_sales"), tr("onboarding.a_file_of_orders_one_row"), "sales-import",
                       sales.real_orders > 0),
-        "stock": Step("stock", "Add products and stock", "Import your purchases or count your stock.", "inventory-purchases",
+        "stock": Step("stock", tr("onboarding.add_products_and_stock"), tr("onboarding.import_your_purchases_or_count_your"), "inventory-purchases",
                       inventory.real_records > 0 or any(p.tracks_stock for p in real_products)),
-        "admin": Step("admin", "Add staff or tasks", "List the people who work with you, or tasks and reminders.", "admin-staff",
+        "admin": Step("admin", tr("onboarding.add_staff_or_tasks"), tr("onboarding.list_the_people_who_work_with"), "admin-staff",
                       admin.real_records > 0),
-        "team": Step("team", "Invite your team", "Give an accountant or a manager their own sign-in.", "members",
+        "team": Step("team", tr("onboarding.invite_your_team"), tr("onboarding.give_an_accountant_or_a_manager"), "members",
                      members > 1 or invited),
     }  # fmt: skip
     order = {

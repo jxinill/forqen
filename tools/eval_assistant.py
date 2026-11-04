@@ -1,6 +1,6 @@
 """On-demand quality check of the Home assistant against the REAL configured AI provider.
 
-Runs 38 fixed questions (Finance, Sales, Inventory, Admin and cross-module, across the three demo businesses) on a temporary copy of
+Runs 50 fixed questions (Finance, Sales, Inventory, Admin, cross-module, and 12 in Hindi, Gujarati and mixed language, across the three demo businesses) on a temporary copy of
 freshly generated demo data, never on your real database. For each question it records the tools the model chose,
 whether they match the expected tools, the grounding check, the answer label and the latency. Prints a summary
 table and saves everything to logs/eval-YYYYMMDD-HHMMSS.json.
@@ -99,6 +99,24 @@ TEMPLATE_EXPECTED = {
 }  # fmt: skip
 
 
+# In Hindi, Gujarati, Hinglish and Gujarati in Latin letters; the area names the language the person has chosen.
+LANGUAGE_QUESTIONS: list[tuple[str, str, list[set[str]], str]] = [
+    ("traders", "पिछले महीने का मुनाफ़ा कितना था", [{"finance.get_financial_summary"}], "hi"),
+    ("traders", "पिछले तीन महीनों में सबसे ज़्यादा खर्च किस चीज़ पर हुआ और उसका हिस्सा कितना है", [{"finance.get_expense_breakdown"}], "hi"),
+    ("traders", "किस ग्राहक का पैसा सबसे ज़्यादा बाकी है और कितने दिन से", [{"finance.get_receivables"}], "hi"),
+    ("kitchen", "पिछले महीने कौन सा आइटम सबसे ज़्यादा बिका और किस चैनल से ज़्यादा ऑर्डर आए", [{"sales.get_top_products", "sales.get_sales_by_channel"}, {"sales.get_product_performance", "sales.get_sales_by_channel"}], "hi"),
+    ("traders", "ગયા મહિને નફો કેટલો થયો", [{"finance.get_financial_summary"}], "gu"),
+    ("traders", "છેલ્લા ત્રણ મહિનામાં વેચાણ કેવું રહ્યું અને કઈ પ્રોડક્ટ સૌથી વધુ વેચાઈ", [{"sales.get_sales_summary", "sales.get_top_products"}, {"sales.get_top_products"}], "gu"),
+    ("traders", "કયા ગ્રાહક પાસેથી સૌથી વધુ પૈસા લેવાના બાકી છે અને તે કેટલા દિવસથી", [{"finance.get_receivables"}], "gu"),
+    ("traders", "ગયા મહિને કેટલાનો સ્ટોક ખરીદ્યો અને કયા સપ્લાયર પાસેથી સૌથી વધુ", [{"inventory.get_purchases_summary"}], "gu"),
+    ("traders", "pichle mahine ka profit kitna tha", [{"finance.get_financial_summary"}], "hinglish"),
+    ("traders", "is financial year mein sabse zyada kharcha kahan hua aur revenue kitna tha", [{"finance.get_expense_breakdown", "finance.get_financial_summary"}, {"finance.get_expense_breakdown"}], "hinglish"),
+    ("kitchen", "pichle mahine kaunsa item sabse zyada bika aur kitne ka", [{"sales.get_top_products"}, {"sales.get_product_performance"}], "hinglish"),
+    ("traders", "gaya mahine no nafo ketlo thayo", [{"finance.get_financial_summary"}], "gujlish"),
+]  # fmt: skip
+ANSWER_LANGUAGE = {"hi": "hi", "gu": "gu", "hinglish": "hi", "gujlish": "gu"}
+
+
 def _match(chosen: set[str], acceptable: list[set[str]]) -> str:
     if any(expected <= chosen for expected in acceptable):
         return "yes"
@@ -111,6 +129,7 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
     """Ask each question as the demo owner; returns (records, why it stopped early or ""). A failed question is recorded
     and the run goes on; it stops after STOP_AFTER_FAILURES failed questions in a row."""
     from forqen.assistant.core import AnswerMode
+    from forqen.i18n import DEFAULT_LANGUAGE, in_language
 
     owner = services.auth.sign_in(DEMO_OWNER)
     records: list[dict] = []
@@ -121,7 +140,8 @@ def run_questions(services, questions, delay: float, sleep=time.sleep) -> tuple[
             sleep(delay)
         ctx = services.access.open_business(owner, BUSINESSES[business])
         started = time.perf_counter()
-        answer = services.assistant.answer(ctx, question)
+        with in_language(ANSWER_LANGUAGE.get(area, DEFAULT_LANGUAGE)):
+            answer = services.assistant.answer(ctx, question)
         latency = time.perf_counter() - started
         chosen = {r.tool for r in answer.results if r.tool != DERIVED}
         # pass: the AI's answer was shown, every figure verified. fail: rejected by the grounding check (verified figures
@@ -164,11 +184,12 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     parser = argparse.ArgumentParser(description="Evaluate the assistant against the real AI provider (on demand only).")
     parser.add_argument("--delay", type=float, default=DELAY_SECONDS, help="seconds to wait between questions")
-    parser.add_argument("--limit", type=int, default=len(QUESTIONS), help="run only the first N questions")
+    parser.add_argument("--limit", type=int, default=len(QUESTIONS) + len(LANGUAGE_QUESTIONS), help="run only the first N questions")
     parser.add_argument("--time-budget", type=float, default=EVAL_TIME_BUDGET_SECONDS,
                         help="seconds each question may take, retries included (default 60; the app uses 20)")
     parser.add_argument("--model", default="", help="use this model for the run, with no fallback model "
                         "(overrides FORQEN_AI_MODEL and FORQEN_AI_FALLBACK_MODEL; .env is not changed)")
+    parser.add_argument("--languages", action="store_true", help="run only the questions in Hindi, Gujarati and mixed language")
     args = parser.parse_args(argv)
 
     from forqen.app_factory import build_services, seed_demo_finance
@@ -189,10 +210,11 @@ def main(argv: list[str] | None = None) -> int:
     # The demo sign-in exists only inside the test suite, and this tool refuses to run there: it signs in for itself, on this temporary copy.
     services = replace(services, auth=_EvalOwner(services.db), settings=replace(services.settings, demo_mode=True))
     seed_demo_finance(services)
-    print(f"Provider: {services.ai.label} · {min(args.limit, len(QUESTIONS))} questions · {args.delay:g}s between questions"
+    print(f"Provider: {services.ai.label} · {min(args.limit, len(LANGUAGE_QUESTIONS) if args.languages else len(QUESTIONS) + len(LANGUAGE_QUESTIONS))} questions · {args.delay:g}s between questions"
           f" · {args.time_budget:g}s budget per question\n")
 
-    records, stopped = run_questions(services, QUESTIONS[: args.limit], args.delay)
+    questions = LANGUAGE_QUESTIONS if args.languages else [*QUESTIONS, *LANGUAGE_QUESTIONS]
+    records, stopped = run_questions(services, questions[: args.limit], args.delay)
 
     summary = _summary(records)
     out = ROOT / "logs" / f"eval-{datetime.now():%Y%m%d-%H%M%S}.json"
@@ -225,7 +247,7 @@ def _summary(records: list[dict]) -> dict:
         return f"{sum(r[key] == good for r in considered)}/{len(considered)}" if considered else "0/0"
 
     out = {"questions run": len(records)}
-    for area in ("finance", "sales", "inventory", "admin", "cross"):
+    for area in ("finance", "sales", "inventory", "admin", "cross", "hi", "gu", "hinglish", "gujlish"):
         rows = [r for r in records if r["area"] == area]
         out[f"{area}: tools match (AI-planned)"] = rate(rows, "match", "yes")
         out[f"{area}: grounding pass"] = rate(rows, "grounding", "pass")

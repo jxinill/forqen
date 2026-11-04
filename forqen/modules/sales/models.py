@@ -7,6 +7,8 @@ is checked here, in code, before anything is saved. Line items are never invente
 
 from __future__ import annotations
 
+from forqen.i18n import reads_any_language, tr
+
 import hashlib
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -31,10 +33,11 @@ class Channel(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"counter": "Counter", "phone": "Phone", "whatsapp": "WhatsApp", "delivery_platform": "Delivery platform",
-                "b2b": "B2B", "other": "Other"}[self.value]  # fmt: skip
+        return {"counter": tr("sales.models.counter"), "phone": tr("sales.models.phone"), "whatsapp": tr("sales.models.whatsapp"), "delivery_platform": tr("sales.models.delivery_platform"),
+                "b2b": "B2B", "other": tr("sales.models.other")}[self.value]  # fmt: skip
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> Channel | None:
         text = " ".join(str(value or "").lower().replace("-", " ").replace("_", " ").split())
         synonyms = {
@@ -60,6 +63,7 @@ class OrderStatus(StrEnum):
         return self.value.title()
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> OrderStatus | None:
         text = str(value or "").strip().lower()
         if text in ("", "completed", "complete", "done", "delivered", "paid", "closed", "fulfilled"):
@@ -72,17 +76,17 @@ class OrderStatus(StrEnum):
 def parse_quantity(value: object) -> Decimal:
     """A positive Decimal quantity. Floats are refused so binary rounding never sneaks in."""
     if isinstance(value, float):
-        raise ValidationError("Quantity must be given as text or Decimal, not a float.")
+        raise ValidationError(tr("sales.models.quantity_must_be_given_as_text"))
     try:
         quantity = Decimal(str(value).strip().replace(",", ""))
     except (InvalidOperation, ValueError) as exc:
-        raise ValidationError(f"Quantity “{value}” is not a number.") from exc
+        raise ValidationError(tr("sales.models.quantity_is_not_a_number", value=value)) from exc
     if not quantity.is_finite() or quantity <= 0:
-        raise ValidationError("Quantity must be more than zero.")
+        raise ValidationError(tr("sales.models.quantity_must_be_more_than_zero"))
     if quantity > MAX_QUANTITY:
-        raise ValidationError("Quantity is unrealistically large.")
+        raise ValidationError(tr("sales.models.quantity_is_unrealistically_large"))
     if quantity.as_tuple().exponent < -3:
-        raise ValidationError("Quantity can have at most 3 decimal places.")
+        raise ValidationError(tr("sales.models.quantity_can_have_at_most_3"))
     return quantity.normalize() if quantity == quantity.to_integral_value() else quantity
 
 
@@ -102,17 +106,16 @@ class OrderLineDraft:
     def validated(self) -> OrderLineDraft:
         name = clean_name(self.product_name)
         if not name:
-            raise ValidationError("Each order line needs a product.")
+            raise ValidationError(tr("sales.models.each_order_line_needs_a_product"))
         quantity = parse_quantity(self.quantity) if not isinstance(self.quantity, Decimal) else self.quantity
         if not isinstance(quantity, Decimal) or quantity <= 0:
-            raise ValidationError("Quantity must be more than zero.")
+            raise ValidationError(tr("sales.models.quantity_must_be_more_than_zero"))
         for amount in (self.unit_price_paise, self.line_total_paise):
             if not isinstance(amount, int) or isinstance(amount, bool) or amount < 0:
-                raise ValidationError("Prices must be zero or more, in whole paise.")
+                raise ValidationError(tr("sales.models.prices_must_be_zero_or_more"))
         expected = line_total(quantity, self.unit_price_paise)
         if self.line_total_paise != expected:
-            raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit price "
-                                  f"({rupees_text(expected)}).")  # fmt: skip
+            raise ValidationError(tr("sales.models.line_total_does_not_equal_quantity", name=name, line_total_paise=rupees_text(self.line_total_paise), expected=rupees_text(expected)))  # fmt: skip
         return replace(self, product_name=name, quantity=quantity)
 
 
@@ -132,15 +135,14 @@ class OrderDraft:
 
     def validated(self) -> OrderDraft:
         if not isinstance(self.total_paise, int) or isinstance(self.total_paise, bool) or self.total_paise < 0:
-            raise ValidationError("Order total must be zero or more, in whole paise.")
+            raise ValidationError(tr("sales.models.order_total_must_be_zero_or"))
         reference = clean_name(self.reference)
         if len(reference) > MAX_REFERENCE:
-            raise ValidationError(f"Order reference must be at most {MAX_REFERENCE} characters.")
+            raise ValidationError(tr("sales.models.order_reference_must_be_at_most", MAX_REFERENCE=MAX_REFERENCE))
         lines = tuple(line.validated() for line in self.lines)
         if lines and sum(line.line_total_paise for line in lines) != self.total_paise:
             raise ValidationError(
-                f"Order {reference or self.order_date.isoformat()}: the total ({rupees_text(self.total_paise)}) does not equal "
-                f"the sum of its lines ({rupees_text(sum(line.line_total_paise for line in lines))})."
+                tr("sales.models.order_the_total_does_not_equal", value=reference or self.order_date.isoformat(), total_paise=rupees_text(self.total_paise), value2=rupees_text(sum(line.line_total_paise for line in lines)))
             )
         return replace(self, reference=reference, customer_name=clean_name(self.customer_name), lines=lines,
                        channel=Channel(self.channel), status=OrderStatus(self.status))  # fmt: skip

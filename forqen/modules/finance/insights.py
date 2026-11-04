@@ -8,6 +8,9 @@ transparent rules remain the source of the numbers.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -74,8 +77,8 @@ class RuleBasedInsightEngine:
             insights.append(
                 Insight(
                     InsightKind.INFO,
-                    "No transactions in the selected period",
-                    "Import records or widen the date range to see profit and spending insights.",
+                    tr("finance.insights.no_transactions_in_the_selected_period"),
+                    tr("finance.insights.import_records_or_widen_the_date"),
                     "data_available",
                 )
             )
@@ -100,9 +103,8 @@ class RuleBasedInsightEngine:
             return [
                 Insight(
                     InsightKind.INFO,
-                    "Not enough history for month-on-month comparisons",
-                    f"Comparisons need at least two complete months in the selected period; found {len(months)}. "
-                    "The current month is left out because it is still in progress.",
+                    tr("finance.insights.not_enough_history_for_month_on"),
+                    tr("finance.insights.comparisons_need_at_least_two_complete", months=len(months)),
                     "month_on_month",
                 )
             ]
@@ -113,24 +115,22 @@ class RuleBasedInsightEngine:
         if previous.expenses_paise > 0:
             change = _pct_change(previous.expenses_paise, latest.expenses_paise)
             basis = (
-                f"{latest.label}: {_money(latest.expenses_paise)} vs {previous.label}: "
-                f"{_money(previous.expenses_paise)} ({format_percent(change, signed=True)})."
+                tr("finance.insights.vs", label=latest.label, expenses_paise=_money(latest.expenses_paise), label2=previous.label, expenses_paise2=_money(previous.expenses_paise), change=format_percent(change, signed=True))
             )
             if change >= CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.WARNING, f"Expenses rose {format_percent(change, 0)} in {latest.label}", basis, "expenses_mom"))
+                found.append(Insight(InsightKind.WARNING, tr("finance.insights.expenses_rose_in", change=format_percent(change, 0), label=latest.label), basis, "expenses_mom"))
             elif change <= -CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.POSITIVE, f"Expenses fell {format_percent(abs(change), 0)} in {latest.label}", basis, "expenses_mom"))
+                found.append(Insight(InsightKind.POSITIVE, tr("finance.insights.expenses_fell_in", change=format_percent(abs(change), 0), label=latest.label), basis, "expenses_mom"))
 
         if previous.revenue_paise > 0:
             change = _pct_change(previous.revenue_paise, latest.revenue_paise)
             basis = (
-                f"{latest.label}: {_money(latest.revenue_paise)} vs {previous.label}: "
-                f"{_money(previous.revenue_paise)} ({format_percent(change, signed=True)})."
+                tr("finance.insights.vs_2", label=latest.label, revenue_paise=_money(latest.revenue_paise), label2=previous.label, revenue_paise2=_money(previous.revenue_paise), change=format_percent(change, signed=True))
             )
             if change <= -CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.WARNING, f"Revenue declined {format_percent(abs(change), 0)} in {latest.label}", basis, "revenue_mom"))
+                found.append(Insight(InsightKind.WARNING, tr("finance.insights.revenue_declined_in", change=format_percent(abs(change), 0), label=latest.label), basis, "revenue_mom"))
             elif change >= CHANGE_THRESHOLD_PCT:
-                found.append(Insight(InsightKind.POSITIVE, f"Revenue grew {format_percent(change, 0)} in {latest.label}", basis, "revenue_mom"))
+                found.append(Insight(InsightKind.POSITIVE, tr("finance.insights.revenue_grew_in", change=format_percent(change, 0), label=latest.label), basis, "revenue_mom"))
 
         if len(months) >= 3:
             last_three = months[-3:]
@@ -138,7 +138,7 @@ class RuleBasedInsightEngine:
                 found.append(
                     Insight(
                         InsightKind.WARNING,
-                        "Revenue has fallen two months in a row",
+                        tr("finance.insights.revenue_has_fallen_two_months_in"),
                         " → ".join(f"{m.label}: {_money(m.revenue_paise)}" for m in last_three) + ".",
                         "revenue_streak",
                     )
@@ -154,8 +154,8 @@ class RuleBasedInsightEngine:
         return [
             Insight(
                 InsightKind.WARNING,
-                f"Net loss in {len(losses)} of {len(months)} complete months",
-                f"Expenses were higher than revenue in: {detail}.",
+                tr("finance.insights.net_loss_in_of_complete_months", losses=len(losses), months=len(months)),
+                tr("finance.insights.expenses_were_higher_than_revenue_in", detail=detail),
                 "loss_months",
             )
         ]
@@ -172,9 +172,8 @@ class RuleBasedInsightEngine:
             found.append(
                 Insight(
                     InsightKind.INFO,
-                    f"{format_percent(uncategorised.share_pct, 0)} of expenses have no category",
-                    f"{_money(uncategorised.amount_paise)} of {_money(total)} is uncategorised. "
-                    "Adding categories in your file makes the spending breakdown more useful.",
+                    tr("finance.insights.of_expenses_have_no_category", share_pct=format_percent(uncategorised.share_pct, 0)),
+                    tr("finance.insights.of_is_uncategorised_adding_categories_in", amount_paise=_money(uncategorised.amount_paise), total=_money(total)),
                     "uncategorised",
                 )
             )
@@ -185,9 +184,8 @@ class RuleBasedInsightEngine:
             found.append(
                 Insight(
                     InsightKind.INFO,
-                    f"{top.category} is {format_percent(top.share_pct, 0)} of your expenses",
-                    f"{_money(top.amount_paise)} of {_money(total)} total expenses in the selected period. "
-                    f"Categories above {format_percent(CONCENTRATION_THRESHOLD_PCT, 0)} are worth reviewing.",
+                    tr("finance.insights.is_of_your_expenses", category=top.category, share_pct=format_percent(top.share_pct, 0)),
+                    tr("finance.insights.of_total_expenses_in_the_selected", amount_paise=_money(top.amount_paise), total=_money(total), CONCENTRATION_THRESHOLD_PCT=format_percent(CONCENTRATION_THRESHOLD_PCT, 0)),
                     "category_concentration",
                 )
             )
@@ -200,18 +198,16 @@ class RuleBasedInsightEngine:
             return []
         oldest = r.oldest_overdue
         oldest_text = (
-            f" The oldest is {oldest.invoice.invoice_number} ({oldest.invoice.customer_name}), "
-            f"{oldest.days_overdue} days past its due date."
+            tr("finance.insights.the_oldest_is_days_past_its", invoice_number=oldest.invoice.invoice_number, customer_name=oldest.invoice.customer_name, days_overdue=oldest.days_overdue)
             if oldest
             else ""
         )
-        noun = "invoice is" if r.overdue_count == 1 else "invoices are"
+        noun = tr("finance.insights.invoice_is") if r.overdue_count == 1 else tr("finance.insights.invoices_are")
         return [
             Insight(
                 InsightKind.WARNING,
                 f"{r.overdue_count} {noun} overdue",
-                f"{_money(r.overdue_paise)} is past its due date, out of {_money(r.outstanding_paise)} outstanding "
-                f"in total (as of {data.today:%d %b %Y}).{oldest_text}",
+                tr("finance.insights.is_past_its_due_date_out", overdue_paise=_money(r.overdue_paise), outstanding_paise=_money(r.outstanding_paise), today=data.today, oldest_text=oldest_text),
                 "overdue_invoices",
             )
         ]

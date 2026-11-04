@@ -11,6 +11,8 @@ Used by `tools/reset_demo_data.py`. Guardrails:
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import logging
 import sqlite3
 from dataclasses import dataclass, field, replace
@@ -81,19 +83,16 @@ class ResetPlan:
     businesses: tuple[BusinessReset, ...]
 
     def describe(self) -> str:
-        lines = [f"Database: {self.database}", f"Demo data dated up to: {self.as_of:%d %b %Y}", ""]
+        lines = [tr("demo_reset.database", database=self.database), tr("demo_reset.demo_data_dated_up_to", as_of=self.as_of), ""]
         for b in self.businesses:
-            state = "" if b.exists else " (missing: will be created by the demo seed)"
+            state = "" if b.exists else tr("demo_reset.missing_will_be_created_by_the")
             lines.append(f"{b.name} [{b.business_id}]{state}")
             deletions = ", ".join(f"{n} {_table_label(t)}" for t, n in b.delete_counts.items() if n) or "nothing"
-            lines.append(f"  delete: {deletions}  ({b.rows_to_delete} rows)")
-            lines.append(f"  insert: {b.insert_transactions} transactions, {b.insert_invoices} invoices, {b.insert_orders} sales orders, "
-                         f"{b.insert_customers} customers, {b.insert_products} products, {b.insert_purchases} purchases, "
-                         f"{b.insert_counts} stock counts, {b.insert_adjustments} stock adjustments, {b.insert_staff} staff, "
-                         f"{b.insert_tasks} tasks, {b.insert_reminders} reminders"
-                         + ("  (left empty on purpose)" if b.business_id == EMPTY_DEMO_BUSINESS else ""))  # fmt: skip
+            lines.append(tr("demo_reset.delete_rows", deletions=deletions, rows_to_delete=b.rows_to_delete))
+            lines.append(tr("demo_reset.insert_transactions_invoices_sales_orders_cu", insert_transactions=b.insert_transactions, insert_invoices=b.insert_invoices, insert_orders=b.insert_orders, insert_customers=b.insert_customers, insert_products=b.insert_products, insert_purchases=b.insert_purchases, insert_counts=b.insert_counts, insert_adjustments=b.insert_adjustments, insert_staff=b.insert_staff, insert_tasks=b.insert_tasks, insert_reminders=b.insert_reminders)
+                         + (tr("demo_reset.left_empty_on_purpose") if b.business_id == EMPTY_DEMO_BUSINESS else ""))  # fmt: skip
         lines.append("")
-        lines.append("Every other business is left exactly as it is.")
+        lines.append(tr("demo_reset.every_other_business_is_left_exactly"))
         return "\n".join(lines)
 
 
@@ -107,7 +106,7 @@ def plan_reset(database: Path, as_of: date) -> ResetPlan:
     database = Path(database)
     guard_database_path(database)  # under pytest: temporary databases only
     if not database.is_file():
-        raise ResetRefused(f"No database at {database}.")
+        raise ResetRefused(tr("demo_reset.no_database_at", database=database))
     conn = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
@@ -120,8 +119,7 @@ def plan_reset(database: Path, as_of: date) -> ResetPlan:
                 continue
             if not row["is_demo"] or row["name"] != seeded.name:
                 raise ResetRefused(
-                    f"Refusing to reset: business {business_id!r} ({row['name']!r}) cannot be positively identified as a "
-                    f"seeded demo business (demo flag: {bool(row['is_demo'])}, expected name {seeded.name!r}). Nothing was changed."
+                    tr("demo_reset.refusing_to_reset_business_cannot_be", business_id=business_id, row=row['name'], row2=bool(row['is_demo']), name=seeded.name)
                 )
             # A table that does not exist yet (a database before the migration that adds it) has nothing to delete: the
             # dry run only reads, so it never migrates; applying migrates first (with its own backup).
@@ -149,7 +147,7 @@ def backup_database(database: Path, backup_dir: Path, now: datetime | None = Non
     """A consistent copy (SQLite backup API) named forqen-YYYYMMDD-HHMMSS.db, then the backup folder's rotation."""
     target = backup_dir / f"forqen-{(now or datetime.now()):%Y%m%d-%H%M%S}.db"
     if target.exists():
-        raise ResetRefused(f"Backup {target} already exists; try again in a second.")
+        raise ResetRefused(tr("demo_reset.backup_already_exists_try_again_in", target=target))
     copy = make_backup(database, backup_dir, now=now, prefix="forqen-")
     rotate(backup_dir, keep_daily=keep[0], keep_weekly=keep[1])
     return copy
@@ -161,10 +159,10 @@ def apply_reset(plan: ResetPlan, settings: Settings, *, backup_dir: Path, now: d
     from forqen.demo.loader import load_demo
 
     if not settings.demo_mode:
-        raise ResetRefused("Demo data can only be reset in demo mode. Set FORQEN_DEMO_MODE=true and run it again.")
+        raise ResetRefused(tr("demo_reset.demo_data_can_only_be_reset"))
     current = plan_reset(plan.database, plan.as_of)  # re-check: refuses if anything changed since the dry run
     if current != plan:
-        raise ResetRefused("The database changed since the dry run. Run the dry run again, then apply.")
+        raise ResetRefused(tr("demo_reset.the_database_changed_since_the_dry"))
     backup = backup_database(plan.database, backup_dir, now, keep=(settings.backup_keep_daily, settings.backup_keep_weekly))
 
     services = build_services(replace(settings, database_path=plan.database, seed_demo_data=True, seed_demo_finance=False))

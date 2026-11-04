@@ -3,6 +3,8 @@ read back as Decimal; money is integer paise."""
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -249,7 +251,7 @@ class InventoryRepository(TenantScopedRepository):
                         found = suppliers.find(d.supplier_name, conn)
                         if found is None:
                             if not create_missing:
-                                raise ValidationError(f"Supplier {d.supplier_name} is new; review and confirm new suppliers first.")
+                                raise ValidationError(tr("inventory.repository.supplier_is_new_review_and_confirm", supplier_name=d.supplier_name))
                             supplier_ids[key] = suppliers.create(SupplierDraft(d.supplier_name).validated(), is_demo=is_demo, conn=conn)
                             new_suppliers.append(d.supplier_name)
                         else:
@@ -269,14 +271,14 @@ class InventoryRepository(TenantScopedRepository):
                         product = products.find(line.product_name, conn)
                         if product is None:
                             if not create_missing:
-                                raise ValidationError(f"Product {line.product_name} is new; review and confirm new products first.")
+                                raise ValidationError(tr("inventory.repository.product_is_new_review_and_confirm", product_name=line.product_name))
                             draft = ProductDraft(line.product_name, line.unit, kind=ProductKind.STOCK, tracks_stock=True).validated()
                             product_ids[key] = products.create(draft, is_demo=is_demo, conn=conn)
                             new_products.append(line.product_name)
                         else:
                             if not product.tracks_stock:
                                 if not start_tracking:
-                                    raise ValidationError(f"{product.name} does not track stock yet; confirm tracking it first.")
+                                    raise ValidationError(tr("inventory.repository.does_not_track_stock_yet_confirm", name=product.name))
                                 kind = ProductKind.BOTH if product.kind is ProductKind.SOLD else product.kind
                                 products.set_stock_settings(product.id, kind, True, product.reorder_level, conn=conn)
                                 started.append(product.name)
@@ -309,12 +311,12 @@ class InventoryRepository(TenantScopedRepository):
                     product = products.find(item.product_name, conn)
                     if product is None:
                         if not create_missing:
-                            raise ValidationError(f"Product {item.product_name} is new; review and confirm new products first.")
+                            raise ValidationError(tr("inventory.repository.product_is_new_review_and_confirm", product_name=item.product_name))
                         draft = ProductDraft(item.product_name, item.unit, kind=ProductKind.STOCK, tracks_stock=True).validated()
                         product_ids[key] = products.create(draft, is_demo=is_demo, conn=conn)
                         new_products.append(item.product_name)
                     elif not product.tracks_stock:
-                        raise ValidationError(f"{product.name} does not track stock. Turn on stock tracking for it first.")
+                        raise ValidationError(tr("inventory.repository.does_not_track_stock_turn_on", name=product.name))
                     else:
                         product_ids[key] = product.id
                 conn.execute(
@@ -347,7 +349,7 @@ class InventoryRepository(TenantScopedRepository):
             row = conn.execute("SELECT kind FROM inventory_import_batches WHERE business_id = ? AND id = ?",
                                (self.business_id, batch_id)).fetchone()  # fmt: skip
             if row is None:
-                raise ValidationError("That import no longer exists.")
+                raise ValidationError(tr("inventory.repository.that_import_no_longer_exists"))
             table = "inventory_purchases" if row[0] == "purchases" else "inventory_counts"
             removed = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE business_id = ? AND batch_id = ?",  # noqa: S608
                                    (self.business_id, batch_id)).fetchone()[0]  # fmt: skip

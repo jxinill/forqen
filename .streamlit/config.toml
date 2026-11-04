@@ -10,7 +10,17 @@ baseRadius = "10px"
 
 # Inter is bundled with the app (static/fonts, SIL Open Font License) and served from this computer: the browser never
 # asks Google Fonts or any other outside host for it.
-font = "Inter, sans-serif"
+font = "Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif"
+
+[[theme.fontFaces]]
+family = "Noto Sans Devanagari"
+url = "app/static/fonts/NotoSansDevanagari.ttf"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Noto Sans Gujarati"
+url = "app/static/fonts/NotoSansGujarati.ttf"
+weight = "100 900"
 
 [[theme.fontFaces]]
 family = "Inter"

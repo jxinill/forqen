@@ -6,6 +6,8 @@ URL, a cookie or the browser's storage). Reloading or opening a new tab asks the
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import streamlit as st
 
 from forqen.app_factory import AppServices
@@ -17,9 +19,7 @@ from ..design.components import notice, page_header
 from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
-RESET_HELP = ("Forgot your password? Ask the Owner of your business to reset it from the Members page. They will give "
-              "you a one-time password that you change when you sign in. An Owner who is locked out can have it reset "
-              "on the server (see the README).")  # fmt: skip
+RESET_HELP = (lt("account.forgot_your_password_ask_the_owner"))  # fmt: skip
 
 
 def _start(services: AppServices, token: str) -> None:
@@ -30,12 +30,12 @@ def _start(services: AppServices, token: str) -> None:
 
 
 def render_sign_in(services: AppServices, ctx: BusinessContext | None = None) -> None:
-    page_header("Sign in to Forqen", "Your business records, protected by your own account.", eyebrow="Welcome back")
+    page_header(tr("account.sign_in_to_forqen"), tr("account.your_business_records_protected_by_your"), eyebrow=tr("account.welcome_back"))
     show_flash()
     with st.form("fq_sign_in", border=True):
-        email = st.text_input("Email", autocomplete="email")
-        password = st.text_input("Password", type="password", autocomplete="current-password")
-        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
+        email = st.text_input(tr("account.email"), autocomplete="email")
+        password = st.text_input(tr("account.password"), type="password", autocomplete="current-password")
+        submitted = st.form_submit_button(tr("account.sign_in"), type="primary", width="stretch")
     if submitted:
         try:
             signed_in = services.accounts.sign_in(email, password)
@@ -43,92 +43,92 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None) ->
             st.error(exc.user_message, icon=":material/lock:")
         else:
             _start(services, signed_in.token)
-    st.caption(RESET_HELP)
+    st.caption(str(RESET_HELP))
     pages = st.session_state.get("fq_auth_pages", {})
     if pages.get("signup"):
-        st.page_link(pages["signup"], label="New here? Create an account", icon=":material/person_add:")
+        st.page_link(pages["signup"], label=tr("account.new_here_create_an_account"), icon=":material/person_add:")
 
 
 def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) -> None:
-    page_header("Create your Forqen account", "Start your own business on Forqen, or join one with an invite code.",
-                eyebrow="Get started")  # fmt: skip
-    choice = st.radio("How are you joining?", ["Start a new business", "Join with an invite code"], horizontal=True)
+    page_header(tr("account.create_your_forqen_account"), tr("account.start_your_own_business_on_forqen"),
+                eyebrow=tr("account.get_started"))  # fmt: skip
+    choice = st.radio(tr("account.how_are_you_joining"), [tr("account.start_a_new_business"), tr("account.join_with_an_invite_code")], horizontal=True)
     with st.form("fq_sign_up", border=True):
-        name = st.text_input("Your name", autocomplete="name")
-        email = st.text_input("Email", autocomplete="email")
-        password = st.text_input("Password", type="password", autocomplete="new-password",
-                                 help="At least 10 characters. Common passwords and your email are not allowed.")  # fmt: skip
-        confirm = st.text_input("Confirm password", type="password", autocomplete="new-password")
+        name = st.text_input(tr("account.your_name"), autocomplete="name")
+        email = st.text_input(tr("account.email"), autocomplete="email")
+        password = st.text_input(tr("account.password"), type="password", autocomplete="new-password",
+                                 help=tr("account.at_least_10_characters_common_passwords"))  # fmt: skip
+        confirm = st.text_input(tr("account.confirm_password"), type="password", autocomplete="new-password")
         business = code = None
-        if choice == "Start a new business":
-            business_name = st.text_input("Business name")
-            business_type = st.selectbox("Business type", list(BusinessType), format_func=lambda t: t.label)
+        if choice == tr("account.start_a_new_business"):
+            business_name = st.text_input(tr("account.business_name"))
+            business_type = st.selectbox(tr("account.business_type"), list(BusinessType), format_func=lambda t: str(t.label))
             left, right = st.columns(2)
-            state, city = left.text_input("State"), right.text_input("City")
+            state, city = left.text_input(tr("account.state")), right.text_input(tr("account.city"))
             business = BusinessProfileInput(business_name, "IN", "INR", business_type, state, city)
         else:
-            code = st.text_input("Invite code", placeholder="FQ-XXXX-XXXX-XXXX", help="The code the business Owner shared with you.")
-        submitted = st.form_submit_button("Create account", type="primary", width="stretch")
+            code = st.text_input(tr("account.invite_code"), placeholder=tr("account.fq_xxxx_xxxx_xxxx"), help=tr("account.the_code_the_business_owner_shared"))
+        submitted = st.form_submit_button(tr("account.create_account"), type="primary", width="stretch")
     if submitted:
         if password != confirm:
-            st.error("The two passwords do not match.", icon=":material/error:")
+            st.error(tr("account.the_two_passwords_do_not_match"), icon=":material/error:")
             return
         try:
             signed_in = services.accounts.sign_up(email, name, password, business=business, invite_code=code or "")
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:
-            flash("Welcome to Forqen.")
+            flash(tr("account.welcome_to_forqen"))
             _start(services, signed_in.token)
     pages = st.session_state.get("fq_auth_pages", {})
     if pages.get("login"):
-        st.page_link(pages["login"], label="Already have an account? Sign in", icon=":material/login:")
+        st.page_link(pages["login"], label=tr("account.already_have_an_account_sign_in"), icon=":material/login:")
 
 
 def render_forced_change(services: AppServices, principal: Principal) -> None:
-    page_header("Choose a new password", "You signed in with a one-time password. Choose your own to continue.",
-                eyebrow="Security")  # fmt: skip
-    _change_password_form(services, principal, current_label="One-time password")
+    page_header(tr("account.choose_a_new_password"), tr("account.you_signed_in_with_a_one"),
+                eyebrow=tr("account.security"))  # fmt: skip
+    _change_password_form(services, principal, current_label=tr("account.one_time_password"))
 
 
-def _change_password_form(services: AppServices, principal: Principal, *, current_label: str = "Current password") -> None:
+def _change_password_form(services: AppServices, principal: Principal, *, current_label: str = lt("account.current_password")) -> None:
     with st.form("fq_change_password", border=True, clear_on_submit=True):
         current = st.text_input(current_label, type="password", autocomplete="current-password")
-        new = st.text_input("New password", type="password", autocomplete="new-password",
-                            help="At least 10 characters. Common passwords and your email are not allowed.")  # fmt: skip
-        confirm = st.text_input("Confirm new password", type="password", autocomplete="new-password")
-        submitted = st.form_submit_button("Change password", type="primary")
+        new = st.text_input(tr("account.new_password"), type="password", autocomplete="new-password",
+                            help=tr("account.at_least_10_characters_common_passwords"))  # fmt: skip
+        confirm = st.text_input(tr("account.confirm_new_password"), type="password", autocomplete="new-password")
+        submitted = st.form_submit_button(tr("account.change_password"), type="primary")
     if submitted:
         if new != confirm:
-            st.error("The two new passwords do not match.", icon=":material/error:")
+            st.error(tr("account.the_two_new_passwords_do_not"), icon=":material/error:")
             return
         try:
             services.accounts.change_password(principal, current, new, st.session_state.get(SESSION_TOKEN))
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:
-            flash("Password changed. You were signed out everywhere else.")
+            flash(tr("account.password_changed_you_were_signed_out"))
             st.rerun()
 
 
 def render_account(services: AppServices, ctx: BusinessContext | None, principal: Principal | None = None) -> None:
     principal = principal or (ctx.principal if ctx else None)
-    page_header("My account", "Your sign-in details and the businesses you belong to.", eyebrow="Workspace")
+    page_header(tr("account.my_account"), tr("account.your_sign_in_details_and_the"), eyebrow=tr("account.workspace"))
     show_flash()
     if principal is None or not principal.authenticated:
-        notice("Demo mode has no accounts: switch demo users in the sidebar instead.", tone="neutral")
+        notice(tr("account.demo_mode_has_no_accounts_switch"), tone="neutral")
         return
     st.markdown(f"**{md(principal.user.display_name)}** · {md(principal.user.email)}")
     with st.container(border=True):
-        st.markdown("**Change password**")
-        st.caption("Changing your password signs you out on every other device and browser tab.")
+        st.markdown(tr("account.change_password_2"))
+        st.caption(tr("account.changing_your_password_signs_you_out"))
         _change_password_form(services, principal)
     with st.container(border=True):
-        st.markdown("**Join a business**")
-        st.caption("Enter the invite code a business Owner shared with you.")
+        st.markdown(tr("account.join_a_business"))
+        st.caption(tr("account.enter_the_invite_code_a_business"))
         with st.form("fq_join", border=False, clear_on_submit=True):
-            code = st.text_input("Invite code", placeholder="FQ-XXXX-XXXX-XXXX")
-            joined = st.form_submit_button("Join")
+            code = st.text_input(tr("account.invite_code"), placeholder=tr("account.fq_xxxx_xxxx_xxxx"))
+            joined = st.form_submit_button(tr("account.join"))
         if joined:
             try:
                 business_id = services.accounts.join_with_invite(principal, code)
@@ -136,7 +136,7 @@ def render_account(services: AppServices, ctx: BusinessContext | None, principal
                 st.error(exc.user_message, icon=":material/error:")
             else:
                 switch_business(business_id)
-                flash("You joined the business. It is now selected in the sidebar.")
+                flash(tr("account.you_joined_the_business_it_is"))
                 st.rerun()
 
 

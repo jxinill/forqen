@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import re
 from datetime import datetime
 from html import escape
@@ -35,11 +37,11 @@ def timestamp(iso_value: str) -> str:
     except (TypeError, ValueError):
         return iso_value
     zone = moment.tzname() or ""
-    return f"{moment:%d %b %Y, %H:%M} {'UTC' if zone in ('UTC', '+00:00') else zone}".strip()
+    return f"{moment:%d %b %Y, %H:%M} {tr("design.formatting.utc") if zone in (tr("design.formatting.utc"), '+00:00') else zone}".strip()
 
 
 _PROVIDER_WORDS = ("gemini", "google")
-NEUTRAL_AI_ERROR = "The AI service could not answer right now"
+NEUTRAL_AI_ERROR = lt("design.formatting.the_ai_service_could_not_answer")
 
 
 def neutral_ai_text(text: str) -> str:
@@ -47,11 +49,11 @@ def neutral_ai_text(text: str) -> str:
     assistant's records). On screen, a message that names one becomes a neutral one."""
     if not text or not any(word in text.lower() for word in _PROVIDER_WORDS):
         return text
-    return NEUTRAL_AI_ERROR + "."
+    return str(NEUTRAL_AI_ERROR) + "."
 
 
 def neutral_answer_text(text: str, error: str) -> str:
     """An answer's text with its provider-specific error reason (if any) replaced by the neutral one."""
     if error and error in text and neutral_ai_text(error) != error:
-        return text.replace(error, NEUTRAL_AI_ERROR)
+        return text.replace(error, str(NEUTRAL_AI_ERROR))
     return text

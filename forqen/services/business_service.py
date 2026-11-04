@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from forqen.errors import ValidationError
+from forqen.i18n import LANGUAGES, tr
+
 from dataclasses import fields
 
 from forqen.data.database import Database
@@ -90,6 +93,14 @@ class BusinessService:
         ctx.audit_log().record("business.payment_details", user_id=ctx.principal.user.id,
                                details="UPI ID " + ("set" if upi else "removed") + "; payment name " + (f"set to {payee}" if payee else "cleared") + ".")  # fmt: skip
 
+    def set_default_language(self, ctx: BusinessContext, language: str) -> None:
+        """For members who have not chosen a language. Owner only."""
+        ctx.require(Permission.DATA_CONTROL)
+        if language not in LANGUAGES:
+            raise ValidationError(tr("services.accounts.choose_a_language"))
+        self._businesses.set_default_language(ctx.business.id, language)
+        ctx.audit_log().record("business.default_language", user_id=ctx.principal.user.id, details=f"Default language set to {language}.")
+
     def set_choices(self, ctx: BusinessContext, *, ai_enabled: bool, share_names: bool, fy_start_month: int) -> None:
         """AI explanations on or off, names shared with the AI or not, and the financial year start. Owner only."""
         ctx.require(Permission.DATA_CONTROL)
@@ -97,11 +108,11 @@ class BusinessService:
         self._businesses.set_choices(ctx.business.id, ai_enabled=ai_enabled, share_names=share_names, fy_start_month=fy_start_month)
         changes = []
         if before.ai_enabled != ai_enabled:
-            changes.append(f"AI explanations {'on' if ai_enabled else 'off'}")
+            changes.append(tr("services.business_service.ai_explanations", value='on' if ai_enabled else 'off'))
         if before.share_names != share_names:
-            changes.append("customer, supplier and staff names " + ("shared with the AI" if share_names else "hidden from the AI"))
+            changes.append(tr("services.business_service.customer_supplier_and_staff_names") + (tr("services.business_service.shared_with_the_ai") if share_names else tr("services.business_service.hidden_from_the_ai")))
         if before.fy_start_month != fy_start_month:
-            changes.append(f"financial year starts in {MONTH_NAMES[fy_start_month - 1]}")
+            changes.append(tr("services.business_service.financial_year_starts_in", MONTH_NAMES=MONTH_NAMES[fy_start_month - 1]))
         if changes:
             ctx.audit_log().record("business.choices_changed", user_id=ctx.principal.user.id, details=_sentence("; ".join(changes)))
 
@@ -126,18 +137,18 @@ def clean_logo(data: bytes) -> bytes:
     from forqen.errors import ValidationError
 
     if not data or len(data) > LOGO_MAX_BYTES:
-        raise ValidationError("Upload a PNG or JPEG logo of up to 2 MB.")
+        raise ValidationError(tr("services.business_service.upload_a_png_or_jpeg_logo"))
     try:
         with Image.open(io.BytesIO(data)) as img:
             if img.format not in ("PNG", "JPEG"):
-                raise ValidationError("Upload a PNG or JPEG logo.")
+                raise ValidationError(tr("services.business_service.upload_a_png_or_jpeg_logo_2"))
             if img.width * img.height > 25_000_000:
-                raise ValidationError("That image is too large.")
+                raise ValidationError(tr("services.business_service.that_image_is_too_large"))
             img = img.convert("RGBA")
             img.thumbnail((600, 300))
             out = io.BytesIO()
             img.save(out, format="PNG")
     except (UnidentifiedImageError, OSError) as exc:
-        raise ValidationError("That file is not a PNG or JPEG image.") from exc
+        raise ValidationError(tr("services.business_service.that_file_is_not_a_png")) from exc
     return out.getvalue()
 

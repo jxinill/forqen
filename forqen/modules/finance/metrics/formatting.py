@@ -6,6 +6,8 @@ days and months 1 decimal · units 2 decimals · counts whole numbers.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -24,12 +26,12 @@ class Currency:
 
 
 CURRENCIES: dict[str, Currency] = {
-    "INR": Currency("INR", "₹", "Indian rupee", indian_grouping=True),
-    "USD": Currency("USD", "$", "US dollar"),
-    "EUR": Currency("EUR", "€", "Euro"),
-    "GBP": Currency("GBP", "£", "British pound"),
-    "AED": Currency("AED", "AED ", "UAE dirham"),
-    "SGD": Currency("SGD", "S$", "Singapore dollar"),
+    "INR": Currency("INR", "₹", lt("finance.metrics.formatting.indian_rupee"), indian_grouping=True),
+    "USD": Currency("USD", "$", lt("finance.metrics.formatting.us_dollar")),
+    "EUR": Currency("EUR", "€", lt("finance.metrics.formatting.euro")),
+    "GBP": Currency("GBP", "£", lt("finance.metrics.formatting.british_pound")),
+    "AED": Currency("AED", "AED ", lt("finance.metrics.formatting.uae_dirham")),
+    "SGD": Currency("SGD", "S$", lt("finance.metrics.formatting.singapore_dollar")),
 }
 DEFAULT_CURRENCY = "INR"
 
@@ -47,8 +49,8 @@ class Unit(StrEnum):
     @property
     def label(self) -> str:
         return {
-            "money": "Amount", "percent": "Percentage", "multiple": "Multiple (x)", "ratio": "Ratio",
-            "days": "Days", "months": "Months", "units": "Units", "count": "Count",
+            "money": tr("finance.metrics.formatting.amount"), "percent": tr("finance.metrics.formatting.percentage"), "multiple": tr("finance.metrics.formatting.multiple_x"), "ratio": tr("finance.metrics.formatting.ratio"),
+            "days": tr("finance.metrics.formatting.days"), "months": tr("finance.metrics.formatting.months"), "units": tr("finance.metrics.formatting.units"), "count": tr("finance.metrics.formatting.count"),
         }[self.value]  # fmt: skip
 
 
@@ -66,7 +68,7 @@ def _grouped(value: Decimal, places: int, indian: bool) -> str:
 class Formatter:
     def __init__(self, currency: str = DEFAULT_CURRENCY) -> None:
         if currency not in CURRENCIES:
-            raise ValueError(f"Unsupported currency {currency!r}.")
+            raise ValueError(tr("finance.metrics.formatting.unsupported_currency", currency=currency))
         self.currency = CURRENCIES[currency]
 
     def money(self, value: Decimal | int) -> str:

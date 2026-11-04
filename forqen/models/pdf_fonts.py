@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 

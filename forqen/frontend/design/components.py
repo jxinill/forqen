@@ -7,6 +7,8 @@ other components; the rest render directly.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Iterable, Sequence
 from html import escape
 from typing import Literal
@@ -32,14 +34,14 @@ def badge(text: str, tone: Tone = "neutral", *, dot: bool = False) -> str:
 
 def module_status_badge(spec: ModuleSpec) -> str:
     if spec.status is ModuleStatus.IN_DEVELOPMENT:
-        return badge("Coming first · In development", "success", dot=True)
+        return badge(tr("design.components.coming_first_in_development"), "success", dot=True)
     if spec.status is ModuleStatus.PLANNED:
-        return badge(f"Planned · Phase {spec.phase}", "neutral")
-    return badge("Available", "primary", dot=True)
+        return badge(tr("design.components.planned_phase", phase=spec.phase), "neutral")
+    return badge(tr("design.components.available"), "primary", dot=True)
 
 
 def demo_badge() -> str:
-    return badge("Demo data", "warning")
+    return badge(tr("design.components.demo_data"), "warning")
 
 
 def page_header(title: str, subtitle: str | None = None, *, eyebrow: str | None = None, badge_html: str = "") -> None:
@@ -91,33 +93,33 @@ def checklist(items: Sequence[str], *, done: bool = False) -> None:
 
 
 _ACTION_LABELS = {
-    "business.created": "Business created",
-    "business.profile_updated": "Business profile updated",
-    "finance.import": "Transactions imported",
-    "finance.import_deleted": "Import deleted",
-    "finance.demo_loaded": "Demo data loaded",
-    "finance.demo_removed": "Demo data removed",
-    "finance.invoice_created": "Invoice added",
-    "finance.invoice_updated": "Invoice updated",
-    "finance.invoice_deleted": "Invoice deleted",
-    "finance.payment_recorded": "Payment recorded",
-    "finance.payment_deleted": "Payment deleted",
-    "finance.metric_saved": "Calculation saved",
-    "finance.metric_deleted": "Saved calculation deleted",
-    "finance.document_imported": "Document imported",
-    "finance.document_saved": "Document saved for reference",
-    "finance.transaction_classified": "Transaction classified",
+    "business.created": lt("design.components.business_created"),
+    "business.profile_updated": lt("design.components.business_profile_updated"),
+    "finance.import": lt("design.components.transactions_imported"),
+    "finance.import_deleted": lt("design.components.import_deleted"),
+    "finance.demo_loaded": lt("design.components.demo_data_loaded"),
+    "finance.demo_removed": lt("design.components.demo_data_removed"),
+    "finance.invoice_created": lt("design.components.invoice_added"),
+    "finance.invoice_updated": lt("design.components.invoice_updated"),
+    "finance.invoice_deleted": lt("design.components.invoice_deleted"),
+    "finance.payment_recorded": lt("design.components.payment_recorded"),
+    "finance.payment_deleted": lt("design.components.payment_deleted"),
+    "finance.metric_saved": lt("design.components.calculation_saved"),
+    "finance.metric_deleted": lt("design.components.saved_calculation_deleted"),
+    "finance.document_imported": lt("design.components.document_imported"),
+    "finance.document_saved": lt("design.components.document_saved_for_reference"),
+    "finance.transaction_classified": lt("design.components.transaction_classified"),
 }
 
 
 def activity_list(entries: Sequence[AuditEntry]) -> None:
     if not entries:
-        st.caption("No activity recorded yet.")
+        st.caption(tr("design.components.no_activity_recorded_yet"))
         return
     rows = []
     for entry in entries:
-        title = _ACTION_LABELS.get(entry.action, entry.action)
-        actor = entry.actor_name or "System"
+        title = str(_ACTION_LABELS.get(entry.action, entry.action))
+        actor = entry.actor_name or tr("design.components.system")
         rows.append(
             f'<li><span class="marker">•</span><span>{escape(title)}'
             f'<span class="sub">{escape(actor)} · {escape(entry.details)}</span></span>'
@@ -126,11 +128,11 @@ def activity_list(entries: Sequence[AuditEntry]) -> None:
     _render(f'<ul class="fq-list">{"".join(rows)}</ul>')
 
 
-_INSIGHT_KIND_LABELS = {"warning": "Needs attention", "positive": "Good news", "info": "Observation"}
+_INSIGHT_KIND_LABELS = {"warning": lt("design.components.needs_attention"), "positive": lt("design.components.good_news"), "info": lt("design.components.observation")}
 
 
 def insight_card(kind: str, title: str, explanation: str) -> None:
-    label = _INSIGHT_KIND_LABELS.get(kind, "Observation")
+    label = str(_INSIGHT_KIND_LABELS.get(kind, tr("design.components.observation")))
     _render(
         f'<div class="fq-insight {escape(kind)}"><p class="fq-insight-kind">{label}</p>'
         f'<p class="fq-insight-title">{escape(title)}</p>'

@@ -7,6 +7,8 @@ The task goes through Admin's own service, with its permission check and activit
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from datetime import date
 from typing import Protocol
 
@@ -28,7 +30,7 @@ class NoFollowUpTasks:
 
     def create_followup_task(self, ctx: BusinessContext, *, title: str, notes: str, due_date: date | None,
                              customer_id: int | None) -> int:  # fmt: skip
-        raise ValidationError("Tasks are not available in this copy of Forqen.")
+        raise ValidationError(tr("services.followup_tasks.tasks_are_not_available_in_this"))
 
 
 __all__ = ["FollowUpTasks", "NoFollowUpTasks"]

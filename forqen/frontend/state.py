@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import lt
+
 import streamlit as st
 
 from forqen.app_factory import AppServices, build_services
@@ -21,7 +23,7 @@ def switch_business(business_id: str) -> None:
     st.session_state[SESSION_SWITCH_TO] = business_id
 
 
-@st.cache_resource(show_spinner="Starting Forqen…")
+@st.cache_resource(show_spinner=lt("state.starting_forqen"))
 def get_services() -> AppServices:
     return build_services()
 

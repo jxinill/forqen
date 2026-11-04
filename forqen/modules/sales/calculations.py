@@ -4,6 +4,8 @@ excluded). This counts orders placed; Finance counts money received, so the two 
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -103,7 +105,7 @@ def customer_sales(orders: Sequence[Order], customers: Sequence[Customer] = ()) 
     """Every known customer (including those with no orders yet), plus walk-in orders as one row, largest first."""
     stats: dict[int | None, list] = {c.id: [c.name, 0, 0, None] for c in customers}
     for o in booked(orders):
-        row = stats.setdefault(o.customer_id, [o.customer_name or "Walk-in / no customer", 0, 0, None])
+        row = stats.setdefault(o.customer_id, [o.customer_name or tr("sales.orders.walk_in_no_customer"), 0, 0, None])
         row[1] += o.total_paise
         row[2] += 1
         row[3] = o.order_date if row[3] is None or o.order_date > row[3] else row[3]

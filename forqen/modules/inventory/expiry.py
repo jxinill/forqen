@@ -12,6 +12,8 @@ difference is shown, never hidden.
 
 from __future__ import annotations
 
+from forqen.i18n import lt
+
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -21,8 +23,8 @@ from .calculations import Movement, MovementKind, expected_stock, value_paise
 
 ZERO = Decimal(0)
 DEFAULT_WINDOW_DAYS = 30
-ESTIMATE_LABEL = "estimated, first expiry first out"
-NO_BATCH = "No batch recorded"
+ESTIMATE_LABEL = lt("inventory.expiry.estimated_first_expiry_first_out")
+NO_BATCH = lt("inventory.expiry.no_batch_recorded")
 
 
 @dataclass(frozen=True)

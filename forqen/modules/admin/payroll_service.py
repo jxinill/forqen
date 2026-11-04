@@ -11,6 +11,11 @@ reach Finance through a port, and their descriptions never name the person (forq
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+
+from forqen.i18n import lt
+
 import json
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -55,7 +60,7 @@ from .repository import AdminRepository
 
 LINK_WINDOW_DAYS = 15  # a salary may be paid up to this long after its month ends
 ADVANCE_LINK_DAYS = 7  # how far an advance's date and its transaction may be apart
-METHODS = ("Bank transfer", "UPI", "Cash", "Cheque")
+METHODS = (lt("admin.payroll_service.bank_transfer"), "UPI", lt("admin.payroll_service.cash"), lt("admin.payroll_service.cheque"))
 
 
 @dataclass(frozen=True)
@@ -118,12 +123,12 @@ class PayrollService:
     @staticmethod
     def _refuse_sample(ctx: BusinessContext) -> None:
         if ctx.business.is_sample:
-            raise ValidationError("This is a sample business: its payroll stays as it is. Set up payroll in your own business.")
+            raise ValidationError(tr("admin.payroll_service.this_is_a_sample_business_its"))
 
     @staticmethod
     def _require_owner(ctx: BusinessContext, what: str) -> None:
         if ctx.current_role() is not Role.OWNER:
-            raise PermissionDeniedError(f"Only the Owner can {what}.")
+            raise PermissionDeniedError(tr("admin.payroll_service.only_the_owner_can", what=what))
 
     @staticmethod
     def _staff(ctx: BusinessContext) -> list[Staff]:
@@ -132,13 +137,13 @@ class PayrollService:
     def _on_payroll(self, ctx: BusinessContext, staff_id: int) -> Staff:
         person = self._person(ctx, staff_id)
         if person.not_on_payroll:
-            raise ValidationError(f"{person.name} is marked as not paid through payroll. Change that on the Staff page first.")
+            raise ValidationError(tr("admin.payroll_service.is_marked_as_not_paid_through", name=person.name))
         return person
 
     def _person(self, ctx: BusinessContext, staff_id: int) -> Staff:
         found = next((s for s in self._staff(ctx) if s.id == staff_id), None)
         if found is None:
-            raise NotFoundError("Staff member not found.")
+            raise NotFoundError(tr("admin.payroll_service.staff_member_not_found"))
         return found
 
     # ------------------------------------------------------------------ settings
@@ -151,10 +156,10 @@ class PayrollService:
 
     def save_settings(self, ctx: BusinessContext, proration: Proration | None, pay_day: int | None) -> None:
         ctx.require(Permission.PAYROLL_EDIT)
-        self._require_owner(ctx, "choose how salary is prorated")
+        self._require_owner(ctx, tr("admin.payroll_service.choose_how_salary_is_prorated"))
         self._refuse_sample(ctx)
         if pay_day is not None and not 1 <= pay_day <= 31:
-            raise ValidationError("The pay day must be between 1 and 31.")
+            raise ValidationError(tr("admin.payroll_service.the_pay_day_must_be_between"))
         self._repo(ctx).save_settings(Proration(proration) if proration else None, pay_day)
         self._audit(ctx, "payroll.settings", f"Payroll settings: monthly salary prorated by {(proration or DEFAULT_PRORATION).label.lower()}"
                     f"{' (the default)' if proration is None else ''}.")  # fmt: skip
@@ -171,7 +176,7 @@ class PayrollService:
         draft = draft.validated()
         person = self._on_payroll(ctx, draft.staff_id)
         if (row := self._repo(ctx).month_row(month_key(draft.effective_from))) is not None and row["status"] == "finalised":
-            raise ValidationError(f"{month_label(month_key(draft.effective_from))} is finalised. Reopen it, or start this pay from a later date.")
+            raise ValidationError(tr("admin.payroll_service.is_finalised_reopen_it_or_start", effective_from=month_label(month_key(draft.effective_from))))
         self._repo(ctx).save_setup(draft)
         self._audit(ctx, "payroll.pay_set", f"Set the pay of {person.name} from {draft.effective_from:%d %b %Y}.")
 
@@ -200,13 +205,13 @@ class PayrollService:
 
     def mark(self, ctx: BusinessContext, staff_id: int, day: date, status: Attendance | None) -> None:
         """`status` None clears the mark: the day is "not marked" again."""
-        ctx.require_any(Permission.ADMIN_EDIT, Permission.PAYROLL_EDIT, message="Your role ({role}) cannot mark attendance.")
+        ctx.require_any(Permission.ADMIN_EDIT, Permission.PAYROLL_EDIT, message=tr("admin.payroll_service.your_role_cannot_mark_attendance"))
         self._refuse_sample(ctx)
         if day > self.today():
-            raise ValidationError("Attendance cannot be marked for a future date.")
+            raise ValidationError(tr("admin.payroll_service.attendance_cannot_be_marked_for_a"))
         repo = self._repo(ctx)
         if self._is_finalised(repo, month_key(day)):
-            raise ValidationError(f"{month_label(month_key(day))} is finalised. Reopen it to change its attendance.")
+            raise ValidationError(tr("admin.payroll_service.is_finalised_reopen_it_to_change", day=month_label(month_key(day))))
         person = self._person(ctx, staff_id)
         repo.mark(staff_id, day, Attendance(status) if status else None, who=ctx.principal.user.display_name)
         self._audit(ctx, "payroll.attendance", f"Marked {person.name} {(Attendance(status).label if status else NOT_MARKED).lower()} on {day:%d %b %Y}.")
@@ -258,7 +263,7 @@ class PayrollService:
         draft = draft.validated()
         person = self._on_payroll(ctx, draft.staff_id)
         if draft.given_on > self.today():
-            raise ValidationError("An advance cannot be dated in the future.")
+            raise ValidationError(tr("admin.payroll_service.an_advance_cannot_be_dated_in"))
         advance_id = self._repo(ctx).add_advance(draft)
         self._audit(ctx, "payroll.advance_added", f"Recorded an advance to {person.name}.")
         if record_in_finance:
@@ -268,7 +273,7 @@ class PayrollService:
     def _advance(self, ctx: BusinessContext, advance_id: int) -> Advance:
         found = next((a for a in self._repo(ctx).advances() if a.id == advance_id), None)
         if found is None:
-            raise NotFoundError("Advance not found.")
+            raise NotFoundError(tr("admin.payroll_service.advance_not_found"))
         return found
 
     def record_advance_cash(self, ctx: BusinessContext, advance_id: int) -> int:
@@ -277,7 +282,7 @@ class PayrollService:
         self._refuse_sample(ctx)
         found = self._advance(ctx, advance_id)
         if found.txn_id is not None:
-            raise ValidationError("The cash of this advance is already in Finance.")
+            raise ValidationError(tr("admin.payroll_service.the_cash_of_this_advance_is"))
         txn = self.salaries.record(ctx, day=found.given_on, amount_paise=found.amount_paise, description=ADVANCE_DESCRIPTION)
         self._repo(ctx).link_advance(advance_id, txn, created=True)
         self._audit(ctx, "payroll.advance_cash", "Recorded the cash of an advance in Finance.")
@@ -303,11 +308,11 @@ class PayrollService:
         found, repo = self._advance(ctx, advance_id), self._repo(ctx)
         txn = self.salaries.known(ctx, transaction_id)
         if txn is None:
-            raise NotFoundError("That transaction was not found.")
+            raise NotFoundError(tr("admin.payroll_service.that_transaction_was_not_found"))
         if found.txn_id is not None or transaction_id in repo.linked_transactions():
-            raise ValidationError("That transaction or advance is already linked.")
+            raise ValidationError(tr("admin.payroll_service.that_transaction_or_advance_is_already"))
         if txn.amount_paise != found.amount_paise:
-            raise ValidationError("That transaction's amount is not the advance's.")
+            raise ValidationError(tr("admin.payroll_service.that_transaction_s_amount_is_not"))
         repo.link_advance(advance_id, transaction_id, created=False)
         self._audit(ctx, "payroll.advance_linked", "Linked a Finance transaction to an advance.")
 
@@ -322,10 +327,10 @@ class PayrollService:
         repo = self._repo(ctx)
         found = next((a for a in repo.advances() if a.id == advance_id), None)
         if found is None:
-            raise NotFoundError("Advance not found.")
+            raise NotFoundError(tr("admin.payroll_service.advance_not_found"))
         given = [a for a in repo.advances() if a.staff_id == found.staff_id and a.id != advance_id]
         if sum(a.amount_paise for a in given) < repo.recovered_by_staff().get(found.staff_id, 0):
-            raise ValidationError("Part of this advance has been recovered through finalised payroll, so it cannot be deleted.")
+            raise ValidationError(tr("admin.payroll_service.part_of_this_advance_has_been"))
         repo.delete_advance(advance_id)
         if found.txn_id is not None and found.created_txn:
             self.salaries.remove(ctx, found.txn_id)
@@ -392,9 +397,9 @@ class PayrollService:
         person = self._person(ctx, staff_id)
         label = " ".join(str(label or "").split())
         if not label or len(label) > MAX_LABEL:
-            raise ValidationError(f"Give it a label of at most {MAX_LABEL} characters, for example Overtime or Bonus.")
+            raise ValidationError(tr("admin.payroll_service.give_it_a_label_of_at", MAX_LABEL=MAX_LABEL))
         if not isinstance(amount_paise, int) or isinstance(amount_paise, bool) or amount_paise <= 0:
-            raise ValidationError("Enter an amount of more than zero.")
+            raise ValidationError(tr("admin.payroll_service.enter_an_amount_of_more_than"))
         self._repo(ctx).add_item(month, staff_id, ItemKind(kind), label, amount_paise)
         self._audit(ctx, "payroll.item_added", f"Added {'an addition' if ItemKind(kind) is ItemKind.ADDITION else 'a deduction'} for {person.name}, {month_label(month)}.")
 
@@ -403,25 +408,24 @@ class PayrollService:
         self._refuse_sample(ctx)
         self._open_month(ctx, month)
         if not self._repo(ctx).delete_item(item_id, month):
-            raise NotFoundError("That addition or deduction was not found.")
+            raise NotFoundError(tr("admin.payroll_service.that_addition_or_deduction_was_not"))
         self._audit(ctx, "payroll.item_deleted", f"Deleted an addition or deduction for {month_label(month)}.")
 
     def _open_month(self, ctx: BusinessContext, month: str) -> None:
         if self._is_finalised(self._repo(ctx), month):
-            raise ValidationError(f"{month_label(month)} is finalised. Reopen it to change it.")
+            raise ValidationError(tr("admin.payroll_service.is_finalised_reopen_it_to_change_2", month=month_label(month)))
 
     def accept_unmarked(self, ctx: BusinessContext, month: str) -> str:
         """The Owner accepts every day still not marked, as a stated assumption: they count as paid."""
         ctx.require(Permission.PAYROLL_EDIT)
-        self._require_owner(ctx, "accept days not marked as an assumption")
+        self._require_owner(ctx, tr("admin.payroll_service.accept_days_not_marked_as_an"))
         self._refuse_sample(ctx)
         self._open_month(ctx, month)
         current = self._month(ctx, month)
         days = [(x.staff_id, d) for x in current.lines for d in x.unmarked]
         if not days:
-            raise ValidationError("Every day is marked, so there is nothing to accept.")
-        assumption = (f"{count_noun(len(days), 'day')} not marked counted as paid: an assumption accepted by {ctx.principal.user.display_name} "
-                      f"on {self.today():%d %b %Y}.")  # fmt: skip
+            raise ValidationError(tr("admin.payroll_service.every_day_is_marked_so_there"))
+        assumption = (tr("admin.payroll_service.not_marked_counted_as_paid_an", days=count_noun(len(days), 'day'), display_name=ctx.principal.user.display_name, today=self.today()))  # fmt: skip
         self._repo(ctx).accept_unmarked(month, days, assumption)
         self._audit(ctx, "payroll.unmarked_accepted", f"{month_label(month)}: {assumption}")
         return assumption
@@ -432,17 +436,17 @@ class PayrollService:
         self._refuse_sample(ctx)
         self._open_month(ctx, month)
         if month_start(month) > self.today():
-            raise ValidationError("A month that has not started cannot be finalised.")
+            raise ValidationError(tr("admin.payroll_service.a_month_that_has_not_started"))
         current = self._month(ctx, month)
         if not current.lines:
-            raise ValidationError("No one has pay set up for this month.")
+            raise ValidationError(tr("admin.payroll_service.no_one_has_pay_set_up"))
         if current.blocking:
-            raise ValidationError(f"{count_noun(len(current.blocking), 'day')} not marked. Mark them, or have the Owner accept them as an assumption.")
+            raise ValidationError(tr("admin.payroll_service.not_marked_mark_them_or_have", blocking=count_noun(len(current.blocking), 'day')))
         if negative := [x.staff_name for x in current.lines if x.net_paise < 0]:
-            raise ValidationError(f"Deductions are more than the pay of {', '.join(negative)}. Correct them first.")
+            raise ValidationError(tr("admin.payroll_service.deductions_are_more_than_the_pay", negative=', '.join(negative)))
         assumption = current.assumption
         if month_end(month) > self.today():
-            assumption = f"{assumption} Finalised on {self.today():%d %b %Y}: the days after it count as paid.".strip()
+            assumption = tr("admin.payroll_service.finalised_on_the_days_after_it", assumption=assumption, today=self.today()).strip()
         self._repo(ctx).finalise(month, current.proration, current.lines, assumption, ctx.principal.user.display_name)
         self._audit(ctx, "payroll.finalised", f"Finalised payroll for {month_label(month)} ({count_noun(len(current.lines), 'person', 'people')}).")
 
@@ -451,11 +455,11 @@ class PayrollService:
         self._refuse_sample(ctx)
         repo = self._repo(ctx)
         if not self._is_finalised(repo, month):
-            raise ValidationError(f"{month_label(month)} is not finalised.")
+            raise ValidationError(tr("admin.payroll_service.is_not_finalised", month=month_label(month)))
         if any(x.payments for x in repo.lines(month)):
-            raise ValidationError("Payments are recorded for this month. Remove them first, so that no salary is counted twice.")
+            raise ValidationError(tr("admin.payroll_service.payments_are_recorded_for_this_month"))
         if later := [r["month"] for r in repo.month_rows() if r["month"] > month and r["status"] == "finalised"]:
-            raise ValidationError(f"{month_label(later[-1])} is finalised and its advance balances follow from this month. Reopen it first.")
+            raise ValidationError(tr("admin.payroll_service.is_finalised_and_its_advance_balances", later=month_label(later[-1])))
         repo.reopen(month)
         self._audit(ctx, "payroll.reopened", f"Reopened payroll for {month_label(month)}.")
 
@@ -464,10 +468,10 @@ class PayrollService:
     def _payment_lines(self, ctx: BusinessContext, month: str, staff_ids: Sequence[int] | None) -> list[PayLine]:
         repo = self._repo(ctx)
         if not self._is_finalised(repo, month):
-            raise ValidationError(f"Finalise {month_label(month)} before recording its payment.")
+            raise ValidationError(tr("admin.payroll_service.finalise_before_recording_its_payment", month=month_label(month)))
         lines = [x for x in repo.lines(month) if x.unpaid_paise > 0 and (staff_ids is None or x.staff_id in staff_ids)]
         if not lines:
-            raise ValidationError("Nothing is left to pay for this selection.")
+            raise ValidationError(tr("admin.payroll_service.nothing_is_left_to_pay_for"))
         return lines
 
     def suggestions(self, ctx: BusinessContext, month: str) -> list[LinkSuggestion]:
@@ -498,15 +502,15 @@ class PayrollService:
         self._refuse_sample(ctx)
         when = day or self.today()
         if when > self.today():
-            raise ValidationError("A payment cannot be dated in the future.")
+            raise ValidationError(tr("admin.payroll_service.a_payment_cannot_be_dated_in"))
         if method not in METHODS:
-            raise ValidationError("Choose how it was paid.")
+            raise ValidationError(tr("admin.payroll_service.choose_how_it_was_paid"))
         lines = self._payment_lines(ctx, month, staff_ids)
         chosen = {x.staff_id for x in lines}
         if not ignore_matches and any(set(s.staff_ids) & chosen for s in self.suggestions(ctx, month)):
-            raise ValidationError("Finance already has a salary transaction that matches this. Link it instead, or say it is a separate payment.")
+            raise ValidationError(tr("admin.payroll_service.finance_already_has_a_salary_transaction"))
         who = "everyone" if staff_ids is None else count_noun(len(lines), "person", "people")
-        description = f"Salary {month_label(month)} (payroll, {who})"
+        description = tr("admin.payroll_service.salary_payroll", month=month_label(month), who=who)
         amount = sum(x.unpaid_paise for x in lines)
         txn = self.salaries.record(ctx, day=when, amount_paise=amount, description=description)
         try:
@@ -524,11 +528,11 @@ class PayrollService:
         repo = self._repo(ctx)
         found = self.salaries.known(ctx, transaction_id)
         if found is None:
-            raise NotFoundError("That transaction was not found.")
+            raise NotFoundError(tr("admin.payroll_service.that_transaction_was_not_found"))
         if transaction_id in repo.linked_transactions():
-            raise ValidationError("That transaction is already linked to payroll.")
+            raise ValidationError(tr("admin.payroll_service.that_transaction_is_already_linked_to"))
         if found.amount_paise != sum(x.unpaid_paise for x in lines):
-            raise ValidationError("That transaction's amount is not what is unpaid for this selection.")
+            raise ValidationError(tr("admin.payroll_service.that_transaction_s_amount_is_not_2"))
         repo.add_payments([(x.id, transaction_id, x.unpaid_paise, found.day, method, False) for x in lines])
         self._audit(ctx, "payroll.linked", f"Linked a Finance transaction to {month_label(month)} salaries.")
 
@@ -545,7 +549,7 @@ class PayrollService:
         repo = self._repo(ctx)
         pays = [p for x in repo.lines(month) for p in x.payments if p.txn_id == transaction_id]
         if not pays:
-            raise NotFoundError("That payment was not found in this month.")
+            raise NotFoundError(tr("admin.payroll_service.that_payment_was_not_found_in"))
         repo.delete_payment_of_transaction(transaction_id)
         if pays[0].created_txn:
             self.salaries.remove(ctx, transaction_id)
@@ -670,13 +674,13 @@ class PayrollService:
             target = sum(t.amount_paise for t in months[month])
             for x in self._month(ctx, month).lines:
                 if (short := x.rate_paise - x.gross_paise) > 0:
-                    repo.add_item(month, x.staff_id, ItemKind.ADDITION, "Extra shifts covered", short, is_demo=True)
+                    repo.add_item(month, x.staff_id, ItemKind.ADDITION, tr("admin.payroll_service.extra_shifts_covered"), short, is_demo=True)
             lines = self._month(ctx, month).lines
             left = target - sum(x.net_paise for x in lines)
             if left < 0:
-                raise ValidationError(f"The sample's pay for {month} is more than its salary transactions.")
+                raise ValidationError(tr("admin.payroll_service.the_sample_s_pay_for_is", month=month))
             if left:
-                bonus = "Festival bonus" if any("bonus" in t.description.lower() for t in months[month]) else "Extra pay"
+                bonus = tr("admin.payroll_service.festival_bonus") if any("bonus" in t.description.lower() for t in months[month]) else tr("admin.payroll_service.extra_pay")
                 whole = sum(x.rate_paise for x in lines)
                 parts = [left * x.rate_paise // whole for x in lines]
                 parts[0] += left - sum(parts)
@@ -684,15 +688,15 @@ class PayrollService:
                     if part:
                         repo.add_item(month, x.staff_id, ItemKind.ADDITION, bonus, part, is_demo=True)
             current = self._month(ctx, month)
-            assumption = f"{count_noun(len(current.unmarked), 'day')} not marked counted as paid." if current.unmarked else ""
-            repo.finalise(month, current.proration, current.lines, assumption, "Demo data", is_demo=True)
+            assumption = tr("admin.payroll_service.not_marked_counted_as_paid", unmarked=count_noun(len(current.unmarked), 'day')) if current.unmarked else ""
+            repo.finalise(month, current.proration, current.lines, assumption, tr("admin.payroll_service.demo_data"), is_demo=True)
             payments, queue = [], [[t, t.amount_paise] for t in sorted(months[month], key=lambda t: (-t.amount_paise, t.id))]
             for x in repo.lines(month):
                 owed = x.net_paise
                 for slot in queue:
                     taken = min(owed, slot[1])
                     if taken:
-                        payments.append((x.id, slot[0].id, taken, slot[0].day, "Bank transfer", False))
+                        payments.append((x.id, slot[0].id, taken, slot[0].day, tr("admin.payroll_service.bank_transfer"), False))
                         slot[1] -= taken
                         owed -= taken
             repo.add_payments(payments, is_demo=True)

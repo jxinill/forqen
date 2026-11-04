@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import pandas as pd
 import streamlit as st
 
@@ -20,7 +22,7 @@ from ...design.charts import show_chart
 
 def _rules_table() -> pd.DataFrame:
     return pd.DataFrame(
-        [{"Transaction type": t.label, "Effect": t.effect.label, "What it means": t.description} for t in TransactionType]
+        [{tr("finance.overview.transaction_type"): t.label, tr("finance.overview.effect"): t.effect.label, tr("finance.overview.what_it_means"): t.description} for t in TransactionType]
     )
 
 
@@ -36,61 +38,51 @@ def pnl_cards(totals: Totals) -> list[tuple[str, str, str]]:
     margin = totals.profit_margin_pct
     with money_view(pnl_amounts(totals)):
         return [
-            ("Revenue", money(totals.revenue_paise),
-             f"Income {money(totals.income_paise)} − refunds to customers {money(totals.refunds_to_customers_paise)}"),
-            ("Expenses", money(totals.expenses_paise),
-             f"Expenses {money(totals.expense_paise)} − refunds from suppliers {money(totals.refunds_from_suppliers_paise)}"),
-            ("Net loss" if totals.net_profit_paise < 0 else "Net profit", money(totals.net_profit_paise), "Revenue − Expenses"),
-            ("Profit margin", "—" if margin is None else format_percent(margin),
-             "Net profit ÷ Revenue × 100" if margin is not None else "Needs revenue above zero in the selected period."),
+            (tr("finance.overview.revenue"), money(totals.revenue_paise),
+             tr("finance.overview.income_refunds_to_customers", income_paise=money(totals.income_paise), refunds_to_customers_paise=money(totals.refunds_to_customers_paise))),
+            (tr("finance.overview.expenses"), money(totals.expenses_paise),
+             tr("finance.overview.expenses_refunds_from_suppliers", expense_paise=money(totals.expense_paise), refunds_from_suppliers_paise=money(totals.refunds_from_suppliers_paise))),
+            (tr("finance.overview.net_loss") if totals.net_profit_paise < 0 else tr("finance.overview.net_profit"), money(totals.net_profit_paise), tr("finance.overview.revenue_expenses")),
+            (tr("finance.overview.profit_margin"), "—" if margin is None else format_percent(margin),
+             tr("finance.overview.net_profit_revenue_100") if margin is not None else tr("finance.overview.needs_revenue_above_zero_in_the")),
         ]  # fmt: skip
 
 
 def render_calculation_rules() -> None:
-    with st.expander("How these numbers are calculated", icon=":material/calculate:"):
+    with st.expander(tr("finance.overview.how_these_numbers_are_calculated"), icon=":material/calculate:"):
         st.markdown(
-            "- **Revenue** = Income − Refunds to customers\n"
-            "- **Expenses** = Expense − Refunds from suppliers\n"
-            "- **Net profit (or loss)** = Revenue − Expenses\n"
-            "- **Profit margin** = Net profit ÷ Revenue × 100. Shown only when revenue is above zero.\n"
-            "- Every transaction counts on its date, whether it is marked Paid or Pending.\n"
-            "- Money moving in or out is **not** automatically revenue or expense. The transaction type decides, "
-            "and owner money, loans, asset purchases, tax payments and transfers are left out of profit.\n"
-            "- **Invoices are not revenue.** They only drive *Outstanding* and *Overdue*. A payment on an invoice "
-            "counts as revenue only if you choose to add it as an income transaction, and then exactly once.\n"
-            "- Months are calendar months. Insights compare complete months only.\n"
-            "- Amounts are calculated in whole paise, so totals are exact."
+            tr("finance.overview.revenue_income_refunds_to_customers_expenses")
         )
         st.dataframe(_rules_table(), hide_index=True, width="stretch")
-        st.caption(DISCLAIMER)
+        st.caption(str(DISCLAIMER))
 
 
 def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
     """The lowest projected balance in the next 30 days (an estimate), linking to the Cash forecast page."""
-    section_title("Cash outlook", badge_html=badge("Estimate · next 30 days", "neutral"))
+    section_title(tr("finance.overview.cash_outlook"), badge_html=badge(tr("finance.overview.estimate_next_30_days"), "neutral"))
     fc = services.forecast.forecast(ctx, 30)
     with st.container(border=True, key="fq-cash-outlook"):
         if fc is None:
-            st.markdown("Add your current bank balance to see a forecast.")
+            st.markdown(tr("finance.overview.add_your_current_bank_balance_to"))
         else:
             with money_view((fc.lowest.closing_paise, fc.overdue_not_counted_paise)):
-                st.metric("Lowest projected balance", money(fc.lowest.closing_paise), delta=f"on {fc.lowest.day:%d %b %Y}",
+                st.metric(tr("finance.overview.lowest_projected_balance"), money(fc.lowest.closing_paise), delta=tr("finance.forecast.on_day", day=f"{fc.lowest.day:%d %b %Y}"),
                           delta_color="off", delta_arrow="off")  # fmt: skip
-                warn = ("It may go below zero." if fc.below_zero else
-                        "It may go below your safety buffer." if fc.below_buffer else "")  # fmt: skip
-                st.caption(" ".join(x for x in (warn, f"Overdue invoices not counted: {money(fc.overdue_not_counted_paise)}.") if x))
-        page_link("finance-forecast", "Cash forecast", ":material/query_stats:")
+                warn = (tr("finance.overview.it_may_go_below_zero") if fc.below_zero else
+                        tr("finance.overview.it_may_go_below_your_safety") if fc.below_buffer else "")  # fmt: skip
+                st.caption(" ".join(x for x in (warn, tr("finance.overview.overdue_invoices_not_counted", overdue_not_counted_paise=money(fc.overdue_not_counted_paise))) if x))
+        page_link("finance-forecast", tr("finance.overview.cash_forecast"), ":material/query_stats:")
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(
-        "Finance overview",
-        "Profit, spending and money owed to you, calculated from your records.",
+        tr("finance.overview.finance_overview"),
+        tr("finance.overview.profit_spending_and_money_owed_to"),
         eyebrow=finance_eyebrow(ctx),
-        badge_html=badge("Available", "primary", dot=True),
+        badge_html=badge(tr("finance.overview.available"), "primary", dot=True),
     )
     if ctx is None:
-        empty_state("No business selected", "You are not a member of any business yet.")
+        empty_state(tr("finance.overview.no_business_selected"), tr("finance.overview.you_are_not_a_member_of"))
         return
     show_flash()
 
@@ -98,89 +90,88 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     demo_banner(services, ctx, state, key="fin_overview")
     if state.is_empty:
         empty_state(
-            "No financial records yet",
-            "Import a CSV or Excel file of your transactions, or add your invoices, to see revenue, "
-            "expenses, profit and insights here.",
+            tr("finance.overview.no_financial_records_yet"),
+            tr("finance.overview.import_a_csv_or_excel_file"),
             glyph="₹",
         )
         c1, c2, c3 = st.columns(3)
         with c1:
-            page_link("finance-import", "Import records", ":material/upload_file:")
+            page_link("finance-import", tr("finance.overview.import_records"), ":material/upload_file:")
         with c2:
-            page_link("finance-invoices", "Add invoices", ":material/receipt_long:")
+            page_link("finance-invoices", tr("finance.overview.add_invoices"), ":material/receipt_long:")
         with c3:
             if can_edit(ctx):
                 load_demo_button(services, ctx, key="fin_overview_load_demo")
         render_calculation_rules()
         return
 
-    notice(DISCLAIMER, title="Management overview", tone="neutral")
+    notice(str(DISCLAIMER), title=tr("finance.overview.management_overview"), tone="neutral")
     bounds, categories = services.finance.filter_options(ctx)
     flt = filter_bar(bounds, categories, key="fin_overview")
-    with st.spinner("Calculating…"):
+    with st.spinner(tr("finance.overview.calculating")):
         overview = services.finance.overview(ctx, flt)
     totals = overview.totals
 
-    section_title("Profit and loss", badge_html=badge("Calculated", "primary"))
-    st.caption(f"{period_label(flt)} · {totals.transaction_count:,} transactions" + (" · selected categories" if flt.categories else ""))
+    section_title(tr("finance.overview.profit_and_loss"), badge_html=badge(tr("finance.overview.calculated"), "primary"))
+    st.caption(tr("finance.overview.transactions", flt=period_label(flt), transaction_count=totals.transaction_count) + (tr("finance.overview.selected_categories") if flt.categories else ""))
     pl = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics")
     for label, value, help_text in pnl_cards(totals):
         pl.metric(label, value, border=True, help=help_text)
 
     receivables = overview.receivables
-    section_title("Money owed, to you and by you", badge_html=badge("Calculated · as of today", "primary"))
-    st.caption("From your invoices and supplier bills. Not affected by the date or category filters.")
+    section_title(tr("finance.overview.money_owed_to_you_and_by"), badge_html=badge(tr("finance.overview.calculated_as_of_today"), "primary"))
+    st.caption(tr("finance.overview.from_your_invoices_and_supplier_bills"))
     rc = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-receivables")
     with money_view((receivables.outstanding_paise, receivables.overdue_paise)):  # overdue is part of outstanding
-        rc.metric("Outstanding customer payments", money(receivables.outstanding_paise), border=True,
-                  help=f"Unpaid balance across {receivables.open_count} open invoice(s).")
-        rc.metric("Overdue invoices", money(receivables.overdue_paise), border=True,
-                  delta=f"{receivables.overdue_count} invoice(s) past due" if receivables.overdue_count else None,
+        rc.metric(tr("finance.overview.outstanding_customer_payments"), money(receivables.outstanding_paise), border=True,
+                  help=tr("finance.overview.unpaid_balance_across_open_invoice_s", open_count=receivables.open_count))
+        rc.metric(tr("finance.overview.overdue_invoices"), money(receivables.overdue_paise), border=True,
+                  delta=tr("finance.overview.invoice_s_past_due", overdue_count=receivables.overdue_count) if receivables.overdue_count else None,
                   delta_color="inverse", delta_arrow="off",
-                  help="Unpaid balance of invoices whose due date has passed.")  # fmt: skip
+                  help=tr("finance.overview.unpaid_balance_of_invoices_whose_due"))  # fmt: skip
     payables = services.finance.payables(ctx)
     with money_view((payables.owed_paise, payables.overdue_paise)):
-        rc.metric("You owe suppliers", money(payables.owed_paise), border=True,
-                  delta=f"{money(payables.overdue_paise)} overdue" if payables.overdue_paise else None,
+        rc.metric(tr("finance.overview.you_owe_suppliers"), money(payables.owed_paise), border=True,
+                  delta=tr("finance.overview.amount_overdue", amount=money(payables.overdue_paise)) if payables.overdue_paise else None,
                   delta_color="inverse", delta_arrow="off",
-                  help=f"Unpaid supplier bills ({payables.open_bills} open). Bills to pay has the details.")  # fmt: skip
+                  help=tr("finance.overview.unpaid_supplier_bills_open_bills_to", open_bills=payables.open_bills))  # fmt: skip
     if not receivables.has_invoices:
-        page_link("finance-invoices", "Add invoices to track receivables", ":material/receipt_long:")
-    page_link("finance-bills", "Bills to pay", ":material/request_quote:")
+        page_link("finance-invoices", tr("finance.overview.add_invoices_to_track_receivables"), ":material/receipt_long:")
+    page_link("finance-bills", tr("finance.overview.bills_to_pay"), ":material/request_quote:")
     _cash_outlook(services, ctx)
 
     if totals.transaction_count == 0:
-        empty_state("No transactions match these filters", "Widen the date range or clear the category filter.", glyph="⌕")
+        empty_state(tr("finance.overview.no_transactions_match_these_filters"), tr("finance.overview.widen_the_date_range_or_clear"), glyph="⌕")
     else:
-        section_title("Trends")
+        section_title(tr("finance.overview.trends"))
         left, right = st.columns(2, gap="medium")
         with left, st.container(border=True):
-            st.markdown("**Monthly revenue vs expenses**")
+            st.markdown(tr("finance.overview.monthly_revenue_vs_expenses"))
             show_chart(st, revenue_expense_chart(overview.monthly), width="stretch")
         with right, st.container(border=True):
-            st.markdown("**Monthly net profit or loss**")
+            st.markdown(tr("finance.overview.monthly_net_profit_or_loss"))
             show_chart(st, net_profit_chart(overview.monthly), width="stretch")
 
         left, right = st.columns([3, 2], gap="medium")
         with left, st.container(border=True):
-            st.markdown("**Expenses by category**")
+            st.markdown(tr("finance.overview.expenses_by_category"))
             if overview.categories:
                 show_chart(st, expense_category_chart(overview.categories), width="stretch")
             else:
-                st.caption("No expenses in the selected period.")
+                st.caption(tr("finance.overview.no_expenses_in_the_selected_period"))
         with right, st.container(border=True):
-            st.markdown("**Not counted in profit**")
+            st.markdown(tr("finance.overview.not_counted_in_profit"))
             excluded = [(t, totals.excluded_paise.get(t, 0)) for t in TransactionType if t.effect is ProfitEffect.EXCLUDED]
             with money_view(v for _, v in excluded):
-                rows = [{"Type": t.label, "Amount": money(v)} for t, v in excluded if v]
+                rows = [{tr("finance.overview.type"): t.label, tr("finance.overview.amount"): money(v)} for t, v in excluded if v]
             if rows:
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
             else:
-                st.caption("None in the selected period.")
-            st.caption("Owner money, loans, asset purchases, tax payments and transfers are shown here for reference.")
+                st.caption(tr("finance.overview.none_in_the_selected_period"))
+            st.caption(tr("finance.overview.owner_money_loans_asset_purchases_tax"))
 
-    section_title("Insights", badge_html=badge("Rule-based", "neutral"))
-    st.caption("Generated from your records with transparent rules. Each one shows the comparison behind it.")
+    section_title(tr("finance.overview.insights"), badge_html=badge(tr("finance.overview.rule_based"), "neutral"))
+    st.caption(tr("finance.overview.generated_from_your_records_with_transparent"))
     for insight in overview.insights:
         insight_card(insight.kind.value, insight.title, insight.explanation)
 

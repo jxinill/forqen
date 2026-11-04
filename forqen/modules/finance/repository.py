@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import sqlite3
 import uuid
 from collections.abc import Collection
@@ -35,7 +37,7 @@ from .models import (
 from .money import format_inr
 
 # Every Finance table, children first (the demo reset deletes a business's records in this order).
-FINANCE_TABLES = ("finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
+FINANCE_TABLES = ("finance_tally_masters", "finance_tally_lines", "finance_tally_records", "finance_tally_vouchers", "finance_tally_mappings", "finance_tally_imports", "finance_link_dismissals", "finance_billing_lines", "finance_billing_docs", "finance_number_series", "finance_balance_entries", "finance_planned_payments", "finance_forecast_settings", "finance_forecast_dismissed",
                   "finance_followups", "finance_bill_payments", "finance_bills", "finance_invoice_payments",
                   "finance_transactions", "finance_import_batches", "finance_invoices", "finance_documents",
                   "finance_saved_metrics")  # fmt: skip
@@ -78,6 +80,7 @@ def _to_invoice(row: sqlite3.Row) -> Invoice:
         due_date=date.fromisoformat(row["due_date"]),
         amount_paise=row["amount_paise"],
         paid_paise=row["paid_paise"],
+        opening=bool(row["opening"]),
         is_demo=bool(row["is_demo"]),
         customer_id=row["customer_id"],
         order_id=row["order_id"],
@@ -155,7 +158,7 @@ class FinanceRepository(TenantScopedRepository):
             with self._db.transaction() as c:
                 row = query(c)
         if row is None:
-            raise NotFoundError("Invoice not found.")
+            raise NotFoundError(tr("finance.repository.invoice_not_found"))
         return _to_invoice(row)
 
     def list_all_payments(self) -> dict[int, list[Payment]]:
@@ -178,7 +181,7 @@ class FinanceRepository(TenantScopedRepository):
         return [Bill(r["id"], r["supplier_id"], r["supplier_name"], r["bill_number"], date.fromisoformat(r["bill_date"]),
                      date.fromisoformat(r["due_date"]), r["amount_paise"], BillCategory(r["category"]), r["notes"],
                      r["purchase_id"], r["source"], bool(r["is_demo"]), r["supplier_gstin"], r["taxable_paise"], r["cgst_paise"],
-                     r["sgst_paise"], r["igst_paise"], r["round_off_paise"]) for r in rows]  # fmt: skip
+                     r["sgst_paise"], r["igst_paise"], r["round_off_paise"], bool(r["opening"])) for r in rows]  # fmt: skip
 
     def list_bill_payments(self) -> dict[int, list[BillPayment]]:
         with self._db.transaction() as conn:
@@ -197,7 +200,7 @@ class FinanceRepository(TenantScopedRepository):
                                                        (self.business_id,))}  # fmt: skip
 
     def insert_bills(self, drafts: list[BillDraft], *, user_id: str | None, source: str = "manual", is_demo: bool = False,
-                     purchase_id: int | None = None) -> list[int]:  # fmt: skip
+                     purchase_id: int | None = None, opening: bool = False) -> list[int]:  # fmt: skip
         """Save bills in one transaction; suppliers are matched by name or created (shared suppliers table)."""
         suppliers = SupplierRepository(self._db, self.business_id)
         ids = []
@@ -209,15 +212,15 @@ class FinanceRepository(TenantScopedRepository):
                     ids.append(int(conn.execute(
                         "INSERT INTO finance_bills (business_id, supplier_id, supplier_name, supplier_key, bill_number, number_key, "
                         "bill_date, due_date, amount_paise, category, notes, purchase_id, source, is_demo, created_by, created_at, "
-                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "updated_at, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise, opening) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (self.business_id, supplier_id, d.supplier_name, name_key(d.supplier_name), d.bill_number,
                          name_key(d.bill_number), d.bill_date.isoformat(), d.due_date.isoformat(), d.amount_paise, str(d.category),
                          d.notes, purchase_id, source, int(is_demo), user_id, now, now, d.supplier_gstin, d.taxable_paise,
-                         d.cgst_paise, d.sgst_paise, d.igst_paise, d.round_off_paise),
+                         d.cgst_paise, d.sgst_paise, d.igst_paise, d.round_off_paise, int(opening)),
                     ).lastrowid))  # fmt: skip
                 except sqlite3.IntegrityError as exc:
-                    raise ValidationError(f"Bill {d.bill_number} from {d.supplier_name} is already saved.") from exc
+                    raise ValidationError(tr("finance.repository.bill_from_is_already_saved", bill_number=d.bill_number, supplier_name=d.supplier_name)) from exc
         return ids
 
     def transaction_linked_paise(self, transaction_id: int, conn: sqlite3.Connection) -> int:
@@ -233,19 +236,19 @@ class FinanceRepository(TenantScopedRepository):
             bill = conn.execute("SELECT amount_paise FROM finance_bills WHERE id = ? AND business_id = ?",
                                 (bill_id, self.business_id)).fetchone()  # fmt: skip
             if bill is None:
-                raise NotFoundError("Bill not found.")
+                raise NotFoundError(tr("finance.repository.bill_not_found"))
             paid = conn.execute("SELECT COALESCE(SUM(amount_paise), 0) FROM finance_bill_payments WHERE business_id = ? AND bill_id = ?",
                                 (self.business_id, bill_id)).fetchone()[0]  # fmt: skip
             if amount_paise > bill["amount_paise"] - paid:
-                raise ValidationError(f"That is more than the {format_inr(bill['amount_paise'] - paid, decimals=2)} still due on this bill.")
+                raise ValidationError(tr("finance.repository.that_is_more_than_the_still", value=format_inr(bill['amount_paise'] - paid, decimals=2)))
             if transaction_id is not None:
                 txn = conn.execute("SELECT amount_paise FROM finance_transactions WHERE id = ? AND business_id = ?",
                                    (transaction_id, self.business_id)).fetchone()  # fmt: skip
                 if txn is None:
-                    raise NotFoundError("Transaction not found.")
+                    raise NotFoundError(tr("finance.repository.transaction_not_found"))
                 free = txn["amount_paise"] - self.transaction_linked_paise(transaction_id, conn)
                 if amount_paise > free:
-                    raise ValidationError(f"Only {format_inr(max(free, 0), decimals=2)} of that transaction is not yet linked to a bill.")
+                    raise ValidationError(tr("finance.repository.only_of_that_transaction_is_not", free=format_inr(max(free, 0), decimals=2)))
             return int(conn.execute(
                 "INSERT INTO finance_bill_payments (business_id, bill_id, payment_date, amount_paise, note, transaction_id, is_demo, "
                 "created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -263,6 +266,11 @@ class FinanceRepository(TenantScopedRepository):
                 "created_by, created_at) VALUES (?, ?, ?, ?, '', ?, 1, NULL, ?)",
                 [(self.business_id, bill_id, when.isoformat(), amount, txn, now) for bill_id, when, amount, txn in payments],
             )  # fmt: skip
+
+    def delete_bill(self, bill_id: int) -> bool:
+        """The bill and its payments. Linked transactions are kept: they are real money."""
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM finance_bills WHERE id = ? AND business_id = ?", (bill_id, self.business_id)).rowcount == 1
 
     def delete_bill_payment(self, payment_id: int) -> bool:
         with self._db.transaction() as conn:
@@ -394,8 +402,7 @@ class FinanceRepository(TenantScopedRepository):
         outstanding = invoice.amount_paise - invoice.paid_paise
         if amount_paise > outstanding:
             raise ValidationError(
-                f"Payment of {format_inr(amount_paise, decimals=2)} is more than the "
-                f"{format_inr(outstanding, decimals=2)} still due on invoice {invoice.invoice_number}."
+                tr("finance.repository.payment_of_is_more_than_the", amount_paise=format_inr(amount_paise, decimals=2), outstanding=format_inr(outstanding, decimals=2), invoice_number=invoice.invoice_number)
             )
         cursor = conn.execute(
             """
@@ -456,7 +463,7 @@ class FinanceRepository(TenantScopedRepository):
             if planned.invoice_id is not None:
                 self._insert_payment(
                     conn, planned.invoice_id, planned.draft.date, planned.draft.amount_paise,
-                    f"From import: {plan.source_name}", txn_id,
+                    tr("finance.repository.from_import", source_name=plan.source_name), txn_id,
                 )  # fmt: skip
             existing.add(planned.fingerprint)
             imported += 1
@@ -474,11 +481,11 @@ class FinanceRepository(TenantScopedRepository):
                 (self.business_id, transaction_id),
             ).fetchone()
             if row is None:
-                raise NotFoundError("Transaction not found.")
+                raise NotFoundError(tr("finance.repository.transaction_not_found"))
             if row["invoice_id"] is not None and txn_type is not TransactionType.INCOME:
-                raise ValidationError("This transaction is an invoice payment, so it must stay Income.")
+                raise ValidationError(tr("finance.repository.this_transaction_is_an_invoice_payment"))
             if TransactionType(row["txn_type"]).cash_direction != txn_type.cash_direction:
-                raise ValidationError("The new type must keep the same direction of money (in or out).")
+                raise ValidationError(tr("finance.repository.the_new_type_must_keep_the"))
             conn.execute(
                 "UPDATE finance_transactions SET txn_type = ?, category = ? WHERE business_id = ? AND id = ?",
                 (txn_type.value, category, self.business_id, transaction_id),
@@ -494,7 +501,7 @@ class FinanceRepository(TenantScopedRepository):
                 "DELETE FROM finance_import_batches WHERE business_id = ? AND id = ?", (self.business_id, batch_id)
             )
             if cursor.rowcount == 0:
-                raise NotFoundError("Import not found.")
+                raise NotFoundError(tr("finance.repository.import_not_found"))
         return count
 
     # ---------------------------------------------------------------- invoices
@@ -505,7 +512,7 @@ class FinanceRepository(TenantScopedRepository):
         with self._db.transaction() as conn:
             return self.insert_invoice(conn, draft, is_demo=is_demo, order_id=order_id)
 
-    def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None) -> int:
+    def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None, opening: bool = False) -> int:
         """create_invoice inside a transaction the caller holds (an invoice issued in Forqen gets its number and its
         receivable in one transaction)."""
         now = utc_now()
@@ -515,13 +522,13 @@ class FinanceRepository(TenantScopedRepository):
         cursor = conn.execute(
             """
             INSERT INTO finance_invoices (business_id, invoice_number, number_key, customer_name, issue_date,
-                due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                due_date, amount_paise, is_demo, created_at, updated_at, customer_id, order_id, opening)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 self.business_id, draft.invoice_number, normalise_key(draft.invoice_number), draft.customer_name,
                 draft.issue_date.isoformat(), draft.due_date.isoformat(), draft.amount_paise, int(is_demo), now, now,
-                customer_id, order_id,
+                customer_id, order_id, int(opening),
             ),
         )  # fmt: skip
         return int(cursor.lastrowid)
@@ -532,7 +539,7 @@ class FinanceRepository(TenantScopedRepository):
             (self.business_id, normalise_key(number)),
         ).fetchone()
         if row and row["id"] != except_id:
-            raise ValidationError(f"Invoice number {number} already exists.")
+            raise ValidationError(tr("finance.repository.invoice_number_already_exists", number=number))
 
     def update_invoice(self, invoice_id: int, draft: InvoiceDraft) -> None:
         with self._db.transaction() as conn:
@@ -540,7 +547,7 @@ class FinanceRepository(TenantScopedRepository):
             current = self.get_invoice(invoice_id, conn)
             if draft.amount_paise < current.paid_paise:
                 raise ValidationError(
-                    f"The amount cannot be less than the {format_inr(current.paid_paise, decimals=2)} already paid."
+                    tr("finance.repository.the_amount_cannot_be_less_than", paid_paise=format_inr(current.paid_paise, decimals=2))
                 )
             self._ensure_number_free(conn, draft.invoice_number, except_id=invoice_id)
             customer_id, _ = CustomerRepository(self._db, self.business_id).find_or_create(draft.customer_name, conn,
@@ -566,7 +573,7 @@ class FinanceRepository(TenantScopedRepository):
                 "DELETE FROM finance_invoices WHERE business_id = ? AND id = ?", (self.business_id, invoice_id)
             )
             if cursor.rowcount == 0:
-                raise NotFoundError("Invoice not found.")
+                raise NotFoundError(tr("finance.repository.invoice_not_found"))
 
     def add_payment(self, invoice_id: int, payment: PaymentDraft) -> int:
         with self._db.transaction() as conn:
@@ -601,7 +608,7 @@ class FinanceRepository(TenantScopedRepository):
                 (self.business_id, payment_id),
             ).fetchone()
             if row is None:
-                raise NotFoundError("Payment not found.")
+                raise NotFoundError(tr("finance.repository.payment_not_found"))
             conn.execute("DELETE FROM finance_invoice_payments WHERE business_id = ? AND id = ?", (self.business_id, payment_id))
             if row["transaction_id"] is not None:
                 if row["source"] == TransactionSource.INVOICE_PAYMENT.value:
@@ -620,7 +627,7 @@ class FinanceRepository(TenantScopedRepository):
         invoice_id = self.create_invoice(draft, is_demo=True, order_id=order_id)
         if paid_paise:
             with self._db.transaction() as conn:
-                self._insert_payment(conn, invoice_id, payment_date, paid_paise, "DEMO DATA payment", transaction_id)
+                self._insert_payment(conn, invoice_id, payment_date, paid_paise, tr("finance.repository.demo_data_payment"), transaction_id)
                 if transaction_id is not None:
                     conn.execute("UPDATE finance_transactions SET invoice_id = ? WHERE business_id = ? AND id = ?",
                                  (invoice_id, self.business_id, transaction_id))  # fmt: skip
@@ -642,15 +649,15 @@ class FinanceRepository(TenantScopedRepository):
             txn = conn.execute("SELECT * FROM finance_transactions WHERE business_id = ? AND id = ?",
                                (self.business_id, transaction_id)).fetchone()  # fmt: skip
             if txn is None:
-                raise NotFoundError("Transaction not found.")
+                raise NotFoundError(tr("finance.repository.transaction_not_found"))
             if TransactionType(txn["txn_type"]).cash_direction != "in":
-                raise ValidationError("Only money received can pay an invoice.")
+                raise ValidationError(tr("finance.repository.only_money_received_can_pay_an"))
             taken = conn.execute("SELECT 1 FROM finance_invoice_payments WHERE business_id = ? AND transaction_id = ?",
                                  (self.business_id, transaction_id)).fetchone()  # fmt: skip
             if taken or txn["invoice_id"] is not None:
-                raise ValidationError("This transaction is already linked to an invoice.")
+                raise ValidationError(tr("finance.repository.this_transaction_is_already_linked_to"))
             payment_id = self._insert_payment(conn, invoice_id, date.fromisoformat(txn["txn_date"]), txn["amount_paise"],
-                                              f"Linked: {txn['description']}"[:200], transaction_id)  # fmt: skip
+                                              tr("finance.repository.linked", txn=txn['description'])[:200], transaction_id)  # fmt: skip
             conn.execute("UPDATE finance_transactions SET invoice_id = ? WHERE business_id = ? AND id = ?",
                          (invoice_id, self.business_id, transaction_id))  # fmt: skip
         return payment_id

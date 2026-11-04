@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import logging
 import re
 import shutil
@@ -97,17 +99,17 @@ def _copy(source: Path, target: Path) -> None:
         src.close()
     if result != "ok":
         target.unlink(missing_ok=True)
-        raise ValidationError(f"The backup copy failed its integrity check ({result}); nothing was kept.")
+        raise ValidationError(tr("data.backups.the_backup_copy_failed_its_integrity", result=result))
 
 
 def backup_database(database: Path, folder: Path, *, now: datetime | None = None, prefix: str = BACKUP_PREFIX) -> Path:
     """A consistent copy of `database` in `folder`, named forqen-backup-YYYYMMDD-HHMMSS.db. Safe while the app runs."""
     if not Path(database).is_file():
-        raise ValidationError(f"There is no database at {database}.")
+        raise ValidationError(tr("data.backups.there_is_no_database_at", database=database))
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{prefix}{(now or datetime.now()):%Y%m%d-%H%M%S}.db"
     if target.exists():
-        raise ValidationError(f"The backup {target.name} already exists; try again in a second.")
+        raise ValidationError(tr("data.backups.the_backup_already_exists_try_again", name=target.name))
     _copy(Path(database), target)
     logger.info("Backed up the database to %s", target)
     return target
@@ -117,11 +119,11 @@ def restore_backup(backup: Path, database: Path, *, now: datetime | None = None)
     """Write `backup` back as the database at `database`. The file it replaces (if any) is first copied next to the
     backups as forqen-before-restore-YYYYMMDD-HHMMSS.db; that copy's path is returned. Stop the app before restoring."""
     if not Path(backup).is_file():
-        raise ValidationError(f"There is no backup at {backup}.")
+        raise ValidationError(tr("data.backups.there_is_no_backup_at", backup=backup))
     check = sqlite3.connect(f"file:{Path(backup).as_posix()}?mode=ro", uri=True)
     try:
         if check.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise ValidationError(f"{Path(backup).name} is damaged; choose another backup.")
+            raise ValidationError(tr("data.backups.is_damaged_choose_another_backup", name=Path(backup).name))
     finally:
         check.close()
     previous = None

@@ -10,6 +10,7 @@ Cancelled orders are never included. Orders imported as totals only have no line
 
 from __future__ import annotations
 
+
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date

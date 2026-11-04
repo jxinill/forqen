@@ -7,6 +7,8 @@ documents only when the purchase is saved. The activity recorded is counts only,
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import hashlib
 import logging
 import time
@@ -31,10 +33,10 @@ from .service import InventoryService
 
 log = logging.getLogger(__name__)
 
-SEND_NOTICE = "This photo will be sent to our AI provider to read the bill. Customer and supplier names on the bill will be visible to it."
-FREE_TIER_NOTICE = "Don't use real bills yet; this version is for trying with sample bills."
-AI_OFF = "AI is turned off for this business, so a photo cannot be read. Enter the bill by hand, or turn AI on in Settings."
-SOURCE = "Added from photo"
+SEND_NOTICE = lt("inventory.bill_photo_service.this_photo_will_be_sent_to")
+FREE_TIER_NOTICE = lt("inventory.bill_photo_service.don_t_use_real_bills_yet")
+AI_OFF = lt("inventory.bill_photo_service.ai_is_turned_off_for_this")
+SOURCE = lt("inventory.bill_photo_service.added_from_photo")
 
 
 @dataclass(frozen=True)
@@ -83,8 +85,8 @@ class BillPhotoService:
         if not ctx.business.ai_enabled:
             return PhotoStatus(False, AI_OFF, notices)
         if not self._provider.available:
-            reason = getattr(self._provider, "reason", "") or "The AI provider is not available."
-            return PhotoStatus(False, f"{reason} A photo cannot be read right now, so enter the bill by hand.", notices)
+            reason = getattr(self._provider, "reason", "") or tr("inventory.bill_photo_service.the_ai_provider_is_not_available")
+            return PhotoStatus(False, tr("inventory.bill_photo_service.a_photo_cannot_be_read_right", reason=reason), notices)
         return PhotoStatus(True, "", notices)
 
     def read(self, ctx: BusinessContext, file_name: str, data: bytes) -> BillPhoto:
@@ -105,8 +107,8 @@ class BillPhotoService:
             fields = parse_extraction(reply.text)
         except (AIProviderError, ValidationError) as exc:
             repo.log_photo("read_failed", user_id=ctx.principal.user.id, model=model, latency_ms=self._since(started), provider_error=getattr(exc, "kind", "unreadable") or "")
-            why = exc.user_message if isinstance(exc, ValidationError) else "The AI could not read this bill just now" + (": it took too long." if exc.timeout or exc.kind == "abandoned" else ".")
-            raise ValidationError(f"{why} Try again in a moment, or enter the bill by hand.") from None
+            why = exc.user_message if isinstance(exc, ValidationError) else tr("inventory.bill_photo_service.the_ai_could_not_read_this") + (tr("inventory.bill_photo_service.it_took_too_long") if exc.timeout or exc.kind == "abandoned" else ".")
+            raise ValidationError(tr("inventory.bill_photo_service.try_again_in_a_moment_or", why=why)) from None
         known = {name_key(p.name): p.name for p in ctx.repository(ProductRepository).list()}
         fields = with_products(fields, known)
         read, empty = count_fields(fields)
@@ -134,9 +136,9 @@ class BillPhotoService:
         supplier, number = name_key(fields.supplier_name), name_key(fields.bill_number)
         for p in ctx.repository(InventoryRepository).purchases():
             if name_key(p.supplier_name) == supplier and name_key(p.reference) == number and fields.bill_total_paise in (p.total_paise, p.bill_total_paise):
-                return f"A purchase from {p.supplier_name}, bill {p.reference}, for {format_inr(fields.bill_total_paise, decimals=2)} is already saved ({p.purchase_date:%d %b %Y})."
+                return tr("inventory.bill_photo_service.a_purchase_from_bill_for_is", supplier_name=p.supplier_name, reference=p.reference, bill_total_paise=format_inr(fields.bill_total_paise, decimals=2), purchase_date=p.purchase_date)
         if self._inventory.supplier_bills.has_bill(ctx, supplier_name=fields.supplier_name, bill_number=fields.bill_number, amount_paise=fields.bill_total_paise):
-            return f"Finance already has bill {fields.bill_number} from {fields.supplier_name} for {format_inr(fields.bill_total_paise, decimals=2)}."
+            return tr("inventory.bill_photo_service.finance_already_has_bill_from_for", bill_number=fields.bill_number, supplier_name=fields.supplier_name, bill_total_paise=format_inr(fields.bill_total_paise, decimals=2))
         return ""
 
     def save(self, ctx: BusinessContext, photo: BillPhoto, fields: BillFields, *, reviewed: bool, on_credit: bool = False, due_date: date | None = None,
@@ -144,14 +146,14 @@ class BillPhotoService:
         """Saves the purchase the owner reviewed, through the purchase rules, with a Finance bill if bought on credit. Returns its id."""
         ctx.require(Permission.INVENTORY_EDIT)
         if not reviewed:
-            raise ValidationError("Check the bill against the photo and confirm it before saving.")
+            raise ValidationError(tr("inventory.bill_photo_service.check_the_bill_against_the_photo"))
         review = self.review(ctx, fields)
         if review.duplicate and not duplicate_confirmed:
-            raise ValidationError(f"{review.duplicate} Confirm that this is a separate bill to save it.")
+            raise ValidationError(tr("inventory.bill_photo_service.confirm_that_this_is_a_separate", duplicate=review.duplicate))
         if review.issues and not checks_confirmed:
-            raise ValidationError("Some checks failed. Tick that you have checked the highlighted fields before saving.")
+            raise ValidationError(tr("inventory.bill_photo_service.some_checks_failed_tick_that_you"))
         if fields.bill_date is None:
-            raise ValidationError("Enter the bill date.")
+            raise ValidationError(tr("inventory.bill_photo_service.enter_the_bill_date"))
         costs = stock_line_totals(fields, tax_claimable=self._inventory.tax_claimable(ctx))
         rows = [{"date": fields.bill_date, "supplier": fields.supplier_name, "reference": fields.bill_number, "product": x.product or x.description,
                  "quantity": "" if x.quantity is None else format(x.quantity, "f"), "unit_cost": "" if x.rate_paise is None else f"{x.rate_paise // 100}.{x.rate_paise % 100:02d}",

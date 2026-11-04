@@ -86,6 +86,9 @@ class CustomerRepository(TenantScopedRepository):
             return existing.id, False
         return self.create(CustomerDraft(name).validated(), is_demo=is_demo, conn=conn), True
 
+    def delete(self, customer_id: int, conn: sqlite3.Connection) -> None:
+        conn.execute("DELETE FROM customers WHERE business_id = ? AND id = ?", (self.business_id, customer_id))
+
     def set_billing(self, customer_id: int, *, address: str, state: str, gstin: str) -> bool:
         """Already validated (forqen/models/gst.py)."""
         with self._db.transaction() as conn:
@@ -159,6 +162,9 @@ class ProductRepository(TenantScopedRepository):
         with self._db.transaction() as c:
             return int(c.execute(sql, values).lastrowid)
 
+    def delete(self, product_id: int, conn: sqlite3.Connection) -> None:
+        conn.execute("DELETE FROM products WHERE business_id = ? AND id = ?", (self.business_id, product_id))
+
     def fill_hsn(self, name: str, hsn: str, conn: sqlite3.Connection) -> None:
         """Only where none is recorded yet: an existing product keeps what the owner gave it."""
         conn.execute("UPDATE products SET hsn = ?, updated_at = ? WHERE business_id = ? AND name = ? AND hsn = ''", (hsn, utc_now(), self.business_id, name))
@@ -228,6 +234,9 @@ class SupplierRepository(TenantScopedRepository):
             return run(conn)
         with self._db.transaction() as c:
             return run(c)
+
+    def delete(self, supplier_id: int, conn: sqlite3.Connection) -> None:
+        conn.execute("DELETE FROM suppliers WHERE business_id = ? AND id = ?", (self.business_id, supplier_id))
 
     def create(self, draft: SupplierDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
         now = utc_now()

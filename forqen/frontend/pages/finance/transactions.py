@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import pandas as pd
 import streamlit as st
 
@@ -26,17 +28,17 @@ def _table(txns: list[Transaction]) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
-                "Date": t.date,
-                "Description": t.description,
-                "Category": t.category,
-                "Type": t.txn_type.label,
-                "Effect on profit": EFFECT_SHORT[t.txn_type.effect],
-                "Amount": money(t.amount_paise, 2),
-                "Customer or supplier": t.counterparty,
-                "Payment status": t.payment_status.label,
-                "Invoice": t.invoice_number,
-                "Source": t.document_name or t.source.label,
-                "Where in source": t.source_ref,
+                tr("finance.transactions.date"): t.date,
+                tr("finance.transactions.description"): t.description,
+                tr("finance.transactions.category"): t.category,
+                tr("finance.transactions.type"): t.txn_type.label,
+                tr("finance.transactions.effect_on_profit"): str(EFFECT_SHORT[t.txn_type.effect]),
+                tr("finance.transactions.amount"): money(t.amount_paise, 2),
+                tr("finance.transactions.customer_or_supplier"): t.counterparty,
+                tr("finance.transactions.payment_status"): t.payment_status.label,
+                tr("finance.transactions.invoice"): t.invoice_number,
+                tr("finance.transactions.source"): t.document_name or t.source.label,
+                tr("finance.transactions.where_in_source"): t.source_ref,
             }
             for t in txns
         ]
@@ -47,10 +49,10 @@ def _csv(txns: list[Transaction]) -> str:
     frame = pd.DataFrame(
         [
             {
-                "Date": t.date.strftime("%d/%m/%Y"), "Description": t.description, "Category": t.category,
-                "Transaction type": t.txn_type.label, "Amount": rupees_text(t.amount_paise),
-                "Customer or supplier": t.counterparty, "Payment status": t.payment_status.label,
-                "Invoice number": t.invoice_number, "Demo data": "yes" if t.is_demo else "no",
+                tr("finance.transactions.date"): t.date.strftime("%d/%m/%Y"), tr("finance.transactions.description"): t.description, tr("finance.transactions.category"): t.category,
+                tr("finance.transactions.transaction_type"): t.txn_type.label, tr("finance.transactions.amount"): rupees_text(t.amount_paise),
+                tr("finance.transactions.customer_or_supplier"): t.counterparty, tr("finance.transactions.payment_status"): t.payment_status.label,
+                tr("finance.transactions.invoice_number"): t.invoice_number, tr("finance.transactions.demo_data"): tr("common.yes") if t.is_demo else tr("common.no"),
             }
             for t in txns
         ]
@@ -62,66 +64,64 @@ def _classify_section(services: AppServices, ctx: BusinessContext, txns: list[Tr
     pending = [t for t in txns if t.txn_type in (TransactionType.UNCATEGORISED_IN, TransactionType.UNCATEGORISED_OUT)]
     if not pending:
         return
-    section_title("Classify bank movements", badge_html=badge(f"{len(pending)} not in profit yet", "warning"))
-    st.caption("These came from uploaded statements without a reliable classification, so they are not counted as revenue "
-               "or expenses. Choose a type for each one you recognise. Money in can only become a money-in type, and money out "
-               "a money-out type.")  # fmt: skip
+    section_title(tr("finance.transactions.classify_bank_movements"), badge_html=badge(tr("finance.transactions.not_in_profit_yet", pending=len(pending)), "warning"))
+    st.caption(tr("finance.transactions.these_came_from_uploaded_statements_without"))  # fmt: skip
     if not can_edit(ctx):
-        st.caption("Only Owners and Accountants can classify transactions.")
+        st.caption(tr("finance.transactions.only_owners_and_accountants_can_classify"))
         return
     in_types = [t.label for t in TransactionType if t.cash_direction == "in"]
     out_types = [t.label for t in TransactionType if t.cash_direction == "out"]
-    frame = pd.DataFrame([{"id": t.id, "Date": t.date, "Description": t.description, "Money": "In" if t.txn_type.cash_direction == "in" else "Out",
-                           "Amount": money(t.amount_paise, 2), "Type": t.txn_type.label, "Category": t.category} for t in pending])  # fmt: skip
+    frame = pd.DataFrame([{"id": t.id, tr("finance.transactions.date"): t.date, tr("finance.transactions.description"): t.description, tr("finance.transactions.money"): tr("finance.transactions.in") if t.txn_type.cash_direction == "in" else tr("finance.transactions.out"),
+                           tr("finance.transactions.amount"): money(t.amount_paise, 2), tr("finance.transactions.type"): t.txn_type.label, tr("finance.transactions.category"): t.category} for t in pending])  # fmt: skip
     edited = st.data_editor(
-        frame, hide_index=True, width="stretch", key="fq_classify_editor", disabled=["id", "Date", "Description", "Money", "Amount"],
-        column_config={"id": None, "Date": st.column_config.DateColumn(format="DD MMM YYYY"),
-                       "Type": st.column_config.SelectboxColumn(options=sorted(set(in_types + out_types)), required=True)},
+        frame, hide_index=True, width="stretch", key="fq_classify_editor", disabled=["id", tr("finance.transactions.date"), tr("finance.transactions.description"), tr("finance.transactions.money"), tr("finance.transactions.amount")],
+        column_config={"id": None, tr("finance.transactions.date"): st.column_config.DateColumn(format="DD MMM YYYY"),
+                       tr("finance.transactions.type"): st.column_config.SelectboxColumn(options=sorted(set(in_types + out_types)), required=True)},
     )  # fmt: skip
     changes = [(row, original) for row, original in zip(edited.to_dict("records"), pending, strict=True)
-               if row["Type"] != original.txn_type.label or row["Category"] != original.category]  # fmt: skip
-    if st.button(f"Save {len(changes)} classification(s)", disabled=not changes, type="primary", icon=":material/save:"):
+               if row[tr("finance.transactions.type")] != original.txn_type.label or row[tr("finance.transactions.category")] != original.category]  # fmt: skip
+    if st.button(tr("finance.transactions.save_classification_s", changes=len(changes)), disabled=not changes, type="primary", icon=":material/save:"):
         saved, problems = 0, []
         for row, original in changes:
             allowed = in_types if original.txn_type.cash_direction == "in" else out_types
-            if row["Type"] not in allowed:
-                problems.append(f"{original.description[:40]}: “{row['Type']}” is the wrong direction for money {row['Money'].lower()}.")
+            if row[tr("finance.transactions.type")] not in allowed:
+                problems.append(tr("finance.transactions.is_the_wrong_direction_for_money", description=original.description[:40], row=row[tr("finance.transactions.type")], lower=row[tr("finance.transactions.money")].lower()))
                 continue
-            new_type = next(t for t in TransactionType if t.label == row["Type"])
+            new_type = next(t for t in TransactionType if t.label == row[tr("finance.transactions.type")])
             try:
-                services.finance.reclassify_transaction(ctx, original.id, new_type, str(row["Category"] or ""))
+                services.finance.reclassify_transaction(ctx, original.id, new_type, str(row[tr("finance.transactions.category")] or ""))
                 saved += 1
             except ForqenError as exc:
                 problems.append(f"{md(original.description[:40])}: {exc.user_message}")
         for problem in problems:
             st.error(problem, icon=":material/error:")
         if saved:
-            flash(f"Classified {saved} transaction(s). The Finance overview and Metrics Center now include them.")
+            flash(tr("finance.transactions.classified_transaction_s_the_finance_overvie", saved=saved))
             st.rerun()
 
 
 def _import_history(services: AppServices, ctx: BusinessContext) -> None:
     batches = services.finance.import_batches(ctx)
-    section_title("Import history")
+    section_title(tr("finance.transactions.import_history"))
     if not batches:
-        st.caption("No imports yet.")
+        st.caption(tr("finance.transactions.no_imports_yet"))
         return
     editable = can_edit(ctx)
     for batch in batches:
         with st.container(border=True):
             left, right = st.columns([5, 1], vertical_alignment="center")
-            label = f"**{md(batch.source_name)}**" + ("  ·  DEMO DATA" if batch.is_demo else "")
+            label = f"**{md(batch.source_name)}**" + (tr("finance.transactions.demo_data_2") if batch.is_demo else "")
             left.markdown(label)
             left.caption(
-                f"{batch.rows_imported:,} of {batch.rows_in_file:,} rows imported · {timestamp(batch.created_at)}"
-                + (f" · by {md(batch.created_by)}" if batch.created_by else "")
+                tr("finance.transactions.of_rows_imported", rows_imported=batch.rows_imported, rows_in_file=batch.rows_in_file, created_at=timestamp(batch.created_at))
+                + (tr("finance.transactions.by", created_by=md(batch.created_by)) if batch.created_by else "")
             )
             if editable and not batch.is_demo:
-                with right.popover("Delete", icon=":material/delete:"):
-                    st.write(f"Delete the {batch.rows_imported:,} transactions from this import? Linked invoice payments are removed too.")
-                    if st.button("Yes, delete this import", key=f"fin_del_batch_{batch.id}", type="primary"):
+                with right.popover(tr("finance.transactions.delete"), icon=":material/delete:"):
+                    st.write(tr("finance.transactions.delete_the_transactions_from_this_import", rows_imported=batch.rows_imported))
+                    if st.button(tr("finance.transactions.yes_delete_this_import"), key=f"fin_del_batch_{batch.id}", type="primary"):
                         removed = services.finance.delete_import(ctx, batch.id)
-                        flash(f"Deleted {removed:,} transactions from {md(batch.source_name)}.")
+                        flash(tr("finance.transactions.deleted_transactions_from", removed=removed, source_name=md(batch.source_name)))
                         st.rerun()
 
 
@@ -130,18 +130,18 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
     types = [TransactionType.INCOME, TransactionType.EXPENSE, *(t for t in TransactionType
                                                                if t not in (TransactionType.INCOME, TransactionType.EXPENSE))]  # fmt: skip
     _, categories = services.finance.filter_options(ctx)
-    with st.expander("Add transaction", icon=":material/add:"):
+    with st.expander(tr("finance.transactions.add_transaction"), icon=":material/add:"):
         with st.form("fin_add_txn", border=False):
             left, right = st.columns(2)
-            when = left.date_input("Date", value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
-            kind = right.selectbox("Type", types, format_func=lambda t: t.label)
-            amount = left.number_input("Amount (₹)", min_value=0.0, step=1.0, format="%.2f")
-            category = right.selectbox("Category", sorted(set(categories) - {DEFAULT_CATEGORY}), index=None, accept_new_options=True,
-                                       placeholder="Choose or type a new category")  # fmt: skip
-            description = st.text_input("Description", max_chars=200, placeholder="e.g. Shop rent for October")
-            counterparty = st.text_input("Customer or supplier (optional)", max_chars=120)
-            anyway = st.checkbox("Save it anyway if it looks like a duplicate")
-            saved = st.form_submit_button("Save transaction", type="primary")
+            when = left.date_input(tr("finance.transactions.date"), value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
+            kind = right.selectbox(tr("finance.transactions.type"), types, format_func=lambda t: str(t.label))
+            amount = left.number_input(tr("finance.transactions.amount_2"), min_value=0.0, step=1.0, format="%.2f")
+            category = right.selectbox(tr("finance.transactions.category"), sorted(set(categories) - {DEFAULT_CATEGORY}), index=None, accept_new_options=True,
+                                       placeholder=tr("finance.transactions.choose_or_type_a_new_category"))  # fmt: skip
+            description = st.text_input(tr("finance.transactions.description"), max_chars=200, placeholder=tr("finance.transactions.e_g_shop_rent_for_october"))
+            counterparty = st.text_input(tr("finance.transactions.customer_or_supplier_optional"), max_chars=120)
+            anyway = st.checkbox(tr("finance.transactions.save_it_anyway_if_it_looks"))
+            saved = st.form_submit_button(tr("finance.transactions.save_transaction"), type="primary")
         if saved:
             row = {"date": when, "type": kind.label, "amount": str(amount), "category": category or "",
                    "description": description, "counterparty": counterparty}  # fmt: skip
@@ -152,14 +152,14 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             except ForqenError as exc:
                 st.error(exc.user_message, icon=":material/error:")
             else:
-                flash(f"Transaction saved: {kind.label}, {money(parse_amount(str(amount)), 2)} on {when:%d %b %Y}.")
+                flash(tr("finance.transactions.transaction_saved_on", label=kind.label, amount=money(parse_amount(str(amount)), 2), when=when))
                 st.rerun()
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header("Transactions", "Your records exactly as imported. These are the values every calculation uses.", eyebrow=finance_eyebrow(ctx))
+    page_header(tr("finance.transactions.transactions"), tr("finance.transactions.your_records_exactly_as_imported_these"), eyebrow=finance_eyebrow(ctx))
     if ctx is None:
-        empty_state("No business selected", "You are not a member of any business yet.")
+        empty_state(tr("finance.transactions.no_business_selected"), tr("finance.transactions.you_are_not_a_member_of"))
         return
     show_flash()
     state = services.finance.data_state(ctx)
@@ -169,14 +169,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     txns = services.finance.transactions(ctx)
     if not txns:
-        empty_state("No transactions yet", "Add a transaction above, or import a CSV or Excel file.", glyph="≡")
-        page_link("finance-import", "Import records", ":material/upload_file:")
+        empty_state(tr("finance.transactions.no_transactions_yet"), tr("finance.transactions.add_a_transaction_above_or_import"), glyph="≡")
+        page_link("finance-import", tr("finance.transactions.import_records"), ":material/upload_file:")
         _import_history(services, ctx)
         return
 
     bounds, categories = services.finance.filter_options(ctx)
     flt = filter_bar(bounds, categories, key="fin_txns", with_types=True)
-    search = st.text_input("Search description or customer/supplier", key="fin_txn_search", placeholder="e.g. rent, Alpha Retail")
+    search = st.text_input(tr("finance.transactions.search_description_or_customer_supplier"), key="fin_txn_search", placeholder=tr("finance.transactions.e_g_rent_alpha_retail"))
     shown = filter_transactions(txns, flt)
     if search.strip():
         needle = normalise_key(search)
@@ -184,27 +184,26 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     totals = compute_totals(shown)
     summary = st.container(horizontal=True, wrap=True, gap="small")
-    summary.html(badge(f"{len(shown):,} of {len(txns):,} transactions", "neutral"))
-    summary.html(badge(f"Revenue {money(totals.revenue_paise)}", "primary"))
-    summary.html(badge(f"Expenses {money(totals.expenses_paise)}", "neutral"))
+    summary.html(badge(tr("finance.transactions.shown_of_all", shown=f"{len(shown):,}", all=f"{len(txns):,}"), "neutral"))
+    summary.html(badge(tr("finance.transactions.revenue_total", amount=money(totals.revenue_paise)), "primary"))
+    summary.html(badge(tr("finance.transactions.expenses_total", amount=money(totals.expenses_paise)), "neutral"))
     if shown:
         newest = shown[-TABLE_ROWS:][::-1]  # the totals above cover every matching record; the table lists the newest
         if len(shown) > TABLE_ROWS:
-            st.caption(f"Showing the newest {TABLE_ROWS:,} of {len(shown):,} matching transactions. Narrow the dates or "
-                       "search, or download them all.")  # fmt: skip
+            st.caption(tr("finance.transactions.showing_the_newest_of_matching_transactions", TABLE_ROWS=TABLE_ROWS, shown=len(shown)))  # fmt: skip
         st.dataframe(
             _table(newest),
             hide_index=True,
             width="stretch",
             height=min(38 + 35 * len(newest), 520),
-            column_config={"Date": st.column_config.DateColumn("Date", format="DD MMM YYYY")},
+            column_config={tr("finance.transactions.date"): st.column_config.DateColumn(tr("finance.transactions.date"), format="DD MMM YYYY")},
         )
         st.download_button(
-            f"Download all {len(shown):,} records (CSV)", lambda: _csv(shown), file_name="forqen_transactions.csv",
+            tr("finance.transactions.download_all_records_csv", shown=len(shown)), lambda: _csv(shown), file_name="forqen_transactions.csv",
             mime="text/csv", icon=":material/download:",
         )  # fmt: skip  (the file is made only when the button is clicked)
     else:
-        empty_state("No transactions match", "Change the filters or search text.", glyph="⌕")
+        empty_state(tr("finance.transactions.no_transactions_match"), tr("finance.transactions.change_the_filters_or_search_text"), glyph="⌕")
 
     _classify_section(services, ctx, txns)
     _import_history(services, ctx)

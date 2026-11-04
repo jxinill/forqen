@@ -7,6 +7,8 @@ is deleted with the business, without Inventory importing Finance code or writin
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from typing import Protocol
 
 from forqen.errors import ValidationError
@@ -25,7 +27,7 @@ class NoDocumentArchive:
     """Used when no module keeps documents."""
 
     def keep(self, ctx: BusinessContext, file_name: str, data: bytes, extension: str, sha256: str) -> int:
-        raise ValidationError("Documents are not available in this copy of Forqen.")
+        raise ValidationError(tr("services.document_archive.documents_are_not_available_in_this"))
 
 
 __all__ = ["DocumentArchive", "NoDocumentArchive"]

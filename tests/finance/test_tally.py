@@ -15,13 +15,14 @@ from forqen.ai.fake import FakeProvider
 from forqen.app_factory import build_services
 from forqen.config import Environment, Settings
 from forqen.data.repositories import MembershipRepository
-from forqen.errors import PermissionDeniedError, ValidationError
+from forqen.errors import NotFoundError, PermissionDeniedError, ValidationError
 from forqen.models.business import BusinessProfileInput, BusinessType, InvoiceProfile
 from forqen.models.identity import Role as MemberRole
 from forqen.models.parties import ProductDraft, ProductKind, Unit
 from forqen.modules.finance.models import InvoiceDraft, TransactionSource, TransactionType
 from forqen.modules.finance.tally.parser import MAX_ELEMENTS, MAX_FILE_BYTES, parse_tally
 from forqen.modules.finance.tally.plan import Base, JournalChoice, LedgerMap, Role, Status
+from forqen.modules.finance.tally.service import UndoBlocked
 
 from . import tally_xml as x
 
@@ -667,3 +668,216 @@ def test_the_page_shows_the_help_and_the_dry_run_and_imports_only_on_the_button(
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["fq_invoices"] == 3
     assert any("lines differ" in w.value for w in at.warning)  # the journal and the unknown type
+
+
+# ------------------------------------------------------------------ opening balances
+
+
+def opening_file(*extra):
+    return x.file_bytes(x.period_header(), *x.openings(), *extra)
+
+
+def test_opening_balances_show_in_the_dry_run_with_what_they_become(app):
+    ctx = business(app)
+    _, _, plan = run(app, ctx, opening_file())
+    rows = {r.base: r for r in plan.rows()}
+    assert (rows["Opening balance"].in_file, rows["Opening balance"].in_file_paise) == (3, 4500_00)  # two for Asha (a bill and the rest), one for Ravi
+    assert (rows["Opening bank and cash"].in_file, rows["Opening bank and cash"].in_file_paise) == (2, 42500_00)
+    assert "opening invoice" in rows["Opening balance"].creates and "opening bill" in rows["Opening balance"].creates
+    assert app.finance.invoices(ctx) == [] and app.finance.bills(ctx) == []
+
+
+def test_opening_invoices_and_bills_keep_their_numbers_and_dates_and_never_count_as_revenue_or_expense(app):
+    ctx = business(app)
+    imported(app, ctx, opening_file())
+    invoices = {v.invoice.invoice_number: v.invoice for v in app.finance.invoices(ctx)}
+    assert invoices["OLD-1"].opening and invoices["OLD-1"].amount_paise == 2000_00 and invoices["OLD-1"].issue_date == date(2026, 3, 15) and invoices["OLD-1"].due_date == date(2026, 4, 14)
+    assert invoices["OB-Asha Stores"].amount_paise == 1000_00 and invoices["OB-Asha Stores"].issue_date == date(2026, 4, 1)
+    [bill] = [v.bill for v in app.finance.bills(ctx)]
+    assert (bill.bill_number, bill.amount_paise, bill.bill_date, bill.notes, bill.opening) == ("RW-9", 1500_00, date(2026, 3, 20), "Opening balance from Tally", True)
+    totals = app.finance.overview(ctx).totals
+    assert (totals.revenue_paise, totals.expenses_paise) == (0, 0) and app.finance.transactions(ctx) == []
+    assert app.tally.opening_invoices(ctx) == {i.id for i in invoices.values()}
+
+
+def test_the_ca_pack_registers_leave_out_opening_balances(app):
+    from forqen.modules.finance.ca_pack import PeriodKind, period_containing
+
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.opening_ledger("Asha Stores", "Sundry Debtors", -2000_00, (("OLD-2", "20261001", "", -2000_00),))))
+    pack = app.ca_pack.build(ctx, period_containing(PeriodKind.QUARTER, date(2026, 10, 5), ctx.business.fy_start_month))
+    assert not pack.sales and "OLD-2" in str(pack)  # not a sale of the period, still owed at its end
+
+
+def test_a_receipt_settles_an_opening_bill_by_its_original_number(app):
+    ctx = business(app)
+    body = x.entry("Asha Stores", 500_00, (("OLD-1", "Agst Ref", 500_00),)) + x.entry("SBI Current", -500_00)
+    imported(app, ctx, opening_file(x.voucher("g-o1", "Receipt", "R-50", "20260410", "Asha Stores", body)))
+    invoice = next(v.invoice for v in app.finance.invoices(ctx) if v.invoice.invoice_number == "OLD-1")
+    assert invoice.paid_paise == 500_00 and app.finance.overview(ctx).totals.revenue_paise == 500_00
+
+
+def test_bank_and_cash_openings_start_the_forecast_only_with_nothing_better(app):
+    ctx = business(app)
+    imported(app, ctx, opening_file())
+    start = app.forecast.starting_balance(ctx)
+    assert (start.amount_paise, start.source, start.as_of) == (42500_00, "tally", date(2026, 4, 1)) and "Opening balance from Tally" in start.detail and "SBI Current" in start.detail
+    assert app.forecast.forecast(ctx, 30) is not None
+    app.forecast.enter_balance(ctx, bank_paise=100_00, cash_paise=0, as_of=date(2026, 1, 1))
+    assert app.forecast.starting_balance(ctx).source == "entered"  # older, and still what the owner said
+
+
+def test_with_no_opening_money_there_is_no_starting_balance(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.sale()))
+    assert app.forecast.starting_balance(ctx) is None
+
+
+def test_opening_balances_reconcile_and_do_not_come_twice(app):
+    ctx = business(app)
+    data = opening_file()
+    imported(app, ctx, data)
+    rows = app.tally.reconciliation(ctx)
+    assert all(r.difference_paise == 0 for r in rows)
+    assert sum(r.tally_paise for r in rows if r.base == "Opening balance") == 4500_00 and sum(r.tally_paise for r in rows if r.base == "Opening bank and cash") == 42500_00
+    before = counts(app, ctx)
+    assert imported(app, ctx, data).created == 0 and counts(app, ctx) == before
+
+
+def test_an_advance_in_an_opening_balance_is_listed_not_created(app):
+    ctx = business(app)
+    data = x.file_bytes(x.opening_ledger("Asha Stores", "Sundry Debtors", 700_00), x.opening_ledger("Ravi Wholesale", "Sundry Creditors", -200_00))
+    _, _, plan = run(app, ctx, data)
+    opening = [p for p in plan.plans if p.base is Base.OPENING]
+    assert {p.status for p in opening} == {Status.REVIEW} and "advance" in opening[0].reason
+
+
+def test_other_ledgers_opening_balances_are_left_in_tally(app):
+    ctx = business(app)
+    _, _, plan = run(app, ctx, x.file_bytes(x.opening_ledger("Owner Money", "Capital Account", 90000_00), x.opening_ledger("Rent", "Indirect Expenses", -10_00)))
+    assert [p for p in plan.plans if p.opening or p.base is Base.OPENING] == []
+
+
+def test_an_unreadable_opening_balance_is_listed(app):
+    ctx = business(app)
+    data = x.file_bytes('<TALLYMESSAGE><LEDGER NAME="Bad Co"><PARENT>Sundry Debtors</PARENT><OPENINGBALANCE>$10 @ 80</OPENINGBALANCE></LEDGER></TALLYMESSAGE>')
+    _, _, plan = run(app, ctx, data)
+    assert plan.plans[0].status is Status.SKIPPED and "could not be read" in plan.plans[0].reason
+
+
+# ------------------------------------------------------------------ undoing an import
+
+
+def everything(app, ctx):
+    with app.db.transaction() as conn:
+        return {t: conn.execute(f"SELECT COUNT(*) FROM {t} WHERE business_id = ?", (ctx.business.id,)).fetchone()[0]  # noqa: S608
+                for t in ("finance_invoices", "finance_bills", "finance_transactions", "finance_invoice_payments", "finance_bill_payments", "sales_orders", "inventory_purchases", "customers", "suppliers", "products",
+                          "finance_documents", "finance_tally_vouchers", "finance_tally_records", "finance_tally_lines", "finance_tally_imports", "finance_import_batches")}  # fmt: skip
+
+
+def test_undo_removes_everything_the_import_created_and_is_audit_logged(app):
+    ctx = business(app)
+    before = everything(app, ctx)
+    data = opening_file(*x.all_vouchers())
+    imported(app, ctx, data)
+    assert everything(app, ctx)["finance_tally_records"] > 0
+    [record] = app.tally.imports(ctx)
+    assert app.tally.undo_blockers(ctx, record.id) == []
+    assert app.tally.undo(ctx, record.id) > 0
+    assert everything(app, ctx) == before
+    assert not list((app.settings.database_path.parent / "documents" / ctx.business.id).glob("*.xml"))
+    assert "finance.tally_import_undone" in {e.action for e in app.businesses.recent_activity(ctx, limit=30)}
+    assert app.forecast.starting_balance(ctx) is None
+
+
+def test_after_undo_the_same_file_can_be_imported_again(app):
+    ctx = business(app)
+    data = x.file_bytes(x.sale(), x.receipt())
+    imported(app, ctx, data)
+    app.tally.undo(ctx, app.tally.imports(ctx)[0].id)
+    assert imported(app, ctx, data).created == 2 and app.finance.invoices(ctx)[0].invoice.paid_paise == 700_00
+
+
+def test_undo_is_refused_when_a_later_import_paid_what_it_created(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.sale()), name="a.xml")
+    imported(app, ctx, x.file_bytes(x.sale(), x.receipt()), name="b.xml")
+    first = app.tally.imports(ctx)[-1]
+    with pytest.raises(UndoBlocked) as blocked:
+        app.tally.undo(ctx, first.id)
+    assert any("S-101" in b and "payment" in b for b in blocked.value.blockers)
+    assert len(app.finance.invoices(ctx)) == 1
+    app.tally.undo(ctx, app.tally.imports(ctx)[0].id)  # the later one first, then it can go
+    app.tally.undo(ctx, app.tally.imports(ctx)[0].id)
+    assert app.finance.invoices(ctx) == []
+
+
+def test_undo_is_refused_when_a_bill_was_paid_by_hand_and_lists_it(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.purchase()))
+    app.finance.add_transaction(ctx, {"date": "05/10/2026", "type": "Expense", "amount": "100", "category": "Stock purchases", "description": "NEFT"})
+    bill = app.finance.bills(ctx)[0].bill
+    app.finance.link_bill_transaction(ctx, bill.id, app.finance.transactions(ctx)[0].id)
+    blockers = app.tally.undo_blockers(ctx, app.tally.imports(ctx)[0].id)
+    assert any("P-1" in b and "payment on the bill" in b for b in blockers)
+
+
+def test_undo_is_refused_when_a_record_was_edited(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.rent()))
+    t = app.finance.transactions(ctx)[0]
+    app.finance._repo(ctx).reclassify(t.id, TransactionType.EXPENSE, "Something else")
+    blockers = app.tally.undo_blockers(ctx, app.tally.imports(ctx)[0].id)
+    assert blockers and "edited" in blockers[0]
+
+
+def test_undo_is_refused_when_a_customer_it_created_is_used_elsewhere_and_nothing_is_lost(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.plain_sale()))
+    app.finance.create_invoice(ctx, InvoiceDraft("MINE-1", "Sharma Traders", date(2026, 10, 1), date(2026, 10, 30), 5_00))
+    with pytest.raises(UndoBlocked) as blocked:
+        app.tally.undo(ctx, app.tally.imports(ctx)[0].id)
+    assert any("Sharma Traders" in b for b in blocked.value.blockers)
+    assert {v.invoice.invoice_number for v in app.finance.invoices(ctx)} == {"S-102", "MINE-1"}  # rolled back together
+    assert app.tally.imports(ctx)
+
+
+def test_only_owner_and_accountant_may_undo_and_only_in_their_business(app):
+    ctx = business(app)
+    imported(app, ctx, x.file_bytes(x.rent()))
+    record = app.tally.imports(ctx)[0]
+    with pytest.raises(PermissionDeniedError):
+        app.tally.undo(member(app, ctx, MemberRole.VIEWER), record.id)
+    with pytest.raises(NotFoundError):
+        app.tally.undo(business(app), record.id)
+    assert app.tally.imports(ctx)
+
+
+# ------------------------------------------------------------------ nothing new, and progress
+
+
+def test_nothing_new_writes_nothing_and_adds_no_history(app):
+    ctx = business(app)
+    data = x.file_bytes(x.rent())
+    imported(app, ctx, data)
+    _, _, plan = run(app, ctx, data)
+    assert not plan.has_work
+    assert imported(app, ctx, data).created == 0 and len(app.tally.imports(ctx)) == 1
+
+
+def test_progress_counts_to_the_total(app):
+    ctx = business(app)
+    upload, maps, _ = run(app, ctx, x.file_bytes(x.rent(), x.contra(), x.sale()))
+    seen = []
+    app.tally.confirm(ctx, upload, maps, on_progress=lambda done, total: seen.append((done, total)))
+    assert seen == [(1, 3), (2, 3), (3, 3)]
+
+
+def test_atomic_rolls_back_across_repositories(app):
+    ctx = business(app)
+    with pytest.raises(RuntimeError):
+        with app.db.atomic():
+            app.finance.create_invoice(ctx, InvoiceDraft("ATOMIC-1", "Someone", date(2026, 10, 1), date(2026, 10, 30), 5_00))
+            raise RuntimeError
+    assert app.finance.invoices(ctx) == []
+

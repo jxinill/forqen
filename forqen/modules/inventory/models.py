@@ -7,6 +7,8 @@ checked here, in code, before anything is saved. Counts are only ever added: a r
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import hashlib
 from dataclasses import dataclass, replace
 from datetime import date
@@ -22,26 +24,26 @@ MAX_REFERENCE = 60
 MAX_NOTE = 200
 
 
-def parse_quantity(value: object, *, allow_zero: bool = False, allow_negative: bool = False, label: str = "Quantity") -> Decimal:
+def parse_quantity(value: object, *, allow_zero: bool = False, allow_negative: bool = False, label: str = lt("inventory.models.quantity")) -> Decimal:
     """A Decimal quantity with at most 3 decimal places. Floats are refused so binary rounding never sneaks in."""
     if isinstance(value, float):
-        raise ValidationError(f"{label} must be given as text or Decimal, not a float.")
+        raise ValidationError(tr("inventory.models.must_be_given_as_text_or", label=label))
     if isinstance(value, bool):
-        raise ValidationError(f"{label} must be a number.")
+        raise ValidationError(tr("inventory.models.must_be_a_number", label=label))
     try:
         quantity = value if isinstance(value, Decimal) else Decimal(str(value).strip().replace(",", ""))
     except (InvalidOperation, ValueError) as exc:
-        raise ValidationError(f"{label} “{value}” is not a number.") from exc
+        raise ValidationError(tr("inventory.models.is_not_a_number", label=label, value=value)) from exc
     if not quantity.is_finite():
-        raise ValidationError(f"{label} must be a number.")
+        raise ValidationError(tr("inventory.models.must_be_a_number", label=label))
     if quantity < 0 and not allow_negative:
-        raise ValidationError(f"{label} cannot be negative.")
+        raise ValidationError(tr("inventory.models.cannot_be_negative", label=label))
     if quantity == 0 and not allow_zero:
-        raise ValidationError(f"{label} must not be zero." if allow_negative else f"{label} must be more than zero.")
+        raise ValidationError(tr("inventory.models.must_not_be_zero", label=label) if allow_negative else tr("inventory.models.must_be_more_than_zero", label=label))
     if abs(quantity) > MAX_QUANTITY:
-        raise ValidationError(f"{label} is unrealistically large.")
+        raise ValidationError(tr("inventory.models.is_unrealistically_large", label=label))
     if quantity.as_tuple().exponent < -3:
-        raise ValidationError(f"{label} can have at most 3 decimal places.")
+        raise ValidationError(tr("inventory.models.can_have_at_most_3_decimal", label=label))
     # Whole numbers without an exponent: Decimal("60").normalize() would give 6E+1.
     return quantity.quantize(Decimal(1)) if quantity == quantity.to_integral_value() else quantity.normalize()
 
@@ -77,18 +79,17 @@ class PurchaseLineDraft:
         name = clean_name(self.product_name)
         batch = clean_name(self.batch_ref)
         if len(batch) > MAX_REFERENCE:
-            raise ValidationError(f"{name}: batch reference must be at most {MAX_REFERENCE} characters.")
+            raise ValidationError(tr("inventory.models.batch_reference_must_be_at_most", name=name, MAX_REFERENCE=MAX_REFERENCE))
         if self.expiry_date is not None and not isinstance(self.expiry_date, date):
-            raise ValidationError(f"{name}: expiry date is not a date.")
+            raise ValidationError(tr("inventory.models.expiry_date_is_not_a_date", name=name))
         if not name:
-            raise ValidationError("Each purchase line needs a product.")
+            raise ValidationError(tr("inventory.models.each_purchase_line_needs_a_product"))
         quantity = parse_quantity(self.quantity)
         if not (_money_ok(self.unit_cost_paise) and _money_ok(self.line_total_paise)):
-            raise ValidationError("Costs must be zero or more, in whole paise.")
+            raise ValidationError(tr("inventory.models.costs_must_be_zero_or_more"))
         expected = line_total(quantity, self.unit_cost_paise)
         if self.line_total_paise != expected and not self.total_is_given:
-            raise ValidationError(f"{name}: line total {rupees_text(self.line_total_paise)} does not equal quantity × unit cost "
-                                  f"({rupees_text(expected)}).")  # fmt: skip
+            raise ValidationError(tr("inventory.models.line_total_does_not_equal_quantity", name=name, line_total_paise=rupees_text(self.line_total_paise), expected=rupees_text(expected)))  # fmt: skip
         return replace(self, product_name=name, quantity=quantity, unit=Unit(self.unit), batch_ref=batch)
 
 
@@ -103,27 +104,26 @@ class PurchaseDraft:
 
     def validated(self) -> PurchaseDraft:
         if self.payment_method not in PAYMENT_METHODS:
-            raise ValidationError("Say whether it was paid in cash or by bank.")
+            raise ValidationError(tr("inventory.models.say_whether_it_was_paid_in"))
         if not isinstance(self.purchase_date, date):
-            raise ValidationError("A purchase needs a date.")
+            raise ValidationError(tr("inventory.models.a_purchase_needs_a_date"))
         if not _money_ok(self.total_paise):
-            raise ValidationError("Purchase total must be zero or more, in whole paise.")
+            raise ValidationError(tr("inventory.models.purchase_total_must_be_zero_or"))
         reference = clean_name(self.reference)
         if len(reference) > MAX_REFERENCE:
-            raise ValidationError(f"Purchase reference must be at most {MAX_REFERENCE} characters.")
+            raise ValidationError(tr("inventory.models.purchase_reference_must_be_at_most", MAX_REFERENCE=MAX_REFERENCE))
         supplier = clean_name(self.supplier_name)
         if len(supplier) > 120:
-            raise ValidationError("Supplier name must be at most 120 characters.")
+            raise ValidationError(tr("inventory.models.supplier_name_must_be_at_most"))
         if not self.lines:
-            raise ValidationError("A purchase needs at least one line (product, quantity and cost).")
+            raise ValidationError(tr("inventory.models.a_purchase_needs_at_least_one"))
         lines = tuple(line.validated() for line in self.lines)
         for line in lines:
             if line.expiry_date is not None and line.expiry_date < self.purchase_date:
-                raise ValidationError(f"{line.product_name}: the expiry date {line.expiry_date:%d %b %Y} is before the purchase date.")
+                raise ValidationError(tr("inventory.models.the_expiry_date_is_before_the", product_name=line.product_name, expiry_date=line.expiry_date))
         lines_sum = sum(line.line_total_paise for line in lines)
         if lines_sum != self.total_paise:
-            raise ValidationError(f"Purchase total {rupees_text(self.total_paise)} does not equal the sum of its lines "
-                                  f"({rupees_text(lines_sum)}).")  # fmt: skip
+            raise ValidationError(tr("inventory.models.purchase_total_does_not_equal_the", total_paise=rupees_text(self.total_paise), lines_sum=rupees_text(lines_sum)))  # fmt: skip
         return replace(self, reference=reference, supplier_name=supplier, lines=lines)
 
     def fingerprint(self) -> str:
@@ -190,10 +190,10 @@ class CountDraft:
     def validated(self) -> CountDraft:
         name = clean_name(self.product_name)
         if not name:
-            raise ValidationError("Each count needs a product.")
+            raise ValidationError(tr("inventory.models.each_count_needs_a_product"))
         if not isinstance(self.count_date, date):
-            raise ValidationError("Each count needs a date.")
-        quantity = parse_quantity(self.counted_quantity, allow_zero=True, label="Counted quantity")
+            raise ValidationError(tr("inventory.models.each_count_needs_a_date"))
+        quantity = parse_quantity(self.counted_quantity, allow_zero=True, label=tr("inventory.models.counted_quantity"))
         return replace(self, product_name=name, counted_quantity=quantity, unit=Unit(self.unit))
 
     def fingerprint(self) -> str:
@@ -228,8 +228,8 @@ class AdjustmentReason(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"damaged": "Damaged", "expired": "Expired", "lost_or_stolen": "Lost or stolen",
-                "returned_to_supplier": "Returned to supplier", "correction": "Correction", "other": "Other"}[self.value]  # fmt: skip
+        return {"damaged": tr("inventory.models.damaged"), "expired": tr("inventory.models.expired"), "lost_or_stolen": tr("inventory.models.lost_or_stolen"),
+                "returned_to_supplier": tr("inventory.models.returned_to_supplier"), "correction": tr("inventory.models.correction"), "other": tr("inventory.models.other")}[self.value]  # fmt: skip
 
     @property
     def only_reduces(self) -> bool:
@@ -248,21 +248,21 @@ class AdjustmentDraft:
 
     def validated(self) -> AdjustmentDraft:
         if self.reason is None or not str(self.reason):
-            raise ValidationError("Choose a reason for the adjustment.")
+            raise ValidationError(tr("inventory.models.choose_a_reason_for_the_adjustment"))
         try:
             reason = AdjustmentReason(self.reason)
         except ValueError as exc:
-            raise ValidationError("Choose a reason for the adjustment from the list.") from exc
+            raise ValidationError(tr("inventory.models.choose_a_reason_for_the_adjustment_2")) from exc
         if not isinstance(self.adjustment_date, date):
-            raise ValidationError("An adjustment needs a date.")
-        change = parse_quantity(self.quantity_change, allow_negative=True, label="Quantity change")
+            raise ValidationError(tr("inventory.models.an_adjustment_needs_a_date"))
+        change = parse_quantity(self.quantity_change, allow_negative=True, label=tr("inventory.models.quantity_change"))
         note = " ".join((self.note or "").split())
         if reason is AdjustmentReason.OTHER and not note:
-            raise ValidationError("Add a note explaining the adjustment when the reason is “Other”.")
+            raise ValidationError(tr("inventory.models.add_a_note_explaining_the_adjustment"))
         if len(note) > MAX_NOTE:
-            raise ValidationError(f"The note must be at most {MAX_NOTE} characters.")
+            raise ValidationError(tr("inventory.models.the_note_must_be_at_most", MAX_NOTE=MAX_NOTE))
         if reason.only_reduces and change > 0:
-            raise ValidationError(f"“{reason.label}” can only reduce stock: enter a negative quantity change.")
+            raise ValidationError(tr("inventory.models.can_only_reduce_stock_enter_a", label=reason.label))
         return replace(self, reason=reason, quantity_change=change, note=note)
 
 

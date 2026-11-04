@@ -9,6 +9,8 @@ bills never changes revenue, expenses or profit.
 
 from __future__ import annotations
 
+from forqen.i18n import reads_any_language, tr
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -50,10 +52,11 @@ class BillCategory(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"stock_purchases": "Stock purchases", "rent": "Rent", "utilities": "Utilities", "transport": "Transport",
-                "services": "Services", "other": "Other"}[self.value]  # fmt: skip
+        return {"stock_purchases": tr("finance.bills.stock_purchases"), "rent": tr("finance.bills.rent"), "utilities": tr("finance.bills.utilities"), "transport": tr("finance.bills.transport"),
+                "services": tr("finance.bills.services"), "other": tr("finance.bills.other")}[self.value]  # fmt: skip
 
     @classmethod
+    @reads_any_language
     def parse(cls, text: object) -> BillCategory | None:
         key = " ".join(str(text or "").lower().replace("_", " ").split())
         if not key:
@@ -71,7 +74,7 @@ class BillStatus(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"unpaid": "Unpaid", "part_paid": "Part paid", "paid": "Paid", "overdue": "Overdue"}[self.value]
+        return {"unpaid": tr("finance.bills.unpaid"), "part_paid": tr("finance.bills.part_paid"), "paid": tr("finance.bills.paid"), "overdue": tr("finance.bills.overdue")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -95,23 +98,22 @@ class BillDraft:
     def _validated_tax(self, errors: list[str]) -> tuple[int | None, int | None, int | None, int | None]:
         taxes = (self.cgst_paise, self.sgst_paise, self.igst_paise)
         if not isinstance(self.round_off_paise, int) or isinstance(self.round_off_paise, bool) or abs(self.round_off_paise) > MAX_ROUND_OFF_PAISE:
-            errors.append("Round off must be between −₹1 and +₹1.")
+            errors.append(tr("finance.bills.round_off_must_be_between_1"))
             return None, None, None, None
         if self.taxable_paise is None:
             if any(t for t in taxes) or self.round_off_paise:
-                errors.append("Enter the taxable value as well as the tax and round off, or leave them all empty.")
+                errors.append(tr("finance.bills.enter_the_taxable_value_as_well"))
             return None, None, None, None
         values = (self.taxable_paise, *(t or 0 for t in taxes))
         if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in values):
-            errors.append("Taxable value and GST amounts cannot be negative.")
+            errors.append(tr("finance.bills.taxable_value_and_gst_amounts_cannot"))
             return None, None, None, None
         taxable, cgst, sgst, igst = values
         if igst and (cgst or sgst):
-            errors.append("A bill has either CGST and SGST (same state) or IGST (another state), not both.")
+            errors.append(tr("finance.bills.a_bill_has_either_cgst_and"))
         if isinstance(self.amount_paise, int) and taxable + cgst + sgst + igst + self.round_off_paise != self.amount_paise:
             difference = self.amount_paise - (taxable + cgst + sgst + igst + self.round_off_paise)
-            errors.append(f"Taxable value plus GST plus round off must equal the bill amount ({format_inr(self.amount_paise, decimals=2)}); "
-                          f"they are {format_inr(abs(difference), decimals=2)} {'short' if difference > 0 else 'over'}.")
+            errors.append(tr("finance.bills.taxable_value_plus_gst_plus_round", amount_paise=format_inr(self.amount_paise, decimals=2), difference=format_inr(abs(difference), decimals=2), value='short' if difference > 0 else 'over'))
         return taxable, cgst, sgst, igst
 
     def validated(self, today: date) -> BillDraft:
@@ -119,27 +121,27 @@ class BillDraft:
         number = " ".join((self.bill_number or "").split())
         errors = []
         if not supplier:
-            errors.append("Supplier is required.")
+            errors.append(tr("finance.bills.supplier_is_required"))
         if not number:
-            errors.append("Bill number is required.")
+            errors.append(tr("finance.bills.bill_number_is_required"))
         elif len(number) > NUMBER_MAX:
-            errors.append(f"Bill number can be at most {NUMBER_MAX} characters.")
+            errors.append(tr("finance.bills.bill_number_can_be_at_most", NUMBER_MAX=NUMBER_MAX))
         if not isinstance(self.bill_date, date) or not isinstance(self.due_date, date):
-            errors.append("Bill date and due date are required.")
+            errors.append(tr("finance.bills.bill_date_and_due_date_are"))
         else:
             if self.bill_date > today:
-                errors.append("The bill date cannot be in the future.")
+                errors.append(tr("finance.bills.the_bill_date_cannot_be_in"))
             if self.due_date < self.bill_date:
-                errors.append("The due date cannot be before the bill date.")
+                errors.append(tr("finance.bills.the_due_date_cannot_be_before"))
         if not isinstance(self.amount_paise, int) or isinstance(self.amount_paise, bool) or self.amount_paise <= 0:
-            errors.append("Amount must be more than zero.")
+            errors.append(tr("finance.bills.amount_must_be_more_than_zero"))
         notes = (self.notes or "").strip()
         if len(notes) > NOTES_MAX:
-            errors.append(f"Notes can be at most {NOTES_MAX} characters.")
+            errors.append(tr("finance.bills.notes_can_be_at_most_characters", NOTES_MAX=NOTES_MAX))
         try:
             gstin = normalise_gstin(self.supplier_gstin)
         except ValidationError as exc:
-            errors.append(f"Supplier GSTIN: {exc.user_message}")
+            errors.append(tr("finance.bills.supplier_gstin_2", user_message=exc.user_message))
             gstin = ""
         taxable, cgst, sgst, igst = self._validated_tax(errors)
         if errors:
@@ -168,6 +170,7 @@ class Bill:
     sgst_paise: int | None = None
     igst_paise: int | None = None
     round_off_paise: int = 0
+    opening: bool = False  # brought forward from Tally: owed from before the period, never this period's purchase
 
     @property
     def tax_recorded(self) -> bool:

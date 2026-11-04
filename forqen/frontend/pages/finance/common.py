@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
+from forqen.i18n import lt
+
 import base64
 import json
 from datetime import date
@@ -26,14 +30,13 @@ from ...design.formatting import md
 from ...state import flash
 
 DISCLAIMER = (
-    "A management overview calculated from the records you import. It is not a formal accounting "
-    "statement, and Forqen does not check GST or other tax compliance. Confirm figures with your accountant."
+    lt("finance.common.a_management_overview_calculated_from_the")
 )
 
 
 def finance_eyebrow(ctx: BusinessContext | None) -> str:
     """Page eyebrow naming the active business, so it is always clear whose records are shown."""
-    return f"Finance AI · {ctx.business.name}" if ctx else "Finance AI"
+    return tr("finance.common.finance_ai", name=ctx.business.name) if ctx else tr("finance.common.finance_ai_2")
 
 
 def can_edit(ctx: BusinessContext) -> bool:
@@ -42,8 +45,7 @@ def can_edit(ctx: BusinessContext) -> bool:
 
 def read_only_notice(ctx: BusinessContext) -> None:
     st.info(
-        f"You have view-only access to finance as **{ctx.role.label}**. "
-        "Owners and Accountants can import records and manage invoices.",
+        tr("finance.common.you_have_view_only_access_to", label=ctx.role.label),
         icon=":material/lock:",
     )
 
@@ -52,27 +54,25 @@ def demo_banner(services: AppServices, ctx: BusinessContext, state: FinanceDataS
     if not state.has_demo:
         return
     notice(
-        "The finance records here are synthetic DEMO DATA for a fictional business, not real figures. "
-        "Remove them before adding your own records.",
-        title="DEMO DATA",
+        tr("finance.common.the_finance_records_here_are_synthetic"),
+        title=tr("finance.common.demo_data"),
         tone="warning",
     )
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
         from ..sample_ui import SAMPLE_KEEPS
 
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx):
         remove_demo_button(services, ctx, key=key)
 
 
 def remove_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
-    with st.popover("Remove demo data", icon=":material/delete:"):
-        st.write("This deletes every DEMO DATA record for this business: transactions, invoices, sales orders and the demo "
-                 "customers and products. Your own records are not affected.")
-        if st.button("Yes, remove demo data", key=f"{key}_confirm_remove_demo", type="primary"):
-            with st.spinner("Removing demo data…"):
+    with st.popover(tr("finance.common.remove_demo_data"), icon=":material/delete:"):
+        st.write(tr("finance.common.this_deletes_every_demo_data_record"))
+        if st.button(tr("finance.common.yes_remove_demo_data"), key=f"{key}_confirm_remove_demo", type="primary"):
+            with st.spinner(tr("finance.common.removing_demo_data")):
                 remove_demo(services, ctx)
-            flash("Demo data removed.")
+            flash(tr("finance.common.demo_data_removed"))
             st.rerun()
 
 
@@ -85,15 +85,14 @@ def load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -
 
 def _load_demo_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
     if st.button(
-        "Load DEMO DATA",
+        tr("finance.common.load_demo_data"),
         key=key,
         icon=":material/science:",
-        help="Adds 12 months of synthetic finance and sales records suited to this type of business, all labelled DEMO DATA. "
-        "You can remove them at any time.",
+        help=tr("finance.common.adds_12_months_of_synthetic_finance"),
     ):
-        with st.spinner("Loading demo data…"):
+        with st.spinner(tr("finance.common.loading_demo_data")):
             result = load_demo(services, ctx)
-        flash(f"Loaded DEMO DATA: {result.transactions} transactions, {result.invoices} invoices and {result.orders} sales orders.")
+        flash(tr("finance.common.loaded_demo_data_transactions_invoices_and", transactions=result.transactions, invoices=result.invoices, orders=result.orders))
         st.rerun()
 
 
@@ -101,9 +100,9 @@ def demo_block_notice(services: AppServices, ctx: BusinessContext, *, key: str) 
     if ctx.business.is_sample:
         from ..sample_ui import sample_notice
 
-        sample_notice("import your own records")
+        sample_notice(tr("finance.common.import_your_own_records"))
         return
-    notice(DEMO_BLOCK_MESSAGE, title="DEMO DATA loaded", tone="warning")
+    notice(DEMO_BLOCK_MESSAGE, title=tr("finance.common.demo_data_loaded"), tone="warning")
     remove_demo_button(services, ctx, key=key)
 
 
@@ -127,7 +126,7 @@ def filter_bar(
 
     # Keyed by the data range, so the default range follows newly imported data.
     period = columns[0].date_input(
-        "Date range",
+        tr("finance.common.date_range"),
         value=(low, high),
         min_value=low,
         max_value=high,
@@ -142,14 +141,14 @@ def filter_bar(
 
     cat_key = f"{key}_categories"
     _clean_multiselect(cat_key, categories)
-    chosen = columns[1].multiselect("Categories", categories, key=cat_key, placeholder="All categories")
+    chosen = columns[1].multiselect(tr("finance.common.categories"), categories, key=cat_key, placeholder=tr("finance.common.all_categories"))
 
     types: list[TransactionType] = []
     if with_types:
         type_key = f"{key}_types"
         _clean_multiselect(type_key, list(TransactionType))
         types = columns[2].multiselect(
-            "Transaction types", list(TransactionType), key=type_key, format_func=lambda t: t.label, placeholder="All types"
+            tr("finance.common.transaction_types"), list(TransactionType), key=type_key, format_func=lambda t: str(t.label), placeholder=tr("finance.common.all_types")
         )
     return TransactionFilter(start, end, frozenset(chosen), frozenset(types))
 
@@ -157,7 +156,7 @@ def filter_bar(
 def period_label(flt: TransactionFilter) -> str:
     if flt.start and flt.end:
         return f"{flt.start:%d %b %Y} – {flt.end:%d %b %Y}"
-    return "All dates"
+    return tr("finance.common.all_dates")
 
 
 def money(paise: int, decimals: int | None = None) -> str:
@@ -167,15 +166,15 @@ def money(paise: int, decimals: int | None = None) -> str:
 
 
 EFFECT_SHORT = {
-    ProfitEffect.REVENUE: "+ Revenue",
-    ProfitEffect.REVENUE_REDUCTION: "− Revenue",
-    ProfitEffect.EXPENSE: "+ Expenses",
-    ProfitEffect.EXPENSE_REDUCTION: "− Expenses",
-    ProfitEffect.EXCLUDED: "Not in profit",
+    ProfitEffect.REVENUE: lt("finance.common.revenue"),
+    ProfitEffect.REVENUE_REDUCTION: lt("finance.common.revenue_2"),
+    ProfitEffect.EXPENSE: lt("finance.common.expenses"),
+    ProfitEffect.EXPENSE_REDUCTION: lt("finance.common.expenses_2"),
+    ProfitEffect.EXCLUDED: lt("finance.common.not_in_profit"),
 }
 
 
-def share_file_button(data: bytes, file_name: str, mime: str, label: str = "Share") -> None:
+def share_file_button(data: bytes, file_name: str, mime: str, label: str = lt("finance.common.share")) -> None:
     """A button that opens the phone's share sheet with the file (Web Share API). Where the browser cannot share files
     (most desktop browsers), it says so and the user downloads instead."""
     encoded = base64.b64encode(data).decode()
@@ -203,27 +202,25 @@ def link_suggestions_panel(services: AppServices, ctx: BusinessContext, kind: st
         return
     what = "invoice" if kind == "invoice" else "bill"
     with st.container(border=True, key=f"fq-links-{kind}"):
-        st.markdown(f"**Suggested payment links ({len(suggestions)})**")
-        st.caption(f"These transactions name one of your {what}s, for no more than is still due. Forqen never links them on its own.")
+        st.markdown(tr("finance.common.suggested_payment_links", suggestions=len(suggestions)))
+        st.caption(tr("finance.common.these_transactions_name_one_of_your", what=what))
         editable = can_edit(ctx)
         for s in suggestions[:10]:
             text, link, skip = st.columns([6, 1, 1.4], vertical_alignment="center")
-            text.markdown(f"{s.transaction.date:%d %b %Y} · {md(s.transaction.description)} · **{format_inr(s.amount_paise, decimals=2)}**  \n"
-                          f"May pay {what} **{md(s.number)}** ({md(s.party)}), "
-                          f"{format_inr(s.outstanding_paise, decimals=2)} still due")  # fmt: skip
+            text.markdown(tr("finance.common.may_pay_still_due", date=s.transaction.date, description=md(s.transaction.description), amount_paise=format_inr(s.amount_paise, decimals=2), what=what, number=md(s.number), party=md(s.party), outstanding_paise=format_inr(s.outstanding_paise, decimals=2)))  # fmt: skip
             if not editable:
                 continue
-            if link.button("Link", key=f"fq_link_{s.key}", type="primary"):
+            if link.button(tr("finance.common.link"), key=f"fq_link_{s.key}", type="primary"):
                 try:
                     services.finance.accept_link(ctx, s.kind, s.transaction.id, s.target_id)
                 except ForqenError as exc:
                     st.error(exc.user_message, icon=":material/error:")
                 else:
-                    flash(f"Linked {format_inr(s.amount_paise, decimals=2)} to {what} {s.number}.")
+                    flash(tr("finance.common.linked_to", amount_paise=format_inr(s.amount_paise, decimals=2), what=what, number=s.number))
                     st.rerun()
-            if skip.button("Not this one", key=f"fq_skip_{s.key}"):
+            if skip.button(tr("finance.common.not_this_one"), key=f"fq_skip_{s.key}"):
                 services.finance.dismiss_link(ctx, s.kind, s.transaction.id, s.target_id)
-                flash("Suggestion hidden. It will not be shown again.")
+                flash(tr("finance.common.suggestion_hidden_it_will_not_be"))
                 st.rerun()
         if len(suggestions) > 10:
-            st.caption(f"{len(suggestions) - 10} more after these.")
+            st.caption(tr("finance.common.more_after_these", value=len(suggestions) - 10))

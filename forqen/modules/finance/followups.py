@@ -10,6 +10,8 @@ enough history to say anything.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -25,9 +27,8 @@ from .models import Payment
 
 NOTE_MAX = 500
 MIN_PAID_INVOICES = 3  # payment behaviour needs at least this many fully paid invoices
-RANKING_RULE = ("Customers are ranked by how long their oldest overdue invoice is past due (over 60 days first, then 31 "
-                "to 60, then 1 to 30), and within each group by the amount overdue, largest first.")  # fmt: skip
-BUCKETS = {3: "Over 60 days", 2: "31 to 60 days", 1: "1 to 30 days"}
+RANKING_RULE = (lt("finance.followups.customers_are_ranked_by_how_long"))  # fmt: skip
+BUCKETS = {3: lt("finance.followups.over_60_days"), 2: lt("finance.followups.31_to_60_days"), 1: lt("finance.followups.1_to_30_days")}
 
 
 class FollowUpKind(StrEnum):
@@ -38,7 +39,7 @@ class FollowUpKind(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"whatsapp_opened": "Reminder opened in WhatsApp", "call": "Call", "visit": "Visit", "other": "Other"}[self.value]
+        return {"whatsapp_opened": tr("finance.followups.reminder_opened_in_whatsapp"), "call": tr("finance.followups.call"), "visit": tr("finance.followups.visit"), "other": tr("finance.followups.other")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -55,14 +56,14 @@ class FollowUpDraft:
     def validated(self, today: date) -> FollowUpDraft:
         name = " ".join((self.customer_name or "").split())
         if not name:
-            raise ValidationError("Choose the customer this follow-up is about.")
+            raise ValidationError(tr("finance.followups.choose_the_customer_this_follow_up"))
         if self.followup_date > today:
-            raise ValidationError("A follow-up cannot be dated in the future.")
+            raise ValidationError(tr("finance.followups.a_follow_up_cannot_be_dated"))
         note = (self.note or "").strip()
         if len(note) > NOTE_MAX:
-            raise ValidationError(f"The note can be at most {NOTE_MAX} characters.")
+            raise ValidationError(tr("finance.followups.the_note_can_be_at_most", NOTE_MAX=NOTE_MAX))
         if self.promised_date is not None and self.promised_date < self.followup_date:
-            raise ValidationError("A promised payment date cannot be before the follow-up.")
+            raise ValidationError(tr("finance.followups.a_promised_payment_date_cannot_be"))
         return FollowUpDraft(name, FollowUpKind(self.kind), self.followup_date, note, self.promised_date, self.customer_id,
                              self.invoice_id, bool(self.sent))  # fmt: skip
 
@@ -82,7 +83,7 @@ class FollowUp:
 
     @property
     def label(self) -> str:
-        return "Reminder sent on WhatsApp" if self.kind is FollowUpKind.WHATSAPP_OPENED and self.sent else self.kind.label
+        return tr("finance.followups.reminder_sent_on_whatsapp") if self.kind is FollowUpKind.WHATSAPP_OPENED and self.sent else self.kind.label
 
 
 def customer_key(customer_id: int | None, customer_name: str) -> str:
@@ -117,7 +118,7 @@ class CollectionRow:
 
     @property
     def bucket_label(self) -> str:
-        return BUCKETS[self.bucket]
+        return str(BUCKETS[self.bucket])
 
     @property
     def oldest(self) -> OverdueInvoice:

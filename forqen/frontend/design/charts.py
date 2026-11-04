@@ -19,7 +19,7 @@ AXIS = {"labelColor": LABEL, "titleColor": TITLE, "gridColor": GRID, "domain": F
 def themed(chart: alt.TopLevelMixin) -> alt.TopLevelMixin:
     """The chart with the shared theme applied (fills its container's width; text sized for phones and desktops)."""
     return (
-        chart.configure(background="transparent", font="Inter, sans-serif", autosize=alt.AutoSizeParams(type="fit", contains="padding"))
+        chart.configure(background="transparent", font="Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif", autosize=alt.AutoSizeParams(type="fit", contains="padding"))
         .configure_axis(**AXIS)
         .configure_legend(labelColor=LABEL, titleColor=TITLE, labelFontSize=12, titleFontSize=12, orient="top", labelLimit=160,
                           symbolSize=90)

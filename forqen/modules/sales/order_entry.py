@@ -23,5 +23,8 @@ class SalesOrderEntry:
         result = self._sales.add_order(ctx, rows, save_anyway=True)
         return next(iter(result.order_ids.values()))
 
+    def remove_order(self, ctx: BusinessContext, order_id: int) -> None:
+        self._sales.remove_order(ctx, order_id)
+
 
 __all__ = ["SalesOrderEntry"]

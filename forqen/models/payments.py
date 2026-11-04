@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import re
 from urllib.parse import quote, urlencode
 
@@ -30,15 +32,15 @@ def normalise_whatsapp(text: str | None) -> str:
     if digits.startswith("+"):
         digits = digits[1:]
         if not digits.startswith("91"):
-            raise ValidationError("Enter an Indian mobile number (10 digits, starting with 6, 7, 8 or 9).")
+            raise ValidationError(tr("models.payments.enter_an_indian_mobile_number_10"))
     if not digits.isdigit():
-        raise ValidationError("A WhatsApp number can only contain digits, spaces, dashes and a leading +91.")
+        raise ValidationError(tr("models.payments.a_whatsapp_number_can_only_contain"))
     if len(digits) == 12 and digits.startswith("91"):
         digits = digits[2:]
     elif len(digits) == 11 and digits.startswith("0"):
         digits = digits[1:]
     if not _MOBILE.fullmatch(digits):
-        raise ValidationError("Enter an Indian mobile number (10 digits, starting with 6, 7, 8 or 9).")
+        raise ValidationError(tr("models.payments.enter_an_indian_mobile_number_10"))
     return "+91" + digits
 
 
@@ -47,14 +49,14 @@ def normalise_upi(text: str | None) -> str:
     if not raw:
         return ""
     if not _UPI.fullmatch(raw):
-        raise ValidationError("Enter a UPI ID like yourname@okbank.")
+        raise ValidationError(tr("models.payments.enter_a_upi_id_like_yourname"))
     return raw.lower()
 
 
 def clean_payee(text: str | None) -> str:
     name = " ".join((text or "").split())
     if len(name) > PAYEE_MAX:
-        raise ValidationError(f"The payment display name can be at most {PAYEE_MAX} characters.")
+        raise ValidationError(tr("models.payments.the_payment_display_name_can_be", PAYEE_MAX=PAYEE_MAX))
     return name
 
 

@@ -31,11 +31,11 @@ Done:
 - **6.4 Payroll, attendance, advances, price alert fixes** (v1.9.0). Pay setup with history, one-tap attendance, advances, a monthly run that finalises and locks, payments through a port to Finance, payslips with a WhatsApp message in four languages, the cash forecast, a CA pack salary register, alerts, and totals only for the AI path. Statutory deductions are not calculated.
 - **6.5 Bill photo to purchase, payroll follow ups** (v1.10.0). A supplier bill read from a photo by AI, checked by code, reviewed by the owner and saved through the purchase rules; staff not on payroll, advances in Finance, days not marked up to today only, and the trader sample's pay reset.
 - **6.6 Tally import, bill photo follow ups** (v1.11.0). Tally XML masters and vouchers: safe parsing, mapping, dry run, re-import that creates nothing, and reconciliation; round off on bills, stock cost by GSTIN, purchases paid in cash or by bank, and a tick for failed photo checks.
+- **6.7 Hindi and Gujarati, Tally opening balances and undo** (v1.12.0). Message catalogs for every user facing string with a per-person language and a business default, guard tests, a review spreadsheet, bundled fonts, template answers and phrasings in Hindi, Gujarati and mixed language, grounding and redaction across scripts; Tally opening balances, undo and progress.
 
 Next:
 
-1. **6.7 Hindi and Gujarati.** Questions and the interface.
-2. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
+1. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
    - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
    - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
    - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).
@@ -48,7 +48,12 @@ Next:
    - The cash forecast cannot include supplier bills not yet received; learn regular supplier spending from bill history.
    - Create invoices: the Share PDF button sits lower than Download PDF; the document picker shows ₹5,310.00 while the table shows ₹5,310.
    - Create invoices: line totals update only on Update totals or Save draft (the grid is in a form so Tab works); consider live totals that keep keyboard focus.
-7. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
+   - Languages: a few tool notes that carry figures, and the row labels and period names from tools, still show in English inside Hindi and Gujarati answers, because tools run in English so templates can find figures by label.
+   - Languages: the sign-in and sign-up pages are in English until someone is signed in; consider a language choice there.
+   - Languages: chart month labels and dates stay Latin English abbreviations (Sep, Oct).
+   - Translations are "to review"; apply the owner's Gujarati corrections with tools/apply_translations.py.
+   - **PDFs in Hindi and Gujarati (investigated in 6.7, not built).** Without a text shaping engine, ReportLab 4.4.10 breaks Devanagari and Gujarati: vowel signs and joined letters come out wrong. With `uharfbuzz` (Apache 2.0, a 1.59 MB wheel), `TTFont(..., shapable=True)` and a Paragraph style with `shaping=1`, both render correctly, including with the variable Noto fonts. `canvas.drawString(shaping=True)` did not shape in the test, so canvas text would have to move to Paragraphs. Adding the library needs the owner's approval.
+2. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
 
 ## Version 1.1
 

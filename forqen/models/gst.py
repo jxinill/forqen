@@ -7,6 +7,8 @@ it cannot check that the GSTIN is registered (only the GST portal can).
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import re
 
 from forqen.errors import ValidationError
@@ -32,7 +34,7 @@ def state_name(text: str | None) -> str:
         return ""
     found = next((name for name in STATES if name.lower() == raw.lower()), None)
     if found is None:
-        raise ValidationError(f"“{raw}” is not an Indian state or union territory.")
+        raise ValidationError(tr("models.gst.is_not_an_indian_state_or", raw=raw))
     return found
 
 
@@ -50,14 +52,13 @@ def normalise_gstin(text: str | None, state: str = "") -> str:
     if not raw:
         return ""
     if not _GSTIN.fullmatch(raw):
-        raise ValidationError("A GSTIN has 15 characters: state code, PAN, entity number, Z and a check character "
-                              "(for example 27AAPFU0939F1ZV).")  # fmt: skip
+        raise ValidationError(tr("models.gst.a_gstin_has_15_characters_state"))  # fmt: skip
     if gstin_check_char(raw[:14]) != raw[14]:
-        raise ValidationError("That GSTIN's check character does not match: please check it for a typing mistake.")
+        raise ValidationError(tr("models.gst.that_gstin_s_check_character_does"))
     if raw[:2] not in STATES.values():
-        raise ValidationError(f"{raw[:2]} is not a GST state code.")
+        raise ValidationError(tr("models.gst.is_not_a_gst_state_code", raw=raw[:2]))
     if state and STATES.get(state) != raw[:2]:
-        raise ValidationError(f"That GSTIN belongs to state code {raw[:2]}, not {state} ({STATES.get(state, '?')}).")
+        raise ValidationError(tr("models.gst.that_gstin_belongs_to_state_code", raw=raw[:2], state=state, state2=STATES.get(state, '?')))
     return raw
 
 

@@ -19,6 +19,8 @@ counts as zero value.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -43,7 +45,7 @@ class MovementKind(IntEnum):
 
     @property
     def label(self) -> str:
-        return {0: "Purchase", 1: "Sale", 2: "Adjustment", 3: "Count"}[self.value]
+        return {0: tr("inventory.calculations.purchase"), 1: tr("inventory.calculations.sale"), 2: tr("inventory.calculations.adjustment"), 3: tr("inventory.calculations.count")}[self.value]
 
 
 @dataclass(frozen=True)
@@ -164,8 +166,8 @@ class StockStatus(IntEnum):
 
     @property
     def label(self) -> str:
-        return {0: "Low stock", 1: "Below zero: count it", 2: "Slow moving", 3: "Not counted yet", 4: "Cost unknown",
-                5: "Sales not available"}[self.value]  # fmt: skip
+        return {0: tr("inventory.calculations.low_stock"), 1: tr("inventory.calculations.below_zero_count_it"), 2: tr("inventory.calculations.slow_moving"), 3: tr("inventory.calculations.not_counted_yet"), 4: tr("inventory.calculations.cost_unknown"),
+                5: tr("inventory.calculations.sales_not_available")}[self.value]  # fmt: skip
 
 
 @dataclass(frozen=True)

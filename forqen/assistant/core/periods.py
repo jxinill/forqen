@@ -4,6 +4,8 @@ for everything inside (the app shell wraps every page run in it, the assistant e
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 import calendar
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -113,11 +115,11 @@ def resolve_period(name: str | None, today: date, start: str | None = None, end:
     """The period a tool was asked for. Never guesses: a missing or unknown period, or dates given with a named period,
     is refused with a clear message instead of quietly using all dates or another period."""
     if name is None or not str(name).strip():
-        raise ValidationError(f"No period was given. Use one of: {PERIOD_VALUES}.")
+        raise ValidationError(tr("assistant.periods.no_period_was_given_use_one", PERIOD_VALUES=PERIOD_VALUES))
     try:
         period = PeriodName(str(name).strip())
     except ValueError:
-        raise ValidationError(f"Unknown period “{name}”. Use one of: {PERIOD_VALUES}.") from None
+        raise ValidationError(tr("assistant.periods.unknown_period_use_one_of", name=name, PERIOD_VALUES=PERIOD_VALUES)) from None
     resolved = _resolve(period, today, start, end)
     if period is not PeriodName.CUSTOM and (start or end):
         _check_dates_match(period, resolved, start, end)
@@ -128,7 +130,7 @@ def _check_dates_match(period: PeriodName, resolved: Period, start: str | None, 
     """A named period sent with explicit dates is accepted only when every date given is exactly the date that period
     resolves to (a planner restating the period's own dates). Any difference, an unreadable date, or dates with all
     recorded dates (which has none) is refused, never guessed."""
-    refusal = f"start_date and end_date are only used with period=custom, not with period={period.value}"
+    refusal = tr("assistant.periods.start_date_and_end_date_are", value=period.value)
     given = {"start_date": (start, resolved.start), "end_date": (end, resolved.end)}
     for label, (text, expected) in given.items():
         if not text:
@@ -136,11 +138,10 @@ def _check_dates_match(period: PeriodName, resolved: Period, start: str | None, 
         try:
             value = date.fromisoformat(str(text))
         except ValueError:
-            raise ValidationError(f"{refusal} ({label} {text!r} is not a date as YYYY-MM-DD).") from None
+            raise ValidationError(tr("assistant.periods.is_not_a_date_as_yyyy", refusal=refusal, label=label, text=text)) from None
         if expected is None or value != expected:
-            what = "has no dates" if expected is None else f"runs {resolved.start:%Y-%m-%d} to {resolved.end:%Y-%m-%d}"
-            raise ValidationError(f"{refusal}: {label} {value:%Y-%m-%d} is not that period's date ({period.value} {what}). "
-                                  "Use period=custom for other dates.")  # fmt: skip
+            what = "has no dates" if expected is None else tr("assistant.periods.runs_to", start=resolved.start, end=resolved.end)
+            raise ValidationError(tr("assistant.periods.is_not_that_period_s_date", refusal=refusal, label=label, value=value, value2=period.value, what=what))  # fmt: skip
 
 
 def _resolve(period: PeriodName, today: date, start: str | None, end: str | None) -> Period:
@@ -153,24 +154,24 @@ def _resolve(period: PeriodName, today: date, start: str | None, end: str | None
         case PeriodName.LAST_3_MONTHS | PeriodName.LAST_6_MONTHS:
             n = 3 if period is PeriodName.LAST_3_MONTHS else 6
             first = _months_back(today, n)
-            return Period(first, month_end(previous_month(today)), f"Last {n} complete months")
+            return Period(first, month_end(previous_month(today)), tr("assistant.periods.last_complete_months", n=n))
         case PeriodName.THIS_FINANCIAL_YEAR:
             fy = financial_year_start(today)
-            return Period(fy, today, f"Financial year {_fy_label(fy)} to date", "year still in progress")
+            return Period(fy, today, tr("assistant.periods.financial_year_to_date", fy=_fy_label(fy)), "year still in progress")
         case PeriodName.LAST_FINANCIAL_YEAR:
             this = financial_year_start(today)
             fy = date(this.year - 1, this.month, 1)
-            return Period(fy, this - timedelta(days=1), f"Financial year {_fy_label(fy)}")
+            return Period(fy, this - timedelta(days=1), tr("assistant.periods.financial_year", fy=_fy_label(fy)))
         case PeriodName.CUSTOM:
             try:
                 s, e = date.fromisoformat(start or ""), date.fromisoformat(end or "")
             except ValueError:
-                raise ValidationError("A custom period needs start_date and end_date as YYYY-MM-DD.") from None
+                raise ValidationError(tr("assistant.periods.a_custom_period_needs_start_date")) from None
             if e < s:
-                raise ValidationError("The period's end date is before its start date.")
-            return Period(s, e, "Custom period")
+                raise ValidationError(tr("assistant.periods.the_period_s_end_date_is"))
+            return Period(s, e, tr("assistant.periods.custom_period"))
         case _:
-            return Period(None, None, "All recorded dates")
+            return Period(None, None, tr("assistant.periods.all_recorded_dates"))
 
 
 # ------------------------------------------------------------------ weeks and named months
@@ -194,27 +195,27 @@ def span_text(start: date, end: date) -> str:
 def week_period(which: str, today: date) -> Period:
     """'this' or 'last' week, Monday to Sunday. This week includes days still to come (noted as in progress)."""
     if which not in ("this", "last"):
-        raise ValidationError(f"Unknown week “{which}”: use this or last.")
+        raise ValidationError(tr("assistant.periods.unknown_week_use_this_or_last", which=which))
     monday = today - timedelta(days=today.weekday() + (7 if which == "last" else 0))
     sunday = monday + timedelta(days=6)
-    label = f"{'This' if which == 'this' else 'Last'} week ({span_text(monday, sunday)})"
+    label = tr("assistant.periods.week", value=tr("assistant.periods.this") if which == 'this' else tr("assistant.periods.last"), monday=span_text(monday, sunday))
     return Period(monday, sunday, label, "week still in progress" if which == "this" else "")
 
 
 def today_period(today: date) -> Period:
     """Today only (for intents about what is due today)."""
-    return Period(today, today, f"Today ({today.day} {today:%B %Y})", "day still in progress")
+    return Period(today, today, tr("assistant.periods.today", day=today.day, today=today), "day still in progress")
 
 
 def named_month_period(month: int, today: date) -> Period:
     """The most recent occurrence of calendar month `month` (1–12) that has started. The current month runs to today
     (month to date, still in progress); a later month name means that month last year."""
     if not 1 <= month <= 12:
-        raise ValidationError("A month must be between 1 and 12.")
+        raise ValidationError(tr("assistant.periods.a_month_must_be_between_1"))
     year = today.year if month <= today.month else today.year - 1
     first = date(year, month, 1)
     if (year, month) == (today.year, today.month):
-        return Period(first, today, f"{first:%B %Y} so far ({span_text(first, today)})", "month still in progress")
+        return Period(first, today, tr("assistant.periods.so_far", first=first, first2=span_text(first, today)), "month still in progress")
     return Period(first, month_end(first), f"{first:%B %Y}")
 
 
@@ -251,7 +252,7 @@ def period_before(period: Period) -> Period:
     """The same number of calendar months just before a whole-month period (Jul–Sep -> Apr–Jun), otherwise the same
     number of days just before it."""
     if period.start is None or period.end is None:
-        raise ValidationError("All recorded dates have no period before them to compare with. Choose a specific period.")
+        raise ValidationError(tr("assistant.periods.all_recorded_dates_have_no_period"))
     if is_whole_months(period):
         months = (period.end.year - period.start.year) * 12 + period.end.month - period.start.month + 1
         start, end = _months_back(period.start, months), period.start - timedelta(days=1)
@@ -269,17 +270,17 @@ def resolve_comparison(args: dict, today: date) -> tuple[Period, Period]:
     the period just before, and period_a left to its default are labelled by their dates ("September 2026")."""
     a = resolve_period(args.get("period_a", PeriodName.LAST_MONTH.value), today, args.get("start_date"), args.get("end_date"))
     if a.start is None or a.end is None:
-        raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_a.")
+        raise ValidationError(tr("assistant.periods.all_recorded_dates_cannot_be_compared"))
     if "period_a" not in args or args["period_a"] == PeriodName.CUSTOM.value:
         a = Period(a.start, a.end, short_label(a.start, a.end), a.note)
     wanted = args.get("period_b", PREVIOUS_PERIOD)
     if wanted == PREVIOUS_PERIOD:
         if args.get("compare_start_date") or args.get("compare_end_date"):
-            raise ValidationError("compare_start_date and compare_end_date are only used with period_b=custom.")
+            raise ValidationError(tr("assistant.periods.compare_start_date_and_compare_end"))
         return a, period_before(a)
     b = resolve_period(wanted, today, args.get("compare_start_date"), args.get("compare_end_date"))
     if b.start is None or b.end is None:
-        raise ValidationError("All recorded dates cannot be compared with another period. Choose a specific period_b.")
+        raise ValidationError(tr("assistant.periods.all_recorded_dates_cannot_be_compared_2"))
     return a, b if wanted != PeriodName.CUSTOM.value else Period(b.start, b.end, short_label(b.start, b.end), b.note)
 
 

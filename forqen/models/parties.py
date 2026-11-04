@@ -7,6 +7,8 @@ answer to "does selling this reduce stock?": only products that are both sold an
 
 from __future__ import annotations
 
+from forqen.i18n import reads_any_language, tr
+
 import re
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
@@ -33,9 +35,10 @@ class CustomerType(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"business": "Business", "individual": "Individual", "not_set": "Not set"}[self.value]
+        return {"business": tr("models.parties.business"), "individual": tr("models.parties.individual"), "not_set": tr("models.parties.not_set")}[self.value]
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> CustomerType:
         text = str(value or "").strip().lower()
         for member in cls:
@@ -64,6 +67,7 @@ class Unit(StrEnum):
         return {"g": "gram", "ml": "ml"}.get(self.value, self.value)
 
     @classmethod
+    @reads_any_language
     def parse(cls, value: object) -> Unit | None:
         text = str(value or "").strip().lower().rstrip("s")
         aliases = {"pc": "piece", "pcs": "piece", "nos": "piece", "no": "piece", "unit": "piece", "kgs": "kg", "kilo": "kg",
@@ -103,13 +107,13 @@ class CustomerDraft:
         name = clean_name(self.name)
         phone = " ".join((self.phone or "").split())
         if not name:
-            errors.append("Customer name is required.")
+            errors.append(tr("models.parties.customer_name_is_required"))
         elif len(name) > MAX_NAME:
-            errors.append(f"Customer name must be at most {MAX_NAME} characters.")
+            errors.append(tr("models.parties.customer_name_must_be_at_most", MAX_NAME=MAX_NAME))
         if phone and not re.fullmatch(r"\+?[0-9][0-9 \-]{5,18}", phone):
-            errors.append("Phone number may contain only digits, spaces, dashes and a leading +.")
+            errors.append(tr("models.parties.phone_number_may_contain_only_digits"))
         if len(clean_name(self.city)) > 60:
-            errors.append("City must be at most 60 characters.")
+            errors.append(tr("models.parties.city_must_be_at_most_60"))
         if errors:
             raise ValidationError(" ".join(errors))
         return replace(self, name=name, phone=phone, city=clean_name(self.city), customer_type=CustomerType(self.customer_type))
@@ -122,7 +126,7 @@ class ProductKind(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"stock": "Stock item", "sold": "Sold item", "both": "Stock and sold item"}[self.value]
+        return {"stock": tr("models.parties.stock_item"), "sold": tr("models.parties.sold_item"), "both": tr("models.parties.stock_and_sold_item")}[self.value]
 
     @property
     def is_sold(self) -> bool:
@@ -137,13 +141,13 @@ def parse_reorder_level(value: object) -> Decimal | None:
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     if isinstance(value, float):
-        raise ValidationError("Reorder level must be given as text or Decimal, not a float.")
+        raise ValidationError(tr("models.parties.reorder_level_must_be_given_as"))
     try:
         level = Decimal(str(value).strip().replace(",", ""))
     except (InvalidOperation, ValueError) as exc:
-        raise ValidationError(f"Reorder level “{value}” is not a number.") from exc
+        raise ValidationError(tr("models.parties.reorder_level_is_not_a_number", value=value)) from exc
     if not level.is_finite() or level < 0 or level > MAX_REORDER_LEVEL:
-        raise ValidationError("Reorder level must be zero or more.")
+        raise ValidationError(tr("models.parties.reorder_level_must_be_zero_or"))
     return level
 
 
@@ -191,14 +195,14 @@ class ProductDraft:
         errors = []
         name = clean_name(self.name)
         if not name:
-            errors.append("Product name is required.")
+            errors.append(tr("models.parties.product_name_is_required"))
         elif len(name) > MAX_NAME:
-            errors.append(f"Product name must be at most {MAX_NAME} characters.")
+            errors.append(tr("models.parties.product_name_must_be_at_most", MAX_NAME=MAX_NAME))
         if len(clean_name(self.sku)) > 40:
-            errors.append("SKU must be at most 40 characters.")
+            errors.append(tr("models.parties.sku_must_be_at_most_40"))
         price = self.default_price_paise
         if price is not None and (not isinstance(price, int) or isinstance(price, bool) or price < 0):
-            errors.append("Default price must be zero or more, in paise.")
+            errors.append(tr("models.parties.default_price_must_be_zero_or"))
         errors += stock_settings_errors(ProductKind(self.kind), self.tracks_stock, self.reorder_level)
         if errors:
             raise ValidationError(" ".join(errors))
@@ -209,13 +213,13 @@ class ProductDraft:
 def stock_settings_errors(kind: ProductKind, tracks_stock: bool, reorder_level: Decimal | None) -> list[str]:
     errors = []
     if kind is ProductKind.STOCK and not tracks_stock:
-        errors.append("A stock item always tracks stock.")
+        errors.append(tr("models.parties.a_stock_item_always_tracks_stock"))
     if kind is ProductKind.SOLD and tracks_stock:
-        errors.append("A sold item does not track stock; choose “Stock and sold item” to follow its stock.")
+        errors.append(tr("models.parties.a_sold_item_does_not_track"))
     if reorder_level is not None and not tracks_stock:
-        errors.append("A reorder level needs stock tracking turned on.")
+        errors.append(tr("models.parties.a_reorder_level_needs_stock_tracking"))
     if reorder_level is not None and (not isinstance(reorder_level, Decimal) or reorder_level < 0):
-        errors.append("Reorder level must be zero or more.")
+        errors.append(tr("models.parties.reorder_level_must_be_zero_or"))
     return errors
 
 
@@ -235,9 +239,9 @@ class SupplierDraft:
     def validated(self) -> SupplierDraft:
         name = clean_name(self.name)
         if not name:
-            raise ValidationError("Supplier name is required.")
+            raise ValidationError(tr("models.parties.supplier_name_is_required"))
         if len(name) > MAX_NAME:
-            raise ValidationError(f"Supplier name must be at most {MAX_NAME} characters.")
+            raise ValidationError(tr("models.parties.supplier_name_must_be_at_most", MAX_NAME=MAX_NAME))
         return SupplierDraft(name)
 
 
