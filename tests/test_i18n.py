@@ -83,6 +83,29 @@ def test_every_key_the_code_uses_exists():
     assert sorted(used - set(english)) == []
 
 
+def test_a_format_func_returns_plain_text():
+    """Streamlit gives a format_func's result to protobuf as it is: a Lazy there would show its English."""
+    import ast
+
+    wrong = []
+    for path in (FORQEN / "frontend").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.keyword) and node.arg == "format_func" and isinstance(node.value, ast.Lambda):
+                body = node.value.body
+                if not (isinstance(body, ast.Call) and getattr(body.func, "id", "") == "str"):
+                    wrong.append(f"{path.name}:{body.lineno}")
+    assert wrong == []
+
+
+def test_from_english_finds_a_fixed_sentence_and_leaves_the_rest():
+    from forqen.i18n import from_english
+
+    with in_language("hi"):
+        assert from_english("No staff, tasks or reminders have been added yet.") == "अभी कोई स्टाफ़, काम या रिमाइंडर नहीं जोड़ा गया।"
+        assert from_english("Showing 12 of 13.") == "Showing 12 of 13."
+    assert from_english("No staff, tasks or reminders have been added yet.") == "No staff, tasks or reminders have been added yet."
+
+
 # ------------------------------------------------------------------ the catalogs
 
 

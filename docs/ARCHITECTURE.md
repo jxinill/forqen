@@ -80,8 +80,17 @@ task text removed (fail closed: a placeholder if it cannot be checked), each too
 model and provider error kinds. Never the answer text. The table `question_log` is shared (written only by
 `forqen/data/question_log.py`); `QuestionLogService` checks permissions (Owner-only reading) and applies retention.
 
+## Languages
+
+`forqen/i18n`: catalogs in `catalogs/{en,hi,gu,hi_latn}.json`, English as the fallback. `tr(key, **values)` gives text in the current language; `lt(key)` is for a module-level constant, read when used. A `Lazy` is a `str` whose raw value is English, so C code (protobuf, Arrow) sees the English: **in pages, turn one into text with `str()` before handing it to Streamlit or a table**, and build dicts keyed by text at render time. `tests/test_i18n_pages.py` catches a miss.
+
+- Tools always run in English, because templates find figures by English fact label; answers render in `answer_language(question, setting)`. So a template looks figures up with literal English labels, never `tr()`, and `from_english` shows a tool's fixed note in the answer's language.
+- English on purpose: PDFs, CA pack contents, file templates (`in_english`), the audit log, stored records (categories, descriptions), state names, AI prompts and tool descriptions. WhatsApp messages choose their language per message with `tr(key, lang=...)`.
+- Words in a table's columns or a chart's data frame: a chart's frame keeps literal column names, with `title=tr(...)` on the encoding.
+
 ## Guard tests
 
+- `tests/test_i18n.py`, `tests/test_i18n_pages.py`, `tests/assistant/test_languages.py`, `tests/assistant/test_language_answers.py`: nothing written outside the catalogs, no missing key, placeholders agree, WhatsApp unchanged, every page rendered in Hindi and Gujarati, identical figures in three languages.
 - `tests/test_architecture.py`: layer rules, modules not importing each other, bridges, table ownership, no float
   rounding outside `forqen/models/money.py`.
 - `tests/assistant/test_behaviour_baseline.py`: recorded prompts, tool calls and answers; any change must be deliberate
