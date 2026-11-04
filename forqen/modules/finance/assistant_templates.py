@@ -7,7 +7,7 @@ every answer written here (forqen/assistant/core/templates.py).
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import from_english, tr
 
 from forqen.assistant.core.contracts import Intent, PeriodUse, TemplateInput, ToolResult
 
@@ -67,7 +67,7 @@ def _profit_sentence(inp: TemplateInput) -> str:
 
 
 def _excluded(inp: TemplateInput) -> str:
-    items = [f"{f.label.removeprefix('Not counted in profit: ').lower()} {f.value}" for f in inp.result(SUMMARY).facts
+    items = [f"{from_english(f.label.removeprefix('Not counted in profit: ')).lower()} {f.value}" for f in inp.result(SUMMARY).facts
              if f.label.startswith("Not counted in profit: ")]  # fmt: skip
     return tr("finance.assistant_templates.some_money_movements_are_not_counted", items=_join(items)) if items else ""
 

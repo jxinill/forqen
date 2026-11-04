@@ -11,7 +11,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from functools import wraps
+from functools import cache, wraps
 from pathlib import Path
 
 CATALOGS = Path(__file__).parent / "catalogs"
@@ -158,8 +158,22 @@ for _name in ("capitalize", "casefold", "center", "count", "encode", "endswith",
     setattr(Lazy, _name, _delegate(_name))
 
 
+def from_english(text: str) -> str:
+    """This English sentence or label in the current language, when the catalog has it word for word and it takes no values."""
+    if current_language() == DEFAULT_LANGUAGE:
+        return text
+    key = _english_keys().get(text.strip())
+    return text if key is None else text.replace(text.strip(), tr(key))
+
+
+@cache
+def _english_keys() -> dict[str, str]:
+    english = json.loads((CATALOGS / "en.json").read_text(encoding="utf-8"))
+    return {text.strip(): key for key, text in sorted(english.items(), reverse=True) if "{" not in text and not key.startswith("whatsapp.")}
+
+
 def lt(key: str, /, **params: object) -> Lazy:
     return Lazy(key, **params)
 
 
-__all__ = ["DEFAULT_LANGUAGE", "LANGUAGES", "TO_REVIEW", "Lazy", "current_language", "in_english", "in_language", "reads_any_language", "lt", "reload_catalogs", "set_language", "tr"]
+__all__ = ["DEFAULT_LANGUAGE", "LANGUAGES", "TO_REVIEW", "Lazy", "current_language", "from_english", "in_english", "in_language", "reads_any_language", "lt", "reload_catalogs", "set_language", "tr"]

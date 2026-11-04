@@ -2237,7 +2237,7 @@
 },
 "assistant.ask_about_your_revenue_expenses_sales": {
 "status": "to review",
-"text": "તમારી આવક, ખર્ચ, વેચાણ, સ્ટોક કે કામ વિશે પૂછો…"
+"text": "આવક, ખર્ચ, વેચાણ, સ્ટોક કે કામ પૂછો…"
 },
 "assistant.assistant": {
 "status": "to review",
@@ -2286,6 +2286,30 @@
 "assistant.basis": {
 "status": "to review",
 "text": "આધાર"
+},
+"assistant.bridges.booked.cancelled": {
+"status": "to review",
+"text": "રદ ઓર્ડર ({amount}) બંને આંકડામાં નથી."
+},
+"assistant.bridges.booked.earlier": {
+"status": "to review",
+"text": "- પહેલાંનાં ઇન્વોઇસના હમણાં મળેલા પૈસા: {amount}"
+},
+"assistant.bridges.booked.lead": {
+"status": "to review",
+"text": "{when}, તમારું {booked} નું વેચાણ બુક થયું અને {received} આવક મળી, {gap} નો ફરક. તેનું કારણ:"
+},
+"assistant.bridges.booked.refunds": {
+"status": "to review",
+"text": "- ગ્રાહકોને રિફંડ, જે આવક ઘટાડે છે પણ ઓર્ડર નહીં: {amount}"
+},
+"assistant.bridges.booked.together": {
+"status": "to review",
+"text": "આ મળીને {explained} નું કારણ છે; {rest} આનાથી સમજાતું નથી (જેમ કે કાઉન્ટર કે પ્લેટફોર્મની આવક જે ઓર્ડરથી અલગ નોંધાઈ, કે ઇન્વોઇસ સાથે ન જોડાયેલાં પેમેન્ટ)."
+},
+"assistant.bridges.booked.unpaid": {
+"status": "to review",
+"text": "- આ સમયનાં ઇન્વોઇસ જે હજી બાકી છે: {amount}"
 },
 "assistant.estimate": {
 "status": "to review",
@@ -5389,7 +5413,7 @@
 },
 "finance.ca_pack_page.prepared_for_on_a_phone_share": {
 "status": "to review",
-"text": "{label} માટે તૈયાર. ફોન પર હિસ્સો થી શેર થાય છે; બાકી જગ્યાએ ડાઉનલોડ કરો."
+"text": "{label} માટે તૈયાર. ફોન પર Share થી શેર થાય છે; બાકી જગ્યાએ ડાઉનલોડ કરો."
 },
 "finance.ca_pack_page.receivables_at_period_end": {
 "status": "to review",
@@ -7685,7 +7709,7 @@
 },
 "finance.importer.income_expense_refund_to_customer_owner": {
 "status": "to review",
-"text": "Income, Expense, ગ્રાહકને રિફંડ, માલિકનું રોકાણ… તમારા શબ્દો આગલા પગલામાં મેળવી શકો છો."
+"text": "Income, Expense, Refund to customer, Owner investment… તમારા શબ્દો આગલા પગલામાં મેળવી શકો છો."
 },
 "finance.importer.invoice_number": {
 "status": "to review",
@@ -18542,6 +18566,74 @@
 "state.starting_forqen": {
 "status": "to review",
 "text": "Forqen શરૂ થઈ રહ્યું છે…"
+},
+"tool_note.00": {
+"status": "to review",
+"text": "કોઈ પ્રોડક્ટ એક્સપાયરી ટ્રેક કરતી નથી."
+},
+"tool_note.01": {
+"status": "to review",
+"text": "આ રેકોર્ડમાં DEMO DATA છે, અસલી આંકડા નથી."
+},
+"tool_note.02": {
+"status": "to review",
+"text": "Inventory માં નોંધાયેલી ખરીદી અને Finance માં નોંધાયેલાં પેમેન્ટ ઉધાર અને સમયને કારણે અલગ હોઈ શકે."
+},
+"tool_note.03": {
+"status": "to review",
+"text": "ન વેચાતી સ્ટોક આઇટમ (જેમ કે કાચો માલ) સામેલ નથી: તેની ગણતરીનો ફરક વપરાશ છે."
+},
+"tool_note.04": {
+"status": "to review",
+"text": "ન વેચાતી કોઈ સ્ટોક આઇટમ ટ્રેક થતી નથી, એટલે વપરાશ નીકળતો નથી: વપરાશ કાચા માલ જેવી વસ્તુઓનો હોય છે. વેચાતી પ્રોડક્ટની ગણતરીનો ફરક, ગણતરીના ફરક તરીકે દેખાય છે."
+},
+"tool_note.05": {
+"status": "to review",
+"text": "આ સમય માટે કોઈ પગાર સેટ નથી."
+},
+"tool_note.06": {
+"status": "to review",
+"text": "Forqen માંગનો અંદાજ લગાવતું નથી અને રીઓર્ડરનો જથ્થો સૂચવતું નથી."
+},
+"tool_note.07": {
+"status": "to review",
+"text": "તમે જે વેચો છો (જેમ કે ડિશ) તેનો સ્ટોક ટ્રેક થતો નથી. કાચો માલ ખરીદી અને ગણતરીથી જોવાય છે; ગણતરીઓનો ફરક વપરાશ તરીકે દેખાય છે. Forqen માં વેચાણ અને વપરાશને જોડતી રેસિપી નથી."
+},
+"tool_note.08": {
+"status": "to review",
+"text": "કોઈ પ્રોડક્ટ વેચાતી અને ટ્રેક થતી બંને નથી, એટલે ગણતરીનો ફરક નીકળતો નથી: ન વેચાતી આઇટમ (જેમ કે કાચો માલ) વપરાશથી જોવાય છે."
+},
+"tool_note.09": {
+"status": "to review",
+"text": "વપરાશમાં ગણતરીઓ વચ્ચે નીકળેલું બધું સામેલ છે: રસોઈ કે વપરાશ, બગાડ અને કોઈ પણ નુકસાન."
+},
+"tool_note.10": {
+"status": "to review",
+"text": "માઇનસ આંકડાનો અર્થ છે અપેક્ષા કરતાં વધુ ગણાયું."
+},
+"tool_note.11": {
+"status": "to review",
+"text": "કોઈ પ્રોડક્ટ વેચાતી અને ટ્રેક થતી બંને નથી, એટલે કંઈ ધીમું ગણાતું નથી: ન વેચાતી આઇટમ (જેમ કે કાચો માલ) વપરાશથી જોવાય છે."
+},
+"tool_note.12": {
+"status": "to review",
+"text": "હજી Inventory નો કોઈ રેકોર્ડ નથી: કોઈ ખરીદી, સ્ટોક ગણતરી કે એડજસ્ટમેન્ટ નોંધાયાં નથી."
+},
+"tool_note.13": {
+"status": "to review",
+"text": "Forqen માં કોઈ ઇન્વોઇસ ઉમેરાયું નથી."
+},
+"tool_note.14": {
+"status": "to review",
+"text": "Forqen ને હાલનું બેંક અને કેશ બેલેન્સ ખબર નથી, એટલે ફોરકાસ્ટ નથી. કેશ ફોરકાસ્ટ પેજ પર આજનું બેલેન્સ નાખો, કે એવું બેંક સ્ટેટમેન્ટ ઇમ્પોર્ટ કરો જેનું બેલેન્સ મળતું હોય."
+},
+"tool_note.15": {
+"status": "to review",
+"text": "નામવાળા ગ્રાહકોના ઓર્ડર નોંધાયા નથી, એટલે ખરીદવાનું બંધ કરનારા ગ્રાહક ઓળખી શકાતા નથી."
+},
+"tool_note.16": {
+"status": "to review",
+"text": "હજી કોઈ સ્ટાફ, કામ કે રિમાઇન્ડર ઉમેરાયાં નથી."
 },
 "whatsapp.invoice.closing": {
 "status": "written earlier",

@@ -17,6 +17,8 @@ and returns no figures, rather than partial figures presented as complete.
 
 from __future__ import annotations
 
+from forqen.i18n import from_english, tr
+
 from datetime import date
 from typing import Any
 
@@ -153,17 +155,15 @@ def booked_vs_received(inp: TemplateInput) -> str:
     def value(label: str) -> str:
         return r.fact(label).value
 
-    lines = [f"{inp.when}, you booked {value('Sales booked')} of sales and received {value('Revenue received')} in revenue, "
-             f"a gap of {value('Gap (Sales booked minus revenue received)')}. What accounts for it:"]  # fmt: skip
+    lines = [tr("assistant.bridges.booked.lead", when=inp.when, booked=value("Sales booked"), received=value("Revenue received"), gap=value("Gap (Sales booked minus revenue received)"))]
     lines += [
-        f"- Invoices issued in the period that are still unpaid: {value('Booked but still unpaid on invoices issued in the period')}",
-        f"- Refunds to customers, which reduce revenue but not orders: {value('Refunds to customers (reduce revenue, not orders)')}",
-        f"- Money received now for invoices issued earlier: {value('Received for invoices issued earlier (received now, booked before)')}",
-        f"Together these account for {value('Explained by these')}; {value('Not explained by these')} is not explained by them "
-        "(for example counter or platform takings recorded differently from orders, or payments not linked to an invoice).",
-        f"Cancelled orders ({value('Cancelled orders (in neither figure)')}) are in neither figure.",
+        tr("assistant.bridges.booked.unpaid", amount=value("Booked but still unpaid on invoices issued in the period")),
+        tr("assistant.bridges.booked.refunds", amount=value("Refunds to customers (reduce revenue, not orders)")),
+        tr("assistant.bridges.booked.earlier", amount=value("Received for invoices issued earlier (received now, booked before)")),
+        tr("assistant.bridges.booked.together", explained=value("Explained by these"), rest=value("Not explained by these")),
+        tr("assistant.bridges.booked.cancelled", amount=value("Cancelled orders (in neither figure)")),
     ]  # fmt: skip
-    lines += [note if note.endswith(".") else note + "." for note in r.missing]
+    lines += [from_english(note if note.endswith(".") else note + ".") for note in r.missing]
     return "\n".join(lines)
 
 
