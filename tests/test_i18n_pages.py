@@ -105,3 +105,25 @@ def test_a_page_in_the_language_shows_no_catalog_text_in_english(page, language,
         out += [v for v in frame.value.astype(object).to_numpy().ravel().tolist() if isinstance(v, str)]
     shown = {TAGS.sub(" ", s).strip().strip("*").strip() for s in out}
     assert sorted(shown & signs[language]) == []
+
+
+@pytest.mark.parametrize("language", ["hi", "gu"])
+def test_the_menu_is_in_the_language(demo_services, monkeypatch, language):
+    """A menu title goes straight to Streamlit: it must be plain text already in the language."""
+    from types import SimpleNamespace
+
+    from forqen import frontend  # noqa: F401
+    from forqen.frontend import pages
+    from forqen.i18n import in_language
+
+    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon, url_path, default=False: SimpleNamespace(title=title, url_path=url_path))
+    monkeypatch.setattr(pages, "register_pages", lambda found: None)
+    principal = demo_services.auth.sign_in("usr_demo_asha")
+    ctx = demo_services.access.open_business(principal, "biz_demo_traders")
+    with in_language(language):
+        sections = pages.build_navigation(demo_services, ctx, principal)
+    titles = {p.url_path: p.title for found in sections.values() for p in found}
+    assert all(type(t) is str for t in titles.values())
+    english = review.read_catalog("en")
+    assert titles["finance"] != english["finance.finance_overview"]
+    assert titles["home"] != english["nav.home"]

@@ -48,7 +48,8 @@ Today's date is {today}. Amounts are in Indian rupees (INR)."""
 
 _LANGUAGE_RULE = ("\n\nWrite the whole answer in {name}, in {script} script, in the plain everyday words a shop owner uses, keeping common business words such as {examples} as people say them. "
                   "Everything in the rules above still holds, and these do too: write every figure exactly as in VERIFIED DATA, with Latin digits, the ₹ sign and Indian digit grouping, never in {name} digits and never in words. "
-                  "Copy any label such as Party A exactly as written, in Latin letters, and do not translate or transliterate it.")  # fmt: skip
+                  "Copy any label such as Party A exactly as written, in Latin letters, and do not translate or transliterate it. "
+                  "Write the section headings (such as What your records show) and the names of periods in {name} too.")  # fmt: skip
 _LANGUAGE_RULES = {"hi": _LANGUAGE_RULE.format(name="Hindi", script="Devanagari", examples="पेमेंट, बिल, स्टॉक, कस्टमर"), "gu": _LANGUAGE_RULE.format(name="Gujarati", script="Gujarati", examples="પેમેન્ટ, બિલ, સ્ટોક, ગ્રાહક")}
 ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:

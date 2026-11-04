@@ -65,7 +65,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                              tr("finance.alert_rules.oldest_invoice_days_overdue", customer_name=row.customer_name, oldest=oldest),
                              tr("finance.alert_rules.overdue_on_invoice_the_oldest_was", overdue_paise=rupees(row.overdue_paise), invoices=len(row.invoices), value='s' if len(row.invoices) != 1 else '', invoice_number=row.oldest.invoice_number, due_date=row.oldest.due_date),
                              ((tr("finance.alert_rules.overdue"), rupees(row.overdue_paise)), (tr("finance.alert_rules.oldest_invoice"), row.oldest.invoice_number),
-                              (tr("finance.alert_rules.days_overdue"), str(oldest)), (tr("finance.alert_rules.threshold_crossed"), f"{level} days")),
+                              (tr("finance.alert_rules.days_overdue"), str(oldest)), (tr("finance.alert_rules.threshold_crossed"), tr("finance.alert_rules.days_count", days=level))),
                              ("finance-collections", tr("finance.alert_rules.open_collections")), f"{level}:{','.join(past)}", row.overdue_paise,
                              parties=((row.customer_name, tr("finance.alert_rules.customer")),)))  # fmt: skip
         return out
@@ -88,7 +88,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
         return [Alert("finance.bills_overdue", "finance.bills_overdue", "finance", Severity.URGENT,
                       tr("finance.alert_rules.supplier_bill_overdue", late=len(late), value='s are' if len(late) != 1 else ' is'),
                       tr("finance.alert_rules.is_past_its_due_date_the", total=rupees(total), bill_number=oldest.bill.bill_number, supplier_name=oldest.bill.supplier_name, days_overdue=oldest.days_overdue),
-                      ((tr("finance.alert_rules.overdue"), rupees(total)), (tr("finance.alert_rules.bills"), str(len(late))), (tr("finance.alert_rules.oldest"), f"{oldest.days_overdue} days")),
+                      ((tr("finance.alert_rules.overdue"), rupees(total)), (tr("finance.alert_rules.bills"), str(len(late))), (tr("finance.alert_rules.oldest"), tr("finance.alert_rules.days_count", days=oldest.days_overdue))),
                       ("finance-bills", tr("finance.alert_rules.open_bills_to_pay")), ",".join(str(v.bill.id) for v in sorted(late, key=lambda v: v.bill.id)), total,
                       parties=((oldest.bill.supplier_name, tr("finance.alert_rules.supplier")),))]  # fmt: skip
 

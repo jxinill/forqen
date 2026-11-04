@@ -61,7 +61,7 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
         def run_page() -> None:
             guarded(services, lambda: render(services, ctx))
 
-        return st.Page(run_page, title=title, icon=f":material/{icon}:", url_path=url_path, default=default)
+        return st.Page(run_page, title=str(title), icon=f":material/{icon}:", url_path=url_path, default=default)
 
     def overview_page(spec: ModuleSpec) -> st.Page:
         return page(lambda s, c: module_overview.render(s, c, spec), spec.name, spec.nav_icon, spec.key)
@@ -74,7 +74,7 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None,
     planned: list[st.Page] = []
     for spec in list_modules():
         if spec.key in MODULE_PAGES:
-            sections[spec.section_title] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]
+            sections[str(spec.section_title)] = [page(p.render, p.title, p.icon, p.url_path) for p in MODULE_PAGES[spec.key]
                                             if p.permission is None or ctx is None or ctx.can(p.permission)]  # fmt: skip
         elif spec.status is ModuleStatus.PLANNED:
             planned.append(overview_page(spec))

@@ -69,7 +69,7 @@
 },
 "account.forgot_your_password_ask_the_owner": {
 "status": "to review",
-"text": "पासवर्ड भूल गए? अपने बिज़नेस के Owner से Members पेज पर रीसेट करने को कहें। वे आपको एक बार चलने वाला पासवर्ड देंगे, जिसे साइन इन करते समय बदलना होगा। अगर Owner खुद लॉक हो गया है तो सर्वर पर रीसेट हो सकता है (README देखें)।"
+"text": "पासवर्ड भूल गए? अपने बिज़नेस के Owner से मेंबर पेज पर रीसेट करने को कहें। वे आपको एक बार चलने वाला पासवर्ड देंगे, जिसे साइन इन करते समय बदलना होगा। अगर Owner खुद लॉक हो गया है तो सर्वर पर रीसेट हो सकता है (README देखें)।"
 },
 "account.fq_xxxx_xxxx_xxxx": {
 "status": "to review",
@@ -453,7 +453,7 @@
 },
 "admin.attendance.add_people_on_the_staff_page": {
 "status": "to review",
-"text": "Staff पेज पर लोग जोड़ें, फिर यहां उनकी हाज़िरी लगाएं।"
+"text": "स्टाफ़ पेज पर लोग जोड़ें, फिर यहां उनकी हाज़िरी लगाएं।"
 },
 "admin.attendance.attendance": {
 "status": "to review",
@@ -501,7 +501,7 @@
 },
 "admin.attendance.this_month_s_payroll_is_finalised": {
 "status": "to review",
-"text": "इस महीने का पेरोल फ़ाइनल हो गया है, इसलिए हाज़िरी लॉक है। Payroll पेज पर महीना फिर खोलने से यह खुल जाएगी।"
+"text": "इस महीने का पेरोल फ़ाइनल हो गया है, इसलिए हाज़िरी लॉक है। पेरोल पेज पर महीना फिर खोलने से यह खुल जाएगी।"
 },
 "admin.attendance.you_are_not_a_member_of": {
 "status": "to review",
@@ -821,7 +821,7 @@
 },
 "admin.payroll.draft_figures_count_these_days_and": {
 "status": "to review",
-"text": "ड्राफ़्ट के आंकड़ों में ये दिन और आने वाले दिन पेड गिने जाते हैं। आज तक के दिन Attendance पेज पर लगने तक, या Owner के तय मान्यता के तौर पर मानने तक, फ़ाइनल नहीं हो सकता।"
+"text": "ड्राफ़्ट के आंकड़ों में ये दिन और आने वाले दिन पेड गिने जाते हैं। आज तक के दिन हाज़िरी पेज पर लगने तक, या Owner के तय मान्यता के तौर पर मानने तक, फ़ाइनल नहीं हो सकता।"
 },
 "admin.payroll.e_g_overtime_bonus_uniform": {
 "status": "to review",
@@ -1369,7 +1369,7 @@
 },
 "admin.payroll_service.is_marked_as_not_paid_through": {
 "status": "to review",
-"text": "{name} “पेरोल से पेमेंट नहीं” के तौर पर दर्ज है। पहले Staff पेज पर इसे बदलें।"
+"text": "{name} “पेरोल से पेमेंट नहीं” के तौर पर दर्ज है। पहले स्टाफ़ पेज पर इसे बदलें।"
 },
 "admin.payroll_service.is_not_finalised": {
 "status": "to review",
@@ -1681,7 +1681,7 @@
 },
 "admin.staff.add_the_people_who_work_in": {
 "status": "to review",
-"text": "अपने बिज़नेस में काम करने वालों को जोड़ें (रसोइया, कैशियर, डिलीवरी, अकाउंट) ताकि उन्हें काम दिए जा सकें। सैलरी Payroll पेज पर रहती है, सिर्फ़ जिन्हें देखने की इजाज़त है उनके लिए।"
+"text": "अपने बिज़नेस में काम करने वालों को जोड़ें (रसोइया, कैशियर, डिलीवरी, अकाउंट) ताकि उन्हें काम दिए जा सकें। सैलरी पेरोल पेज पर रहती है, सिर्फ़ जिन्हें देखने की इजाज़त है उनके लिए।"
 },
 "admin.staff.all": {
 "status": "to review",
@@ -2065,7 +2065,7 @@
 },
 "alerts.forqen_checks_your_records_with_these": {
 "status": "to review",
-"text": "Forqen इन नियमों से आपके रिकॉर्ड जांचता है और Home व Alerts पेज पर दिखाता है कि किस पर ध्यान देना है। "
+"text": "Forqen इन नियमों से आपके रिकॉर्ड जांचता है और Home व अलर्ट पेज पर दिखाता है कि किस पर ध्यान देना है। "
 },
 "alerts.gray_resolved": {
 "status": "to review",
@@ -2135,6 +2135,14 @@
 "status": "to review",
 "text": "{text} के लिए टालें"
 },
+"alerts.snooze_1_day": {
+"status": "to review",
+"text": "1 दिन"
+},
+"alerts.snooze_1_week": {
+"status": "to review",
+"text": "1 हफ़्ता"
+},
 "alerts.snoozed_for": {
 "status": "to review",
 "text": "{text} के लिए टाल दिया।"
@@ -2145,7 +2153,7 @@
 },
 "alerts.turn_alerts_on_or_off_and": {
 "status": "to review",
-"text": "अलर्ट चालू या बंद करें और सीमा Settings में बदलें"
+"text": "अलर्ट चालू या बंद करें और सीमा सेटिंग में बदलें"
 },
 "alerts.what_needs_attention_found_by_fixed": {
 "status": "to review",
@@ -2181,7 +2189,7 @@
 },
 "assistant.alerts_plugin.fixed_rules_listed_on_the_alerts": {
 "status": "to review",
-"text": "तय नियम (Alerts पेज पर सूची); टाले और हटाए गए अलर्ट शामिल नहीं। काम और रिमाइंडर के शीर्षक शामिल नहीं।"
+"text": "तय नियम (अलर्ट पेज पर सूची); टाले और हटाए गए अलर्ट शामिल नहीं। काम और रिमाइंडर के शीर्षक शामिल नहीं।"
 },
 "assistant.alerts_plugin.forqen_s_alert_rules_checked_against": {
 "status": "to review",
@@ -2201,7 +2209,7 @@
 },
 "assistant.alerts_plugin.other_alert_on_the_alerts_page": {
 "status": "to review",
-"text": " Alerts पेज पर {TOOL} और अलर्ट।"
+"text": " अलर्ट पेज पर {TOOL} और अलर्ट।"
 },
 "assistant.alerts_plugin.snoozed_or_dismissed": {
 "status": "to review",
@@ -2209,7 +2217,7 @@
 },
 "assistant.alerts_plugin.the_alerts_page_lists_the_rest": {
 "status": "to review",
-"text": "बाकी Alerts पेज पर हैं।"
+"text": "बाकी अलर्ट पेज पर हैं।"
 },
 "assistant.alerts_plugin.thing_urgent": {
 "status": "to review",
@@ -2245,7 +2253,7 @@
 },
 "assistant.assistant.ai_is_switched_off_for_this": {
 "status": "to review",
-"text": "इस बिज़नेस के लिए AI बंद है, इसलिए किसी AI सेवा को कुछ नहीं गया। ये जांचे हुए आंकड़े हैं; Owner Settings में AI चालू कर सकता है।"
+"text": "इस बिज़नेस के लिए AI बंद है, इसलिए किसी AI सेवा को कुछ नहीं गया। ये जांचे हुए आंकड़े हैं; Owner सेटिंग में AI चालू कर सकता है।"
 },
 "assistant.assistant.could_not_calculate": {
 "status": "to review",
@@ -2825,7 +2833,7 @@
 },
 "data_control.calculations_saved_in_the_metrics_center": {
 "status": "to review",
-"text": "Metrics Center में सेव की गई गणनाएं।"
+"text": "मेट्रिक्स सेंटर में सेव की गई गणनाएं।"
 },
 "data_control.csv_rows": {
 "status": "to review",
@@ -3375,6 +3383,10 @@
 "status": "to review",
 "text": "कितने दिन आगे"
 },
+"finance.alert_rules.days_count": {
+"status": "to review",
+"text": "{days} दिन"
+},
 "finance.alert_rules.days_overdue": {
 "status": "to review",
 "text": "कितने दिन लेट"
@@ -3413,7 +3425,7 @@
 },
 "finance.alert_rules.follow_up_in_collections": {
 "status": "to review",
-"text": "Collections में फ़ॉलो-अप करें"
+"text": "वसूली में फ़ॉलो-अप करें"
 },
 "finance.alert_rules.is_past_its_due_date_the": {
 "status": "to review",
@@ -3449,15 +3461,15 @@
 },
 "finance.alert_rules.open_bills_to_pay": {
 "status": "to review",
-"text": "Bills to pay खोलें"
+"text": "देने वाले बिल खोलें"
 },
 "finance.alert_rules.open_collections": {
 "status": "to review",
-"text": "Collections खोलें"
+"text": "वसूली खोलें"
 },
 "finance.alert_rules.open_financial_insights": {
 "status": "to review",
-"text": "Financial Insights खोलें"
+"text": "फ़ाइनेंस इनसाइट खोलें"
 },
 "finance.alert_rules.open_the_cash_forecast": {
 "status": "to review",
@@ -3565,7 +3577,7 @@
 },
 "finance.alert_rules.transactions_name_one_of_your_invoices": {
 "status": "to review",
-"text": "लेन-देन में आपके किसी इनवॉइस या बिल का नाम है। देख लें: Link दबाने तक कुछ नहीं जुड़ता।"
+"text": "लेन-देन में आपके किसी इनवॉइस या बिल का नाम है। देख लें: जोड़ें दबाने तक कुछ नहीं जुड़ता।"
 },
 "finance.alert_rules.unusual_transaction": {
 "status": "to review",
@@ -3581,7 +3593,7 @@
 },
 "finance.alert_rules.urgent_when_the_cash_forecast_goes": {
 "status": "to review",
-"text": "तुरंत, जब कैश फ़ोरकास्ट अगले 30 दिन में शून्य से नीचे जाए; ज़रूरी, जब आपके सेफ़्टी बफ़र से नीचे जाए (Cash forecast पेज पर सेट करें)।"
+"text": "तुरंत, जब कैश फ़ोरकास्ट अगले 30 दिन में शून्य से नीचे जाए; ज़रूरी, जब आपके सेफ़्टी बफ़र से नीचे जाए (कैश फ़ोरकास्ट पेज पर सेट करें)।"
 },
 "finance.alert_rules.urgent_when_the_date_a_customer": {
 "status": "to review",
@@ -3705,7 +3717,7 @@
 },
 "finance.assistant_templates.forqen_doesn_t_know_your_bank": {
 "status": "to review",
-"text": "Forqen को अभी आपका बैंक बैलेंस नहीं पता: देखने के लिए बैंक स्टेटमेंट अपलोड करें (Documents & Imports)।"
+"text": "Forqen को अभी आपका बैंक बैलेंस नहीं पता: देखने के लिए बैंक स्टेटमेंट अपलोड करें (दस्तावेज़ और इंपोर्ट)।"
 },
 "finance.assistant_templates.forqen_has_no_transactions_for_this": {
 "status": "to review",
@@ -3973,7 +3985,7 @@
 },
 "finance.assistant_templates.your_records_can_go_into_a": {
 "status": "to review",
-"text": "{when}, आपके रिकॉर्ड CA पैक में जा सकते हैं: नीचे के लिंक से CA pack पेज खोलकर अपने अकाउंटेंट के लिए वर्कबुक और PDF कवर डाउनलोड करें। Forqen फ़ाइलें सिर्फ़ डाउनलोड करते समय बनाता है, इस चैट में कभी नहीं।"
+"text": "{when}, आपके रिकॉर्ड CA पैक में जा सकते हैं: नीचे के लिंक से CA पैक पेज खोलकर अपने अकाउंटेंट के लिए वर्कबुक और PDF कवर डाउनलोड करें। Forqen फ़ाइलें सिर्फ़ डाउनलोड करते समय बनाता है, इस चैट में कभी नहीं।"
 },
 "finance.assistant_templates.your_records_have_no_transactions_so": {
 "status": "to review",
@@ -4221,7 +4233,7 @@
 },
 "finance.billing_page.add_your_address_gstin_bank_details": {
 "status": "to review",
-"text": "अपना पता, GSTIN, बैंक की जानकारी और लोगो Settings → Invoice details में डालें: ये PDF पर छपते हैं।"
+"text": "अपना पता, GSTIN, बैंक की जानकारी और लोगो सेटिंग → इनवॉइस की जानकारी में डालें: ये PDF पर छपते हैं।"
 },
 "finance.billing_page.amount": {
 "status": "to review",
@@ -4461,7 +4473,7 @@
 },
 "finance.billing_page.quotation_converted_into_a_sales_order": {
 "status": "to review",
-"text": "कोटेशन {number} सेल्स ऑर्डर में बदला (Sales → Orders)।"
+"text": "कोटेशन {number} सेल्स ऑर्डर में बदला (Sales → ऑर्डर)।"
 },
 "finance.billing_page.quotation_converted_invoice_issued": {
 "status": "to review",
@@ -4537,7 +4549,7 @@
 },
 "finance.billing_page.totals_show_here_when_you_click": {
 "status": "to review",
-"text": "Update totals या Save draft दबाने पर टोटल यहां दिखेंगे।"
+"text": "टोटल अपडेट करें या ड्राफ़्ट सेव करें दबाने पर टोटल यहां दिखेंगे।"
 },
 "finance.billing_page.unit": {
 "status": "to review",
@@ -4585,7 +4597,7 @@
 },
 "finance.billing_repository.this_invoice_has_payments_recorded_remove": {
 "status": "to review",
-"text": "इस इनवॉइस पर पेमेंट दर्ज हैं। कैंसल से पहले Invoices पेज पर उन्हें हटाएं।"
+"text": "इस इनवॉइस पर पेमेंट दर्ज हैं। कैंसल से पहले इनवॉइस पेज पर उन्हें हटाएं।"
 },
 "finance.billing_service.a_sales_order": {
 "status": "to review",
@@ -5113,7 +5125,7 @@
 },
 "finance.ca_pack.everyday_sales_not_invoiced_across_day": {
 "status": "to review",
-"text": "रोज़ की बिक्री, बिना इनवॉइस: {value}, {rows} दिन में, {EVERYDAY_NOTE} (रोज़ का टोटल Transactions शीट पर)"
+"text": "रोज़ की बिक्री, बिना इनवॉइस: {value}, {rows} दिन में, {EVERYDAY_NOTE} (रोज़ का टोटल लेन-देन शीट पर)"
 },
 "finance.ca_pack.expenses_sum_of_categories": {
 "status": "to review",
@@ -5377,7 +5389,7 @@
 },
 "finance.ca_pack_page.prepared_for_on_a_phone_share": {
 "status": "to review",
-"text": "{label} के लिए तैयार। फ़ोन पर Share से शेयर होता है; बाकी जगह Download करें।"
+"text": "{label} के लिए तैयार। फ़ोन पर हिस्सा से शेयर होता है; बाकी जगह डाउनलोड करें।"
 },
 "finance.ca_pack_page.receivables_at_period_end": {
 "status": "to review",
@@ -5397,7 +5409,7 @@
 },
 "finance.ca_pack_page.some_totals_in_the_pack_do": {
 "status": "to review",
-"text": "पैक के कुछ टोटल ऐप के आंकड़ों से नहीं मिलते: Reconciliation शीट देखें।"
+"text": "पैक के कुछ टोटल ऐप के आंकड़ों से नहीं मिलते: मिलान शीट देखें।"
 },
 "finance.ca_pack_page.stock_value_at_cost": {
 "status": "to review",
@@ -5493,11 +5505,11 @@
 },
 "finance.collections.add_your_upi_id_in_settings": {
 "status": "to review",
-"text": "रिमाइंडर में रकम के साथ UPI ID जोड़ने के लिए उसे Settings → Payments में डालें।"
+"text": "रिमाइंडर में रकम के साथ UPI ID जोड़ने के लिए उसे सेटिंग → पेमेंट में डालें।"
 },
 "finance.collections.adds_a_high_priority_task_for": {
 "status": "to review",
-"text": "Admin → Tasks में आज का ज़रूरी काम जोड़ता है, इस ग्राहक से जुड़ा।"
+"text": "Admin → काम में आज का ज़रूरी काम जोड़ता है, इस ग्राहक से जुड़ा।"
 },
 "finance.collections.amount_overdue": {
 "status": "to review",
@@ -5921,7 +5933,7 @@
 },
 "finance.documents.ai_is_switched_off_for_this": {
 "status": "to review",
-"text": "इस बिज़नेस के लिए AI बंद है, इसलिए दस्तावेज़ किसी AI सेवा को कभी नहीं जाते; Forqen का अपना पार्सर चलता है। Owner Settings में AI चालू कर सकता है।"
+"text": "इस बिज़नेस के लिए AI बंद है, इसलिए दस्तावेज़ किसी AI सेवा को कभी नहीं जाते; Forqen का अपना पार्सर चलता है। Owner सेटिंग में AI चालू कर सकता है।"
 },
 "finance.documents.ai_only_suggests_every_ai_value": {
 "status": "to review",
@@ -5953,7 +5965,7 @@
 },
 "finance.documents.bank_money_in_and_out_is": {
 "status": "to review",
-"text": "बैंक में आया-गया पैसा कमाई या खर्च नहीं माना जाता। साफ़ न होने वाली आवाजाही “Uncategorised” में इंपोर्ट होती है और Transactions पेज पर श्रेणी तय होने तक प्रॉफ़िट से बाहर रहती है।"
+"text": "बैंक में आया-गया पैसा कमाई या खर्च नहीं माना जाता। साफ़ न होने वाली आवाजाही “Uncategorised” में इंपोर्ट होती है और लेन-देन पेज पर श्रेणी तय होने तक प्रॉफ़िट से बाहर रहती है।"
 },
 "finance.documents.bank_statement_transaction_export_expense_or": {
 "status": "to review",
@@ -6489,7 +6501,7 @@
 },
 "finance.documents.review.the_running_balance_moves_the_opposite": {
 "status": "to review",
-"text": "ज़्यादातर लाइनों में चलता बैलेंस पैसा आने/जाने से उल्टा चलता है: डेबिट और क्रेडिट कॉलम शायद उलटे हैं। अगर ऐसा है तो “Swap money in and money out” पर टिक करें।"
+"text": "ज़्यादातर लाइनों में चलता बैलेंस पैसा आने/जाने से उल्टा चलता है: डेबिट और क्रेडिट कॉलम शायद उलटे हैं। अगर ऐसा है तो “आया और गया पैसा अदला-बदली करें” पर टिक करें।"
 },
 "finance.documents.review.this_document_is_in_forqen_records": {
 "status": "to review",
@@ -6529,7 +6541,7 @@
 },
 "finance.documents.service.ai_is_switched_off_for_this": {
 "status": "to review",
-"text": "इस बिज़नेस के लिए AI बंद है, इसलिए कोई दस्तावेज़ AI सेवा को नहीं जाता। Owner Settings में AI चालू कर सकता है।"
+"text": "इस बिज़नेस के लिए AI बंद है, इसलिए कोई दस्तावेज़ AI सेवा को नहीं जाता। Owner सेटिंग में AI चालू कर सकता है।"
 },
 "finance.documents.service.ai_item": {
 "status": "to review",
@@ -7097,7 +7109,7 @@
 },
 "finance.forecast.overdue_invoices_with_no_promised_payment": {
 "status": "to review",
-"text": "लेट इनवॉइस जिनके पेमेंट की वादे की तारीख नहीं। गिनने के लिए Collections में वादा दर्ज करें।"
+"text": "लेट इनवॉइस जिनके पेमेंट की वादे की तारीख नहीं। गिनने के लिए वसूली में वादा दर्ज करें।"
 },
 "finance.forecast.overdue_invoices_without_a_promise": {
 "status": "to review",
@@ -7181,7 +7193,7 @@
 },
 "finance.forecast.record_a_promised_date_in_collections": {
 "status": "to review",
-"text": "Collections में वादे की तारीख दर्ज करें"
+"text": "वसूली में वादे की तारीख दर्ज करें"
 },
 "finance.forecast.regular_payments_you_expect_to_make": {
 "status": "to review",
@@ -7433,7 +7445,7 @@
 },
 "finance.import_page.edit_any_cell_to_correct_it": {
 "status": "to review",
-"text": "ठीक करने के लिए कोई भी खाना बदलें, और छोड़ने के लिए **Import** का टिक हटाएं। ठीक करने वाली, संभावित डुप्लिकेट और पहले से इंपोर्ट पंक्तियां छूट जाती हैं, जब तक आप न चुनें।"
+"text": "ठीक करने के लिए कोई भी खाना बदलें, और छोड़ने के लिए **इंपोर्ट** का टिक हटाएं। ठीक करने वाली, संभावित डुप्लिकेट और पहले से इंपोर्ट पंक्तियां छूट जाती हैं, जब तक आप न चुनें।"
 },
 "finance.import_page.example_file_and_sample_data": {
 "status": "to review",
@@ -7673,7 +7685,7 @@
 },
 "finance.importer.income_expense_refund_to_customer_owner": {
 "status": "to review",
-"text": "Income, Expense, Refund to customer, Owner investment… अपने शब्द अगले चरण में मिला सकते हैं।"
+"text": "Income, Expense, ग्राहक को रिफ़ंड, मालिक का निवेश… अपने शब्द अगले चरण में मिला सकते हैं।"
 },
 "finance.importer.invoice_number": {
 "status": "to review",
@@ -7773,7 +7785,7 @@
 },
 "finance.insights.bank_movement_s_totalling_are_not": {
 "status": "to review",
-"text": "{uncategorised} बैंक आवाजाही, कुल {value}, की श्रेणी अभी तय नहीं, इसलिए कमाई या खर्च में नहीं। Transactions पेज पर तय करें।"
+"text": "{uncategorised} बैंक आवाजाही, कुल {value}, की श्रेणी अभी तय नहीं, इसलिए कमाई या खर्च में नहीं। लेन-देन पेज पर तय करें।"
 },
 "finance.insights.category": {
 "status": "to review",
@@ -9721,7 +9733,7 @@
 },
 "finance.metrics.catalog.what_remains_after_every_expense_including": {
 "status": "to review",
-"text": "सारे खर्च के बाद जो बचता है, ब्याज और इनकम टैक्स समेत। कुल खर्च = COGS + चलाने का खर्च + ब्याज + टैक्स + अन्य खर्च। Finance सार का Net profit = कमाई − खर्च है और टैक्स पेमेंट नहीं गिनता।"
+"text": "सारे खर्च के बाद जो बचता है, ब्याज और इनकम टैक्स समेत। कुल खर्च = COGS + चलाने का खर्च + ब्याज + टैक्स + अन्य खर्च। Finance सार का नेट प्रॉफ़िट = कमाई − खर्च है और टैक्स पेमेंट नहीं गिनता।"
 },
 "finance.metrics.catalog.what_you_paid_the_ad_platform": {
 "status": "to review",
@@ -10149,7 +10161,7 @@
 },
 "finance.metrics_center.calculate_a_metric_and_use_save": {
 "status": "to review",
-"text": "कोई मेट्रिक निकालें और यहां रखने के लिए “Save calculation” दबाएं।"
+"text": "कोई मेट्रिक निकालें और यहां रखने के लिए “गणना सेव करें” दबाएं।"
 },
 "finance.metrics_center.calculator_results_depend_on_the_values": {
 "status": "to review",
@@ -10181,7 +10193,7 @@
 },
 "finance.metrics_center.choose_use_my_imported_records_above": {
 "status": "to review",
-"text": "इनवॉइस की लेनदारी और बाकी खर्च देखने के लिए ऊपर “Use my imported records” चुनें।"
+"text": "इनवॉइस की लेनदारी और बाकी खर्च देखने के लिए ऊपर “मेरे इंपोर्ट रिकॉर्ड लें” चुनें।"
 },
 "finance.metrics_center.clear_summary": {
 "status": "to review",
@@ -10301,7 +10313,7 @@
 },
 "finance.metrics_center.no_unpaid_invoices_add_invoices_in": {
 "status": "to review",
-"text": "कोई बाकी इनवॉइस नहीं। लेनदारी देखने के लिए Invoices & payments में इनवॉइस जोड़ें।"
+"text": "कोई बाकी इनवॉइस नहीं। लेनदारी देखने के लिए इनवॉइस & payments में इनवॉइस जोड़ें।"
 },
 "finance.metrics_center.not_available": {
 "status": "to review",
@@ -10953,7 +10965,7 @@
 },
 "finance.overview.unpaid_supplier_bills_open_bills_to": {
 "status": "to review",
-"text": "बाकी सप्लायर बिल ({open_bills} खुले)। जानकारी Bills to pay में है।"
+"text": "बाकी सप्लायर बिल ({open_bills} खुले)। जानकारी देने वाले बिल में है।"
 },
 "finance.overview.what_it_means": {
 "status": "to review",
@@ -11145,7 +11157,7 @@
 },
 "finance.service.this_invoice_was_made_in_forqen": {
 "status": "to review",
-"text": "यह इनवॉइस Forqen में बना है: यहां बदला या हटाया नहीं जा सकता। Create invoices पेज पर कैंसल करें (नंबर रहेगा)।"
+"text": "यह इनवॉइस Forqen में बना है: यहां बदला या हटाया नहीं जा सकता। इनवॉइस बनाएं पेज पर कैंसल करें (नंबर रहेगा)।"
 },
 "finance.service.tick_save_it_anyway_if_this": {
 "status": "to review",
@@ -11737,7 +11749,7 @@
 },
 "finance.transactions.classified_transaction_s_the_finance_overvie": {
 "status": "to review",
-"text": "{saved} लेन-देन की श्रेणी तय हुई। Finance सार और Metrics Center में अब ये शामिल हैं।"
+"text": "{saved} लेन-देन की श्रेणी तय हुई। Finance सार और मेट्रिक्स सेंटर में अब ये शामिल हैं।"
 },
 "finance.transactions.classify_bank_movements": {
 "status": "to review",
@@ -12025,15 +12037,15 @@
 },
 "home.good_afternoon": {
 "status": "to review",
-"text": "नमस्ते"
+"text": "गुड आफ़्टरनून"
 },
 "home.good_evening": {
 "status": "to review",
-"text": "नमस्ते"
+"text": "गुड ईवनिंग"
 },
 "home.good_morning": {
 "status": "to review",
-"text": "नमस्ते"
+"text": "गुड मॉर्निंग"
 },
 "home.hello": {
 "status": "to review",
@@ -12213,7 +12225,7 @@
 },
 "home.searches_descriptions_and_customer_supplier_": {
 "status": "to review",
-"text": "Transactions पेज पर विवरण और ग्राहक/सप्लायर के नाम खोजता है।"
+"text": "लेन-देन पेज पर विवरण और ग्राहक/सप्लायर के नाम खोजता है।"
 },
 "home.summarised_figures_are_sent_to_the": {
 "status": "to review",
@@ -12497,11 +12509,11 @@
 },
 "inventory.alert_rules.open_expiry": {
 "status": "to review",
-"text": "Expiry खोलें"
+"text": "एक्सपायरी खोलें"
 },
 "inventory.alert_rules.open_supplier_prices": {
 "status": "to review",
-"text": "Supplier prices खोलें"
+"text": "सप्लायर के दाम खोलें"
 },
 "inventory.alert_rules.open_the_stock_list": {
 "status": "to review",
@@ -12961,7 +12973,7 @@
 },
 "inventory.bill_photo.on_credit_finance_gets_a_supplier": {
 "status": "to review",
-"text": "उधार पर: Finance में बिल टोटल का सप्लायर बिल बनता है (Finance → Bills to pay)।"
+"text": "उधार पर: Finance में बिल टोटल का सप्लायर बिल बनता है (Finance → देने वाले बिल)।"
 },
 "inventory.bill_photo.open_the_pdf": {
 "status": "to review",
@@ -13085,7 +13097,7 @@
 },
 "inventory.bill_photo.the_bill_is_in_finance_bills": {
 "status": "to review",
-"text": ": बिल Finance → Bills to pay में है।"
+"text": ": बिल Finance → देने वाले बिल में है।"
 },
 "inventory.bill_photo.the_bill_total_could_not_be": {
 "status": "to review",
@@ -13129,7 +13141,7 @@
 },
 "inventory.bill_photo_service.ai_is_turned_off_for_this": {
 "status": "to review",
-"text": "इस बिज़नेस के लिए AI बंद है, इसलिए फ़ोटो नहीं पढ़ी जा सकती। बिल हाथ से डालें, या Settings में AI चालू करें।"
+"text": "इस बिज़नेस के लिए AI बंद है, इसलिए फ़ोटो नहीं पढ़ी जा सकती। बिल हाथ से डालें, या सेटिंग में AI चालू करें।"
 },
 "inventory.bill_photo_service.check_the_bill_against_the_photo": {
 "status": "to review",
@@ -13413,7 +13425,7 @@
 },
 "inventory.counts.each_count_replaces_the_estimate_for": {
 "status": "to review",
-"text": "हर गिनती उस तारीख से उस बैच का अनुमान बदलती है। अनुमानित स्टॉक नहीं बदलता; अंतर Expiry पेज पर दिखता है।"
+"text": "हर गिनती उस तारीख से उस बैच का अनुमान बदलती है। अनुमानित स्टॉक नहीं बदलता; अंतर एक्सपायरी पेज पर दिखता है।"
 },
 "inventory.counts.errors_skipped": {
 "status": "to review",
@@ -13461,7 +13473,7 @@
 },
 "inventory.counts.no_products_track_stock_yet_import": {
 "status": "to review",
-"text": "अभी कोई प्रोडक्ट स्टॉक ट्रैक नहीं करता। पहले खरीद या गिनती शीट इंपोर्ट करें, या Product stock पेज पर ट्रैकिंग चालू करें।"
+"text": "अभी कोई प्रोडक्ट स्टॉक ट्रैक नहीं करता। पहले खरीद या गिनती शीट इंपोर्ट करें, या प्रोडक्ट स्टॉक पेज पर ट्रैकिंग चालू करें।"
 },
 "inventory.counts.nothing_to_import_every_row_is": {
 "status": "to review",
@@ -13597,7 +13609,7 @@
 },
 "inventory.expiry_page.expiring_soon_means_within_change_it": {
 "status": "to review",
-"text": "जल्द एक्सपायर मतलब {window} में। Product stock पेज की स्टॉक सेटिंग में बदलें।"
+"text": "जल्द एक्सपायर मतलब {window} में। प्रोडक्ट स्टॉक पेज की स्टॉक सेटिंग में बदलें।"
 },
 "inventory.expiry_page.expiring_soon_value_at_cost": {
 "status": "to review",
@@ -13637,7 +13649,7 @@
 },
 "inventory.expiry_page.open_product_stock": {
 "status": "to review",
-"text": "Product stock खोलें"
+"text": "प्रोडक्ट स्टॉक खोलें"
 },
 "inventory.expiry_page.product": {
 "status": "to review",
@@ -14149,7 +14161,7 @@
 },
 "inventory.overview.value_at_cost_of_batches_expiring": {
 "status": "to review",
-"text": "30 दिन में एक्सपायर होने वाले बैच की लागत पर कीमत (अनुमानित, पहले एक्सपायर पहले बाहर)। Expiry पेज देखें।"
+"text": "30 दिन में एक्सपायर होने वाले बैच की लागत पर कीमत (अनुमानित, पहले एक्सपायर पहले बाहर)। एक्सपायरी पेज देखें।"
 },
 "inventory.overview.variance": {
 "status": "to review",
@@ -14337,7 +14349,7 @@
 },
 "inventory.product.purchases_of_it_can_then_carry": {
 "status": "to review",
-"text": "तब इसकी खरीद में बैच और एक्सपायरी तारीख हो सकती है, और यह Expiry पेज पर दिखेगा।"
+"text": "तब इसकी खरीद में बैच और एक्सपायरी तारीख हो सकती है, और यह एक्सपायरी पेज पर दिखेगा।"
 },
 "inventory.product.reason": {
 "status": "to review",
@@ -14605,11 +14617,11 @@
 },
 "inventory.purchases.on_credit_finance_gets_a_supplier": {
 "status": "to review",
-"text": "उधार पर: Finance में इस खरीद का सप्लायर बिल बनता है (Finance → Bills to pay)।"
+"text": "उधार पर: Finance में इस खरीद का सप्लायर बिल बनता है (Finance → देने वाले बिल)।"
 },
 "inventory.purchases.on_credit_the_bill_is_in": {
 "status": "to review",
-"text": ", उधार पर: बिल Finance → Bills to pay में है।"
+"text": ", उधार पर: बिल Finance → देने वाले बिल में है।"
 },
 "inventory.purchases.one_row_per_purchase_line_purchase": {
 "status": "to review",
@@ -15089,7 +15101,7 @@
 },
 "inventory.supplier_prices.a_rise_of_or_more_in": {
 "status": "to review",
-"text": "उसी यूनिट में {threshold}% या ज़्यादा बढ़त{default}। Settings → Alerts में बदलें। डिफ़ॉल्ट में प्रोडक्ट उसी सप्लायर की आखिरी खरीद से मिलता है, और एक्सपायरी ट्रैक वाला उसके 90 दिन के औसत से; प्रोडक्ट अपनी तुलना और सीमा तय कर सकता है, या अलर्ट बंद कर सकता है, Product stock पेज पर या अलर्ट से।"
+"text": "उसी यूनिट में {threshold}% या ज़्यादा बढ़त{default}। सेटिंग → अलर्ट में बदलें। डिफ़ॉल्ट में प्रोडक्ट उसी सप्लायर की आखिरी खरीद से मिलता है, और एक्सपायरी ट्रैक वाला उसके 90 दिन के औसत से; प्रोडक्ट अपनी तुलना और सीमा तय कर सकता है, या अलर्ट बंद कर सकता है, प्रोडक्ट स्टॉक पेज पर या अलर्ट से।"
 },
 "inventory.supplier_prices.all_purchases_per": {
 "status": "to review",
