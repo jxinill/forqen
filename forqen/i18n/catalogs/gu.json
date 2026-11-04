@@ -3671,6 +3671,10 @@
 "status": "to review",
 "text": "- અને {value} નાની કેટેગરી"
 },
+"finance.assistant_templates.and_word": {
+"status": "to review",
+"text": " અને "
+},
 "finance.assistant_templates.based_on_their_past_invoices_customers": {
 "status": "to review",
 "text": "{when}, અગાઉનાં ઇન્વોઇસ પ્રમાણે (ઓછામાં ઓછાં 3 પૂરાં ચૂકવેલાં ઇન્વોઇસવાળા ગ્રાહકો), આ સૌથી વધુ મોડું આપે છે:"

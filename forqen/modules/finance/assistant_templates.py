@@ -49,7 +49,7 @@ def _sentence(text: str) -> str:
 
 
 def _join(items: list[str]) -> str:
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + tr("finance.assistant_templates.and_word") + items[-1]
 
 
 def _demo_note(*results: ToolResult) -> str:

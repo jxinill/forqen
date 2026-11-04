@@ -3671,6 +3671,10 @@
 "status": "to review",
 "text": "- और {value} छोटी कैटेगरी"
 },
+"finance.assistant_templates.and_word": {
+"status": "to review",
+"text": " और "
+},
 "finance.assistant_templates.based_on_their_past_invoices_customers": {
 "status": "to review",
 "text": "{when}, पिछले इनवॉइस के हिसाब से (कम से कम 3 पूरे चुकाए इनवॉइस वाले ग्राहक), ये सबसे ज़्यादा लेट देते हैं:"

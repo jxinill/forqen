@@ -917,6 +917,7 @@
 "finance.assistant_templates.also": " Also: {extra}.",
 "finance.assistant_templates.among_customers_with_overdue_invoices_these": "{when}, among customers with overdue invoices, these owe you the most in total (overdue and not yet due):",
 "finance.assistant_templates.and_smaller_categor": "- and {value} smaller categor{value2}",
+"finance.assistant_templates.and_word": " and ",
 "finance.assistant_templates.based_on_their_past_invoices_customers": "{when}, based on their past invoices (customers with at least 3 fully paid invoices), these pay late most:",
 "finance.assistant_templates.bill_due_on": "- {r}: bill {r2}, {r3} due on {r4}",
 "finance.assistant_templates.bill_still_due_days_overdue": "- {r}: bill {r2}, {r3} still due, {r4} days overdue",
