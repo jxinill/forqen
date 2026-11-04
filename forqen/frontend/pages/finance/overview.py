@@ -66,7 +66,7 @@ def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
             st.markdown(tr("finance.overview.add_your_current_bank_balance_to"))
         else:
             with money_view((fc.lowest.closing_paise, fc.overdue_not_counted_paise)):
-                st.metric(tr("finance.overview.lowest_projected_balance"), money(fc.lowest.closing_paise), delta=f"on {fc.lowest.day:%d %b %Y}",
+                st.metric(tr("finance.overview.lowest_projected_balance"), money(fc.lowest.closing_paise), delta=tr("finance.forecast.on_day", day=f"{fc.lowest.day:%d %b %Y}"),
                           delta_color="off", delta_arrow="off")  # fmt: skip
                 warn = (tr("finance.overview.it_may_go_below_zero") if fc.below_zero else
                         tr("finance.overview.it_may_go_below_your_safety") if fc.below_buffer else "")  # fmt: skip
@@ -132,7 +132,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     payables = services.finance.payables(ctx)
     with money_view((payables.owed_paise, payables.overdue_paise)):
         rc.metric(tr("finance.overview.you_owe_suppliers"), money(payables.owed_paise), border=True,
-                  delta=f"{money(payables.overdue_paise)} overdue" if payables.overdue_paise else None,
+                  delta=tr("finance.overview.amount_overdue", amount=money(payables.overdue_paise)) if payables.overdue_paise else None,
                   delta_color="inverse", delta_arrow="off",
                   help=tr("finance.overview.unpaid_supplier_bills_open_bills_to", open_bills=payables.open_bills))  # fmt: skip
     if not receivables.has_invoices:

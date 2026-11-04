@@ -7119,6 +7119,10 @@
 "status": "to review",
 "text": "**{DIP_TITLES}: {day:%d %b %Y} ના રોજ {closing_paise}.**"
 },
+"finance.forecast.on_day": {
+"status": "to review",
+"text": "{day} ના રોજ"
+},
 "finance.forecast.only_for_customers_with_at_least": {
 "status": "to review",
 "text": "ફક્ત ઓછામાં ઓછાં 3 ચૂકવેલાં ઇન્વોઇસવાળા ગ્રાહકો માટે: તેમના સરેરાશ મોડા દિવસોથી."
@@ -10762,6 +10766,10 @@
 "finance.overview.amount": {
 "status": "to review",
 "text": "રકમ"
+},
+"finance.overview.amount_overdue": {
+"status": "to review",
+"text": "{amount} મોડું"
 },
 "finance.overview.available": {
 "status": "to review",

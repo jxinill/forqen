@@ -70,7 +70,7 @@ def _summary(fc: Forecast) -> None:
     with money_view((fc.start.amount_paise, fc.lowest.closing_paise, fc.closing_paise, fc.overdue_not_counted_paise)):
         row.metric(tr("finance.forecast.starting_balance"), money(fc.start.amount_paise), border=True, help=fc.start.detail + tr("finance.forecast.as_of_2", as_of=fc.start.as_of))
         row.metric(tr("finance.forecast.lowest_in_days", horizon=fc.horizon), money(fc.lowest.closing_paise), border=True,
-                   delta=f"on {fc.lowest.day:%d %b %Y}", delta_color="off", delta_arrow="off")  # fmt: skip
+                   delta=tr("finance.forecast.on_day", day=f"{fc.lowest.day:%d %b %Y}"), delta_color="off", delta_arrow="off")  # fmt: skip
         row.metric(tr("finance.forecast.on", end=fc.end), money(fc.closing_paise), border=True, help=tr("finance.forecast.projected_balance_at_the_end_of"))
         row.metric(tr("finance.forecast.overdue_not_counted"), money(fc.overdue_not_counted_paise), border=True,
                    help=tr("finance.forecast.overdue_invoices_with_no_promised_payment"))  # fmt: skip

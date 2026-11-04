@@ -7119,6 +7119,10 @@
 "status": "to review",
 "text": "**{DIP_TITLES}: {day:%d %b %Y} को {closing_paise}।** "
 },
+"finance.forecast.on_day": {
+"status": "to review",
+"text": "{day} को"
+},
 "finance.forecast.only_for_customers_with_at_least": {
 "status": "to review",
 "text": "सिर्फ़ कम से कम 3 चुके इनवॉइस वाले ग्राहकों के लिए: उनके औसत लेट दिनों से।"
@@ -10762,6 +10766,10 @@
 "finance.overview.amount": {
 "status": "to review",
 "text": "रकम"
+},
+"finance.overview.amount_overdue": {
+"status": "to review",
+"text": "{amount} लेट"
 },
 "finance.overview.available": {
 "status": "to review",

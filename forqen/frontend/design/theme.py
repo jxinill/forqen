@@ -73,6 +73,7 @@ section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 
 div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
 div[data-testid="stMetric"] { background: var(--fq-surface); border-radius: 16px; }
 div[data-testid="stMetricValue"] { letter-spacing: -.02em; font-weight: 600; }
+div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }  /* a figure is never cut off */
 div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .stButton > button, .stDownloadButton > button, [data-testid="stPopover"] button, [data-testid="stFormSubmitButton"] button {
   border-radius: 10px; font-size: .86rem; }

@@ -10,7 +10,7 @@ _UI_CALLS = {"badge", "_card_head", "_kpi", "sample_notice", "view_only", "html"
              "notice", "number_input", "page_header", "page_link", "popover", "progress", "radio", "section_title", "select_slider", "selectbox", "slider", "spinner", "subheader", "success", "tabs", "text_area", "text_input", "time_input",
              "title", "toast", "toggle", "warning", "write", "empty_state"}  # fmt: skip
 _ERRORS = re.compile(r"(Error|PossibleDuplicate|Blocked)$")
-_TEXT_KEYWORDS = {"help", "placeholder", "label", "text", "title"}
+_TEXT_KEYWORDS = {"help", "placeholder", "label", "text", "title", "delta"}
 _WORDS = re.compile(r"[A-Za-z]{2,}(?:\s+[A-Za-z]{2,})|^[A-Z][a-z]{2,}")
 _TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]*>|^[^<]*>|<[^>]*$", re.S)
 _NOT_WORDS = re.compile(r"^(:material/|https?:|app/)|^[a-z0-9_.\-/]+$")
