@@ -6,17 +6,20 @@ import ast
 import re
 from pathlib import Path
 
-_UI_CALLS = {"button", "caption", "checkbox", "code_", "columns_", "dataframe_", "date_input", "download_button", "error", "expander", "file_uploader", "flash", "form_submit_button", "header", "info", "markdown", "metric", "multiselect",
+_UI_CALLS = {"badge", "_card_head", "_kpi", "sample_notice", "view_only", "html", "markdown", "button", "caption", "checkbox", "code_", "columns_", "dataframe_", "date_input", "download_button", "error", "expander", "file_uploader", "flash", "form_submit_button", "header", "info", "markdown", "metric", "multiselect",
              "notice", "number_input", "page_header", "page_link", "popover", "progress", "radio", "section_title", "select_slider", "selectbox", "slider", "spinner", "subheader", "success", "tabs", "text_area", "text_input", "time_input",
              "title", "toast", "toggle", "warning", "write", "empty_state"}  # fmt: skip
 _ERRORS = re.compile(r"(Error|PossibleDuplicate|Blocked)$")
 _TEXT_KEYWORDS = {"help", "placeholder", "label", "text", "title"}
 _WORDS = re.compile(r"[A-Za-z]{2,}(?:\s+[A-Za-z]{2,})|^[A-Z][a-z]{2,}")
+_TAGS = re.compile(r"<(style|script)\b.*?</\1>|<[^>]*>|^[^<]*>|<[^>]*$", re.S)
 _NOT_WORDS = re.compile(r"^(:material/|https?:|app/)|^[a-z0-9_.\-/]+$")
 
 
 def _is_words(text: str) -> bool:
-    return bool(_WORDS.search(text)) and not _NOT_WORDS.search(text.strip()) and not re.search(r"</?[a-zA-Z]", text)
+    """Html counts by the words between its tags; a style or script holds none."""
+    text = _TAGS.sub(" ", text).strip()
+    return bool(_WORDS.search(text)) and not _NOT_WORDS.search(text)
 
 
 def _literal_words(node: ast.AST) -> str | None:

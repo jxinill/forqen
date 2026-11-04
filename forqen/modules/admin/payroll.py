@@ -75,7 +75,7 @@ class Attendance(StrEnum):
 
     @property
     def label(self) -> str:
-        return self.value.replace("_", " ").capitalize()
+        return tr(f"admin.payroll.attendance_{self.value}")
 
 
 NOT_MARKED = lt("admin.payroll.not_marked")

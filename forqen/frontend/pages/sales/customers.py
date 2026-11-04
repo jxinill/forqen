@@ -26,7 +26,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
             left, right = st.columns(2)
             name = left.text_input(tr("sales.customers.name"), max_chars=120)
             kind = right.selectbox(tr("sales.customers.type"), list(CustomerType), index=list(CustomerType).index(CustomerType.NOT_SET),
-                                   format_func=lambda t: t.label)  # fmt: skip
+                                   format_func=lambda t: str(t.label))  # fmt: skip
             phone = left.text_input(tr("sales.customers.phone_optional"), max_chars=30)
             city = right.text_input(tr("sales.customers.city_optional"), max_chars=80)
             whatsapp = left.text_input(tr("sales.customers.whatsapp_number_optional"), max_chars=20, placeholder="98765 43210",
@@ -50,14 +50,14 @@ def _billing_form(services: AppServices, ctx: BusinessContext) -> None:
     if not customers:
         return
     with st.expander(tr("sales.customers.billing_details_for_invoices"), icon=":material/home_work:"):
-        pick = st.selectbox(tr("sales.customers.customer"), range(len(customers)), format_func=lambda n: customers[n].name, key="sales_billing_customer")
+        pick = st.selectbox(tr("sales.customers.customer"), range(len(customers)), format_func=lambda n: str(customers[n].name), key="sales_billing_customer")
         c = customers[pick]
         with st.form(f"sales_billing_{c.id}", border=False):
             address = st.text_area(tr("sales.customers.billing_address"), value=c.billing_address, max_chars=300, height=80)
             left, right = st.columns(2)
             states = ["", *STATE_NAMES]
             state = left.selectbox(tr("sales.customers.state"), states, index=states.index(c.state) if c.state in states else 0,
-                                   format_func=lambda s: s or tr("sales.customers.choose_a_state"))  # fmt: skip
+                                   format_func=lambda s: str(s or tr("sales.customers.choose_a_state")))  # fmt: skip
             gstin = right.text_input(tr("sales.customers.gstin_optional"), value=c.gstin, max_chars=15)
             if st.form_submit_button(tr("sales.customers.save_billing_details"), type="primary"):
                 try:

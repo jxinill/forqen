@@ -45,7 +45,7 @@ def _task_form(services: AppServices, ctx: BusinessContext, key: str, task: Task
                                        f"u:{task.assignee_user_id}" if task.assignee_user_id else "")  # fmt: skip
     kinds = [None, *LinkKind]
     kind = st.selectbox(tr("admin.tasks.link_to_a_record_optional"), kinds, index=kinds.index(task.link_kind) if task else 0, key=f"{key}_kind",
-                        format_func=lambda k: tr("admin.tasks.no_link") if k is None else k.label)  # fmt: skip
+                        format_func=lambda k: str(tr("admin.tasks.no_link") if k is None else k.label))  # fmt: skip
     options = dict(services.admin.link_options(ctx, kind)) if kind else {}
     with st.form(key, border=True, clear_on_submit=task is None):
         title = st.text_input(tr("admin.tasks.title"), value=task.title if task else "", max_chars=120, placeholder=tr("admin.tasks.e_g_follow_up_overdue_invoice"))
@@ -54,7 +54,7 @@ def _task_form(services: AppServices, ctx: BusinessContext, key: str, task: Task
         who = left.selectbox(tr("admin.tasks.assigned_to"), list(choices), index=list(choices).index(current) if current in choices else 0,
                              format_func=choices.get)  # fmt: skip
         priority = right.selectbox(tr("admin.tasks.priority"), list(Priority), index=list(Priority).index(task.priority) if task else 0,
-                                   format_func=lambda p: p.label)  # fmt: skip
+                                   format_func=lambda p: str(p.label))  # fmt: skip
         has_due = left.checkbox(tr("admin.tasks.has_a_due_date"), value=bool(task and task.due_date) if task else True)
         due = right.date_input(tr("admin.tasks.due_date"), value=(task.due_date if task and task.due_date else services.admin.today()), format="DD/MM/YYYY")
         link = None
@@ -124,7 +124,7 @@ def _task_card(services: AppServices, ctx: BusinessContext, task: Task, staff, m
             label = tr("admin.tasks.mark_done") if task.is_open else tr("admin.tasks.open_again")
             if cols[0].button(label, key=f"adm_done_{task.id}", icon=":material/check:" if task.is_open else ":material/undo:"):
                 services.admin.complete_task(ctx, task.id, done=task.is_open)
-                flash(tr("admin.tasks.task", title=md(task.title), value='done' if task.is_open else 'opened again'))
+                flash(tr("admin.tasks.task", title=md(task.title), value=tr("admin.tasks.done_lower") if task.is_open else tr("admin.tasks.opened_again")))
                 st.rerun()
         if can_edit(ctx):
             with cols[1].popover(tr("admin.tasks.edit"), icon=":material/edit:"):

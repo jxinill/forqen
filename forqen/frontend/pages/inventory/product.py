@@ -42,11 +42,11 @@ from .common import (
 def _settings(services: AppServices, ctx: BusinessContext, product) -> None:
     with st.expander(tr("inventory.product.stock_settings"), icon=":material/tune:"):
         if not can_edit(ctx):
-            st.caption(tr("inventory.product.reorder_level", product=kind_label(product), value=qty(product.reorder_level, product) if product.reorder_level is not None else 'none set'))  # fmt: skip
+            st.caption(tr("inventory.product.reorder_level", product=kind_label(product), value=qty(product.reorder_level, product) if product.reorder_level is not None else tr("common.none_set")))  # fmt: skip
             return
         with st.form(f"inv_settings_{product.id}", border=False):
             kinds = list(ProductKind)
-            kind = st.selectbox(tr("inventory.product.what_is_it"), kinds, index=kinds.index(product.kind), format_func=lambda k: k.label,
+            kind = st.selectbox(tr("inventory.product.what_is_it"), kinds, index=kinds.index(product.kind), format_func=lambda k: str(k.label),
                                 help=tr("inventory.product.stock_item_bought_and_used_not"))  # fmt: skip
             tracks = st.checkbox(tr("inventory.product.track_stock"), value=product.tracks_stock,
                                  help=tr("inventory.product.sales_reduce_expected_stock_only_for"))  # fmt: skip
@@ -93,20 +93,20 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     ids = sorted(by_id, key=lambda i: (not by_id[i].tracks_stock, by_id[i].name.lower()))
     current = st.session_state.get(PRODUCT_KEY)
     product_id = st.selectbox(tr("inventory.product.product"), ids, index=ids.index(current) if current in ids else 0, key="inv_product_pick",
-                              format_func=lambda i: by_id[i].name + ("" if by_id[i].tracks_stock else tr("inventory.product.stock_not_tracked")))  # fmt: skip
+                              format_func=lambda i: str(by_id[i].name + ("" if by_id[i].tracks_stock else tr("inventory.product.stock_not_tracked"))))  # fmt: skip
     st.session_state[PRODUCT_KEY] = product_id
     detail = services.inventory.product_detail(ctx, product_id)
     s, product = detail.stock, detail.stock.product
 
     key_value_list([
         (tr("inventory.product.kind"), kind_label(product)),
-        (tr("inventory.product.expected_stock"), qty(s.expected, product) if s.expected is not None else "no stock records yet"),
-        (tr("inventory.product.last_counted"), f"{qty(s.last_count_quantity, product)} on {s.last_count_date:%d %b %Y}" if s.counted else "not counted yet"),
-        (tr("inventory.product.average_cost"), (money(int(s.average_cost_paise.to_integral_value())) + f" per {product.unit.label}")
+        (tr("inventory.product.expected_stock"), qty(s.expected, product) if s.expected is not None else tr("inventory.product.no_stock_records_yet")),
+        (tr("inventory.product.last_counted"), tr("inventory.product.counted_on", quantity=qty(s.last_count_quantity, product), day=f"{s.last_count_date:%d %b %Y}") if s.counted else tr("inventory.product.not_counted_yet")),
+        (tr("inventory.product.average_cost"), tr("inventory.product.cost_per_unit", cost=money(int(s.average_cost_paise.to_integral_value())), unit=product.unit.label)
          if s.average_cost_paise is not None else tr("inventory.product.cost_unknown_no_purchases")),
-        (tr("inventory.product.stock_value"), money(s.value_paise) if s.value_paise is not None else "cost unknown"),
+        (tr("inventory.product.stock_value"), money(s.value_paise) if s.value_paise is not None else tr("common.cost_unknown")),
         (tr("inventory.product.days_of_stock_left"), "—" if s.days_left is None else tr("inventory.product.about_estimate_from_the_last_30", days_left=int(s.days_left))),
-        (tr("inventory.product.reorder_level_3"), qty(product.reorder_level, product) if product.reorder_level is not None else "none set"),
+        (tr("inventory.product.reorder_level_3"), qty(product.reorder_level, product) if product.reorder_level is not None else tr("common.none_set")),
         (tr("inventory.product.status"), status_text(s)),
     ])  # fmt: skip
     st.caption(f"{EXPECTED_HELP} {COSTING_METHOD}")
@@ -139,7 +139,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             else:
                 change = ("+" if r.change > 0 else "") + qty(r.change, product)
             rows.append({tr("inventory.product.date"): m.when, tr("inventory.product.movement"): m.kind.label, tr("inventory.product.change"): change,
-                         tr("inventory.product.expected_balance"): "before stock records began" if r.before_records else qty(r.balance, product),
+                         tr("inventory.product.expected_balance"): tr("inventory.product.before_stock_records") if r.before_records else qty(r.balance, product),
                          tr("inventory.product.details"): m.detail})  # fmt: skip
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 

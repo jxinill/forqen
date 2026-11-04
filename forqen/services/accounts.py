@@ -54,7 +54,7 @@ INVITE_LIFETIME = timedelta(days=7)
 SIGN_IN_FAILED = (lt("services.accounts.that_email_and_password_do_not"))  # fmt: skip
 INVITE_INVALID = lt("services.accounts.that_invite_code_is_not_valid")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-CODE_ALPHABET = lt("services.accounts.abcdefghjklmnpqrstuvwxyz23456789")  # no 0/O or 1/I, easy to read out
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read out
 
 
 @dataclass(frozen=True)
@@ -310,7 +310,7 @@ class AccountService:
         ctx.require(Permission.MEMBERS_MANAGE)
         now = self._clock()
         raw = "".join(secrets.choice(CODE_ALPHABET) for _ in range(12))  # about 60 bits
-        code = tr("services.accounts.fq", raw=raw[:4], raw2=raw[4:8], raw3=raw[8:])
+        code = f"FQ-{raw[:4]}-{raw[4:8]}-{raw[8:]}"
         invite_id = new_id("inv")
         expires = now + INVITE_LIFETIME
         self._repo.create_invite(invite_id, _hash(normalise_code(code)), ctx.business.id, role, ctx.principal.user.id,

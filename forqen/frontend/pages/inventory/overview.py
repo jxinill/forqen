@@ -85,7 +85,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             with money_view(d.value_paise for d in s.largest_variances if d.value_paise is not None):
                 rows = [{tr("inventory.overview.product"): products[d.product_id].name, tr("inventory.overview.counted_on"): d.count_date, tr("inventory.overview.counted"): qty(d.counted),
                          tr("inventory.overview.expected"): qty(d.expected), tr("inventory.overview.variance"): ("+" if d.difference > 0 else "") + qty(d.difference, products[d.product_id]),
-                         tr("inventory.overview.at_cost"): money(d.value_paise) if d.value_paise is not None else "cost unknown"}
+                         tr("inventory.overview.at_cost"): money(d.value_paise) if d.value_paise is not None else tr("common.cost_unknown")}
                         for d in s.largest_variances]  # fmt: skip
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
         else:
@@ -106,6 +106,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.caption(tr("inventory.overview.for_stock_items_that_are_not"))  # fmt: skip
             with money_view(v for _, _, v in s.recent_usage if v is not None):
                 st.dataframe(pd.DataFrame([{tr("inventory.overview.ingredient_or_item"): p.name, tr("inventory.overview.used"): qty(used, p),
-                                            tr("inventory.overview.at_cost"): money(value) if value is not None else "cost unknown"}
+                                            tr("inventory.overview.at_cost"): money(value) if value is not None else tr("common.cost_unknown")}
                                            for p, used, value in s.recent_usage]), hide_index=True, width="stretch")  # fmt: skip
     page_link("inventory-stock", tr("inventory.overview.open_the_stock_list"), ":material/inventory:")

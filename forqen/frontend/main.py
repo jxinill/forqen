@@ -42,12 +42,12 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
         st.session_state[SESSION_USER_ID] = users[0].id
 
     with container:
-        st.html(badge("Demo mode · not secure", "warning", dot=True))
+        st.html(badge(tr("main.demo_mode_not_secure"), "warning", dot=True))
         st.selectbox(
             tr("main.view_as_demo_user"),
             list(by_id),
             key=SESSION_USER_ID,
-            format_func=lambda uid: by_id[uid].display_name,
+            format_func=lambda uid: str(by_id[uid].display_name),
             help=tr("main.switches_between_synthetic_users_to_show"),
         )
         st.caption(md(by_id[st.session_state[SESSION_USER_ID]].email))

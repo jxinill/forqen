@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from forqen.i18n import lt, tr
 
+
 import hashlib
 from collections import defaultdict
 from collections.abc import Callable
@@ -36,7 +37,7 @@ from .repository import IMPORTED, RECORD_TABLES, RecordRef, SeenVoucher, TallyIm
 
 SOURCE = "tally"
 _INSIDE_A_RECORD = {"sales_order_lines", "inventory_purchase_lines", "finance_link_dismissals", "inventory_purchase_dismissed"}  # lines go with their record; a refused suggestion means nothing without it
-_TABLE_WORDS = {"finance_invoice_payments": "payment on the invoice", "finance_bill_payments": "payment on the bill", "finance_transactions": "transaction", "finance_followups": "follow up",
+_TABLE_WORDS = {"finance_invoice_payments": lt("finance.tally.service.payment_on_the_invoice"), "finance_bill_payments": lt("finance.tally.service.payment_on_the_bill"), "finance_transactions": "transaction", "finance_followups": lt("finance.tally.service.follow_up"),
                 "finance_billing_docs": lt("finance.tally.service.invoice_made_in_forqen"), "inventory_purchases": "purchase", "sales_orders": "order", "finance_bills": "bill", "finance_invoices": "invoice"}  # fmt: skip
 
 

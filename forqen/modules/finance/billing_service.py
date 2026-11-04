@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -176,7 +177,7 @@ class BillingService:
         if quote.status is not DocStatus.ACCEPTED:
             raise ValidationError(tr("finance.billing_service.only_an_accepted_quotation_can_be"))
         if quote.converted_id is not None:
-            raise ValidationError(tr("finance.billing_service.this_quotation_was_already_converted_into", value='an invoice' if quote.converted_kind == 'invoice' else 'a sales order'))
+            raise ValidationError(tr("finance.billing_service.this_quotation_was_already_converted_into", value=tr("finance.billing_service.an_invoice") if quote.converted_kind == 'invoice' else tr("finance.billing_service.a_sales_order")))
         return quote
 
 

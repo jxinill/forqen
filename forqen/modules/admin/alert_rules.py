@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+from forqen.i18n import lt
+
 from collections.abc import Mapping
 
 from forqen.models.identity import Permission
@@ -45,7 +47,7 @@ def admin_alerts(admin, payroll) -> AlertManifest:
         if due is None:
             return []
         total, day = due
-        return [Alert("admin.salaries_due", "admin.salaries_due", "admin", Severity.IMPORTANT, tr("admin.alert_rules.salaries_due_in_3_days"), tr("admin.alert_rules.the_total_of_the_salaries_due"),
+        return [Alert("admin.salaries_due", "admin.salaries_due", "admin", Severity.IMPORTANT, lt("admin.alert_rules.salaries_due_in_3_days"), tr("admin.alert_rules.the_total_of_the_salaries_due"),
                       ((tr("admin.alert_rules.total"), format_inr(total)), (tr("admin.alert_rules.first_date"), f"{day:%d %b %Y}")), ("admin-payroll", tr("admin.alert_rules.open_payroll")), day.isoformat(), total, private=True)]  # fmt: skip
 
     def attendance_unmarked(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -53,8 +55,8 @@ def admin_alerts(admin, payroll) -> AlertManifest:
         if found is None:
             return []
         day, missing = found
-        return [Alert(f"admin.attendance_unmarked:{day.isoformat()}", "admin.attendance_unmarked", "admin", Severity.INFO, tr("admin.alert_rules.attendance_not_marked_for_yesterday"),
-                      tr("admin.alert_rules.not_marked_for", missing=count_noun(missing, 'staff member', 'staff members'), day=day), ((tr("admin.alert_rules.date"), f"{day:%d %b %Y}"), (tr("admin.alert_rules.not_marked"), str(missing))),
+        return [Alert(f"admin.attendance_unmarked:{day.isoformat()}", "admin.attendance_unmarked", "admin", Severity.INFO, lt("admin.alert_rules.attendance_not_marked_for_yesterday"),
+                      tr("admin.alert_rules.not_marked_for", missing=count_noun(missing, tr("admin.alert_rules.staff_member"), tr("admin.alert_rules.staff_members")), day=day), ((tr("admin.alert_rules.date"), f"{day:%d %b %Y}"), (tr("admin.alert_rules.not_marked"), str(missing))),
                       ("admin-attendance", tr("admin.alert_rules.mark_attendance")), day.isoformat(), missing, private=True)]  # fmt: skip
 
     def stale_advances(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -62,18 +64,18 @@ def admin_alerts(admin, payroll) -> AlertManifest:
         if not stale:
             return []
         total = sum(b.balance_paise for b in stale)
-        return [Alert("admin.advances_stale", "admin.advances_stale", "admin", Severity.INFO, tr("admin.alert_rules.advance_balance_unrecovered_for_3_months"),
+        return [Alert("admin.advances_stale", "admin.advances_stale", "admin", Severity.INFO, lt("admin.alert_rules.advance_balance_unrecovered_for_3_months"),
                       tr("admin.alert_rules.nothing_has_been_recovered_from_these"), tuple((b.name, format_inr(b.balance_paise)) for b in stale[:5]),
                       ("admin-payroll", tr("admin.alert_rules.open_payroll")), ",".join(str(b.staff_id) for b in stale), total, private=True)]  # fmt: skip
 
     view = Permission.ADMIN_VIEW
     pay = Permission.PAYROLL_VIEW
-    return AlertManifest("admin", tr("admin.alert_rules.admin"), (
-        AlertRule("admin.overdue_tasks", tr("admin.alert_rules.overdue_tasks"), tr("admin.alert_rules.when_an_open_task_is_past"), view, overdue_tasks),
-        AlertRule("admin.reminders_today", tr("admin.alert_rules.reminders_due_today"), tr("admin.alert_rules.when_a_reminder_is_due_today"), view, reminders_today),
-        AlertRule("admin.salaries_due", tr("admin.alert_rules.salaries_due_in_3_days"), tr("admin.alert_rules.when_salaries_from_payroll_are_due"), pay, salaries_due),
-        AlertRule("admin.attendance_unmarked", tr("admin.alert_rules.attendance_not_marked_for_yesterday"), tr("admin.alert_rules.when_an_active_staff_member_was"), view, attendance_unmarked),
-        AlertRule("admin.advances_stale", tr("admin.alert_rules.advance_balance_unrecovered_for_3_months"), tr("admin.alert_rules.when_nothing_has_been_recovered_from"),
+    return AlertManifest("admin", lt("admin.alert_rules.admin"), (
+        AlertRule("admin.overdue_tasks", lt("admin.alert_rules.overdue_tasks"), lt("admin.alert_rules.when_an_open_task_is_past"), view, overdue_tasks),
+        AlertRule("admin.reminders_today", lt("admin.alert_rules.reminders_due_today"), lt("admin.alert_rules.when_a_reminder_is_due_today"), view, reminders_today),
+        AlertRule("admin.salaries_due", lt("admin.alert_rules.salaries_due_in_3_days"), lt("admin.alert_rules.when_salaries_from_payroll_are_due"), pay, salaries_due),
+        AlertRule("admin.attendance_unmarked", lt("admin.alert_rules.attendance_not_marked_for_yesterday"), lt("admin.alert_rules.when_an_active_staff_member_was"), view, attendance_unmarked),
+        AlertRule("admin.advances_stale", lt("admin.alert_rules.advance_balance_unrecovered_for_3_months"), lt("admin.alert_rules.when_nothing_has_been_recovered_from"),
                   pay, stale_advances),
     ))  # fmt: skip
 

@@ -98,18 +98,18 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
     with st.container(border=True):
         st.markdown(tr("finance.documents.2_what_forqen_found_in", file_name=md(doc.file_name)))
         types = [t for t in DocumentType if t not in (DocumentType.SUPPLIER_BILL, DocumentType.TALLY_EXPORT)]
-        chosen = st.selectbox(tr("finance.documents.document_type"), types, index=types.index(doc.doc_type), format_func=lambda t: t.label,
+        chosen = st.selectbox(tr("finance.documents.document_type"), types, index=types.index(doc.doc_type), format_func=lambda t: str(t.label),
                               key=f"fq_doc_type_{state['nonce']}",
                               help=tr("finance.documents.detected_automatically_change_it_if_forqen"))  # fmt: skip
         if chosen is not doc.doc_type:
             _analyse(services, ctx, state, doc_type=chosen, mapping=doc.column_mapping or None)
             st.rerun()
         tone = {"high": "success", "medium": "primary", "low": "warning"}.get(doc.type_confidence, "neutral")
-        st.html(badge(f"Confidence: {doc.type_confidence}", tone) + " " + " ".join(badge(r, "neutral") for r in doc.type_reasons[:4]))
+        st.html(badge(tr("finance.documents.confidence", value=doc.type_confidence), tone) + " " + " ".join(badge(r, "neutral") for r in doc.type_reasons[:4]))
 
         cells = st.container(horizontal=True, wrap=True, gap="small", key="fq-metrics-doc")
         period = (f"{doc.period_start:%d %b %Y} – {doc.period_end:%d %b %Y}" if doc.period_start and doc.period_end else tr("finance.documents.not_found"))
-        cells.metric(tr("finance.documents.reporting_period"), period, help=tr("finance.documents.source", value=doc.period_source or 'not found'), border=True)
+        cells.metric(tr("finance.documents.reporting_period"), period, help=tr("finance.documents.source", value=doc.period_source or tr("finance.documents.not_found_lower")), border=True)
         cells.metric(tr("finance.documents.currency"), doc.currency or tr("finance.documents.not_stated"), help=tr("finance.documents.source_2", currency_source=doc.currency_source), border=True)
         cells.metric(tr("finance.documents.records_found"), len(doc.transaction_records), border=True)
         if doc.doc_type.has_transactions:
@@ -135,7 +135,7 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
                     st.rerun()
 
         c1, c2 = st.columns(2)
-        date_format = c1.selectbox(tr("finance.documents.date_format"), list(DateFormat), format_func=lambda d: d.label,
+        date_format = c1.selectbox(tr("finance.documents.date_format"), list(DateFormat), format_func=lambda d: str(d.label),
                                    index=list(DateFormat).index(state.get("date_format", DateFormat.DAY_FIRST)),
                                    key=f"fq_doc_datefmt_{state['nonce']}")  # fmt: skip
         if date_format is not state.get("date_format", DateFormat.DAY_FIRST):

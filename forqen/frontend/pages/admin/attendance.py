@@ -66,7 +66,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.markdown(f"**{md(r.name)}** {tr("admin.attendance.gray", job_title=md(r.job_title)) if r.job_title else ''}  \n{state}")
             if editable:
                 key = f"{KEY}_{r.staff_id}_{day.isoformat()}"
-                st.pills(tr("admin.attendance.attendance_status"), STATUSES, default=r.status, format_func=lambda a: a.label, key=key, label_visibility="collapsed",
+                st.pills(tr("admin.attendance.attendance_status"), STATUSES, default=r.status, format_func=lambda a: str(a.label), key=key, label_visibility="collapsed",
                          on_change=_save, args=(services, ctx, r.staff_id, day, key))  # fmt: skip
     if editable:
         st.caption(tr("admin.attendance.tap_the_chosen_status_again_to"))

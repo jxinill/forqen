@@ -31,7 +31,7 @@ def batch_rows(p: ProductBatches, batches: tuple[BatchStock, ...]) -> list[dict]
     today = p.today
     return [{tr("inventory.expiry_page.product"): p.product_name, tr("inventory.expiry_page.batch"): b.label, tr("inventory.expiry_page.expiry"): b.expiry_date, tr("inventory.expiry_page.days_left"): b.days_left(today),
              tr("inventory.expiry_page.left", ESTIMATE_LABEL=ESTIMATE_LABEL): quantity_noun(qty(b.remaining), p.unit) + (tr("inventory.expiry_page.counted", counted_on=b.counted_on) if b.counted_on else ""),
-             tr("inventory.expiry_page.value_at_cost"): money(b.value_paise) if b.value_paise is not None else "cost unknown"} for b in batches]  # fmt: skip
+             tr("inventory.expiry_page.value_at_cost"): money(b.value_paise) if b.value_paise is not None else tr("common.cost_unknown")} for b in batches]  # fmt: skip
 
 
 def _table(rows: list[dict]) -> None:
@@ -45,11 +45,11 @@ def _write_off(services: AppServices, ctx: BusinessContext, products: list[Produ
         return
     with st.expander(tr("inventory.expiry_page.write_off_expired_stock"), icon=":material/delete_sweep:"):
         if services.inventory.data_state(ctx).has_demo:
-            sample_notice("write off your own stock") if ctx.business.is_sample else st.caption(tr("inventory.expiry_page.remove_the_demo_data_first"))
+            sample_notice(tr("inventory.expiry_page.write_off_your_own")) if ctx.business.is_sample else st.caption(tr("inventory.expiry_page.remove_the_demo_data_first"))
             return
         st.caption(tr("inventory.expiry_page.check_what_is_really_left_then"))  # fmt: skip
         pick = st.selectbox(tr("inventory.expiry_page.batch"), range(len(expired)), key=f"{KEY}_off_pick",
-                            format_func=lambda n: tr("inventory.expiry_page.expired", product_name=expired[n][0].product_name, label=expired[n][1].label, expiry_date=expired[n][1].expiry_date))  # fmt: skip
+                            format_func=lambda n: str(tr("inventory.expiry_page.expired", product_name=expired[n][0].product_name, label=expired[n][1].label, expiry_date=expired[n][1].expiry_date)))  # fmt: skip
         p, b = expired[pick]
         quantity = st.text_input(tr("inventory.expiry_page.quantity_to_write_off", unit=p.unit), value=qty(b.remaining), help=tr("inventory.expiry_page.estimated_left", remaining=qty(b.remaining)),
                                  key=f"{KEY}_off_qty_{p.product_id}_{pick}").strip()  # fmt: skip

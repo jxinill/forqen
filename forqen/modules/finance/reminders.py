@@ -9,13 +9,14 @@ amount; no raw payment link. The owner can edit the text before it opens in What
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
 from forqen.models.money import format_inr
 
-from forqen.i18n import tr
 from forqen.models.languages import Language
 
 from .followups import OverdueInvoice
@@ -28,7 +29,7 @@ class Tone(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"gentle": "Gentle reminder", "firm": "Firm reminder", "final": "Final reminder"}[self.value]
+        return {"gentle": tr("finance.reminders.gentle_reminder"), "firm": tr("finance.reminders.firm_reminder"), "final": tr("finance.reminders.final_reminder")}[self.value]
 
 
 @dataclass(frozen=True)

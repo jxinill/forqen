@@ -30,12 +30,12 @@ def _form(services: AppServices, ctx: BusinessContext) -> None:
         return
     by_id = {p.id: p for p in tracked}
     with st.form("inv_adjust", border=True, clear_on_submit=True):
-        product_id = st.selectbox(tr("inventory.adjustments.product"), list(by_id), format_func=lambda i: f"{by_id[i].name} ({by_id[i].unit.label})")
+        product_id = st.selectbox(tr("inventory.adjustments.product"), list(by_id), format_func=lambda i: str(f"{by_id[i].name} ({by_id[i].unit.label})"))
         left, right = st.columns(2)
         change = left.text_input(tr("inventory.adjustments.quantity_change"), placeholder=tr("inventory.adjustments.e_g_3_or_0_5"),
                                  help=tr("inventory.adjustments.negative_takes_stock_away_positive_adds"))  # fmt: skip
         when = right.date_input(tr("inventory.adjustments.date"), value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
-        reason = st.selectbox(tr("inventory.adjustments.reason_required"), [None, *AdjustmentReason], format_func=lambda r: tr("inventory.adjustments.choose_a_reason") if r is None else r.label)
+        reason = st.selectbox(tr("inventory.adjustments.reason_required"), [None, *AdjustmentReason], format_func=lambda r: str(tr("inventory.adjustments.choose_a_reason") if r is None else r.label))
         note = st.text_input(tr("inventory.adjustments.note"), placeholder=tr("inventory.adjustments.required_when_the_reason_is_other"), max_chars=200)
         submitted = st.form_submit_button(tr("inventory.adjustments.save_adjustment"), type="primary")
     if submitted:
@@ -60,7 +60,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.info(tr("inventory.adjustments.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
-        sample_notice("record your own adjustments")
+        sample_notice(tr("inventory.adjustments.record_your_own"))
     elif services.inventory.data_state(ctx).has_demo:
         notice(tr("inventory.adjustments.this_business_has_demo_data_remove"), title=tr("inventory.adjustments.demo_data_loaded"), tone="warning")
     else:

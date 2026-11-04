@@ -64,7 +64,7 @@ def _table(rows: list[CollectionRow]) -> pd.DataFrame:
 
 
 def _highlight(frame: pd.DataFrame):
-    return frame.style.apply(lambda col: [tr("finance.collections.color_f87171_font_weight_600") if str(v).startswith("Passed") else "" for v in col],
+    return frame.style.apply(lambda col: ["color: #F87171; font-weight: 600" if str(v).startswith(tr("finance.collections.passed")) else "" for v in col],
                              subset=[tr("finance.collections.promised_date")])  # fmt: skip
 
 
@@ -82,8 +82,8 @@ def _opened(services: AppServices, ctx: BusinessContext, row: CollectionRow) -> 
 
 def _reminder(services: AppServices, ctx: BusinessContext, row: CollectionRow, number: str) -> None:
     left, right = st.columns(2)
-    language = left.radio(tr("finance.collections.language"), list(Language), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_lang_{row.key}")
-    tone = right.radio(tr("finance.collections.tone"), list(Tone), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_tone_{row.key}")
+    language = left.radio(tr("finance.collections.language"), list(Language), format_func=lambda x: str(x.label), horizontal=True, key=f"{KEY}_lang_{row.key}")
+    tone = right.radio(tr("finance.collections.tone"), list(Tone), format_func=lambda x: str(x.label), horizontal=True, key=f"{KEY}_tone_{row.key}")
     business = ctx.business
     text = reminder_text(language, tone, customer=row.customer_name, business=business.payment_name, invoices=row.invoices,
                          upi_id=business.upi_id)  # fmt: skip
@@ -121,7 +121,7 @@ def _record_other(services: AppServices, ctx: BusinessContext, row: CollectionRo
     with st.expander(tr("finance.collections.record_a_call_visit_or_other"), icon=":material/edit_note:"):
         with st.form(f"{KEY}_other_{row.key}", border=False, clear_on_submit=True):
             left, right = st.columns(2)
-            kind = left.selectbox(tr("finance.collections.type"), [FollowUpKind.CALL, FollowUpKind.VISIT, FollowUpKind.OTHER], format_func=lambda k: k.label)
+            kind = left.selectbox(tr("finance.collections.type"), [FollowUpKind.CALL, FollowUpKind.VISIT, FollowUpKind.OTHER], format_func=lambda k: str(k.label))
             when = right.date_input(tr("finance.collections.date"), value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
             note = st.text_area(tr("finance.collections.outcome_optional"), max_chars=500, height=80,
                                 help=tr("finance.collections.kept_for_your_business_only_never"))  # fmt: skip
@@ -141,7 +141,7 @@ def _whatsapp_number(services: AppServices, ctx: BusinessContext, row: Collectio
     customer = next((c for c in services.parties.customers(ctx) if c.id == row.customer_id), None) if row.customer_id else None
     number = customer.whatsapp if customer else ""
     if customer is not None:
-        with st.expander(tr("finance.collections.whatsapp_number", value=number or 'not set'), icon=":material/call:"):
+        with st.expander(tr("finance.collections.whatsapp_number", value=number or tr("finance.collections.not_set")), icon=":material/call:"):
             with st.form(f"{KEY}_number_{row.key}", border=False):
                 value = st.text_input(tr("finance.collections.whatsapp_number_2"), value=number, max_chars=20, placeholder="98765 43210",
                                       help=tr("finance.collections.an_indian_mobile_number_leave_empty"))  # fmt: skip
@@ -212,13 +212,13 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         empty_state(tr("finance.collections.nobody_is_overdue"), tr("finance.collections.no_customer_has_an_invoice_past"), glyph="✓")
     else:
         passed = sum(r.promise_passed for r in rows)
-        st.html('<div style="display:flex;flex-wrap:wrap;gap:8px">' + badge(f"{len(rows):,} customer(s) overdue", "neutral")
-                + badge(f"Overdue {_money(sum(r.overdue_paise for r in rows))}", "warning")
-                + (badge(f"{passed} promised date(s) passed", "danger") if passed else "") + "</div>")  # one row, side by side
+        st.html('<div style="display:flex;flex-wrap:wrap;gap:8px">' + badge(tr("finance.collections.customers_overdue", count=f"{len(rows):,}"), "neutral")
+                + badge(tr("finance.collections.overdue_total", amount=_money(sum(r.overdue_paise for r in rows))), "warning")
+                + (badge(tr("finance.collections.promises_passed", passed=passed), "danger") if passed else "") + "</div>")  # one row, side by side
         st.dataframe(_highlight(_table(rows)), hide_index=True, width="stretch")
         section_title(tr("finance.collections.follow_up"))
         choice = st.selectbox(tr("finance.collections.customer"), range(len(rows)), key=f"{KEY}_customer",
-                              format_func=lambda n: f"{n + 1}. {rows[n].customer_name} · {_money(rows[n].overdue_paise)}")  # fmt: skip
+                              format_func=lambda n: str(f"{n + 1}. {rows[n].customer_name} · {_money(rows[n].overdue_paise)}"))  # fmt: skip
         with st.container(border=True):
             _customer_panel(services, ctx, rows[choice], services.finance.followups(ctx))
     _behaviour(services, ctx)

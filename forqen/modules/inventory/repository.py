@@ -156,10 +156,10 @@ class InventoryRepository(TenantScopedRepository):
     def purchases(self, start: date | None = None, end: date | None = None) -> list[Purchase]:
         where, args = ["p.business_id = ?"], [self.business_id]
         if start:
-            where.append(tr("inventory.repository.p_purchase_date"))
+            where.append("p.purchase_date >= ?")
             args.append(start.isoformat())
         if end:
-            where.append(tr("inventory.repository.p_purchase_date_2"))
+            where.append("p.purchase_date <= ?")
             args.append(end.isoformat())
         with self._db.transaction() as conn:
             rows = conn.execute(

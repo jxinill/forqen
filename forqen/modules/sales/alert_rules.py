@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import lt, tr
 
 from collections.abc import Mapping
 
@@ -34,8 +34,8 @@ def sales_alerts(sales) -> AlertManifest:
                              ("sales-customers", tr("sales.alert_rules.open_customers")), last.isoformat(), 0, parties=((earlier[0].customer_name, tr("sales.alert_rules.customer")),)))  # fmt: skip
         return out
 
-    return AlertManifest("sales", tr("sales.alert_rules.sales"), (
-        AlertRule("sales.lapsed", tr("sales.alert_rules.customer_stopped_buying"), tr("sales.alert_rules.when_a_customer_with_at_least", LAPSED_MIN_EARLIER_ORDERS=LAPSED_MIN_EARLIER_ORDERS, LAPSED_QUIET_DAYS=LAPSED_QUIET_DAYS), Permission.SALES_VIEW, lapsed),
+    return AlertManifest("sales", lt("sales.alert_rules.sales"), (
+        AlertRule("sales.lapsed", lt("sales.alert_rules.customer_stopped_buying"), lt("sales.alert_rules.when_a_customer_with_at_least", LAPSED_MIN_EARLIER_ORDERS=LAPSED_MIN_EARLIER_ORDERS, LAPSED_QUIET_DAYS=LAPSED_QUIET_DAYS), Permission.SALES_VIEW, lapsed),
     ))  # fmt: skip
 
 

@@ -28,6 +28,11 @@ def money_unit(max_abs_paise: int) -> tuple[int, str]:
     return 100, "₹"
 
 
+def _series_colours() -> dict[str, str]:
+    """The two money series under their names in the current language, so the colours follow the rows."""
+    return {tr("finance.charts.revenue"): CHART_SERIES["Revenue"], tr("finance.charts.expenses"): CHART_SERIES["Expenses"]}
+
+
 @as_one_view
 def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt.Chart:
     divisor, unit = money_unit(max((max(m.revenue_paise, m.expenses_paise) for m in monthly), default=0))
@@ -42,11 +47,11 @@ def revenue_expense_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -
         .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("Month:N", sort=order, axis=alt.Axis(labelAngle=0, title=None, **_AXIS)),
-            xOffset=alt.XOffset("Series:N", sort=list(CHART_SERIES)),
+            xOffset=alt.XOffset("Series:N", sort=list(_series_colours())),
             y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=5, **_AXIS)),
             color=alt.Color(
                 "Series:N",
-                scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
+                scale=alt.Scale(domain=list(_series_colours()), range=list(_series_colours().values())),
                 legend=alt.Legend(orient="top", title=None),
             ),
             tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Series:N", title=tr("chart.series")), alt.Tooltip("Amount:N", title=tr("chart.amount"))],
@@ -76,7 +81,7 @@ def net_profit_chart(monthly: Sequence[MonthlyRow], *, height: int = 280) -> alt
             y=alt.Y("Value:Q", title=unit, axis=alt.Axis(tickCount=5, **_AXIS)),
             color=alt.Color(
                 "Result:N",
-                scale=alt.Scale(domain=["Profit", "Loss"], range=[CHART_PROFIT, CHART_LOSS]),
+                scale=alt.Scale(domain=[tr("finance.charts.profit"), tr("finance.charts.loss")], range=[CHART_PROFIT, CHART_LOSS]),
                 legend=alt.Legend(orient="top", title=None),
             ),
             tooltip=[alt.Tooltip("Month:N", title=tr("chart.month")), alt.Tooltip("Result:N", title=tr("chart.result")), alt.Tooltip("Amount:N", title=tr("finance.charts.net"))],
@@ -129,7 +134,7 @@ def _month_label_expr(monthly: Sequence[MonthlyRow]) -> str:
     if len({m.month.year for m in monthly}) <= 1:
         return "substring(datum.value, 0, 3)"
     first = _month_short(monthly[0])
-    return tr("finance.charts.substring_datum_value_0_3_jan", first=first)
+    return f"(substring(datum.value, 0, 3) == 'Jan' || datum.value == '{first}') ? datum.value : substring(datum.value, 0, 3)"
 
 
 @as_one_view
@@ -155,10 +160,10 @@ def trend_area_chart(monthly: Sequence[MonthlyRow], *, height: int = 230) -> alt
             color=alt.Gradient(gradient="linear", x1=1, x2=1, y1=1, y2=0,
                                stops=[alt.GradientStop(color="rgba(11,15,20,0)", offset=0), alt.GradientStop(color=colour, offset=1)]),
         )
-        for series, colour in CHART_SERIES.items()
+        for series, colour in _series_colours().items()
     ]  # fmt: skip
     lines = base.mark_line(interpolate="monotone", strokeWidth=2.4, point=alt.OverlayMarkDef(size=26, filled=True)).encode(
-        color=alt.Color("Series:N", scale=alt.Scale(domain=list(CHART_SERIES), range=list(CHART_SERIES.values())),
+        color=alt.Color("Series:N", scale=alt.Scale(domain=list(_series_colours()), range=list(_series_colours().values())),
                         legend=alt.Legend(orient="top", direction="horizontal", title=None,
                                           symbolType="circle", offset=4)),
     )  # fmt: skip

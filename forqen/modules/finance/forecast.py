@@ -20,7 +20,8 @@ It is an estimate, not a guarantee; every figure carries the rows it came from (
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import lt, tr
+
 
 import calendar
 import re
@@ -59,7 +60,7 @@ class Frequency(StrEnum):
         return {"weekly": tr("finance.forecast.every_week"), "monthly": tr("finance.forecast.every_month"), "quarterly": tr("finance.forecast.every_3_months"), "yearly": tr("finance.forecast.every_year")}[self.value]
 
 
-PAYROLL_SOURCE = {"finalised": "finalised payroll", "projected": "projected from pay setup"}
+PAYROLL_SOURCE = {"finalised": lt("finance.forecast.finalised_payroll"), "projected": lt("finance.forecast.projected_from_pay_setup")}
 _SALARY_NAME = re.compile(r"\b(?:salar(?:y|ies)|wages?|payroll)\b", re.IGNORECASE)
 
 
@@ -338,15 +339,15 @@ class Forecast:
 
     @property
     def summary_line(self) -> str:
-        parts = ["unpaid invoices on their due dates" + (tr("finance.forecast.moved_for_customers_who_usually_pay") if self.shifted_by_history else ""),
-                 "payments customers promised", "supplier bills", tr("finance.forecast.planned_payment_2", planned_count=self.planned_count, value='s' if self.planned_count != 1 else '')]
+        parts = [tr("finance.forecast.unpaid_invoices_on_their_due_dates") + (tr("finance.forecast.moved_for_customers_who_usually_pay") if self.shifted_by_history else ""),
+                 tr("finance.forecast.payments_customers_promised"), tr("finance.forecast.supplier_bills_2"), tr("finance.forecast.planned_payment_2", planned_count=self.planned_count, value='s' if self.planned_count != 1 else '')]
         if self.everyday_included and self.everyday is not None:
-            parts.append("estimated everyday sales and spending")
-        missing = ["overdue invoices without a promise" + (f" ({format_money(self.overdue_not_counted_paise)})" if self.not_counted else ""),
-                   "supplier bills you have not received yet", tr("finance.forecast.loans_taxes_and_owner_money"), tr("finance.forecast.anything_not_yet_recorded_in_forqen")]  # fmt: skip
+            parts.append(tr("finance.forecast.estimated_everyday_sales_and_spending"))
+        missing = [tr("finance.forecast.overdue_invoices_without_a_promise") + (f" ({format_money(self.overdue_not_counted_paise)})" if self.not_counted else ""),
+                   tr("finance.forecast.supplier_bills_you_have_not_received"), tr("finance.forecast.loans_taxes_and_owner_money"), tr("finance.forecast.anything_not_yet_recorded_in_forqen")]  # fmt: skip
         if not self.everyday_included:
-            missing.insert(1, "everyday sales and spending")
-        return tr("finance.forecast.an_estimate_not_a_guarantee_includes") + ", ".join(parts) + ". Not included: " + ", ".join(missing) + "."
+            missing.insert(1, tr("finance.forecast.everyday_sales_and_spending"))
+        return tr("finance.forecast.an_estimate_not_a_guarantee_includes") + ", ".join(parts) + tr("finance.forecast.not_included") + ", ".join(missing) + "."
 
 
 def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour: dict[str, PaymentBehaviour],
@@ -381,8 +382,8 @@ def _items(today: date, end: date, *, invoices: Sequence[InvoiceView], behaviour
         if promise is not None and promise.promised_date is not None and today <= promise.promised_date <= end:
             items.append(ForecastItem(promise.promised_date, amount, ItemKind.PROMISE, tr("finance.forecast.promised_payment_overdue_invoice", views=len(views), value='s' if len(views) != 1 else ''), f"followup:{promise.id}", name))  # fmt: skip
         else:
-            reason = ("promised for after this forecast" if promise is not None and promise.promised_date and promise.promised_date > end
-                      else "the promised date has passed" if promise is not None and promise.promised_date else "no promised date")  # fmt: skip
+            reason = (tr("finance.forecast.promised_for_after_this_forecast") if promise is not None and promise.promised_date and promise.promised_date > end
+                      else tr("finance.forecast.the_promised_date_has_passed") if promise is not None and promise.promised_date else tr("finance.forecast.no_promised_date"))  # fmt: skip
             not_counted.append(NotCounted(name, amount, oldest, reason))
     for v in bills:
         if v.outstanding_paise <= 0:

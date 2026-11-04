@@ -151,7 +151,7 @@ def _planned(services: AppServices, ctx: BusinessContext) -> None:
             name = left.text_input(tr("finance.forecast.name"), max_chars=80, placeholder=tr("finance.forecast.e_g_salaries"))
             category = right.text_input(tr("finance.forecast.category_optional"), max_chars=60, help=tr("finance.forecast.transactions_in_this_category_are_this"))  # fmt: skip
             amount = left.number_input(tr("finance.forecast.amount_2"), min_value=0.0, step=500.0, format="%.2f")
-            frequency = right.selectbox(tr("finance.forecast.how_often"), list(Frequency), index=1, format_func=lambda f: f.label)
+            frequency = right.selectbox(tr("finance.forecast.how_often"), list(Frequency), index=1, format_func=lambda f: str(f.label))
             next_date = left.date_input(tr("finance.forecast.next_date"), value=services.forecast.today(), format="DD/MM/YYYY")
             if st.form_submit_button(tr("finance.forecast.save_planned_payment"), type="primary"):
                 try:
@@ -164,7 +164,7 @@ def _planned(services: AppServices, ctx: BusinessContext) -> None:
     if planned:
         with st.expander(tr("finance.forecast.pause_or_remove_a_planned_payment"), icon=":material/edit:"):
             pick = st.selectbox(tr("finance.forecast.planned_payment"), range(len(planned)), key=f"{KEY}_pick_planned",
-                                format_func=lambda n: f"{planned[n].name} · {money(planned[n].amount_paise, 2)}")  # fmt: skip
+                                format_func=lambda n: str(f"{planned[n].name} · {money(planned[n].amount_paise, 2)}"))  # fmt: skip
             p = planned[pick]
             a, b = st.columns(2)
             if a.button(tr("finance.forecast.resume") if not p.active else tr("finance.forecast.pause"), key=f"{KEY}_toggle_{p.id}"):
@@ -247,7 +247,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.caption(tr("finance.forecast.an_owner_or_accountant_can_add"))
         _planned(services, ctx)
         return
-    horizon = st.segmented_control(tr("finance.forecast.forecast_for"), HORIZONS, default=30, format_func=lambda d: f"{d} days", key=f"{KEY}_horizon") or 30
+    horizon = st.segmented_control(tr("finance.forecast.forecast_for"), HORIZONS, default=30, format_func=lambda d: str(f"{d} days"), key=f"{KEY}_horizon") or 30
     settings = services.forecast.settings(ctx)
     everyday = st.toggle(tr("finance.forecast.include_estimated_everyday_sales_and_spendin_2"), value=settings.include_everyday, key=f"{KEY}_everyday")
     fc = services.forecast.forecast(ctx, horizon, include_everyday=everyday)

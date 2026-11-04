@@ -28,13 +28,13 @@ def _choose_period(services: AppServices, ctx: BusinessContext) -> PackPeriod:
     """Month, quarter or financial year; a link from the assistant (?kind=month&start=2026-09-01) preselects one."""
     linked = period_from(st.query_params.get("kind"), st.query_params.get("start"), ctx.business.fy_start_month)
     kinds = list(PeriodKind)
-    kind = st.radio(tr("finance.ca_pack_page.period"), kinds, index=kinds.index(linked.kind) if linked else 0, format_func=lambda k: k.label, horizontal=True,
+    kind = st.radio(tr("finance.ca_pack_page.period"), kinds, index=kinds.index(linked.kind) if linked else 0, format_func=lambda k: str(k.label), horizontal=True,
                     key=f"{KEY}_kind")  # fmt: skip
     options = services.ca_pack.periods(ctx, kind)
     if linked and linked.kind is kind and linked not in options and linked.start <= services.ca_pack.today():
         options = sorted([*options, linked], key=lambda p: p.start, reverse=True)
     default = options.index(linked) if linked in options else (1 if kind is PeriodKind.MONTH and len(options) > 1 else 0)
-    return options[st.selectbox(tr("finance.ca_pack_page.which", lower=kind.label.lower()), range(len(options)), index=default, format_func=lambda n: options[n].label,
+    return options[st.selectbox(tr("finance.ca_pack_page.which", lower=kind.label.lower()), range(len(options)), index=default, format_func=lambda n: str(options[n].label),
                                 key=f"{KEY}_{kind}_period")]  # fmt: skip
 
 

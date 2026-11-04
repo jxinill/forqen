@@ -80,7 +80,7 @@ def _journal_choices(plan) -> dict[str, JournalChoice]:
     for p in journals:
         v = p.voucher
         with st.container(border=True):
-            st.markdown(tr("finance.tally_page.journal", value=md(v.number or 'with no number'), day=v.day, amount_paise=money(p.amount_paise)) + (f" · {md(v.narration)}" if v.narration else ""))
+            st.markdown(tr("finance.tally_page.journal", value=md(v.number or tr("finance.tally_page.with_no_number")), day=v.day, amount_paise=money(p.amount_paise)) + (f" · {md(v.narration)}" if v.narration else ""))
             st.dataframe(pd.DataFrame([{tr("finance.tally_page.ledger"): e.ledger, tr("finance.tally_page.debit"): money(-e.amount_paise) if e.amount_paise < 0 else "", tr("finance.tally_page.credit"): money(e.amount_paise) if e.amount_paise > 0 else ""} for e in v.entries]),
                          hide_index=True, width="stretch")  # fmt: skip
             left, right = st.columns(2)
@@ -165,7 +165,7 @@ def _reconciliation(services: AppServices, ctx: BusinessContext) -> None:
 
 def _undo(services: AppServices, ctx: BusinessContext, history) -> None:
     """Newest first. Refused, with every reason, if anything else has come to depend on what the import created."""
-    pick = st.selectbox(tr("finance.tally_page.import_to_undo"), history, format_func=lambda h: f"{h.file_name}, {h.created_at[:16].replace('T', ' ')}", key=f"{KEY}_undo_pick")
+    pick = st.selectbox(tr("finance.tally_page.import_to_undo"), history, format_func=lambda h: str(f"{h.file_name}, {h.created_at[:16].replace('T', ' ')}"), key=f"{KEY}_undo_pick")
     sure = st.checkbox(tr("finance.tally_page.remove_everything_this_import_created"), key=f"{KEY}_undo_sure")
     if st.button(tr("finance.tally_page.undo_this_import"), icon=":material/undo:", key=f"{KEY}_undo", disabled=not sure):
         try:

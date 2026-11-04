@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -201,7 +202,7 @@ class RuleBasedInsightEngine:
             if oldest
             else ""
         )
-        noun = "invoice is" if r.overdue_count == 1 else "invoices are"
+        noun = tr("finance.insights.invoice_is") if r.overdue_count == 1 else tr("finance.insights.invoices_are")
         return [
             Insight(
                 InsightKind.WARNING,

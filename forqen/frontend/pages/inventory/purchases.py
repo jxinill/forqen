@@ -217,7 +217,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.info(tr("inventory.purchases.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
-        sample_notice("import your own purchases")
+        sample_notice(tr("inventory.purchases.import_your_own"))
     elif services.inventory.data_state(ctx).has_demo:
         notice(tr("inventory.purchases.this_business_has_demo_data_remove"), title=tr("inventory.purchases.demo_data_loaded"), tone="warning")
     else:

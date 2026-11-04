@@ -7,6 +7,8 @@ with low confidence so the user decides.
 
 from __future__ import annotations
 
+from forqen.i18n import lt, tr
+
 import re
 from collections.abc import Iterable
 
@@ -15,47 +17,47 @@ from .models import DocumentType
 
 _TEXT_SIGNALS: dict[DocumentType, tuple[tuple[str, int, str], ...]] = {
     DocumentType.BANK_STATEMENT: (
-        (r"statement of account|account statement|bank statement", 3, "says it is a bank/account statement"),
-        (r"opening balance|closing balance|balance b/?f|brought forward", 2, "has opening/closing balances"),
-        (r"\bifsc\b|account (no|number)|a/c no", 2, "mentions an account number or IFSC"),
-        (r"\b(neft|rtgs|imps|upi)\b", 1, "has bank transfer references (NEFT/RTGS/IMPS/UPI)"),
+        (r"statement of account|account statement|bank statement", 3, lt("finance.documents.classify.says_it_is_a_bank_account")),
+        (r"opening balance|closing balance|balance b/?f|brought forward", 2, lt("finance.documents.classify.has_opening_closing_balances")),
+        (r"\bifsc\b|account (no|number)|a/c no", 2, lt("finance.documents.classify.mentions_an_account_number_or_ifsc")),
+        (r"\b(neft|rtgs|imps|upi)\b", 1, lt("finance.documents.classify.has_bank_transfer_references_neft_rtgs")),
     ),
     DocumentType.PROFIT_AND_LOSS: (
-        (r"profit (and|&) loss|income statement|statement of profit", 4, "says it is a profit and loss statement"),
-        (r"gross profit|net profit|net loss|profit before tax|profit after tax", 2, "reports profit totals"),
-        (r"total income|total revenue|total expenses|cost of (goods sold|sales)", 1, "reports income and expense totals"),
+        (r"profit (and|&) loss|income statement|statement of profit", 4, lt("finance.documents.classify.says_it_is_a_profit_and")),
+        (r"gross profit|net profit|net loss|profit before tax|profit after tax", 2, lt("finance.documents.classify.reports_profit_totals")),
+        (r"total income|total revenue|total expenses|cost of (goods sold|sales)", 1, lt("finance.documents.classify.reports_income_and_expense_totals")),
     ),
     DocumentType.EXPENSE_REPORT: (
-        (r"expense (report|claim|statement)|reimbursement", 4, "says it is an expense report or claim"),
-        (r"claimant|employee (name|id)|approved by", 1, "has claim approval details"),
+        (r"expense (report|claim|statement)|reimbursement", 4, lt("finance.documents.classify.says_it_is_an_expense_report")),
+        (r"claimant|employee (name|id)|approved by", 1, lt("finance.documents.classify.has_claim_approval_details")),
     ),
     DocumentType.SALES_REPORT: (
-        (r"sales (report|register|summary)", 4, "says it is a sales report"),
-        (r"invoice (no|number)|bill no", 1, "lists invoice numbers"),
-        (r"\b(qty|quantity|units sold)\b", 1, "lists quantities"),
+        (r"sales (report|register|summary)", 4, lt("finance.documents.classify.says_it_is_a_sales_report")),
+        (r"invoice (no|number)|bill no", 1, lt("finance.documents.classify.lists_invoice_numbers")),
+        (r"\b(qty|quantity|units sold)\b", 1, lt("finance.documents.classify.lists_quantities")),
     ),
 }
 
 _HEADER_SIGNALS: dict[DocumentType, tuple[tuple[set[str], int, str], ...]] = {
     DocumentType.BANK_STATEMENT: (
-        ({"withdrawal", "withdrawals", "debit", "dr", "withdrawal amt"}, 2, "has a withdrawal/debit column"),
-        ({"deposit", "deposits", "credit", "cr", "deposit amt"}, 2, "has a deposit/credit column"),
-        ({"balance", "closing balance", "running balance", "available balance"}, 2, "has a running balance column"),
-        ({"narration", "particulars"}, 1, "has a narration column"),
-        ({"chq no", "cheque no", "ref no", "utr", "chq ref no"}, 1, "has cheque/reference numbers"),
+        ({"withdrawal", "withdrawals", "debit", "dr", "withdrawal amt"}, 2, lt("finance.documents.classify.has_a_withdrawal_debit_column")),
+        ({"deposit", "deposits", "credit", "cr", "deposit amt"}, 2, lt("finance.documents.classify.has_a_deposit_credit_column")),
+        ({"balance", "closing balance", "running balance", "available balance"}, 2, lt("finance.documents.classify.has_a_running_balance_column")),
+        ({"narration", "particulars"}, 1, lt("finance.documents.classify.has_a_narration_column")),
+        ({"chq no", "cheque no", "ref no", "utr", "chq ref no"}, 1, lt("finance.documents.classify.has_cheque_reference_numbers")),
     ),
     DocumentType.TRANSACTION_EXPORT: (
-        ({"transaction type", "type"}, 2, "has a transaction type column"),
-        ({"category"}, 2, "has a category column"),
-        ({"amount"}, 1, "has a single amount column"),
+        ({"transaction type", "type"}, 2, lt("finance.documents.classify.has_a_transaction_type_column")),
+        ({"category"}, 2, lt("finance.documents.classify.has_a_category_column")),
+        ({"amount"}, 1, lt("finance.documents.classify.has_a_single_amount_column")),
     ),
     DocumentType.SALES_REPORT: (
-        ({"qty", "quantity", "units"}, 2, "has a quantity column"),
-        ({"invoice no", "invoice number", "bill no"}, 2, "has an invoice number column"),
-        ({"rate", "unit price", "price"}, 1, "has a price column"),
+        ({"qty", "quantity", "units"}, 2, lt("finance.documents.classify.has_a_quantity_column")),
+        ({"invoice no", "invoice number", "bill no"}, 2, lt("finance.documents.classify.has_an_invoice_number_column")),
+        ({"rate", "unit price", "price"}, 1, lt("finance.documents.classify.has_a_price_column")),
     ),
     DocumentType.EXPENSE_REPORT: (
-        ({"claimant", "employee", "reimbursable", "receipt"}, 2, "has expense-claim columns"),
+        ({"claimant", "employee", "reimbursable", "receipt"}, 2, lt("finance.documents.classify.has_expense_claim_columns")),
     ),
 }
 
@@ -84,6 +86,6 @@ def classify(headers: Iterable[str], text: str) -> tuple[DocumentType, str, list
     ranked = sorted(scores.items(), key=lambda kv: -kv[1])
     (best, top), (_, second) = ranked[0], ranked[1]
     if top < 2:
-        return DocumentType.OTHER, "low", ["Not enough clear signs of a statement, report or transaction list."]
+        return DocumentType.OTHER, "low", [tr("finance.documents.classify.not_enough_clear_signs_of_a")]
     confidence = "high" if top >= 4 and top - second >= 2 else "medium" if top - second >= 1 else "low"
     return best, confidence, reasons[best]

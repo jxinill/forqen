@@ -27,11 +27,11 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
         name = st.text_input(tr("setup.business_name"), value=business.name, max_chars=120)
         left, right = st.columns(2)
         business_type = left.selectbox(tr("setup.business_type"), types, index=types.index(business.business_type) if business.business_type in types else 0,
-                                       format_func=lambda t: t.label,
+                                       format_func=lambda t: str(t.label),
                                        help=tr("setup.only_changes_which_suggestions_and_getting"))  # fmt: skip
         city = right.text_input(tr("setup.city_optional"), value=business.city, max_chars=80)
         month = left.selectbox(tr("setup.financial_year_starts_in"), list(range(1, 13)), index=business.fy_start_month - 1,
-                               format_func=lambda m: MONTH_NAMES[m - 1], help=tr("setup.april_for_most_indian_businesses"))  # fmt: skip
+                               format_func=lambda m: str(MONTH_NAMES[m - 1]), help=tr("setup.april_for_most_indian_businesses"))  # fmt: skip
         st.divider()
         st.markdown(tr("setup.use_ai_to_write_explanations"))
         provider = "" if services.ai.available else tr("setup.no_ai_service_is_set_up")

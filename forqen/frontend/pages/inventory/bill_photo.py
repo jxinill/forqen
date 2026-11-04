@@ -92,7 +92,7 @@ def _lines(form: _Form, table: pd.DataFrame) -> tuple[BillLine, ...]:
 def _status_rows(review: BillReview, fields: BillFields) -> pd.DataFrame:
     new = set(review.new_products)
     flagged = {i.field: i.reason for i in review.issues}
-    return pd.DataFrame([{tr("inventory.bill_photo.line"): n, tr("inventory.bill_photo.product"): x.product or x.description, tr("inventory.bill_photo.in_stock_list"): tr("inventory.bill_photo.new_will_be_added") if x.product in new else "existing product",
+    return pd.DataFrame([{tr("inventory.bill_photo.line"): n, tr("inventory.bill_photo.product"): x.product or x.description, tr("inventory.bill_photo.in_stock_list"): tr("inventory.bill_photo.new_will_be_added") if x.product in new else tr("inventory.bill_photo.existing_product"),
                           tr("inventory.bill_photo.check"): flagged.get(f"line {n}", "ok")} for n, x in enumerate(fields.lines, 1)])  # fmt: skip
 
 
@@ -128,7 +128,7 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
                         form.paise(tr("inventory.bill_photo.cgst_total"), cgst_text), form.paise(tr("inventory.bill_photo.sgst_total"), sgst_text), form.paise(tr("inventory.bill_photo.igst_total"), igst_text), form.paise(tr("inventory.bill_photo.bill_total_2"), total_text), form.signed(tr("inventory.bill_photo.round_off"), round_text), tuple(form.unreadable))  # fmt: skip
     review = services.bill_photos.review(ctx, edited)
     if review.issues:
-        st.markdown(tr("inventory.bill_photo.a_look", issues=len(review.issues), value='check needs' if len(review.issues) == 1 else 'checks need'))
+        st.markdown(tr("inventory.bill_photo.a_look", issues=len(review.issues), value=tr("inventory.bill_photo.check_needs") if len(review.issues) == 1 else tr("inventory.bill_photo.checks_need")))
         for issue in review.issues:
             where = tr("inventory.bill_photo.check_this") if issue.field == "read" else issue.field.replace("_", " ").capitalize()
             st.warning(f"**{md(where)}:** {md(issue.reason)}", icon=":material/rule:")

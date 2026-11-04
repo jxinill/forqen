@@ -36,7 +36,7 @@ class PrivacyFacts:
 
 def _usage_stats_off() -> bool:
     config = PROJECT_ROOT / ".streamlit" / "config.toml"
-    return config.is_file() and tr("privacy.gatherusagestats_false") in config.read_text(encoding="utf-8")
+    return config.is_file() and "gatherUsageStats = false" in config.read_text(encoding="utf-8")
 
 
 def privacy_facts(services: AppServices, ctx: BusinessContext | None) -> PrivacyFacts:
@@ -96,7 +96,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_header(tr("privacy.privacy"), tr("privacy.what_forqen_does_with_your_data"), eyebrow=tr("privacy.workspace"))
     facts = privacy_facts(services, ctx)
     notice(tr("privacy.this_describes_this_copy_of_forqen"), tone="neutral")
-    for title, text in sections(facts, ctx.business.name if ctx else "this business"):
+    for title, text in sections(facts, ctx.business.name if ctx else tr("privacy.this_business")):
         with st.container(border=True):
             st.markdown(f"**{title}**")
             st.markdown(text)

@@ -323,7 +323,7 @@ class InventoryService:
             due = due_date or self.supplier_bills.suggested_due_date(ctx, draft.supplier_name, draft.purchase_date)
             try:
                 self.supplier_bills.create_purchase_bill(ctx, supplier_name=draft.supplier_name,
-                                                         bill_number=draft.reference or tr("inventory.service.pur", purchase_id=purchase_id),
+                                                         bill_number=draft.reference or f"PUR-{purchase_id}",
                                                          bill_date=draft.purchase_date, due_date=due,
                                                          amount_paise=draft.total_paise, purchase_id=purchase_id, amounts=bill_amounts)  # fmt: skip
             except ForqenError:

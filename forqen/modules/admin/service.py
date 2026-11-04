@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -55,7 +56,7 @@ class DueToday:
 
 
 def _when(d: date | None) -> str:
-    return f"{d:%d %b %Y}" if d else "no due date"
+    return f"{d:%d %b %Y}" if d else tr("admin.service.no_due_date")
 
 
 class AdminService:

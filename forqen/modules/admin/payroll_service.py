@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 from forqen.i18n import lt
 
 import json
@@ -155,7 +156,7 @@ class PayrollService:
 
     def save_settings(self, ctx: BusinessContext, proration: Proration | None, pay_day: int | None) -> None:
         ctx.require(Permission.PAYROLL_EDIT)
-        self._require_owner(ctx, "choose how salary is prorated")
+        self._require_owner(ctx, tr("admin.payroll_service.choose_how_salary_is_prorated"))
         self._refuse_sample(ctx)
         if pay_day is not None and not 1 <= pay_day <= 31:
             raise ValidationError(tr("admin.payroll_service.the_pay_day_must_be_between"))
@@ -417,7 +418,7 @@ class PayrollService:
     def accept_unmarked(self, ctx: BusinessContext, month: str) -> str:
         """The Owner accepts every day still not marked, as a stated assumption: they count as paid."""
         ctx.require(Permission.PAYROLL_EDIT)
-        self._require_owner(ctx, "accept days not marked as an assumption")
+        self._require_owner(ctx, tr("admin.payroll_service.accept_days_not_marked_as_an"))
         self._refuse_sample(ctx)
         self._open_month(ctx, month)
         current = self._month(ctx, month)

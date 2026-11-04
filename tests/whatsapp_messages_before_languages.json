@@ -1,0 +1,58 @@
+{
+ "en": {
+  "whatsapp.invoice.closing": "Thank you for your business!",
+  "whatsapp.invoice.opening": "Namaste {name}, here is invoice {number} from {business} for {amount}, due on {due}. The PDF is attached.",
+  "whatsapp.payslip": "Namaste {name}, here is your payslip from {business} for {month}. Net pay: {net}. Paid on: {paid}.",
+  "whatsapp.reminder.closing_final": "Please clear it within the next 3 days, or give us a call if there is any problem.",
+  "whatsapp.reminder.closing_firm": "Kindly arrange the payment at the earliest. Thank you.",
+  "whatsapp.reminder.closing_gentle": "Please pay when convenient. Thank you!",
+  "whatsapp.reminder.line": "• Invoice {number}: {amount} (due {due})",
+  "whatsapp.reminder.opening_final": "Namaste {name}, this is a final reminder from {business}. Despite our earlier reminders, this payment has not been received yet:",
+  "whatsapp.reminder.opening_firm": "Namaste {name}, this is {business}. The payment for these invoices is now overdue:",
+  "whatsapp.reminder.opening_gentle": "Namaste {name}, a friendly reminder from {business}. This payment is still pending:",
+  "whatsapp.reminder.total": "Total: {amount}",
+  "whatsapp.upi": "Pay by UPI to {upi}, amount {amount}"
+ },
+ "gu": {
+  "whatsapp.invoice.closing": "આભાર!",
+  "whatsapp.invoice.opening": "નમસ્તે {name}, {business} તરફથી બિલ {number} મોકલીએ છીએ: {amount}, છેલ્લી તારીખ {due}. PDF સાથે છે.",
+  "whatsapp.payslip": "નમસ્તે {name}, {business} તરફથી {month} ની તમારી સેલરી સ્લિપ મોકલીએ છીએ. નેટ પે: {net}. પેમેન્ટની તારીખ: {paid}.",
+  "whatsapp.reminder.closing_final": "મહેરબાની કરીને 3 દિવસમાં પેમેન્ટ કરી દેશો, અથવા કોઈ તકલીફ હોય તો અમને ફોન કરશો.",
+  "whatsapp.reminder.closing_firm": "મહેરબાની કરીને વહેલી તકે પેમેન્ટ કરી દેશો. આભાર.",
+  "whatsapp.reminder.closing_gentle": "અનુકૂળતાએ પેમેન્ટ કરી દેશો. આભાર!",
+  "whatsapp.reminder.line": "• બિલ {number}: {amount} (છેલ્લી તારીખ {due})",
+  "whatsapp.reminder.opening_final": "નમસ્તે {name}, {business} તરફથી છેલ્લું રિમાઇન્ડર. અગાઉ યાદ અપાવ્યા છતાં આ પેમેન્ટ હજી મળ્યું નથી:",
+  "whatsapp.reminder.opening_firm": "નમસ્તે {name}, {business} તરફથી. આ બિલોનું પેમેન્ટ હવે બાકી નીકળે છે:",
+  "whatsapp.reminder.opening_gentle": "નમસ્તે {name}, {business} તરફથી એક નાનું રિમાઇન્ડર. આ પેમેન્ટ હજી બાકી છે:",
+  "whatsapp.reminder.total": "કુલ: {amount}",
+  "whatsapp.upi": "UPI થી પેમેન્ટ: {upi}, રકમ {amount}"
+ },
+ "hi": {
+  "whatsapp.invoice.closing": "धन्यवाद!",
+  "whatsapp.invoice.opening": "नमस्ते {name} जी, {business} से बिल {number} भेज रहे हैं: {amount}, ड्यू डेट {due}। PDF साथ में है।",
+  "whatsapp.payslip": "नमस्ते {name} जी, {business} की ओर से {month} की आपकी सैलरी स्लिप भेज रहे हैं। नेट पे: {net}। पेमेंट की तारीख: {paid}।",
+  "whatsapp.reminder.closing_final": "प्लीज़ 3 दिन में पेमेंट कर दीजिए। कोई दिक्कत हो तो एक बार फ़ोन कर लीजिए।",
+  "whatsapp.reminder.closing_firm": "प्लीज़ जल्दी पेमेंट करवा दीजिए। धन्यवाद।",
+  "whatsapp.reminder.closing_gentle": "जब सुविधा हो, पेमेंट कर दीजिए। धन्यवाद!",
+  "whatsapp.reminder.line": "• बिल {number}: {amount} (ड्यू डेट {due})",
+  "whatsapp.reminder.opening_final": "नमस्ते {name} जी, {business} से आखिरी रिमाइंडर। पहले भी याद दिलाया था, पर यह पेमेंट अभी तक नहीं आया:",
+  "whatsapp.reminder.opening_firm": "नमस्ते {name} जी, {business} से। इन बिलों की ड्यू डेट निकल चुकी है और पेमेंट अभी तक नहीं आया:",
+  "whatsapp.reminder.opening_gentle": "नमस्ते {name} जी, {business} से याद दिलाना था कि यह पेमेंट अभी बाकी है:",
+  "whatsapp.reminder.total": "कुल: {amount}",
+  "whatsapp.upi": "UPI से पेमेंट: {upi}, अमाउंट {amount}"
+ },
+ "hi_latn": {
+  "whatsapp.invoice.closing": "Dhanyavaad!",
+  "whatsapp.invoice.opening": "Namaste {name} ji, {business} se bill {number} bhej rahe hain: {amount}, due date {due}. PDF saath mein hai.",
+  "whatsapp.payslip": "Namaste {name} ji, {business} ki taraf se {month} ki aapki salary slip bhej rahe hain. Net pay: {net}. Payment ki date: {paid}.",
+  "whatsapp.reminder.closing_final": "Please 3 din mein payment kar dijiye. Koi problem ho toh ek baar phone kar lijiye.",
+  "whatsapp.reminder.closing_firm": "Please jaldi payment karwa dijiye. Thank you.",
+  "whatsapp.reminder.closing_gentle": "Jab suvidha ho, payment kar dijiye. Dhanyavaad!",
+  "whatsapp.reminder.line": "• Bill {number}: {amount} (due date {due})",
+  "whatsapp.reminder.opening_final": "Namaste {name} ji, {business} se last reminder. Pehle bhi yaad dilaya tha, par yeh payment abhi tak nahi aaya:",
+  "whatsapp.reminder.opening_firm": "Namaste {name} ji, {business} se. In bills ki due date nikal chuki hai aur payment abhi tak nahi aaya:",
+  "whatsapp.reminder.opening_gentle": "Namaste {name} ji, {business} ki taraf se yaad dilana tha ki yeh payment abhi baaki hai:",
+  "whatsapp.reminder.total": "Total: {amount}",
+  "whatsapp.upi": "UPI se payment: {upi}, amount {amount}"
+ }
+}

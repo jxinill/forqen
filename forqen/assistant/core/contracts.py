@@ -209,6 +209,7 @@ class TemplateInput:
 
     results: dict[str, ToolResult]
     when: str
+    when_english: str = ""  # the same opening in English, for a template that decides by which period it covers
 
     def result(self, tool: str) -> ToolResult:
         return self.results[tool]

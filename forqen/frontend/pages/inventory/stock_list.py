@@ -51,13 +51,13 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             tr("inventory.stock_list.last_counted"): qty(x.last_count_quantity, x.product),
             tr("inventory.stock_list.counted_on"): x.last_count_date,
             tr("inventory.stock_list.days_of_stock_left_estimate"): "—" if x.days_left is None else f"about {int(x.days_left)}",
-            tr("inventory.stock_list.reorder_level"): qty(x.product.reorder_level, x.product) if x.product.reorder_level is not None else "none set",
-            tr("inventory.stock_list.value"): money(x.value_paise) if x.value_paise is not None else "cost unknown",
+            tr("inventory.stock_list.reorder_level"): qty(x.product.reorder_level, x.product) if x.product.reorder_level is not None else tr("common.none_set"),
+            tr("inventory.stock_list.value"): money(x.value_paise) if x.value_paise is not None else tr("common.cost_unknown"),
             tr("inventory.stock_list.status"): status_text(x),
         } for x in stocks]  # fmt: skip
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     names = {x.product.name: x.product.id for x in stocks}
-    picked = st.selectbox(tr("inventory.stock_list.open_a_product_s_movements"), [None, *names], format_func=lambda n: tr("inventory.stock_list.choose_a_product") if n is None else n,
+    picked = st.selectbox(tr("inventory.stock_list.open_a_product_s_movements"), [None, *names], format_func=lambda n: str(tr("inventory.stock_list.choose_a_product") if n is None else n),
                           key="inv_stock_open")  # fmt: skip
     if picked is not None and st.button(tr("inventory.stock_list.open_product_stock"), key="inv_stock_open_go", icon=":material/open_in_new:"):
         open_product(names[picked])

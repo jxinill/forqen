@@ -31,7 +31,7 @@ def _form(services: AppServices, ctx: BusinessContext, key: str, reminder: Remin
         left, right = st.columns(2)
         due = left.date_input(tr("admin.reminders.due_date"), value=reminder.due_date if reminder else services.admin.today(), format="DD/MM/YYYY")
         repeat = right.selectbox(tr("admin.reminders.repeats"), list(Repeat), index=list(Repeat).index(reminder.repeat) if reminder else 0,
-                                 format_func=lambda r: r.label,
+                                 format_func=lambda r: str(r.label),
                                  help=tr("admin.reminders.monthly_repeats_on_the_due_date"))  # fmt: skip
         notes = st.text_area(tr("admin.reminders.notes_optional"), value=reminder.notes if reminder else "", max_chars=500, height=70)
         submitted = st.form_submit_button(tr("admin.reminders.save_reminder") if reminder else tr("admin.reminders.add_reminder"), type="primary")
@@ -96,7 +96,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         with st.expander(tr("admin.reminders.add_a_reminder"), icon=":material/event:"):
             _form(services, ctx, "adm_new_reminder")
     else:
-        view_only(ctx, "reminders")
+        view_only(ctx, tr("admin.reminders.reminders_lower"))
     reminders = services.admin.reminders(ctx)
     if not reminders:
         empty_state(tr("admin.reminders.no_reminders_yet"), tr("admin.reminders.add_reminders_such_as_rent_the"), glyph="◷")  # fmt: skip

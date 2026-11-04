@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 import json
 import re
 from dataclasses import dataclass, field, replace
@@ -236,7 +237,7 @@ def _bill_sum(fields: BillFields) -> tuple[int | None, str]:
     elif fields.taxable_total_paise is not None:
         base = fields.taxable_total_paise
     else:
-        return None, "the taxable value is not readable on every line"
+        return None, tr("inventory.bill_photo.the_taxable_value_is_not_readable")
     foot = [t for t in (fields.cgst_total_paise, fields.sgst_total_paise, fields.igst_total_paise) if t is not None]
     tax = [x.tax_paise for x in fields.lines]
     if foot:

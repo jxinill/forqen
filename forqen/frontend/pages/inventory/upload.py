@@ -36,9 +36,9 @@ def upload_and_map(kind: ImportKind, *, key: str) -> tuple[Any, SourceTable, lis
     for i, f in enumerate(fields_for(kind)):
         mapping[f.key] = grid[i % 3].selectbox(
             f.label + (" *" if f.required else ""), columns, index=columns.index(guessed[f.key]),
-            format_func=lambda c: tr("inventory.upload.not_in_file") if c is None else str(c), key=f"{key}_map_{f.key}_{table.file_sha256[:8]}",
+            format_func=lambda c: str(tr("inventory.upload.not_in_file") if c is None else str(c)), key=f"{key}_map_{f.key}_{table.file_sha256[:8]}",
         )  # fmt: skip
-    date_format = st.selectbox(tr("inventory.upload.date_format"), list(DateFormat), format_func=lambda d: d.label, key=f"{key}_datefmt")
+    date_format = st.selectbox(tr("inventory.upload.date_format"), list(DateFormat), format_func=lambda d: str(d.label), key=f"{key}_datefmt")
     missing = missing_required(mapping, kind)
     if missing:
         st.warning(tr("inventory.upload.choose_a_column_for") + ", ".join(missing), icon=":material/warning:")

@@ -100,7 +100,7 @@ def demo_block_notice(services: AppServices, ctx: BusinessContext, *, key: str) 
     if ctx.business.is_sample:
         from ..sample_ui import sample_notice
 
-        sample_notice("import your own records")
+        sample_notice(tr("finance.common.import_your_own_records"))
         return
     notice(DEMO_BLOCK_MESSAGE, title=tr("finance.common.demo_data_loaded"), tone="warning")
     remove_demo_button(services, ctx, key=key)
@@ -148,7 +148,7 @@ def filter_bar(
         type_key = f"{key}_types"
         _clean_multiselect(type_key, list(TransactionType))
         types = columns[2].multiselect(
-            tr("finance.common.transaction_types"), list(TransactionType), key=type_key, format_func=lambda t: t.label, placeholder=tr("finance.common.all_types")
+            tr("finance.common.transaction_types"), list(TransactionType), key=type_key, format_func=lambda t: str(t.label), placeholder=tr("finance.common.all_types")
         )
     return TransactionFilter(start, end, frozenset(chosen), frozenset(types))
 

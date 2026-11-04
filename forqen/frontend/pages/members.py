@@ -42,8 +42,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     for user, role in team:
         with st.container(border=True):
             left, middle, right = st.columns([3, 2, 2], vertical_alignment="center")
-            left.markdown(f"**{md(user.display_name)}**  \n{md(user.email)}" + ("  \n*(you)*" if user.id == ctx.principal.user.id else ""))
-            new_role = middle.selectbox(tr("members.role"), list(Role), index=list(Role).index(role), format_func=lambda r: r.label,
+            left.markdown(f"**{md(user.display_name)}**  \n{md(user.email)}" + ("  \n" + tr("members.you") if user.id == ctx.principal.user.id else ""))
+            new_role = middle.selectbox(tr("members.role"), list(Role), index=list(Role).index(role), format_func=lambda r: str(r.label),
                                         key=f"fq_role_{user.id}", label_visibility="collapsed")  # fmt: skip
             if new_role is not role:
                 try:
@@ -91,7 +91,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     section_title(tr("members.invite_someone"))
     with st.form("fq_create_invite", border=True):
-        role = st.selectbox(tr("members.role"), list(Role), index=list(Role).index(Role.VIEWER), format_func=lambda r: r.label)
+        role = st.selectbox(tr("members.role"), list(Role), index=list(Role).index(Role.VIEWER), format_func=lambda r: str(r.label))
         for described in Role:
             st.caption(f"**{described.label}.** {ROLE_DESCRIPTIONS[described]}")
         created = st.form_submit_button(tr("members.create_invite_code"), type="primary")

@@ -75,7 +75,7 @@ def _language(services: AppServices, principal: Principal) -> None:
     """A member who has not chosen follows the business's default."""
     options = ["", *LANGUAGES]
     chosen = st.selectbox(tr("settings.language"), options, index=options.index(principal.user.language if principal.user.language in options else ""), key="fq_settings_language", help=tr("settings.language_help"),
-                          format_func=lambda code: LANGUAGES.get(code) or tr("settings.language_business_default", name=LANGUAGES.get(st.session_state.get(BUSINESS_LANGUAGE, "en"), "English")))  # fmt: skip
+                          format_func=lambda code: str(LANGUAGES.get(code) or tr("settings.language_business_default", name=LANGUAGES.get(st.session_state.get(BUSINESS_LANGUAGE, "en"), "English"))))  # fmt: skip
     if chosen != principal.user.language:
         services.accounts.set_language(principal, chosen)
         set_language(chosen or st.session_state.get(BUSINESS_LANGUAGE, "en"))
@@ -105,10 +105,10 @@ def _business(services: AppServices, ctx: BusinessContext) -> None:
         with st.form("fq_settings_business", border=False):
             name = st.text_input(tr("settings.business_name"), value=business.name, max_chars=120)
             kind = st.selectbox(tr("settings.business_type"), types, index=types.index(business.business_type) if business.business_type in types
-                                else len(types) - 1, format_func=lambda t: t.label)  # fmt: skip
+                                else len(types) - 1, format_func=lambda t: str(t.label))  # fmt: skip
             city = st.text_input(tr("settings.city_optional"), value=business.city, max_chars=80)
             month = st.selectbox(tr("settings.financial_year_starts_in"), list(range(1, 13)), index=business.fy_start_month - 1,
-                                 format_func=lambda m: MONTH_NAMES[m - 1], disabled=not owner,
+                                 format_func=lambda m: str(MONTH_NAMES[m - 1]), disabled=not owner,
                                  help=None if owner else tr("settings.only_an_owner_can_change_the"))  # fmt: skip
             if st.form_submit_button(tr("settings.save_business_details"), type="primary"):
                 try:
@@ -157,7 +157,7 @@ def _invoice_details(services: AppServices, ctx: BusinessContext) -> None:
             legal = left.text_input(tr("settings.legal_name_optional"), value=b.legal_name, max_chars=120, placeholder=b.name)
             states = ["", *STATE_NAMES]
             state = right.selectbox(tr("settings.state"), states, index=states.index(b.state) if b.state in states else 0,
-                                    format_func=lambda s: s or tr("settings.choose_a_state"))  # fmt: skip
+                                    format_func=lambda s: str(s or tr("settings.choose_a_state")))  # fmt: skip
             address = st.text_area(tr("settings.address"), value=b.address, max_chars=300, height=80)
             gstin = left.text_input(tr("settings.gstin_optional"), value=b.gstin, max_chars=15, help=tr("settings.checked_for_its_format_check_character"))
             terms = right.number_input(tr("settings.payment_terms_days"), min_value=0, max_value=365, value=int(b.payment_terms_days), step=1)
@@ -225,7 +225,7 @@ PATH_LABELS = {"template": lt("settings.verified_answer"), "verified_figures": l
 def _tools_and_dates(entry) -> str:
     parts = []
     for t in entry.tools:
-        dates = f"{t.start} to {t.end}" if t.start and t.end else "no dates"
+        dates = tr("settings.dates_span", start=t.start, end=t.end) if t.start and t.end else tr("settings.no_dates")
         parts.append(f"{t.tool}: {dates}" + (f" ({t.period})" if t.period else ""))
     return "; ".join(parts) or tr("settings.no_tools")
 

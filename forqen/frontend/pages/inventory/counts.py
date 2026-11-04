@@ -33,7 +33,7 @@ def _entry(services: AppServices, ctx: BusinessContext) -> None:
         st.caption(tr("inventory.counts.no_products_track_stock_yet_import"))  # fmt: skip
         return
     by_id = {p.id: p for p in tracked}
-    chosen = st.multiselect(tr("inventory.counts.products_counted"), list(by_id), format_func=lambda i: f"{by_id[i].name} ({by_id[i].unit.label})",
+    chosen = st.multiselect(tr("inventory.counts.products_counted"), list(by_id), format_func=lambda i: str(f"{by_id[i].name} ({by_id[i].unit.label})"),
                             key=f"{KEY}_pick", placeholder=tr("inventory.counts.choose_the_products_you_counted"))  # fmt: skip
     if not chosen:
         return
@@ -61,7 +61,7 @@ def _batch_entry(services: AppServices, ctx: BusinessContext) -> None:
         return
     with st.expander(tr("inventory.counts.count_by_batch_products_that_track"), icon=":material/inventory:"):
         by_id = {p.product_id: p for p in products}
-        pick = st.selectbox(tr("inventory.counts.product"), list(by_id), format_func=lambda i: by_id[i].product_name, key=f"{KEY}_batch_product")
+        pick = st.selectbox(tr("inventory.counts.product"), list(by_id), format_func=lambda i: str(by_id[i].product_name), key=f"{KEY}_batch_product")
         batches = [b for b in by_id[pick].batches if b.batch_ref]
         with st.form(f"{KEY}_batch_form_{pick}", border=False, clear_on_submit=True):
             when = st.date_input(tr("inventory.counts.count_date"), value=services.inventory.today(), max_value=services.inventory.today(), format="DD/MM/YYYY")
@@ -151,7 +151,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         st.info(tr("inventory.counts.you_have_view_only_access_to", label=ctx.role.label),
                 icon=":material/lock:")  # fmt: skip
     elif services.inventory.data_state(ctx).has_demo and ctx.business.is_sample:
-        sample_notice("record your own counts")
+        sample_notice(tr("inventory.counts.record_your_own"))
     elif services.inventory.data_state(ctx).has_demo:
         notice(tr("inventory.counts.this_business_has_demo_data_remove"), title=tr("inventory.counts.demo_data_loaded"), tone="warning")
     else:

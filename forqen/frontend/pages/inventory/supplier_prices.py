@@ -46,7 +46,7 @@ def _rises(services: AppServices, ctx: BusinessContext) -> None:
                          tr("inventory.supplier_prices.compared_with"): r.old_basis, tr("inventory.supplier_prices.new_cost"): money(r.new_cost_paise), tr("inventory.supplier_prices.rise"): format_percent(r.rise_percent),
                          tr("inventory.supplier_prices.rose_on"): r.risen_on, tr("inventory.supplier_prices.latest_purchase"): r.new_date,
                          tr("inventory.supplier_prices.gross_margin_old_new_cost"): (f"{format_percent(effect.old_margin_percent)} → {format_percent(effect.new_margin_percent)}"
-                                                          if effect else "no selling price")})  # fmt: skip
+                                                          if effect else tr("inventory.supplier_prices.no_selling_price"))})  # fmt: skip
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
                  column_config={d: st.column_config.DateColumn(d, format="DD MMM YYYY") for d in (tr("inventory.supplier_prices.rose_on"), tr("inventory.supplier_prices.latest_purchase"))})  # fmt: skip
     st.caption(tr("inventory.supplier_prices.gross_margin_uses_your_average_selling", MARGIN_ASSUMPTION=MARGIN_ASSUMPTION))  # fmt: skip
@@ -97,7 +97,7 @@ def _history(services: AppServices, ctx: BusinessContext) -> None:
     risen = next((r.product_id for r in services.inventory.price_rises(ctx) if r.product_id in by_id), None)
     current = st.session_state.get(PRODUCT_KEY)
     start = current if current in by_id else risen
-    pick = st.selectbox(tr("inventory.supplier_prices.product"), ids, index=ids.index(start) if start in by_id else 0, format_func=lambda i: by_id[i].name, key=f"{KEY}_product")
+    pick = st.selectbox(tr("inventory.supplier_prices.product"), ids, index=ids.index(start) if start in by_id else 0, format_func=lambda i: str(by_id[i].name), key=f"{KEY}_product")
     show_history(services, ctx, by_id[pick])
 
 

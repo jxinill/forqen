@@ -42,9 +42,16 @@ def missing_keys(language: str) -> list[str]:
     return sorted(k for k in read_catalog("en") if not text_of(catalog.get(k)))
 
 
+def placeholder_problem(english: str, translation: str) -> bool:
+    """A translation may use no value the English does not give it, and must use them all except an English plural ending
+    ({value} in "batch{value}"), which Hindi and Gujarati have no use for."""
+    wanted, used = placeholders(english), placeholders(translation)
+    return bool(used - wanted) or any(not name.startswith("value") for name in wanted - used)
+
+
 def broken_placeholders(language: str) -> list[str]:
     english = read_catalog("en")
-    return sorted(k for k, v in read_catalog(language).items() if k in english and placeholders(text_of(v)) != placeholders(english[k]))
+    return sorted(k for k, v in read_catalog(language).items() if k in english and placeholder_problem(english[k], text_of(v)))
 
 
 def where_used(source: Path) -> dict[str, list[str]]:
@@ -67,7 +74,7 @@ def export_review(path: Path, source: Path) -> int:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="1F2937")
     for key in sorted(english):
-        status = hindi.get(key, {}).get("status") or gujarati.get(key, {}).get("status") or "missing"
+        status = _joined_status(hindi.get(key, {}).get("status") or "missing", gujarati.get(key, {}).get("status") or "missing")
         sheet.append((key, english[key], text_of(hindi.get(key)), text_of(gujarati.get(key)), ", ".join(used.get(key, ["(built from its key)"])[:3]), status))
     for column, width in zip("ABCDEF", (42, 60, 60, 60, 36, 12), strict=True):
         sheet.column_dimensions[column].width = width
@@ -81,7 +88,17 @@ def export_review(path: Path, source: Path) -> int:
     return len(english)
 
 
-def apply_review(path: Path) -> dict[str, int]:
+def _joined_status(hindi: str, gujarati: str) -> str:
+    """One status cell: the status, or each language's when they differ (Gujarati reviewed while Hindi waits)."""
+    return hindi if hindi == gujarati else f"hi: {hindi}; gu: {gujarati}"
+
+
+def _status_for(cell: str, code: str) -> str:
+    found = re.search(rf"\b{code}: ([^;]+)", cell)
+    return found[1].strip() if found else cell
+
+
+def apply_review(path: Path, *, languages: tuple[str, ...] = ("hi", "gu")) -> dict[str, int]:
     """Corrections from the spreadsheet into the catalogs. A corrected entry takes the status in the sheet; one whose placeholders do not match the English is refused and reported."""
     sheet = load_workbook(path, read_only=True).active
     rows = list(sheet.iter_rows(values_only=True))
@@ -94,13 +111,16 @@ def apply_review(path: Path) -> dict[str, int]:
         if key not in english:
             report["unknown"] += 1
             continue
-        status = row[header["status"]] or TO_REVIEW
+        cell = str(row[header["status"]] or TO_REVIEW)
         for name in _NAMES:
+            if _CODES[name] not in languages:
+                continue
+            status = _status_for(cell, _CODES[name])
             text = row[header[name]] or ""
             old = catalogs[name].get(key, {})
             if not text or (text == text_of(old) and status == old.get("status")):
                 continue
-            if placeholders(text) != placeholders(english[key]):
+            if placeholder_problem(english[key], text):
                 report["refused"] += 1
                 continue
             catalogs[name][key] = {"text": text, "status": status}
@@ -110,4 +130,4 @@ def apply_review(path: Path) -> dict[str, int]:
     return report
 
 
-__all__ = ["apply_review", "broken_placeholders", "export_review", "missing_keys", "placeholders", "read_catalog", "text_of", "where_used", "write_catalog"]
+__all__ = ["apply_review", "broken_placeholders", "export_review", "missing_keys", "placeholder_problem", "placeholders", "read_catalog", "text_of", "where_used", "write_catalog"]

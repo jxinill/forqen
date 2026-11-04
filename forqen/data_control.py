@@ -57,7 +57,7 @@ if TYPE_CHECKING:
 
 def backups_note(keep_daily: int = KEEP_DAILY, keep_weekly: int = KEEP_WEEKLY) -> str:
     """What happens to deleted data in backups, with this copy of Forqen's rotation settings."""
-    return (tr("data_control.backup_copies_of_the_database_in", keep_daily=keep_daily, keep_weekly=keep_weekly))  # fmt: skip
+    return (lt("data_control.backup_copies_of_the_database_in", keep_daily=keep_daily, keep_weekly=keep_weekly))  # fmt: skip
 
 
 BACKUPS_NOTE = backups_note()  # with the default rotation

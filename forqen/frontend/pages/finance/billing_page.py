@@ -97,7 +97,7 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
                                               tr("finance.billing_page.qty"): st.column_config.NumberColumn(tr("finance.billing_page.qty"), min_value=0.0, step=1.0),
                                               tr("finance.billing_page.rate_rupees"): st.column_config.NumberColumn(tr("finance.billing_page.rate_rupees"), min_value=0.0, format="%.2f"),
                                               tr("finance.billing_page.discount_rupees"): st.column_config.NumberColumn(tr("finance.billing_page.discount_rupees"), min_value=0.0, format="%.2f")})  # fmt: skip
-        notes = st.text_area(tr("finance.billing_page.notes_on_this") + kind.label.lower() + " (optional)", value=doc.notes if doc else "", max_chars=500, height=68,
+        notes = st.text_area(tr("finance.billing_page.notes_on_this") + kind.label.lower() + tr("common.optional_suffix"), value=doc.notes if doc else "", max_chars=500, height=68,
                              key=f"{key}_notes")  # fmt: skip
         terms = st.text_input(tr("finance.billing_page.terms_optional"), value=doc.terms if doc else "", max_chars=300, key=f"{key}_terms")
         a, b = st.columns([1, 4])
@@ -131,7 +131,7 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
             st.session_state[f"{KEY}_{kind}_selected"] = saved
             if doc is None:  # a new form starts empty again
                 st.session_state[base + "_version"] = st.session_state.get(base + "_version", 0) + 1
-            flash(tr("finance.billing_page.draft_saved_check_its_lines_below", lower=kind.label.lower(), value='issue it' if kind is DocKind.INVOICE else 'mark it as sent'))  # fmt: skip
+            flash(tr("finance.billing_page.draft_saved_check_its_lines_below", lower=kind.label.lower(), value=tr("finance.billing_page.issue_it") if kind is DocKind.INVOICE else tr("finance.billing_page.mark_it_as_sent")))  # fmt: skip
             st.rerun()
 
 
@@ -157,7 +157,7 @@ def _share(services: AppServices, ctx: BusinessContext, doc: BillingDoc, pdf: by
         return
     customer = next((c for c in services.parties.customers(ctx) if c.id == doc.customer_id), None)
     number = customer.whatsapp if customer else ""
-    language = st.radio(tr("finance.billing_page.message_language"), list(Language), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_lang_{doc.id}")
+    language = st.radio(tr("finance.billing_page.message_language"), list(Language), format_func=lambda x: str(x.label), horizontal=True, key=f"{KEY}_lang_{doc.id}")
     text = invoice_message(language, customer=doc.customer_name, business=ctx.business.payment_name, number=doc.number,
                            amount_paise=doc.total_paise, due=doc.due_date, upi_id=ctx.business.upi_id)  # fmt: skip
     edited = st.text_area(tr("finance.billing_page.whatsapp_message_attach_the_pdf_in"), value=text, height=170, key=f"{KEY}_msg_{doc.id}_{language}")
@@ -258,11 +258,11 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
             if orders:
                 with st.expander(tr("finance.billing_page.new_invoice_from_a_sales_order"), icon=":material/shopping_cart:"):
                     pick = st.selectbox(tr("finance.billing_page.sales_order"), range(len(orders)), key=f"{KEY}_order_pick",
-                                        format_func=lambda n: f"{orders[n].order_date:%d %b %Y} · {orders[n].customer_name or tr("finance.billing_page.walk_in")} · "
-                                                              f"{orders[n].reference or 'no reference'} · {money(orders[n].total_paise, 2)}")  # fmt: skip
+                                        format_func=lambda n: str(f"{orders[n].order_date:%d %b %Y} · {orders[n].customer_name or tr("finance.billing_page.walk_in")} · "
+                                                              f"{orders[n].reference or tr("common.no_reference")} · {money(orders[n].total_paise, 2)}"))  # fmt: skip
                     _editor(services, ctx, kind, order=orders[pick])
     if not docs:
-        empty_state(tr("finance.billing_page.no_s_yet", lower=kind.label.lower()), tr("finance.billing_page.create_one_above_it_stays_a", value='issue' if kind is DocKind.INVOICE else 'send'), glyph="✎")  # fmt: skip
+        empty_state(tr("finance.billing_page.no_s_yet", lower=kind.label.lower()), tr("finance.billing_page.create_one_above_it_stays_a", value=tr("finance.billing_page.issue_lower") if kind is DocKind.INVOICE else tr("finance.billing_page.send_lower")), glyph="✎")  # fmt: skip
         return
     due_column = tr("finance.billing_page.due") if kind is DocKind.INVOICE else tr("finance.billing_page.valid_until")
     with money_view(d.total_paise for d in docs):
@@ -276,8 +276,8 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
     selected = st.session_state.get(selected_key)
     labels = [f"{d.number or tr("finance.billing_page.draft")} · {d.customer_name} · {money(d.total_paise, 2)}" for d in docs]
     # The labels are part of the key so a new number or status shows at once; the choice itself is kept in selected_key.
-    pick = st.selectbox(tr("finance.billing_page.open", value='an invoice' if kind is DocKind.INVOICE else 'a quotation'), range(len(docs)), index=ids.index(selected) if selected in ids else 0,
-                        format_func=lambda n: labels[n], key=f"{KEY}_{kind}_pick_{abs(hash(tuple(labels)))}")  # fmt: skip
+    pick = st.selectbox(tr("finance.billing_page.open", value=tr("finance.billing_page.an_invoice") if kind is DocKind.INVOICE else tr("finance.billing_page.a_quotation")), range(len(docs)), index=ids.index(selected) if selected in ids else 0,
+                        format_func=lambda n: str(labels[n]), key=f"{KEY}_{kind}_pick_{abs(hash(tuple(labels)))}")  # fmt: skip
     st.session_state[selected_key] = ids[pick]
     with st.container(border=True):
         _detail(services, ctx, docs[pick])

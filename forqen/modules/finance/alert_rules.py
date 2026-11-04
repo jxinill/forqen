@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+from forqen.i18n import lt
+
 from collections import defaultdict
 from collections.abc import Mapping
 from datetime import date, timedelta
@@ -41,7 +43,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
         below_zero = bool(result.below_zero)
         first = (result.below_zero or result.below_buffer)[0]
         figures = [(tr("finance.alert_rules.lowest_balance"), rupees(low.closing_paise)), (tr("finance.alert_rules.on"), f"{low.day:%d %b %Y}"),
-                   (tr("finance.alert_rules.first_day") + ("below zero" if below_zero else "below the safety buffer"), f"{first:%d %b %Y}")]  # fmt: skip
+                   (tr("finance.alert_rules.first_day") + (tr("finance.alert_rules.below_zero") if below_zero else tr("finance.alert_rules.below_the_safety_buffer")), f"{first:%d %b %Y}")]  # fmt: skip
         if result.safety_buffer_paise is not None:
             figures.append((tr("finance.alert_rules.safety_buffer"), rupees(result.safety_buffer_paise)))
         title = (tr("finance.alert_rules.cash_may_run_out_by", first=first) if below_zero else tr("finance.alert_rules.cash_may_drop_below_your_safety", first=first))
@@ -152,22 +154,22 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                 for a in find_unusual_transactions(recent) if a.transaction.date >= since]  # fmt: skip
 
     view = Permission.FINANCE_VIEW
-    return AlertManifest("finance", tr("finance.alert_rules.finance"), (
-        AlertRule("finance.cash_shortfall", tr("finance.alert_rules.cash_shortfall"), tr("finance.alert_rules.urgent_when_the_cash_forecast_goes"), view, cash_shortfall),
-        AlertRule("finance.bills_overdue", tr("finance.alert_rules.supplier_bills_overdue"), tr("finance.alert_rules.urgent_when_a_supplier_bill_is"),
+    return AlertManifest("finance", lt("finance.alert_rules.finance"), (
+        AlertRule("finance.cash_shortfall", lt("finance.alert_rules.cash_shortfall"), lt("finance.alert_rules.urgent_when_the_cash_forecast_goes"), view, cash_shortfall),
+        AlertRule("finance.bills_overdue", lt("finance.alert_rules.supplier_bills_overdue"), lt("finance.alert_rules.urgent_when_a_supplier_bill_is"),
                   view, bills_overdue),
-        AlertRule("finance.broken_promise", tr("finance.alert_rules.promised_payment_missed"), tr("finance.alert_rules.urgent_when_the_date_a_customer"), view, broken_promises),
-        AlertRule("finance.overdue_customer", tr("finance.alert_rules.customer_overdue"), tr("finance.alert_rules.when_a_customer_s_oldest_unpaid"), view, overdue_customers,
-                  (Threshold("first", tr("finance.alert_rules.first_alert_after_days_overdue"), 30, "days", 1, 365),
-                   Threshold("second", tr("finance.alert_rules.second_alert_after_days_overdue"), 60, "days", 1, 365),
-                   Threshold("third", tr("finance.alert_rules.third_alert_after_days_overdue"), 90, "days", 1, 365))),
-        AlertRule("finance.bills_due_soon", tr("finance.alert_rules.supplier_bills_due_soon"), tr("finance.alert_rules.when_a_supplier_bill_is_due"), view,
-                  bills_due_soon, (Threshold("days", tr("finance.alert_rules.days_ahead"), 3, "days", 1, 30),)),
-        AlertRule("finance.expense_spike", tr("finance.alert_rules.expenses_up_in_a_category"), tr("finance.alert_rules.when_a_category_s_expenses_this"), view, expense_spike,
-                  (Threshold("percent", tr("finance.alert_rules.above_the_average_by_at_least"), 50, "percent", 1, 1000),
-                   Threshold("rupees", tr("finance.alert_rules.and_by_at_least"), 10_000, "rupees", 0, 1_00_00_000))),
-        AlertRule("finance.link_suggestions", tr("finance.alert_rules.payment_links_to_review"), tr("finance.alert_rules.when_a_transaction_names_one_of"), view, link_suggestions),
-        AlertRule("finance.unusual", tr("finance.alert_rules.unusual_transaction"), tr("finance.alert_rules.when_the_unusual_transaction_check_flags"), view, unusual, (Threshold("days", tr("finance.alert_rules.look_back_days"), 14, "days", 1, 90),)),
+        AlertRule("finance.broken_promise", lt("finance.alert_rules.promised_payment_missed"), lt("finance.alert_rules.urgent_when_the_date_a_customer"), view, broken_promises),
+        AlertRule("finance.overdue_customer", lt("finance.alert_rules.customer_overdue"), lt("finance.alert_rules.when_a_customer_s_oldest_unpaid"), view, overdue_customers,
+                  (Threshold("first", lt("finance.alert_rules.first_alert_after_days_overdue"), 30, "days", 1, 365),
+                   Threshold("second", lt("finance.alert_rules.second_alert_after_days_overdue"), 60, "days", 1, 365),
+                   Threshold("third", lt("finance.alert_rules.third_alert_after_days_overdue"), 90, "days", 1, 365))),
+        AlertRule("finance.bills_due_soon", lt("finance.alert_rules.supplier_bills_due_soon"), lt("finance.alert_rules.when_a_supplier_bill_is_due"), view,
+                  bills_due_soon, (Threshold("days", lt("finance.alert_rules.days_ahead"), 3, "days", 1, 30),)),
+        AlertRule("finance.expense_spike", lt("finance.alert_rules.expenses_up_in_a_category"), lt("finance.alert_rules.when_a_category_s_expenses_this"), view, expense_spike,
+                  (Threshold("percent", lt("finance.alert_rules.above_the_average_by_at_least"), 50, "percent", 1, 1000),
+                   Threshold("rupees", lt("finance.alert_rules.and_by_at_least"), 10_000, "rupees", 0, 1_00_00_000))),
+        AlertRule("finance.link_suggestions", lt("finance.alert_rules.payment_links_to_review"), lt("finance.alert_rules.when_a_transaction_names_one_of"), view, link_suggestions),
+        AlertRule("finance.unusual", lt("finance.alert_rules.unusual_transaction"), lt("finance.alert_rules.when_the_unusual_transaction_check_flags"), view, unusual, (Threshold("days", lt("finance.alert_rules.look_back_days"), 14, "days", 1, 90),)),
     ))  # fmt: skip
 
 

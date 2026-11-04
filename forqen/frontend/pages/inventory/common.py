@@ -127,7 +127,7 @@ def price_alert_form(services: AppServices, ctx: BusinessContext, product: Produ
     """A product's supplier price alert: what its price is compared with, its own threshold and a mute switch. The defaults
     are labelled as defaults. Used on the Product stock page and on the alert itself."""
     default = default_compare(product.tracks_expiry)
-    labels = {"": tr("inventory.common.the_default", capitalize=COMPARE_LABELS[default].capitalize(), value=' for products that track expiry' if product.tracks_expiry else ''),
+    labels = {"": tr("inventory.common.the_default", capitalize=COMPARE_LABELS[default].capitalize(), value=tr("inventory.common.for_products_that_track_expiry") if product.tracks_expiry else ""),
               **{k: v.capitalize() for k, v in COMPARE_LABELS.items()}}  # fmt: skip
     rule = services.inventory.rise_threshold(ctx)
     with st.form(f"{key}_{product.id}", border=False):

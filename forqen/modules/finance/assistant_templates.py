@@ -121,7 +121,7 @@ def expense_increase(inp: TemplateInput) -> str:
         return empty
     result = inp.result(COMPARE)
     latest, before = [f for f in result.facts if f.label.startswith("Expenses ") and f.label != "Expenses change"][:2]
-    change = result.fact(tr("finance.assistant_templates.expenses_change"))
+    change = result.fact("Expenses change")
     before_label = before.label.removeprefix("Expenses ")
     latest_key = latest.label.removeprefix("Expenses ")
     # only categories that really rose: the compare tool writes an unchanged category as "+₹0 (+0.0%)"
@@ -142,7 +142,7 @@ def expense_increase(inp: TemplateInput) -> str:
 def receivables(inp: TemplateInput) -> str:
     if empty := _empty(inp, RECEIVABLES):
         return empty
-    open_count, overdue_count = inp.amount(RECEIVABLES, tr("finance.assistant_templates.open_invoices")), inp.amount(RECEIVABLES, tr("finance.assistant_templates.overdue_invoices"))
+    open_count, overdue_count = inp.amount(RECEIVABLES, "Open invoices"), inp.amount(RECEIVABLES, "Overdue invoices")
     if not open_count:
         return tr("finance.assistant_templates.no_customer_owes_you_money_all", when=inp.when)
     opening = (tr("finance.assistant_templates.customers_owe_you_on_open_invoice", when=inp.when, RECEIVABLES=inp.value(RECEIVABLES, "Outstanding"), RECEIVABLES2=inp.value(RECEIVABLES, "Open invoices"), value='s' if open_count != 1 else ''))  # fmt: skip
@@ -230,9 +230,9 @@ def what_i_owe(inp: TemplateInput) -> str:
     suppliers = [r for r in inp.result(PAYABLES).rows if r.get("list") == "supplier"]
     if not suppliers:
         return tr("finance.assistant_templates.you_owe_your_suppliers_nothing_no", when=inp.when)
-    open_bills = inp.amount(PAYABLES, tr("finance.assistant_templates.open_bills"))
+    open_bills = inp.amount(PAYABLES, "Open bills")
     lines = [tr("finance.assistant_templates.you_owe_suppliers_on_open_bill", when=inp.when, PAYABLES=inp.value(PAYABLES, "You owe"), PAYABLES2=inp.value(PAYABLES, "Open bills"), value='s' if open_bills != 1 else '')
-             + (tr("finance.assistant_templates.of_which_is_overdue", PAYABLES=inp.value(PAYABLES, "Overdue")) if inp.amount(PAYABLES, tr("finance.assistant_templates.overdue")) else tr("finance.assistant_templates.none_of_it_overdue"))
+             + (tr("finance.assistant_templates.of_which_is_overdue", PAYABLES=inp.value(PAYABLES, "Overdue")) if inp.amount(PAYABLES, "Overdue") else tr("finance.assistant_templates.none_of_it_overdue"))
              + tr("finance.assistant_templates.by_supplier_oldest_due_first")]  # fmt: skip
     for r in suppliers[:LIST]:
         lines.append(tr("finance.assistant_templates.owed", r=r['supplier'], r2=r['owed']) + (tr("finance.assistant_templates.overdue_2", r=r['overdue']) if r["overdue"] not in ("₹0", "₹0.00") else "")
@@ -277,14 +277,14 @@ def _forecast_tail(inp: TemplateInput) -> str:
 def run_short(inp: TemplateInput) -> str:
     if missing := _forecast_missing(inp):
         return missing
-    below = inp.amount(FORECAST, tr("finance.assistant_templates.days_below_zero"))
+    below = inp.amount(FORECAST, "Days below zero")
     lowest = f"{inp.value(FORECAST, "Lowest projected balance")} on {inp.value(FORECAST, "Lowest on")}"
     if below:
         text = (tr("finance.assistant_templates.your_balance_is_projected_to_go", when=inp.when, FORECAST=inp.value(FORECAST, "Days below zero"), value='s' if below != 1 else '', FORECAST2=inp.value(FORECAST, "First day below zero"), lowest=lowest))  # fmt: skip
     else:
         text = tr("finance.assistant_templates.your_balance_is_not_projected_to", when=inp.when, lowest=lowest)
-    if inp.amount(FORECAST, tr("finance.assistant_templates.days_below_the_safety_buffer")):
-        days = inp.amount(FORECAST, tr("finance.assistant_templates.days_below_the_safety_buffer"))
+    if inp.amount(FORECAST, "Days below the safety buffer"):
+        days = inp.amount(FORECAST, "Days below the safety buffer")
         text += tr("finance.assistant_templates.it_is_below_your_safety_buffer", FORECAST=inp.value(FORECAST, "Days below the safety buffer"), value='s' if days != 1 else '')
     return text + _forecast_tail(inp)
 
@@ -305,11 +305,11 @@ def pending_quotations(inp: TemplateInput) -> str:
     result = inp.result(QUOTES)
     if not result.facts:
         return tr("finance.assistant_templates.you_have_not_made_any_quotations", when=inp.when)
-    count = inp.amount(QUOTES, tr("finance.assistant_templates.pending_quotations"))
+    count = inp.amount(QUOTES, "Pending quotations")
     extra = []
-    if inp.amount(QUOTES, tr("finance.assistant_templates.expired_without_a_reply")):
+    if inp.amount(QUOTES, "Expired without a reply"):
         extra.append(tr("finance.assistant_templates.expired_without_a_reply_2", QUOTES=inp.value(QUOTES, "Expired without a reply")))
-    if drafts := inp.amount(QUOTES, tr("finance.assistant_templates.drafts_not_sent")):
+    if drafts := inp.amount(QUOTES, "Drafts not sent"):
         extra.append(tr("finance.assistant_templates.draft_not_sent_yet", QUOTES=inp.value(QUOTES, "Drafts not sent"), value='s' if drafts != 1 else ''))
     tail = tr("finance.assistant_templates.also", extra=_join(extra)) if extra else ""
     if not count:
@@ -330,9 +330,9 @@ def invoiced(inp: TemplateInput) -> str:
     result = inp.result(INVOICED)
     if not result.facts:
         return tr("finance.assistant_templates.no_invoices_are_dated_in_this", when=inp.when)
-    count = inp.amount(INVOICED, tr("finance.assistant_templates.invoices_issued"))
+    count = inp.amount(INVOICED, "Invoices issued")
     text = (tr("finance.assistant_templates.you_invoiced_on_invoice_of_it", when=inp.when, INVOICED=inp.value(INVOICED, "Amount invoiced"), INVOICED2=inp.value(INVOICED, "Invoices issued"), value='s' if count != 1 else '', INVOICED3=inp.value(INVOICED, "Still unpaid")))  # fmt: skip
-    if cancelled := inp.amount(INVOICED, tr("finance.assistant_templates.cancelled_invoices_not_counted")):
+    if cancelled := inp.amount(INVOICED, "Cancelled invoices (not counted)"):
         text += (tr("finance.assistant_templates.cancelled_invoice_not_counted", INVOICED=inp.value(INVOICED, "Cancelled invoices (not counted)"), value='s are' if cancelled != 1 else ' is'))  # fmt: skip
     return text + tr("finance.assistant_templates.invoices_are_not_revenue_until_they")
 
@@ -350,7 +350,7 @@ def cash(inp: TemplateInput) -> str:
         lines.append(tr("finance.assistant_templates.your_latest_uploaded_bank_statement_shows", value=tr("finance.assistant_templates.to", ends=ends) if ends else '', balance=balance))
     else:
         lines.append(tr("finance.assistant_templates.forqen_doesn_t_know_your_bank"))
-    if inp.amount(CASH, tr("finance.assistant_templates.open_invoices")):
+    if inp.amount(CASH, "Open invoices"):
         lines.append(tr("finance.assistant_templates.customers_also_owe_you_on_open", CASH=inp.value(CASH, "Owed by customers (today)")))
     return " ".join(lines) + _demo_note(result)
 
@@ -358,7 +358,7 @@ def cash(inp: TemplateInput) -> str:
 def unusual(inp: TemplateInput) -> str:
     if empty := _empty(inp, UNUSUAL):
         return empty
-    flagged = inp.amount(UNUSUAL, tr("finance.assistant_templates.flagged"))
+    flagged = inp.amount(UNUSUAL, "Flagged")
     checked = inp.value(UNUSUAL, "Transactions checked")
     if not flagged:
         return tr("finance.assistant_templates.forqen_checked_transactions_and_none_looks", when=inp.when, checked=checked)
@@ -382,7 +382,7 @@ def monthly_trend(inp: TemplateInput) -> str:
 def data_coverage(inp: TemplateInput) -> str:
     transactions, invoices = inp.value(COVERAGE, "Transactions"), inp.value(COVERAGE, "Invoices")
     span = inp.value(COVERAGE, "Date range")
-    if not inp.amount(COVERAGE, tr("finance.assistant_templates.transactions")):
+    if not inp.amount(COVERAGE, "Transactions"):
         return tr("finance.assistant_templates.forqen_has_no_transactions_for_this", when=inp.when, invoices=invoices)
     lines = [tr("finance.assistant_templates.forqen_has_transactions_from_and_invoices", when=inp.when, transactions=transactions, span=span, invoices=invoices)]
     if unclassified := inp.value(COVERAGE, "Unclassified bank movements (not in profit)"):

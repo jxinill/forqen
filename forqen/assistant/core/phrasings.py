@@ -77,6 +77,7 @@ _ROWS = (
     Row("how much did i buy", r"कितनी खरीदारी (?:की|हुई)", r"kitni (?:kharidari|purchase) (?:ki|hui)", r"કેટલી ખરીદી (?:કરી|થઈ)", r"ketli kharidi (?:kari|thai)"),
     Row("what did i use most", r"सबसे ज़्यादा क्या इस्तेमाल हुआ", r"sabse (?:zyada|jyada) kya (?:istemal|use) hua", r"સૌથી વધુ શું વપરાયું", r"sauthi vadhu shu vaprayu"),
     Row("is any stock missing", r"(?:क्या )?कोई स्टॉक कम निकला|(?:क्या )?स्टॉक गायब है", r"(?:kya )?koi stock kam nikla|(?:kya )?stock gayab hai", r"(?:શું )?કોઈ સ્ટોક ઓછો નીકળ્યો|(?:શું )?સ્ટોક ગાયબ છે", r"(?:shu )?koi stock ochho niklyo|(?:shu )?stock gayab chhe"),
+    Row("why are my sales higher than revenue received", r"(?:मेरी )?बिक्री मिली कमाई से ज़्यादा क्यों है", r"(?:meri )?(?:sales|bikri) (?:mili )?(?:kamai|revenue) se (?:zyada|jyada) kyu(?:n)? hai", r"(?:મારું )?વેચાણ મળેલી આવકથી વધુ કેમ છે", r"(?:maru )?vechan maleli aavak thi vadhu kem chhe"),
     Row("why did i make a loss", r"(?:नुकसान|लॉस) क्यों हुआ", r"(?:nuksan|loss) kyu(?:n)? hua", r"(?:નુકસાન|ખોટ) કેમ થયું|ખોટ કેમ થઈ", r"(?:nuksan|khot) kem (?:thayu|thai)"),
     Row("what is my salary bill", r"(?:सैलरी|तनख़्वाह) का (?:बिल|खर्च) कितना (?:है|था|रहा)", r"(?:salary|tankhwah) ka (?:bill|kharch) kitna (?:hai|tha|raha)", r"(?:સેલરી|પગાર)નો (?:ખર્ચ|બિલ) કેટલો (?:છે|હતો|રહ્યો)", r"(?:salary|pagar) no (?:kharch|bill) ketlo (?:chhe|hato|rahyo)"),
     Row("who has an advance outstanding", r"किसका एडवांस बाकी है", r"kiska advance baki hai", r"કોનો એડવાન્સ બાકી છે", r"kono advance baki chhe"),

@@ -72,7 +72,7 @@ def _list_tab(services: AppServices, ctx: BusinessContext, views: list[InvoiceVi
     st.caption(tr("finance.invoices.invoice_no_customer_dates_and_amount"))
 
     section_title(tr("finance.invoices.payment_history"))
-    pick = st.selectbox(tr("finance.invoices.invoice"), shown, format_func=lambda v: f"{v.invoice.invoice_number} · {v.invoice.customer_name}", key="fin_inv_history")
+    pick = st.selectbox(tr("finance.invoices.invoice"), shown, format_func=lambda v: str(f"{v.invoice.invoice_number} · {v.invoice.customer_name}"), key="fin_inv_history")
     payments = services.finance.payments(ctx, pick.invoice.id)
     if not payments:
         st.caption(tr("finance.invoices.no_payments_recorded_for_this_invoice"))
@@ -154,7 +154,7 @@ def _payment_tab(services: AppServices, ctx: BusinessContext, views: list[Invoic
 
 
 def _edit_tab(services: AppServices, ctx: BusinessContext, views: list[InvoiceView]) -> None:
-    pick = st.selectbox(tr("finance.invoices.invoice"), views, format_func=lambda v: f"{v.invoice.invoice_number} · {v.invoice.customer_name}", key="fin_edit_invoice")
+    pick = st.selectbox(tr("finance.invoices.invoice"), views, format_func=lambda v: str(f"{v.invoice.invoice_number} · {v.invoice.customer_name}"), key="fin_edit_invoice")
     inv = pick.invoice
     with st.form(f"fin_edit_{inv.id}", border=False):
         c1, c2 = st.columns(2)
@@ -231,7 +231,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     with tabs[1]:
         if state.has_demo and ctx.business.is_sample:
-            sample_notice("add your own invoices")
+            sample_notice(tr("finance.invoices.add_your_own_invoices"))
         elif state.has_demo:
             st.warning(tr("finance.invoices.remove_the_demo_data_before_adding"), icon=":material/warning:")
         else:

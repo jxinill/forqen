@@ -108,7 +108,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     names = _names(services)
     visible = sorted({s.rule.module for s in services.alerts.settings(ctx) if ctx.can(s.rule.view_permission)},
                      key=lambda m: list(names).index(m))  # fmt: skip
-    chosen = st.pills(tr("alerts.modules"), visible, selection_mode="multi", default=visible, format_func=lambda m: names.get(m, m),
+    chosen = st.pills(tr("alerts.modules"), visible, selection_mode="multi", default=visible, format_func=lambda m: str(names.get(m, m)),
                       key=f"{KEY}_modules")  # fmt: skip
     view = services.alerts.view(ctx, set(chosen or visible))
     hidden = [f"{view.snoozed} snoozed" if view.snoozed else "", f"{view.dismissed} dismissed" if view.dismissed else ""]
@@ -146,7 +146,7 @@ def settings_section(services: AppServices, ctx: BusinessContext) -> None:
         rules = [s for s in settings if s.rule.module == module]
         if not rules:
             continue
-        with st.expander(f"{names[module]} alerts", icon=":material/notifications:"):
+        with st.expander(tr("alerts.module_alerts", module=names[module]), icon=":material/notifications:"):
             for s in rules:
                 with st.form(f"{KEY}_rule_{s.rule.id}", border=False):
                     on = st.toggle(f"**{s.rule.name}**", value=s.enabled, help=None)

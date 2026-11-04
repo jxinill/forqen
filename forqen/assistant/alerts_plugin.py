@@ -8,7 +8,7 @@ Names in an alert (customers, suppliers, counterparties) go through the shared r
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import DEFAULT_LANGUAGE, in_language, tr
 
 from typing import Any
 
@@ -20,6 +20,13 @@ from .core import Fact, ModuleManifest, ModuleStatus, Redactor, ToolResult, Tool
 from .core.contracts import Intent, PeriodUse, TemplateInput
 
 TOOL = "alerts.get_active_alerts"
+
+
+def _fact(severity: Severity) -> str:
+    """A severity's name as the tool wrote it: tools work in English, whatever language the answer is in."""
+    with in_language(DEFAULT_LANGUAGE):
+        return severity.label
+
 MAX_ROWS = 20
 LIST = 5
 
@@ -50,20 +57,21 @@ def alerts_manifest(alerts: AlertCenter) -> ModuleManifest:
         total = inp.amount(TOOL, "Active alerts")
         if not total:
             return tr("assistant.alerts_plugin.nothing_needs_your_attention_none_of", when=inp.when)
-        parts = [f"{inp.value(TOOL, s.label)} {s.label.lower()}" for s in Severity if inp.amount(TOOL, s.label)]
+        parts = [f"{inp.value(TOOL, _fact(s))} {s.label.lower()}" for s in Severity if inp.amount(TOOL, _fact(s))]
         lines = [tr("assistant.alerts_plugin.thing_your_attention_the_most_pressing", when=inp.when, TOOL=inp.value(TOOL, "Active alerts"), value='s need' if total != 1 else ' needs', parts=', '.join(parts))]  # fmt: skip
-        lines += [f"- {r['severity']}: {r['alert']}" + (f" ({r['figures']})" if r["figures"] else "") for r in result.rows[:LIST]]
+        shown = {_fact(s): s.label for s in Severity}
+        lines += [f"- {shown[r['severity']]}: {r['alert']}" + (f" ({r['figures']})" if r["figures"] else "") for r in result.rows[:LIST]]
         if total > LIST:
             lines.append(tr("assistant.alerts_plugin.the_alerts_page_lists_the_rest"))
         return "\n".join(lines)
 
     def urgent(inp: TemplateInput) -> str:
-        rows = [r for r in inp.result(TOOL).rows if r["severity"] == Severity.URGENT.label]
-        if not inp.amount(TOOL, Severity.URGENT.label):
+        rows = [r for r in inp.result(TOOL).rows if r["severity"] == _fact(Severity.URGENT)]
+        if not inp.amount(TOOL, _fact(Severity.URGENT)):
             others = inp.amount(TOOL, "Active alerts")
             return (tr("assistant.alerts_plugin.nothing_is_urgent", when=inp.when) + (tr("assistant.alerts_plugin.other_alert_on_the_alerts_page", TOOL=inp.value(TOOL, "Active alerts"), value='s are' if others != 1 else ' is') if others else ""))  # fmt: skip
-        count = inp.amount(TOOL, Severity.URGENT.label)
-        lines = [tr("assistant.alerts_plugin.thing_urgent", when=inp.when, TOOL=inp.value(TOOL, Severity.URGENT.label), value='s are' if count != 1 else ' is')]
+        count = inp.amount(TOOL, _fact(Severity.URGENT))
+        lines = [tr("assistant.alerts_plugin.thing_urgent", when=inp.when, TOOL=inp.value(TOOL, _fact(Severity.URGENT)), value='s are' if count != 1 else ' is')]
         lines += [f"- {r['alert']}" + (f" ({r['figures']})" if r["figures"] else "") for r in rows[:LIST]]
         return "\n".join(lines)
 

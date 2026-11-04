@@ -158,7 +158,7 @@ def _step_mapping(wizard: dict[str, Any], table: SourceTable) -> tuple[dict, dic
         date_format = c1.selectbox(
             tr("finance.import_page.date_format_in_your_file"),
             list(DateFormat),
-            format_func=lambda d: d.label,
+            format_func=lambda d: str(d.label),
             key=f"fin_datefmt_{wizard['nonce']}",
             help=tr("finance.import_page.dates_like_2026_09_05_are"),
         )

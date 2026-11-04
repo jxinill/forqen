@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from forqen.i18n import lt
 
+
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -52,17 +53,17 @@ class Permission(StrEnum):
 
 
 _PERMISSION_LABELS = {
-    Permission.BUSINESS_VIEW: "view the business profile",
-    Permission.BUSINESS_EDIT: "edit the business profile",
-    Permission.MEMBERS_MANAGE: "manage team members",
-    Permission.AUDIT_VIEW: "view the activity log",
-    Permission.FINANCE_VIEW: "view finance data",
-    Permission.FINANCE_EDIT: "edit finance data",
+    Permission.BUSINESS_VIEW: lt("models.identity.view_the_business_profile"),
+    Permission.BUSINESS_EDIT: lt("models.identity.edit_the_business_profile"),
+    Permission.MEMBERS_MANAGE: lt("models.identity.manage_team_members"),
+    Permission.AUDIT_VIEW: lt("models.identity.view_the_activity_log"),
+    Permission.FINANCE_VIEW: lt("models.identity.view_finance_data"),
+    Permission.FINANCE_EDIT: lt("models.identity.edit_finance_data"),
     Permission.FINANCE_PACK: lt("models.identity.download_the_ca_pack"),
-    Permission.SALES_VIEW: "view sales data",
-    Permission.SALES_EDIT: "edit sales data",
-    Permission.INVENTORY_VIEW: "view inventory data",
-    Permission.INVENTORY_EDIT: "edit inventory data",
+    Permission.SALES_VIEW: lt("models.identity.view_sales_data"),
+    Permission.SALES_EDIT: lt("models.identity.edit_sales_data"),
+    Permission.INVENTORY_VIEW: lt("models.identity.view_inventory_data"),
+    Permission.INVENTORY_EDIT: lt("models.identity.edit_inventory_data"),
     Permission.ADMIN_VIEW: lt("models.identity.view_staff_tasks_and_reminders"),
     Permission.ADMIN_EDIT: lt("models.identity.edit_staff_tasks_and_reminders"),
     Permission.PAYROLL_VIEW: lt("models.identity.view_pay_advances_and_payslips"),

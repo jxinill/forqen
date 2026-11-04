@@ -78,8 +78,8 @@ def _rows(view: PayrollMonth) -> list[dict]:
 
 def _paid_text(x: PayLine) -> str:
     if not x.payments:
-        return "not yet"
-    return "paid " + ", ".join(sorted({f"{p.paid_on:%d %b}" for p in x.payments})) if x.unpaid_paise == 0 else "part paid"
+        return tr("admin.payroll.not_yet")
+    return tr("admin.payroll.paid_on", days=", ".join(sorted({f"{p.paid_on:%d %b}" for p in x.payments}))) if x.unpaid_paise == 0 else tr("admin.payroll.part_paid")
 
 
 def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -> None:
@@ -125,7 +125,7 @@ def _draft_actions(services: AppServices, ctx: BusinessContext, view: PayrollMon
         people = {x.staff_id: x.staff_name for x in view.lines}
         with st.form(f"{KEY}_item_{view.month}", border=False):
             who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
-            kind = st.radio(tr("admin.payroll.type"), list(ItemKind), format_func=lambda k: k.value.capitalize(), horizontal=True)
+            kind = st.radio(tr("admin.payroll.type"), list(ItemKind), format_func=lambda k: str(k.value.capitalize()), horizontal=True)
             text = st.text_input(tr("admin.payroll.label"), max_chars=60, placeholder=tr("admin.payroll.e_g_overtime_bonus_uniform"))
             amount = st.text_input(tr("admin.payroll.amount_in_rupees"))
             saved = st.form_submit_button(tr("admin.payroll.add"))
@@ -187,7 +187,7 @@ def _payment_actions(services: AppServices, ctx: BusinessContext, view: PayrollM
 def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -> None:
     section_title(tr("admin.payroll.payslips"))
     people = {x.staff_id or -n: x for n, x in enumerate(view.lines, 1)}
-    pick = st.selectbox(tr("admin.payroll.payslip_for"), list(people), format_func=lambda k: people[k].staff_name, key=f"{KEY}_slip_{view.month}")
+    pick = st.selectbox(tr("admin.payroll.payslip_for"), list(people), format_func=lambda k: str(people[k].staff_name), key=f"{KEY}_slip_{view.month}")
     line = people[pick]
     pdf = payslip_pdf(line, view.month, ctx.business, view.proration, view.assumption)
     name = file_name(line, view.month)
@@ -195,7 +195,7 @@ def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -
     a.download_button(tr("admin.payroll.download_payslip"), pdf, file_name=name, mime="application/pdf", icon=":material/download:", key=f"{KEY}_dl_{pick}")
     with b:
         share_file_button(pdf, name, "application/pdf", tr("admin.payroll.share_payslip"))
-    language = st.radio(tr("admin.payroll.message_language"), list(Language), format_func=lambda x: x.label, horizontal=True, key=f"{KEY}_lang_{pick}")
+    language = st.radio(tr("admin.payroll.message_language"), list(Language), format_func=lambda x: str(x.label), horizontal=True, key=f"{KEY}_lang_{pick}")
     message = payslip_message(language, line, view.month, ctx.business.name)
     text = st.text_area(tr("admin.payroll.whatsapp_message"), message, key=f"{KEY}_msg_{pick}_{language.value}_{line.paid_paise}", height=90)  # a payment refreshes it
     st.link_button(tr("admin.payroll.open_in_whatsapp"), whatsapp_link("", text), icon=":material/chat:", key=f"{KEY}_wa_{pick}")
@@ -231,7 +231,7 @@ def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
                 given = left.date_input(tr("admin.payroll.date"), value=services.payroll.today(), max_value=services.payroll.today(), format="DD/MM/YYYY")
                 amount = right.text_input(tr("admin.payroll.amount_in_rupees"))
                 reason = st.text_input(tr("admin.payroll.reason_stays_in_forqen_never_sent"), max_chars=200)
-                plan = st.radio(tr("admin.payroll.recovery"), list(AdvancePlan), format_func=lambda p: p.label, horizontal=True)
+                plan = st.radio(tr("admin.payroll.recovery"), list(AdvancePlan), format_func=lambda p: str(p.label), horizontal=True)
                 monthly = st.text_input(tr("admin.payroll.amount_per_month_in_rupees_for"))
                 cash = st.checkbox(tr("admin.payroll.record_the_cash_paid_in_finance"), value=True,
                                    help=tr("admin.payroll.adds_a_salaries_expense_described_as"))  # fmt: skip
@@ -269,7 +269,7 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
         for person in staff:
             own = [s for s in setups if s.staff_id == person.id]
             current = setup_on(own, today) or (own[-1] if own else None)
-            rows.append({tr("admin.payroll.name"): person.name, tr("admin.payroll.pay"): money(current.amount_paise) if current else "not set up", tr("admin.payroll.type"): current.pay_type.label if current else "",
+            rows.append({tr("admin.payroll.name"): person.name, tr("admin.payroll.pay"): money(current.amount_paise) if current else tr("admin.payroll.not_set_up"), tr("admin.payroll.type"): current.pay_type.label if current else "",
                          tr("admin.payroll.weekly_off"): ", ".join(WEEKDAYS[d][:3] for d in current.weekly_off) if current else "", tr("admin.payroll.from"): current.effective_from if current else None,
                          tr("admin.payroll.bank_or_upi"): current.payment_details if current else "", tr("admin.payroll.changes"): max(0, len(own) - 1)})  # fmt: skip
     if rows:
@@ -282,9 +282,9 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
         with st.form(f"{KEY}_setup", border=False):
             who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
             left, right = st.columns(2)
-            kind = left.radio(tr("admin.payroll.pay_type"), list(PayType), format_func=lambda p: p.label)
+            kind = left.radio(tr("admin.payroll.pay_type"), list(PayType), format_func=lambda p: str(p.label))
             amount = right.text_input(tr("admin.payroll.amount_in_rupees_per_month_or"))
-            off = st.multiselect(tr("admin.payroll.weekly_off_days"), range(7), format_func=lambda d: WEEKDAYS[d])
+            off = st.multiselect(tr("admin.payroll.weekly_off_days"), range(7), format_func=lambda d: str(WEEKDAYS[d]))
             start = st.date_input(tr("admin.payroll.effective_from"), value=today, format="DD/MM/YYYY")
             details = st.text_input(tr("admin.payroll.bank_or_upi_details_optional_never"), max_chars=200)
             saved = st.form_submit_button(tr("admin.payroll.save_pay"), type="primary")
@@ -302,7 +302,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> None:
         with st.form(f"{KEY}_settings", border=False):
             choices = [None, *Proration]
             rule = st.selectbox(tr("admin.payroll.how_monthly_salary_is_prorated"), choices, index=0 if is_default else choices.index(proration),
-                                format_func=lambda p: tr("admin.payroll.the_default_2", label=DEFAULT_PRORATION.label) if p is None else p.label)  # fmt: skip
+                                format_func=lambda p: str(tr("admin.payroll.the_default_2", label=DEFAULT_PRORATION.label) if p is None else p.label))  # fmt: skip
             day = st.number_input(tr("admin.payroll.pay_day_of_the_month_blank"), min_value=1, max_value=31, value=pay_day, step=1)
             saved = st.form_submit_button(tr("admin.payroll.save_settings"))
         if saved:
@@ -329,4 +329,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     _advances(services, ctx, staff)
     _pay_setup(services, ctx, staff)
     _settings(services, ctx)
-    st.caption(tr("admin.payroll.paid_through_payroll_pay_advances_and", staff=count_noun(len(staff), 'active staff member', 'active staff members')))
+    st.caption(tr("admin.payroll.paid_through_payroll_pay_advances_and", staff=count_noun(len(staff), tr("admin.payroll.active_staff_member"), tr("admin.payroll.active_staff_members"))))

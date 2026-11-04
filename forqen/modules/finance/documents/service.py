@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from forqen.i18n import tr
 
+
 import hashlib
 import json
 import logging
@@ -276,7 +277,7 @@ def figures_from_documents(documents: Sequence[StoredDocument]) -> list[dict[str
         for item in d.summary.get("reported", []):
             out.append({"document": d.file_name, "type": d.doc_type.label, "line": item["label"],
                         "amount": format_inr(int(Decimal(item["amount"]) * 100)),
-                        "period": f"{d.period_start:%d %b %Y} – {d.period_end:%d %b %Y}" if d.period_start and d.period_end else "not stated"})  # fmt: skip
+                        "period": f"{d.period_start:%d %b %Y} – {d.period_end:%d %b %Y}" if d.period_start and d.period_end else tr("finance.documents.service.not_stated")})  # fmt: skip
     return out
 
 

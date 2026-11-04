@@ -23,7 +23,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
         with st.form("sales_add_product", border=False, clear_on_submit=True):
             left, right = st.columns(2)
             name = left.text_input(tr("sales.products.name"), max_chars=120)
-            unit = right.selectbox(tr("sales.products.sold_per"), list(Unit), format_func=lambda u: u.label)
+            unit = right.selectbox(tr("sales.products.sold_per"), list(Unit), format_func=lambda u: str(u.label))
             category = left.text_input(tr("sales.products.category_optional"), max_chars=60)
             price = right.number_input(tr("sales.products.usual_selling_price_optional"), min_value=0.0, value=None, step=1.0, format="%.2f")
             saved = st.form_submit_button(tr("sales.products.save_product"), type="primary")

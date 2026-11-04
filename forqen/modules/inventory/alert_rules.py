@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import lt, tr
 
 from collections.abc import Mapping
 
@@ -108,14 +108,14 @@ def inventory_alerts(inventory) -> AlertManifest:
         return out
 
     view = Permission.INVENTORY_VIEW
-    return AlertManifest("inventory", tr("inventory.alert_rules.inventory"), (
-        AlertRule("inventory.low_stock", tr("inventory.alert_rules.low_stock"), tr("inventory.alert_rules.when_a_product_s_expected_stock"), view, low_stock),
-        AlertRule("inventory.running_out", tr("inventory.alert_rules.running_out_estimate"), tr("inventory.alert_rules.when_a_product_s_estimated_days"), view, running_out, (Threshold("days", tr("inventory.alert_rules.days_left_under"), 7, "days", 1, 90),)),
-        AlertRule("inventory.price_up", tr("inventory.alert_rules.supplier_price_up"), tr("inventory.alert_rules.when_a_supplier_s_price_for"), view, price_up,
-                  (Threshold("percent", tr("inventory.alert_rules.price_rise_of_at_least"), DEFAULT_RISE_PERCENT, "percent", 1, 1000),)),
-        AlertRule("inventory.expired", tr("inventory.alert_rules.stock_expired"), tr("inventory.alert_rules.when_a_batch_of_a_product"), view, expired,
-                  (Threshold("urgent_rupees", tr("inventory.alert_rules.urgent_from_a_value_of"), EXPIRED_URGENT_RUPEES, "rupees", 0, 1_00_00_000),)),
-        AlertRule("inventory.expiring", tr("inventory.alert_rules.stock_expiring_soon"), tr("inventory.alert_rules.when_a_batch_of_a_product_2"), view, expiring),
+    return AlertManifest("inventory", lt("inventory.alert_rules.inventory"), (
+        AlertRule("inventory.low_stock", lt("inventory.alert_rules.low_stock"), lt("inventory.alert_rules.when_a_product_s_expected_stock"), view, low_stock),
+        AlertRule("inventory.running_out", lt("inventory.alert_rules.running_out_estimate"), lt("inventory.alert_rules.when_a_product_s_estimated_days"), view, running_out, (Threshold("days", lt("inventory.alert_rules.days_left_under"), 7, "days", 1, 90),)),
+        AlertRule("inventory.price_up", lt("inventory.alert_rules.supplier_price_up"), lt("inventory.alert_rules.when_a_supplier_s_price_for"), view, price_up,
+                  (Threshold("percent", lt("inventory.alert_rules.price_rise_of_at_least"), DEFAULT_RISE_PERCENT, "percent", 1, 1000),)),
+        AlertRule("inventory.expired", lt("inventory.alert_rules.stock_expired"), lt("inventory.alert_rules.when_a_batch_of_a_product"), view, expired,
+                  (Threshold("urgent_rupees", lt("inventory.alert_rules.urgent_from_a_value_of"), EXPIRED_URGENT_RUPEES, "rupees", 0, 1_00_00_000),)),
+        AlertRule("inventory.expiring", lt("inventory.alert_rules.stock_expiring_soon"), lt("inventory.alert_rules.when_a_batch_of_a_product_2"), view, expiring),
     ))  # fmt: skip
 
 

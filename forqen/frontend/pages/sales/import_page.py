@@ -55,7 +55,7 @@ def _previous_imports(services: AppServices, ctx: BusinessContext) -> None:
     section_title(tr("sales.import_page.previous_sales_imports"))
     for batch in batches:
         cols = st.columns([4, 1])
-        cols[0].markdown(tr("sales.import_page.orders", source_name=md(batch.source_name), orders_imported=batch.orders_imported, value='items' if batch.shape == 'lines' else 'totals only', created_at=batch.created_at[:10]))  # fmt: skip
+        cols[0].markdown(tr("sales.import_page.orders", source_name=md(batch.source_name), orders_imported=batch.orders_imported, value=tr("sales.import_page.items_lower") if batch.shape == "lines" else tr("sales.import_page.totals_only_lower"), created_at=batch.created_at[:10]))  # fmt: skip
         if can_edit(ctx) and cols[1].button(tr("sales.import_page.delete"), key=f"{KEY}_del_{batch.id}", icon=":material/delete:"):
             removed = services.sales.delete_import(ctx, batch.id)
             flash(tr("sales.import_page.deleted_orders_from", removed=removed, source_name=md(batch.source_name)))
@@ -75,7 +75,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         _previous_imports(services, ctx)
         return
     if services.sales.data_state(ctx).has_demo and ctx.business.is_sample:
-        sample_notice("import your own sales")
+        sample_notice(tr("sales.import_page.import_your_own"))
         return
     if services.sales.data_state(ctx).has_demo:
         notice(tr("sales.import_page.this_business_has_demo_data_remove"),
@@ -95,7 +95,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
 
     shapes = list(Shape)
-    shape = st.radio(tr("sales.import_page.what_does_each_row_hold"), shapes, index=shapes.index(guess_shape(table.columns)), format_func=lambda s: s.label,
+    shape = st.radio(tr("sales.import_page.what_does_each_row_hold"), shapes, index=shapes.index(guess_shape(table.columns)), format_func=lambda s: str(s.label),
                      key=f"{KEY}_shape_{table.file_sha256[:8]}")  # fmt: skip
     section_title(tr("sales.import_page.match_your_columns"))
     guessed = guess_mapping(table.columns, shape)
@@ -106,11 +106,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         required = shape in field.required_in
         mapping[field.key] = grid[i % 3].selectbox(
             field.label + (" *" if required else ""), columns, index=columns.index(guessed[field.key]),
-            format_func=lambda c: tr("sales.import_page.not_in_file") if c is None else str(c), key=f"{KEY}_map_{shape}_{field.key}_{table.file_sha256[:8]}",
+            format_func=lambda c: str(tr("sales.import_page.not_in_file") if c is None else str(c)), key=f"{KEY}_map_{shape}_{field.key}_{table.file_sha256[:8]}",
         )  # fmt: skip
     c1, c2 = st.columns(2)
-    date_format = c1.selectbox(tr("sales.import_page.date_format"), list(DateFormat), format_func=lambda d: d.label, key=f"{KEY}_datefmt")
-    channel = c2.selectbox(tr("sales.import_page.channel_when_the_file_has_none"), list(Channel), format_func=lambda c: c.label, key=f"{KEY}_channel")
+    date_format = c1.selectbox(tr("sales.import_page.date_format"), list(DateFormat), format_func=lambda d: str(d.label), key=f"{KEY}_datefmt")
+    channel = c2.selectbox(tr("sales.import_page.channel_when_the_file_has_none"), list(Channel), format_func=lambda c: str(c.label), key=f"{KEY}_channel")
     missing = [FIELD_BY_KEY[k].label for k, v in mapping.items() if v is None and shape in FIELD_BY_KEY[k].required_in]
     if missing:
         st.warning(tr("sales.import_page.choose_a_column_for") + ", ".join(missing), icon=":material/warning:")

@@ -262,7 +262,9 @@ class Assistant:
         if any(r.error for r in results) or set(by_tool) != set(intent.tools):
             logger.info("Template %s not used: a tool did not run (%s).", intent.id, "; ".join(r.error for r in results if r.error))
             return None
-        text = intent.render(TemplateInput(by_tool, match_opening(found, today)))
+        with in_language("en"):
+            when_english = match_opening(found, today)
+        text = intent.render(TemplateInput(by_tool, match_opening(found, today), when_english))
         if text is None:
             logger.info("Template %s declined: its results do not fit the question; the normal path answers it.", intent.id)
             return None

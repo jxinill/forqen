@@ -90,7 +90,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> CalcSettings:
         left, right = st.columns([1, 2], gap="medium")
         currency = left.selectbox(
             tr("finance.metrics_center.currency"), list(CURRENCIES), key="mc_currency",
-            format_func=lambda c: f"{c} · {CURRENCIES[c].name}",
+            format_func=lambda c: str(f"{c} · {CURRENCIES[c].name}"),
             help=tr("finance.metrics_center.used_to_label_money_values_forqen"),
         )  # fmt: skip
         bounds, categories = services.finance.filter_options(ctx)
@@ -202,7 +202,7 @@ def _result_panel(result: MetricResult, source: DataSource, estimate: bool) -> N
     if result.is_available:
         negative = " negative" if result.value is not None and result.value < 0 else ""
         st.html(
-            f'<div class="fq-result ok"><div class="label">Result</div>'
+            f'<div class="fq-result ok"><div class="label">{escape(tr("finance.metrics_center.result"))}</div>'
             f'<div class="value{negative}">{escape(result.display)}</div>'
             f'<div class="badges">{"".join(badges)}</div></div>'
         )
@@ -212,7 +212,7 @@ def _result_panel(result: MetricResult, source: DataSource, estimate: bool) -> N
         st.html(
             f'<div class="fq-result {tone}"><div class="label">{escape(result.status.label)}</div>'
             f'<div class="message">{escape(result.message)}</div>'
-            f'<div class="badges">{badge("Not available — this is not zero", "neutral")}</div></div>'
+            f'<div class="badges">{badge(tr("finance.metrics_center.not_available_not_zero"), "neutral")}</div></div>'
         )
     for note in result.notes:
         st.caption(f"ⓘ {note}")
@@ -264,7 +264,7 @@ def _metric_card(services: AppServices, ctx: BusinessContext, metric: Metric, se
         title = f"#### {metric.name}"
         st.markdown(title)
         st.write(metric.explanation)
-        st.html(f'<div class="fq-formula"><span class="tag">Formula</span>{escape(metric.formula)}</div>')
+        st.html(f'<div class="fq-formula"><span class="tag">{escape(tr("finance.metrics_center.formula"))}</span>{escape(metric.formula)}</div>')
         if loaded:
             st.caption(tr("finance.metrics_center.values_loaded_from_a_saved_calculation"))
 
@@ -396,7 +396,7 @@ def _category_tab(services: AppServices, ctx: BusinessContext, category: Categor
     if st.session_state.get(pick_key) not in keys:
         st.session_state[pick_key] = keys[0]
     left, right = st.columns([2, 1], gap="medium")
-    chosen = left.selectbox(tr("finance.metrics_center.choose_a_metric"), keys, key=pick_key, format_func=lambda k: get_metric(k).name)
+    chosen = left.selectbox(tr("finance.metrics_center.choose_a_metric"), keys, key=pick_key, format_func=lambda k: str(get_metric(k).name))
     channel = ""
     if category is Category.MARKETING:
         channel = right.selectbox(tr("finance.metrics_center.advertising_channel"), AD_CHANNELS, key="mc_channel",
@@ -439,12 +439,12 @@ def _saved_tab(services: AppServices, ctx: BusinessContext) -> None:
     st.download_button(tr("finance.metrics_center.download_saved_calculations_csv"), frame.to_csv(index=False), file_name="forqen_saved_metrics.csv",
                        mime="text/csv", icon=":material/download:")  # fmt: skip
 
-    pick = st.selectbox(tr("finance.metrics_center.open_a_saved_calculation"), saved, format_func=lambda s: f"{s.name} · {s.result_display}", key="mc_saved_pick")
+    pick = st.selectbox(tr("finance.metrics_center.open_a_saved_calculation"), saved, format_func=lambda s: str(f"{s.name} · {s.result_display}"), key="mc_saved_pick")
     metric = get_metric(pick.metric_key)
     with st.container(border=True):
         st.markdown(f"**{md(pick.name)}** · {metric.name} = **{md(pick.result_display)}**")
         st.caption(md(pick.result_text))
-        st.html(f'<div class="fq-formula"><span class="tag">Formula</span>{escape(metric.formula)}</div>')
+        st.html(f'<div class="fq-formula"><span class="tag">{escape(tr("finance.metrics_center.formula"))}</span>{escape(metric.formula)}</div>')
         st.dataframe(
             pd.DataFrame([{tr("finance.metrics_center.input"): spec.label, tr("finance.metrics_center.value"): pick.inputs[spec.key].value if spec.key in pick.inputs else None,
                            tr("finance.metrics_center.source"): pick.inputs[spec.key].source.label if spec.key in pick.inputs else ""}
@@ -513,7 +513,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         tone="info",
     )
     settings = _settings(services, ctx)
-    tabs = st.tabs([c.label for c in Category] + [SAVED_TAB])
+    tabs = st.tabs([str(c.label) for c in Category] + [str(SAVED_TAB)])
     for tab, category in zip(tabs, Category, strict=False):
         with tab:
             _category_tab(services, ctx, category, settings)

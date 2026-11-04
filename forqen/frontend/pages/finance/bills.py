@@ -80,7 +80,7 @@ def _add_bill(services: AppServices, ctx: BusinessContext) -> None:
             due = right.date_input(tr("finance.bills.due_date"), value=suggested, min_value=bill_date, format="DD/MM/YYYY",
                                    help=tr("finance.bills.suggested_from_the_supplier_s_credit"))  # fmt: skip
             amount = left.number_input(tr("finance.bills.amount_2"), min_value=0.0, step=1.0, format="%.2f")
-            category = right.selectbox(tr("finance.bills.category"), list(BillCategory), format_func=lambda c: c.label)
+            category = right.selectbox(tr("finance.bills.category"), list(BillCategory), format_func=lambda c: str(c.label))
             notes = st.text_area(tr("finance.bills.notes_optional"), max_chars=500, height=70, help=tr("finance.bills.kept_for_your_business_only_never"))
             st.caption(tr("finance.bills.gst_optional_leave_empty_if_the"))  # fmt: skip
             gstin = left.text_input(tr("finance.bills.supplier_gstin"), max_chars=20)
@@ -108,7 +108,7 @@ def _pay(services: AppServices, ctx: BusinessContext, open_views: list[BillView]
             st.caption(tr("finance.bills.no_open_bills"))
             return
         choice = st.selectbox(tr("finance.bills.bill"), range(len(open_views)), key=f"{KEY}_pay_bill",
-                              format_func=lambda n: tr("finance.bills.due_2", supplier_name=open_views[n].bill.supplier_name, bill_number=open_views[n].bill.bill_number, outstanding_paise=money(open_views[n].outstanding_paise, 2), due_date=open_views[n].bill.due_date))  # fmt: skip
+                              format_func=lambda n: str(tr("finance.bills.due_2", supplier_name=open_views[n].bill.supplier_name, bill_number=open_views[n].bill.bill_number, outstanding_paise=money(open_views[n].outstanding_paise, 2), due_date=open_views[n].bill.due_date)))  # fmt: skip
         view = open_views[choice]
         link, manual = st.tabs([tr("finance.bills.link_a_transaction"), tr("finance.bills.record_a_payment_by_hand")])
         with link:
@@ -118,7 +118,7 @@ def _pay(services: AppServices, ctx: BusinessContext, open_views: list[BillView]
             else:
                 with st.form(f"{KEY}_link_{view.bill.id}", border=False):
                     pick = st.selectbox(tr("finance.bills.transaction"), range(len(candidates)), format_func=lambda n: (
-                        tr("finance.bills.not_yet_linked", date=candidates[n][0].date, value=candidates[n][0].description or candidates[n][0].category, value2=money(candidates[n][1], 2))))  # fmt: skip
+                        str(tr("finance.bills.not_yet_linked", date=candidates[n][0].date, value=candidates[n][0].description or candidates[n][0].category, value2=money(candidates[n][1], 2)))))  # fmt: skip
                     st.caption(tr("finance.bills.links_at_most_what_is_still"))  # fmt: skip
                     if st.form_submit_button(tr("finance.bills.link_to_this_bill"), type="primary"):
                         try:
@@ -160,7 +160,7 @@ def _import(services: AppServices, ctx: BusinessContext) -> None:
             cols = st.columns(len(BILL_FIELDS))
             mapping = {f.key: cols[n].selectbox(f.label + (" *" if f.required else ""), options,
                                                 index=options.index(guessed[f.key]), key=f"{KEY}_map_{f.key}",
-                                                format_func=lambda c: "—" if c is None else str(c))
+                                                format_func=lambda c: str("—" if c is None else str(c)))
                        for n, f in enumerate(BILL_FIELDS)}  # fmt: skip
             existing, credit_days = services.finance.bill_import_context(ctx)
             report = validate_bill_rows(build_rows(table, mapping), services.finance.today(), existing=existing, credit_days=credit_days)
@@ -191,8 +191,8 @@ def _credit_days(services: AppServices, ctx: BusinessContext) -> None:
             return
         with st.form(f"{KEY}_credit", border=False):
             left, right = st.columns(2)
-            pick = left.selectbox(tr("finance.bills.supplier"), range(len(suppliers)), format_func=lambda n: suppliers[n].name
-                                  + (tr("finance.bills.days", credit_days=suppliers[n].credit_days) if suppliers[n].credit_days is not None else ""))  # fmt: skip
+            pick = left.selectbox(tr("finance.bills.supplier"), range(len(suppliers)), format_func=lambda n: str(suppliers[n].name
+                                  + (tr("finance.bills.days", credit_days=suppliers[n].credit_days) if suppliers[n].credit_days is not None else "")))  # fmt: skip
             days = right.number_input(tr("finance.bills.credit_days_empty_for_none"), min_value=0, max_value=365, value=None, step=1)
             st.caption(tr("finance.bills.used_to_suggest_the_due_date"))
             if st.form_submit_button(tr("finance.bills.save_credit_days")):

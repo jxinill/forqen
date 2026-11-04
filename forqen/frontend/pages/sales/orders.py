@@ -37,7 +37,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
         with st.form("sales_add_order", border=False):
             left, right = st.columns(2)
             when = left.date_input(tr("sales.orders.date"), value=services.sales.today(), max_value=services.sales.today(), format="DD/MM/YYYY")
-            channel = right.selectbox(tr("sales.orders.channel"), list(Channel), format_func=lambda c: c.label)
+            channel = right.selectbox(tr("sales.orders.channel"), list(Channel), format_func=lambda c: str(c.label))
             customer = left.text_input(tr("sales.orders.customer_optional"), max_chars=120, placeholder=tr("sales.orders.leave_blank_for_a_walk_in"))
             reference = right.text_input(tr("sales.orders.order_reference_optional"), max_chars=60)
             if kind == tr("sales.orders.product_lines"):
@@ -82,9 +82,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     c1, c2, c3, c4 = st.columns([2, 2, 1.4, 2], gap="small")
     with c1:
         start, end = date_range(services.sales.date_bounds(ctx), key="sales_orders_dates")
-    channels = c2.multiselect(tr("sales.orders.channel"), list(Channel), format_func=lambda c: c.label, placeholder=tr("sales.orders.all_channels"),
+    channels = c2.multiselect(tr("sales.orders.channel"), list(Channel), format_func=lambda c: str(c.label), placeholder=tr("sales.orders.all_channels"),
                               key="sales_orders_channels")  # fmt: skip
-    status = c3.selectbox(tr("sales.orders.status"), [tr("sales.orders.all"), *OrderStatus], format_func=lambda s: s if s == tr("sales.orders.all") else s.label, key="sales_orders_status")
+    status = c3.selectbox(tr("sales.orders.status"), [tr("sales.orders.all"), *OrderStatus], format_func=lambda s: str(s if s == tr("sales.orders.all") else s.label), key="sales_orders_status")
     search = c4.text_input(tr("sales.orders.search"), placeholder=tr("sales.orders.reference_customer_or_product"), key="sales_orders_search")
 
     orders = [o for o in services.sales.orders(ctx, start, end)
@@ -106,7 +106,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                                 tr("sales.orders.order_total_2"): st.column_config.NumberColumn(tr("sales.orders.order_total"), format="%.2f")})  # fmt: skip
 
     st.markdown(tr("sales.orders.order_detail"))
-    labels = {f"{o.order_date:%d %b %Y} · {o.reference or 'no reference'} · {o.customer_name or 'walk-in'} · {money(o.total_paise)}": o
+    labels = {f"{o.order_date:%d %b %Y} · {o.reference or tr("common.no_reference")} · {o.customer_name or tr("sales.orders.walk_in_lower")} · {money(o.total_paise)}": o
               for o in orders[:500]}  # fmt: skip
     picked = st.selectbox(tr("sales.orders.choose_an_order"), list(labels), key="sales_orders_detail",
                           help=tr("sales.orders.the_500_most_recent_orders_that"))  # fmt: skip

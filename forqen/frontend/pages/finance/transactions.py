@@ -52,7 +52,7 @@ def _csv(txns: list[Transaction]) -> str:
                 tr("finance.transactions.date"): t.date.strftime("%d/%m/%Y"), tr("finance.transactions.description"): t.description, tr("finance.transactions.category"): t.category,
                 tr("finance.transactions.transaction_type"): t.txn_type.label, tr("finance.transactions.amount"): rupees_text(t.amount_paise),
                 tr("finance.transactions.customer_or_supplier"): t.counterparty, tr("finance.transactions.payment_status"): t.payment_status.label,
-                tr("finance.transactions.invoice_number"): t.invoice_number, tr("finance.transactions.demo_data"): "yes" if t.is_demo else "no",
+                tr("finance.transactions.invoice_number"): t.invoice_number, tr("finance.transactions.demo_data"): tr("common.yes") if t.is_demo else tr("common.no"),
             }
             for t in txns
         ]
@@ -134,7 +134,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
         with st.form("fin_add_txn", border=False):
             left, right = st.columns(2)
             when = left.date_input(tr("finance.transactions.date"), value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
-            kind = right.selectbox(tr("finance.transactions.type"), types, format_func=lambda t: t.label)
+            kind = right.selectbox(tr("finance.transactions.type"), types, format_func=lambda t: str(t.label))
             amount = left.number_input(tr("finance.transactions.amount_2"), min_value=0.0, step=1.0, format="%.2f")
             category = right.selectbox(tr("finance.transactions.category"), sorted(set(categories) - {DEFAULT_CATEGORY}), index=None, accept_new_options=True,
                                        placeholder=tr("finance.transactions.choose_or_type_a_new_category"))  # fmt: skip
@@ -184,9 +184,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     totals = compute_totals(shown)
     summary = st.container(horizontal=True, wrap=True, gap="small")
-    summary.html(badge(f"{len(shown):,} of {len(txns):,} transactions", "neutral"))
-    summary.html(badge(f"Revenue {money(totals.revenue_paise)}", "primary"))
-    summary.html(badge(f"Expenses {money(totals.expenses_paise)}", "neutral"))
+    summary.html(badge(tr("finance.transactions.shown_of_all", shown=f"{len(shown):,}", all=f"{len(txns):,}"), "neutral"))
+    summary.html(badge(tr("finance.transactions.revenue_total", amount=money(totals.revenue_paise)), "primary"))
+    summary.html(badge(tr("finance.transactions.expenses_total", amount=money(totals.expenses_paise)), "neutral"))
     if shown:
         newest = shown[-TABLE_ROWS:][::-1]  # the totals above cover every matching record; the table lists the newest
         if len(shown) > TABLE_ROWS:

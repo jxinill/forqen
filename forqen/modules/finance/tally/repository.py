@@ -3,7 +3,6 @@ again creates nothing and the reconciliation can always say what the file held."
 
 from __future__ import annotations
 
-from forqen.i18n import lt
 
 import hashlib
 import json
@@ -57,8 +56,8 @@ class OwnRecord:
 
 RECORD_TABLES = {"invoice": "finance_invoices", "bill": "finance_bills", "transaction": "finance_transactions", "invoice_payment": "finance_invoice_payments", "bill_payment": "finance_bill_payments",
                  "order": "sales_orders", "purchase": "inventory_purchases"}  # fmt: skip
-_SNAPSHOT_COLUMNS = {"invoice": lt("finance.tally.repository.invoice_number_customer_name_issue_date"), "transaction": lt("finance.tally.repository.txn_date_description_category_txn_type"),
-                     "bill": lt("finance.tally.repository.supplier_name_bill_number_bill_date")}  # fmt: skip
+_SNAPSHOT_COLUMNS = {"invoice": "invoice_number, customer_name, issue_date, due_date, amount_paise", "transaction": "txn_date, description, category, txn_type, amount_paise, counterparty",
+                     "bill": "supplier_name, bill_number, bill_date, due_date, amount_paise, category, notes, supplier_gstin, taxable_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise"}  # fmt: skip
 
 
 @dataclass(frozen=True)

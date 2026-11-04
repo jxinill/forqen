@@ -78,7 +78,7 @@ def due_today(inp: TemplateInput) -> str:
     if not tasks and not reminders:
         return tr("admin.assistant_templates.nothing_is_due_no_tasks_or", when=inp.when)
     lines = [f"{inp.when}, {_due_and_late(len(today_tasks), len(late_tasks), 'task')}; "
-             f"{_due_and_late(inp.amount(REMINDERS, tr("admin.assistant_templates.reminders_due_today")), inp.amount(REMINDERS, tr("admin.assistant_templates.overdue_reminders")), 'reminder')}."]  # fmt: skip
+             f"{_due_and_late(inp.amount(REMINDERS, "Reminders due today"), inp.amount(REMINDERS, "Overdue reminders"), 'reminder')}."]  # fmt: skip
     if today_tasks:
         lines += ["", tr("admin.assistant_templates.tasks_due_today")] + [_task_line(t) for t in today_tasks[:LIST]]
     if late_tasks:
@@ -94,7 +94,7 @@ def overdue(inp: TemplateInput) -> str:
     rows = inp.result(OVERDUE).local_rows
     if not rows:
         return tr("admin.assistant_templates.no_task_is_overdue", when=inp.when)
-    lines = [tr("admin.assistant_templates.overdue_the_oldest_by", when=inp.when, rows=count_noun(len(rows), 'task is', 'tasks are'), OVERDUE=count_noun(inp.amount(OVERDUE, tr("admin.assistant_templates.days_overdue_oldest")), 'day'))]  # fmt: skip
+    lines = [tr("admin.assistant_templates.overdue_the_oldest_by", when=inp.when, rows=count_noun(len(rows), 'task is', 'tasks are'), OVERDUE=count_noun(inp.amount(OVERDUE, "Days overdue (oldest)"), 'day'))]  # fmt: skip
     lines += [_task_line(r) + (f" · {r['linked_to']}" if r["linked_to"] else "") for r in rows[:LIST]]
     if len(rows) > LIST:
         lines += ["", tr("admin.assistant_templates.and", value=count_noun(len(rows) - LIST, 'more task'))]
@@ -102,7 +102,7 @@ def overdue(inp: TemplateInput) -> str:
 
 
 def this_week(inp: TemplateInput) -> str | None:
-    if not inp.when.startswith("This week"):
+    if not inp.when_english.startswith("This week"):
         return None  # "last week" is not a to-do question: the normal path answers it
     if empty := _empty(inp, SUMMARY):
         return empty

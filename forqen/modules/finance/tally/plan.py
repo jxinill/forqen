@@ -6,7 +6,9 @@ what Forqen already holds comes in as `Existing`. Journals are never guessed: on
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import tr
+
+from forqen.i18n import lt
 
 import copy
 from collections import Counter, defaultdict
@@ -340,7 +342,7 @@ def _bill_plan(p: Plan, ledgers: dict[str, LedgerMap], existing: Existing, today
     p.bill = _valid_bill(with_tax, today, p)
     p.items = v.items
     p.ref_names = _names_of(v, party)
-    p.creates = "supplier bill" + (tr("finance.tally.plan.purchase") if v.items else "")
+    p.creates = tr("finance.tally.plan.supplier_bill") + (tr("finance.tally.plan.purchase") if v.items else "")
     due = Due(None, 0 if p.paid_in else p.amount_paise)
     for name in p.ref_names:
         existing.bills.setdefault(normalise_key(name), due)
@@ -469,14 +471,14 @@ def _opening_plan(file: TallyFile, ledger_name: str, number: str, key_part: str,
         if normalise_key(number) in state.invoice_numbers:
             _not_created(p, Status.SKIPPED, tr("finance.tally.plan.invoice_number_is_already_in_forqen_2", number=number))
         else:
-            p.invoice, p.creates = InvoiceDraft(number, ledger_name, day, due, amount), "opening invoice"
+            p.invoice, p.creates = InvoiceDraft(number, ledger_name, day, due, amount), tr("finance.tally.plan.opening_invoice")
             state.invoice_numbers.add(normalise_key(number))
             state.invoices.setdefault(normalise_key(number), Due(None, amount))
     elif (name_key(ledger_name), name_key(number)) in state.bill_keys:
         _not_created(p, Status.SKIPPED, tr("finance.tally.plan.bill_from_is_already_in_forqen_2", number=number, ledger_name=ledger_name))
     else:
         p.bill = _valid_bill(BillDraft(ledger_name, number, day, due, amount, BillCategory.OTHER, OPENING_LABEL, gstin), today, p)
-        p.creates = "opening bill"
+        p.creates = tr("finance.tally.plan.opening_bill")
         state.bill_keys.add((name_key(ledger_name), name_key(number)))
         state.bills.setdefault(normalise_key(number), Due(None, amount))
     return p

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from forqen.i18n import lt, tr
 
+
+
 from decimal import ROUND_CEILING, Decimal
 
 from .engine import (
@@ -36,7 +38,7 @@ def _div(numerator: Decimal, denominator: Decimal, denominator_label: str) -> De
     return numerator / denominator
 
 
-def _require_positive(value: Decimal, label: str, why: str = "for this metric to be meaningful") -> None:
+def _require_positive(value: Decimal, label: str, why: str = lt("finance.metrics.catalog.for_this_metric_to_be_meaningful")) -> None:
     if value <= 0:
         raise Undefined(tr("finance.metrics.catalog.must_be_above_zero", label=label, why=why))
 
@@ -64,7 +66,7 @@ def _growth(current: Decimal, previous: Decimal, what: str, f: Formatter) -> Out
             tr("finance.metrics.catalog.growth_is_not_meaningful_when_the", what=what, previous=f.money(previous), current=f.money(current))
         )
     change = (current - previous) / previous * HUNDRED
-    direction = "grew" if change > 0 else "fell" if change < 0 else "did not change"
+    direction = tr("finance.metrics.catalog.grew") if change > 0 else tr("finance.metrics.catalog.fell") if change < 0 else tr("finance.metrics.catalog.did_not_change")
     amount = f" by {f.pct(abs(change))}" if change else ""
     return Outcome(change, tr("finance.metrics.catalog.from_to", capitalize=what.capitalize(), direction=direction, amount=amount, previous=f.money(previous), current=f.money(current)))
 
@@ -80,11 +82,11 @@ REVENUE_NOT_CASH = lt("finance.metrics.catalog.revenue_is_what_you_earned_in")
 AD_SPEND = money("ad_spend", lt("finance.metrics.catalog.ad_spend"), lt("finance.metrics.catalog.what_you_paid_the_ad_platform"))
 ATTRIBUTED_REVENUE = money("attributed_revenue", lt("finance.metrics.catalog.attributed_ad_revenue"), lt("finance.metrics.catalog.revenue_the_ad_platform_reports_as"))
 TOTAL_REVENUE = money("total_revenue", lt("finance.metrics.catalog.total_revenue"), lt("finance.metrics.catalog.all_revenue_in_the_same_period"), allow_negative=True)
-CLICKS = count("clicks", "Clicks", "Clicks on your ads, as reported by the platform.")
-IMPRESSIONS = count("impressions", "Impressions", "How many times your ads were shown.")
-CONVERSIONS = count("conversions", "Conversions", "Purchases or other goal actions the platform reports.")
-LEADS = count("leads", "Leads", "Enquiries, form fills or sign-ups from these ads.")
-CUSTOMERS_FROM_LEADS = count("customers_acquired", "Customers acquired", "Leads from this group who became paying customers.")
+CLICKS = count("clicks", lt("finance.metrics.catalog.clicks"), lt("finance.metrics.catalog.clicks_on_your_ads_as_reported"))
+IMPRESSIONS = count("impressions", lt("finance.metrics.catalog.impressions"), lt("finance.metrics.catalog.how_many_times_your_ads_were"))
+CONVERSIONS = count("conversions", lt("finance.metrics.catalog.conversions"), lt("finance.metrics.catalog.purchases_or_other_goal_actions_the"))
+LEADS = count("leads", lt("finance.metrics.catalog.leads"), lt("finance.metrics.catalog.enquiries_form_fills_or_sign_ups"))
+CUSTOMERS_FROM_LEADS = count("customers_acquired", lt("finance.metrics.catalog.customers_acquired"), lt("finance.metrics.catalog.leads_from_this_group_who_became"))
 
 REVENUE = money("revenue", lt("finance.metrics.catalog.revenue"), lt("finance.metrics.catalog.sales_in_the_period_after_discounts") + REVENUE_NOT_CASH, allow_negative=True)
 COGS = money("cogs", lt("finance.metrics.catalog.cost_of_goods_sold_cogs"), lt("finance.metrics.catalog.direct_cost_of_what_you_sold"))
@@ -373,11 +375,10 @@ SALES = [
     # completed orders): from your records this is revenue ÷ Income transactions.
     Metric("aov", lt("finance.metrics.catalog.average_sale_per_transaction"), Category.SALES, Unit.MONEY,
            lt("finance.metrics.catalog.the_average_revenue_from_each_sale"), lt("finance.metrics.catalog.average_sale_per_transaction_revenue_number"),
-           (REVENUE, count("orders", "Number of sales transactions", "From your records: the number of Income transactions. "
-                           "If you enter it yourself, count each sale once.")), _aov),
+           (REVENUE, count("orders", lt("finance.metrics.catalog.number_of_sales_transactions"), lt("finance.metrics.catalog.from_your_records_the_number_of"))), _aov),
     Metric("revenue_per_customer", lt("finance.metrics.catalog.revenue_per_customer"), Category.SALES, Unit.MONEY,
            lt("finance.metrics.catalog.average_revenue_from_each_different_customer"), lt("finance.metrics.catalog.revenue_per_customer_revenue_unique_customer"),
-           (REVENUE, count("unique_customers", "Unique customers", "Count each customer once, however many times they bought.")),
+           (REVENUE, count("unique_customers", lt("finance.metrics.catalog.unique_customers"), lt("finance.metrics.catalog.count_each_customer_once_however_many"))),
            _revenue_per_customer),
     Metric("sales_growth", lt("finance.metrics.catalog.sales_revenue_growth"), Category.SALES, Unit.PERCENT,
            lt("finance.metrics.catalog.how_much_revenue_from_sales_changed"),
@@ -386,7 +387,7 @@ SALES = [
             money("previous_sales", lt("finance.metrics.catalog.previous_period_sales_revenue"), allow_negative=True)), _sales_growth, (GROWTH_NOTE,)),
     Metric("average_selling_price", lt("finance.metrics.catalog.units_sold_average_selling_price"), Category.SALES, Unit.MONEY,
            lt("finance.metrics.catalog.the_average_price_you_actually_received"), lt("finance.metrics.catalog.average_selling_price_revenue_units_sold"),
-           (REVENUE, count("units_sold", "Units sold")), _asp),
+           (REVENUE, count("units_sold", lt("finance.metrics.catalog.units_sold"))), _asp),
 ]  # fmt: skip
 
 # ================================================================== 4. Customer Acquisition & Retention
@@ -403,23 +404,23 @@ def _cac(v, f):
 
 
 def _repeat_rate(v, f):
-    _not_more_than(v["repeat_customers"], v["cohort_customers"], tr("finance.metrics.catalog.repeat_customers"), "customers in the group")
+    _not_more_than(v["repeat_customers"], v["cohort_customers"], tr("finance.metrics.catalog.repeat_customers"), tr("finance.metrics.catalog.customers_in_the_group_2"))
     rate = _div(v["repeat_customers"], v["cohort_customers"], tr("finance.metrics.catalog.customers_in_the_group")) * HUNDRED
     return Outcome(rate, tr("finance.metrics.catalog.of_customers_in_this_group_bought", rate=f.pct(rate)))
 
 
 def _retention(v, f):
     _require_positive(v["customers_start"], tr("finance.metrics.catalog.customers_at_the_start_of_the"))
-    _not_more_than(v["new_customers_period"], v["customers_end"], tr("finance.metrics.catalog.new_customers"), "customers at the end of the period")
+    _not_more_than(v["new_customers_period"], v["customers_end"], tr("finance.metrics.catalog.new_customers"), tr("finance.metrics.catalog.customers_at_the_end_of_the"))
     retained = v["customers_end"] - v["new_customers_period"]
-    _not_more_than(retained, v["customers_start"], tr("finance.metrics.catalog.customers_kept_end_new"), "customers at the start")
+    _not_more_than(retained, v["customers_start"], tr("finance.metrics.catalog.customers_kept_end_new"), tr("finance.metrics.catalog.customers_at_the_start"))
     rate = retained / v["customers_start"] * HUNDRED
     return Outcome(rate, tr("finance.metrics.catalog.you_kept_of_the_customers_you", rate=f.pct(rate)))
 
 
 def _churn(v, f):
     _require_positive(v["customers_start"], tr("finance.metrics.catalog.customers_at_the_start_of_the"))
-    _not_more_than(v["customers_lost"], v["customers_start"], tr("finance.metrics.catalog.customers_lost"), "customers at the start")
+    _not_more_than(v["customers_lost"], v["customers_start"], tr("finance.metrics.catalog.customers_lost"), tr("finance.metrics.catalog.customers_at_the_start"))
     rate = v["customers_lost"] / v["customers_start"] * HUNDRED
     return Outcome(rate, tr("finance.metrics.catalog.of_your_customers_stopped_buying_during", rate=f.pct(rate)))
 
@@ -432,8 +433,8 @@ def _ltv(v, f):
 
 
 def _ltv_cac(v, f):
-    _require_positive(v["cac"], "CAC")
-    _require_positive(v["ltv"], "LTV")
+    _require_positive(v["cac"], tr("finance.metrics.catalog.cac"))
+    _require_positive(v["ltv"], tr("finance.metrics.catalog.ltv"))
     ratio = v["ltv"] / v["cac"]
     verdict = (tr("finance.metrics.catalog.this_is_generally_considered_healthy_3") if ratio >= 3
                else tr("finance.metrics.catalog.each_customer_earns_back_their_acquisition") if ratio >= 1
@@ -450,23 +451,23 @@ def _cac_payback(v, f):
 CUSTOMERS = [
     Metric("cac", lt("finance.metrics.catalog.customer_acquisition_cost_cac"), Category.CUSTOMERS, Unit.MONEY,
            lt("finance.metrics.catalog.average_cost_of_winning_one_new"), lt("finance.metrics.catalog.cac_acquisition_costs_new_customers_acquired"),
-           (CAC_COSTS, count("new_customers", "New customers acquired", "First-time paying customers in the same period.")),
+           (CAC_COSTS, count("new_customers", lt("finance.metrics.catalog.new_customers_acquired"), lt("finance.metrics.catalog.first_time_paying_customers_in_the"))),
            _cac, (lt("finance.metrics.catalog.use_costs_and_new_customers_from"),)),
     Metric("repeat_purchase_rate", lt("finance.metrics.catalog.repeat_purchase_rate"), Category.CUSTOMERS, Unit.PERCENT,
            lt("finance.metrics.catalog.share_of_a_group_of_customers"),
            lt("finance.metrics.catalog.repeat_purchase_rate_customers_who_bought"),
-           (count("repeat_customers", "Customers who bought more than once"),
-            count("cohort_customers", "Customers in the group", "For example everyone who first bought in January.")),
+           (count("repeat_customers", lt("finance.metrics.catalog.customers_who_bought_more_than_once")),
+            count("cohort_customers", lt("finance.metrics.catalog.customers_in_the_group"), lt("finance.metrics.catalog.for_example_everyone_who_first_bought"))),
            _repeat_rate, (lt("finance.metrics.catalog.both_numbers_must_describe_the_same"),)),
     Metric("retention_rate", lt("finance.metrics.catalog.customer_retention_rate"), Category.CUSTOMERS, Unit.PERCENT,
            lt("finance.metrics.catalog.share_of_existing_customers_you_kept"),
            lt("finance.metrics.catalog.retention_rate_customers_at_end_new"),
-           (count("customers_start", "Customers at start of period"), count("customers_end", "Customers at end of period"),
-            count("new_customers_period", "New customers during period")), _retention),
+           (count("customers_start", lt("finance.metrics.catalog.customers_at_start_of_period")), count("customers_end", lt("finance.metrics.catalog.customers_at_end_of_period")),
+            count("new_customers_period", lt("finance.metrics.catalog.new_customers_during_period"))), _retention),
     Metric("churn_rate", lt("finance.metrics.catalog.customer_churn_rate"), Category.CUSTOMERS, Unit.PERCENT,
            lt("finance.metrics.catalog.share_of_customers_who_stopped_buying"),
            lt("finance.metrics.catalog.churn_rate_customers_lost_customers_at"),
-           (count("customers_lost", "Customers lost"), count("customers_start", "Customers at start of period")), _churn),
+           (count("customers_lost", lt("finance.metrics.catalog.customers_lost")), count("customers_start", lt("finance.metrics.catalog.customers_at_start_of_period"))), _churn),
     Metric("ltv", lt("finance.metrics.catalog.customer_lifetime_value_ltv"), Category.CUSTOMERS, Unit.MONEY,
            lt("finance.metrics.catalog.estimated_gross_profit_an_average_customer"),
            lt("finance.metrics.catalog.ltv_average_spend_per_purchase_purchases"),
@@ -532,7 +533,7 @@ def _runway(v, f):
 
 def _current_ratio(v, f):
     ratio = _div(v["current_assets"], v["current_liabilities"], tr("finance.metrics.catalog.current_liabilities"))
-    verdict = "enough" if ratio >= 1 else "not enough"
+    verdict = tr("finance.metrics.catalog.enough") if ratio >= 1 else tr("finance.metrics.catalog.not_enough")
     return Outcome(ratio, tr("finance.metrics.catalog.you_have_of_short_term_assets", ratio=f.money(ratio), value=f.money(1), verdict=verdict))  # fmt: skip
 
 
@@ -645,13 +646,13 @@ def _gmroi(v, f):
 
 def _stockout_rate(v, f):
     _require_positive(v["days_in_period"], tr("finance.metrics.catalog.days_in_the_period"))
-    _not_more_than(v["days_out_of_stock"], v["days_in_period"], tr("finance.metrics.catalog.days_out_of_stock"), "days in the period")
+    _not_more_than(v["days_out_of_stock"], v["days_in_period"], tr("finance.metrics.catalog.days_out_of_stock"), tr("finance.metrics.catalog.days_in_the_period_2"))
     rate = v["days_out_of_stock"] / v["days_in_period"] * HUNDRED
     return Outcome(rate, tr("finance.metrics.catalog.the_item_was_unavailable_of_the", rate=f.pct(rate)))
 
 
 def _slow_moving(v, f):
-    _not_more_than(v["slow_moving_value"], v["total_inventory_value"], tr("finance.metrics.catalog.slow_moving_stock_value"), "total stock value")
+    _not_more_than(v["slow_moving_value"], v["total_inventory_value"], tr("finance.metrics.catalog.slow_moving_stock_value"), tr("finance.metrics.catalog.total_stock_value_2"))
     share = _div(v["slow_moving_value"], v["total_inventory_value"], tr("finance.metrics.catalog.total_stock_value")) * HUNDRED
     return Outcome(share, tr("finance.metrics.catalog.of_the_money_tied_up_in", share=f.pct(share)))
 
@@ -670,8 +671,8 @@ INVENTORY = [
     Metric("sell_through_rate", lt("finance.metrics.catalog.sell_through_rate"), Category.INVENTORY, Unit.PERCENT,
            lt("finance.metrics.catalog.share_of_the_stock_available_in"),
            lt("finance.metrics.catalog.sell_through_rate_units_sold_opening"),
-           (count("units_sold", "Units sold"), count("opening_units", "Units in stock at start"),
-            count("units_received", "Units received during the period")), _sell_through, (INVENTORY_NOTE,)),
+           (count("units_sold", lt("finance.metrics.catalog.units_sold")), count("opening_units", lt("finance.metrics.catalog.units_in_stock_at_start")),
+            count("units_received", lt("finance.metrics.catalog.units_received_during_the_period"))), _sell_through, (INVENTORY_NOTE,)),
     Metric("gmroi", lt("finance.metrics.catalog.gross_margin_return_on_inventory_investment"), Category.INVENTORY, Unit.MULTIPLE,
            lt("finance.metrics.catalog.gross_margin_earned_for_each_rupee"),
            lt("finance.metrics.catalog.gmroi_gross_margin_amount_average_inventory"),

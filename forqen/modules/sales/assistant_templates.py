@@ -48,13 +48,13 @@ def _notes(inp: TemplateInput, tool: str) -> list[str]:
 def sales_summary(inp: TemplateInput) -> str:
     if empty := _empty(inp, SUMMARY):
         return empty
-    orders = inp.amount(SUMMARY, tr("sales.assistant_templates.orders"))
+    orders = inp.amount(SUMMARY, "Orders")
     if not orders:
         return tr("sales.assistant_templates.no_completed_orders_were_placed", when=inp.when, BOOKED_NOTE=BOOKED_NOTE)
     lines = [tr("sales.assistant_templates.you_booked_of_sales_from_completed", when=inp.when, SUMMARY=inp.value(SUMMARY, "Sales booked"), SUMMARY2=inp.value(SUMMARY, "Orders"), value='s' if orders != 1 else '', SUMMARY3=inp.value(SUMMARY, "Average order value"))]  # fmt: skip
     if change := inp.value(SUMMARY, "Change in Sales booked"):
         lines.append(tr("sales.assistant_templates.against_the_period_of_the_same", SUMMARY=inp.value(SUMMARY, "Sales booked in the previous period"), change=change))  # fmt: skip
-    if inp.amount(SUMMARY, tr("sales.assistant_templates.cancelled_orders_not_counted")):
+    if inp.amount(SUMMARY, "Cancelled orders (not counted)"):
         lines.append(tr("sales.assistant_templates.cancelled_orders_worth_are_not_counted", SUMMARY=inp.value(SUMMARY, "Cancelled orders (not counted)"), SUMMARY2=inp.value(SUMMARY, "Value of cancelled orders (not counted)")))  # fmt: skip
     lines.append(BOOKED_NOTE)
     return " ".join(lines)
@@ -117,7 +117,7 @@ def busiest_days(inp: TemplateInput) -> str:
 def lapsed_customers(inp: TemplateInput) -> str:
     if empty := _empty(inp, LAPSED):
         return empty
-    lapsed, regulars = inp.amount(LAPSED, tr("sales.assistant_templates.lapsed_customers")), inp.value(LAPSED, "Regular customers in the earlier window")
+    lapsed, regulars = inp.amount(LAPSED, "Lapsed customers"), inp.value(LAPSED, "Regular customers in the earlier window")
     rule = (tr("sales.assistant_templates.a_regular_customer_here_is_one"))  # fmt: skip
     if not lapsed:
         return tr("sales.assistant_templates.none_of_your_regular_customers_has", when=inp.when, regulars=regulars, rule=rule)

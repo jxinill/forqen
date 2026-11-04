@@ -63,7 +63,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         with st.expander(tr("admin.staff.add_a_staff_member"), icon=":material/person_add:"):
             _form(services, ctx, "adm_new_staff")
     else:
-        view_only(ctx, "the staff directory")
+        view_only(ctx, tr("admin.staff.the_staff_directory"))
     staff = services.admin.staff(ctx)
     if not staff:
         empty_state(tr("admin.staff.no_staff_yet"), tr("admin.staff.add_the_people_who_work_in"), glyph="☺")  # fmt: skip
@@ -85,7 +85,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if can_edit(ctx):
         section_title(tr("admin.staff.edit_a_staff_record"))
         by_id = {s.id: s for s in staff}
-        pick = st.selectbox(tr("admin.staff.staff_member"), list(by_id), format_func=lambda i: by_id[i].name, key="adm_staff_pick")
+        pick = st.selectbox(tr("admin.staff.staff_member"), list(by_id), format_func=lambda i: str(by_id[i].name), key="adm_staff_pick")
         _form(services, ctx, f"adm_edit_staff_{pick}", by_id[pick])
         with st.popover(tr("admin.staff.delete_this_staff_record"), icon=":material/delete:"):
             st.write(tr("admin.staff.delete_this_record_their_tasks_stay"))
