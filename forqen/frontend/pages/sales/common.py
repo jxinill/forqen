@@ -47,7 +47,7 @@ def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> Non
     notice(tr("sales.common.the_sales_records_here_are_synthetic"),
            title=tr("sales.common.demo_data"), tone="warning")  # fmt: skip
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT):
         with st.popover(tr("sales.common.remove_demo_data"), icon=":material/delete:"):
             st.write(tr("sales.common.this_deletes_every_demo_data_record"))  # fmt: skip
@@ -77,9 +77,10 @@ def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title:
         demo_or_sample(services, ctx, key=key, demo_button=demo_button)
 
 
-def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = lt("sales.common.order_dates")) -> tuple[date | None, date | None]:
+def date_range(bounds: tuple[date, date] | None, *, key: str, label: str = "") -> tuple[date | None, date | None]:
     if bounds is None:
         return None, None
+    label = label or tr("sales.common.order_dates")
     low, high = bounds
     picked = st.date_input(label, value=(low, high), min_value=low, max_value=high, format="DD/MM/YYYY", key=f"{key}_{low}_{high}")
     if isinstance(picked, tuple):

@@ -35,11 +35,11 @@ def day(d: date | None) -> str:
 
 def assignee(task: Task, staff: dict[int, str], members: dict[str, str]) -> str:
     if task.assignee_staff_id is not None:
-        return staff.get(task.assignee_staff_id, NOT_ASSIGNED)
+        return staff.get(task.assignee_staff_id, str(NOT_ASSIGNED))
     if task.assignee_user_id is not None:
         name = members.get(task.assignee_user_id)
-        return tr("admin.common.app_member", name=name) if name else NOT_ASSIGNED
-    return NOT_ASSIGNED
+        return tr("admin.common.app_member", name=name) if name else str(NOT_ASSIGNED)
+    return str(NOT_ASSIGNED)
 
 
 def view_only(ctx: BusinessContext, what: str) -> None:

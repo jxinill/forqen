@@ -43,7 +43,7 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None) ->
             st.error(exc.user_message, icon=":material/lock:")
         else:
             _start(services, signed_in.token)
-    st.caption(RESET_HELP)
+    st.caption(str(RESET_HELP))
     pages = st.session_state.get("fq_auth_pages", {})
     if pages.get("signup"):
         st.page_link(pages["signup"], label=tr("account.new_here_create_an_account"), icon=":material/person_add:")

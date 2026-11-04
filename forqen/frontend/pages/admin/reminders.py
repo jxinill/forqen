@@ -91,7 +91,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     show_flash()
     demo_notice(services, ctx)
-    st.caption(REMINDERS_STAY_HERE)
+    st.caption(str(REMINDERS_STAY_HERE))
     if can_edit(ctx):
         with st.expander(tr("admin.reminders.add_a_reminder"), icon=":material/event:"):
             _form(services, ctx, "adm_new_reminder")
@@ -102,7 +102,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         empty_state(tr("admin.reminders.no_reminders_yet"), tr("admin.reminders.add_reminders_such_as_rent_the"), glyph="◷")  # fmt: skip
         return
     today = services.admin.today()
-    choice = st.segmented_control(tr("admin.reminders.show"), FILTERS, default=tr("admin.reminders.upcoming"), key="adm_rem_filter") or tr("admin.reminders.upcoming")
+    choice = st.segmented_control(tr("admin.reminders.show"), [str(x) for x in FILTERS], default=tr("admin.reminders.upcoming"), key="adm_rem_filter") or tr("admin.reminders.upcoming")
     keep = {
         tr("admin.reminders.upcoming"): lambda r: r.is_open and today <= r.due_date <= today + timedelta(days=UPCOMING_DAYS),
         tr("admin.reminders.overdue"): lambda r: r.is_open and r.due_date < today,

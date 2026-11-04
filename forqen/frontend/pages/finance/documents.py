@@ -122,14 +122,14 @@ def _summary(services: AppServices, ctx: BusinessContext, state: dict[str, Any])
 
         if doc.method == "table" and doc.doc_type.has_transactions:
             with st.expander(tr("finance.documents.columns_used"), icon=":material/view_column:"):
-                options = [NOT_MAPPED, *doc.columns]
+                options = [str(NOT_MAPPED), *doc.columns]
                 grid, mapping = st.columns(3), {}
                 for i, field in enumerate(FIELDS):
                     current = doc.column_mapping.get(field)
                     choice = grid[i % 3].selectbox(field.replace("_", " ").capitalize(), options,
                                                    index=options.index(current) if current in options else 0,
                                                    key=f"fq_doc_map_{state['nonce']}_{field}")  # fmt: skip
-                    mapping[field] = None if choice == NOT_MAPPED else choice
+                    mapping[field] = None if choice == str(NOT_MAPPED) else choice
                 if st.button(tr("finance.documents.read_again_with_these_columns"), icon=":material/refresh:"):
                     _analyse(services, ctx, state, mapping=mapping, doc_type=doc.doc_type)
                     st.rerun()
@@ -209,25 +209,25 @@ def _review_and_import(services: AppServices, ctx: BusinessContext, state: dict[
     with st.container(border=True):
         st.markdown(tr("finance.documents.3_review_and_approve"))
         st.caption(tr("finance.documents.correct_any_cell_change_the_type"))
-        frame = pd.DataFrame([{EDITOR_COLUMNS[k]: row.get(k, "") for k in EDITOR_COLUMNS} for row in state["rows"]])
+        frame = pd.DataFrame([{str(EDITOR_COLUMNS[k]): row.get(k, "") for k in EDITOR_COLUMNS} for row in state["rows"]])
         directions = [d.label for d in Direction]
         types = [t.label for t in TransactionType]
         edited = st.data_editor(
             frame, key=f"fq_doc_editor_{state['nonce']}_{state.get('version', 0)}", hide_index=True, width="stretch",
-            num_rows="fixed", disabled=[EDITOR_COLUMNS["ref"], EDITOR_COLUMNS["proposal"]],
+            num_rows="fixed", disabled=[str(EDITOR_COLUMNS["ref"]), str(EDITOR_COLUMNS["proposal"])],
             column_config={
-                EDITOR_COLUMNS["include"]: st.column_config.CheckboxColumn(width="small"),
-                EDITOR_COLUMNS["direction"]: st.column_config.SelectboxColumn(options=directions, required=True),
-                EDITOR_COLUMNS["type"]: st.column_config.SelectboxColumn(options=types),
-                EDITOR_COLUMNS["amount"]: st.column_config.TextColumn(),
+                str(EDITOR_COLUMNS["include"]): st.column_config.CheckboxColumn(width="small"),
+                str(EDITOR_COLUMNS["direction"]): st.column_config.SelectboxColumn(options=directions, required=True),
+                str(EDITOR_COLUMNS["type"]): st.column_config.SelectboxColumn(options=types),
+                str(EDITOR_COLUMNS["amount"]): st.column_config.TextColumn(),
             },
         )  # fmt: skip
-        reverse = {v: k for k, v in EDITOR_COLUMNS.items()}
+        reverse = {str(v): k for k, v in EDITOR_COLUMNS.items()}
         rows = []
         for original, record in zip(state["rows"], edited.to_dict("records"), strict=True):
             row = dict(original)
             row.update({reverse[k]: ("" if v is None or (isinstance(v, float) and pd.isna(v)) else v) for k, v in record.items()})
-            row["include"] = bool(record[EDITOR_COLUMNS["include"]])
+            row["include"] = bool(record[str(EDITOR_COLUMNS["include"])])
             rows.append(row)
 
         confirm_currency = False

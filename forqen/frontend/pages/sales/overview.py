@@ -36,7 +36,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     show_flash()
     state = services.sales.data_state(ctx)
     demo_banner(services, ctx, key="sales_overview")
-    notice(BOOKED_HELP, title=tr("sales.overview.sales_booked_is_not_money_received"), tone="info")
+    notice(str(BOOKED_HELP), title=tr("sales.overview.sales_booked_is_not_money_received"), tone="info")
     if state.is_empty:
         empty_sales(services, ctx, key="sales_overview")
         return
@@ -54,10 +54,10 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-sales")
     with money_view((totals.booked_paise, totals.average_order_paise)):  # one card group, one precision
         row.metric(tr("sales.overview.sales_booked"), money(totals.booked_paise), border=True, delta=_delta(overview.booked_change_pct, days),
-                   help=BOOKED_CARD_HELP)  # fmt: skip
+                   help=str(BOOKED_CARD_HELP))  # fmt: skip
         row.metric(tr("sales.overview.orders"), f"{totals.orders:,}", border=True, delta=_delta(overview.orders_change_pct, days))
         row.metric(tr("sales.overview.average_order_value_sales_booked"), money(totals.average_order_paise), border=True,
-                   help=AOV_CARD_HELP)  # fmt: skip
+                   help=str(AOV_CARD_HELP))  # fmt: skip
     if totals.totals_only_orders:
         st.caption(tr("sales.overview.order_s_were_imported_as_totals", totals_only_orders=totals.totals_only_orders))  # fmt: skip
 

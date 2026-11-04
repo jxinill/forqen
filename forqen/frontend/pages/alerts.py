@@ -35,7 +35,7 @@ def _figures(alert: Alert) -> str:
 
 def _card(services: AppServices, ctx: BusinessContext, alert: Alert, *, compact: bool, names: dict[str, str]) -> None:
     with st.container(border=True, key=f"{KEY}_card_{abs(hash(alert.key))}_{'c' if compact else 'f'}"):
-        st.markdown(tr("alerts.nbsp_nbsp_gray", BADGE=BADGE[alert.severity], title=md(alert.title), module=md(names.get(alert.module, alert.module))))
+        st.markdown(tr("alerts.nbsp_nbsp_gray", BADGE=str(BADGE[alert.severity]), title=md(alert.title), module=md(names.get(alert.module, alert.module))))
         if not compact:
             st.markdown(md(alert.detail))
         st.caption(_figures(alert))
@@ -139,7 +139,7 @@ def settings_section(services: AppServices, ctx: BusinessContext) -> None:
         return
     section_title(tr("alerts.alerts"))
     st.caption(tr("alerts.forqen_checks_your_records_with_these")
-               + IN_APP_ONLY)  # fmt: skip
+               + str(IN_APP_ONLY))  # fmt: skip
     names = _names(services)
     settings = services.alerts.settings(ctx)
     for module in names:

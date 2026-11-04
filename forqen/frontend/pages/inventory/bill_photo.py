@@ -43,7 +43,7 @@ def _number_text(value) -> str:
 def _rows(fields: BillFields) -> pd.DataFrame:
     return pd.DataFrame([{tr("inventory.bill_photo.description_on_the_bill"): x.description, tr("inventory.bill_photo.product"): x.product, "HSN": x.hsn, tr("inventory.bill_photo.quantity"): _number_text(x.quantity), tr("inventory.bill_photo.unit"): x.unit,
                           tr("inventory.bill_photo.rate"): _money_text(x.rate_paise), tr("inventory.bill_photo.taxable_value"): _money_text(x.taxable_paise), tr("inventory.bill_photo.gst"): _number_text(x.gst_rate), "CGST": _money_text(x.cgst_paise),
-                          "SGST": _money_text(x.sgst_paise), "IGST": _money_text(x.igst_paise), tr("inventory.bill_photo.batch"): x.batch, tr("inventory.bill_photo.expiry"): x.expiry} for x in fields.lines], columns=COLUMNS).astype(str)  # fmt: skip
+                          "SGST": _money_text(x.sgst_paise), "IGST": _money_text(x.igst_paise), tr("inventory.bill_photo.batch"): x.batch, tr("inventory.bill_photo.expiry"): x.expiry} for x in fields.lines], columns=[str(x) for x in COLUMNS]).astype(str)  # fmt: skip
 
 
 class _Form:
@@ -122,7 +122,7 @@ def _review_screen(services: AppServices, ctx: BusinessContext, photo: BillPhoto
         igst_text = f.text_input(tr("inventory.bill_photo.igst_total"), value=_money_text(fields.igst_total_paise), key=f"{KEY}_igst")
         round_text = g.text_input(tr("inventory.bill_photo.round_off"), value=_signed_text(fields.round_off_paise), key=f"{KEY}_round", help=tr("inventory.bill_photo.as_printed_between_1_and_1"))
     table = st.data_editor(_rows(fields), num_rows="dynamic", hide_index=True, width="stretch", key=f"{KEY}_lines",
-                           column_config={c: st.column_config.TextColumn(c) for c in COLUMNS})  # fmt: skip
+                           column_config={c: st.column_config.TextColumn(c) for c in map(str, COLUMNS)})  # fmt: skip
     form = _Form()
     edited = BillFields(" ".join(supplier.split()), "".join(gstin.split()).upper(), " ".join(number.split()), bill_date, due, _lines(form, table), form.paise(tr("inventory.bill_photo.taxable_total"), taxable_text),
                         form.paise(tr("inventory.bill_photo.cgst_total"), cgst_text), form.paise(tr("inventory.bill_photo.sgst_total"), sgst_text), form.paise(tr("inventory.bill_photo.igst_total"), igst_text), form.paise(tr("inventory.bill_photo.bill_total_2"), total_text), form.signed(tr("inventory.bill_photo.round_off"), round_text), tuple(form.unreadable))  # fmt: skip

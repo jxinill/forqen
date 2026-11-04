@@ -134,7 +134,7 @@ def _period_label(period: Period, bounds, name: PeriodName | None = None) -> str
     start, end = period.start, period.end
     if start is None and bounds:
         start, end = bounds
-    short = _SHORT_NAMES.get(name, period.label.split(",")[0]) if name else period.label.split(",")[0]
+    short = str(_SHORT_NAMES.get(name, period.label.split(",")[0])) if name else period.label.split(",")[0]
     if start and end:
         return f"{short} · {start:%d %b} – {end:%d %b %Y}"
     return short
@@ -157,19 +157,19 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period
 def _sales_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
     if not ctx.can(Permission.SALES_VIEW) or services.sales.data_state(ctx).is_empty:
         return ()
-    return SALES_PROMPTS
+    return [str(x) for x in SALES_PROMPTS]
 
 
 def _inventory_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
     if not ctx.can(Permission.INVENTORY_VIEW) or services.inventory.data_state(ctx).is_empty:
         return ()
-    return INVENTORY_PROMPTS + ((STOCK_LOSS_PROMPT,) if ctx.can(Permission.FINANCE_VIEW) else ())
+    return [str(x) for x in INVENTORY_PROMPTS] + ([str(STOCK_LOSS_PROMPT)] if ctx.can(Permission.FINANCE_VIEW) else [])
 
 
 def _admin_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
     if not ctx.can(Permission.ADMIN_VIEW) or services.admin.data_state(ctx).is_empty:
         return ()
-    return ADMIN_PROMPTS
+    return [str(x) for x in ADMIN_PROMPTS]
 
 
 def _due_today_card(services: AppServices, ctx: BusinessContext) -> None:
@@ -246,7 +246,7 @@ def _ai_card(services: AppServices, ctx: BusinessContext) -> Any:
         groups = {"sales": _sales_prompts(services, ctx), "inventory": _inventory_prompts(services, ctx),
                   "admin": _admin_prompts(services, ctx)}  # fmt: skip
         order = PROMPT_ORDER.get(ctx.business.business_type, ("sales", "inventory", "admin"))
-        for prompt in SUGGESTED_PROMPTS + tuple(p for g in order for p in groups[g]):
+        for prompt in [str(x) for x in SUGGESTED_PROMPTS] + [p for g in order for p in groups[g]]:
             if prompts.button(prompt, key=f"fq_prompt_{prompt}"):
                 submitted = prompt
         value = st.chat_input(tr("home.ask_anything"), accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000,

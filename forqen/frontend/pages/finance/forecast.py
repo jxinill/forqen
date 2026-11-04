@@ -96,7 +96,7 @@ def _forecast(services: AppServices, ctx: BusinessContext, fc: Forecast) -> None
     section_title(tr("finance.forecast.what_drives_the_dips"))
     for dip in fc.dips:
         drivers = "; ".join(tr("finance.forecast.on_2", label=d.label, value=' to ' + d.party if d.party else '', amount_paise=money(d.amount_paise, 0), day=d.day) for d in dip.drivers)
-        st.markdown(tr("finance.forecast.on_3", DIP_TITLES=DIP_TITLES[dip.reason], closing_paise=money(dip.day.closing_paise, 0), day=dip.day.day)
+        st.markdown(tr("finance.forecast.on_3", DIP_TITLES=str(DIP_TITLES[dip.reason]), closing_paise=money(dip.day.closing_paise, 0), day=dip.day.day)
                     + (md(tr("finance.forecast.largest_payments_in_the_week_before", drivers=drivers)) if drivers else tr("finance.forecast.no_large_payment_in_the_week")))  # fmt: skip
 
     section_title(tr("finance.forecast.money_in_and_out_by_week"))

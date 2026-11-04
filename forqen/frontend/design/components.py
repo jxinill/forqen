@@ -118,7 +118,7 @@ def activity_list(entries: Sequence[AuditEntry]) -> None:
         return
     rows = []
     for entry in entries:
-        title = _ACTION_LABELS.get(entry.action, entry.action)
+        title = str(_ACTION_LABELS.get(entry.action, entry.action))
         actor = entry.actor_name or tr("design.components.system")
         rows.append(
             f'<li><span class="marker">•</span><span>{escape(title)}'
@@ -132,7 +132,7 @@ _INSIGHT_KIND_LABELS = {"warning": lt("design.components.needs_attention"), "pos
 
 
 def insight_card(kind: str, title: str, explanation: str) -> None:
-    label = _INSIGHT_KIND_LABELS.get(kind, "Observation")
+    label = str(_INSIGHT_KIND_LABELS.get(kind, tr("design.components.observation")))
     _render(
         f'<div class="fq-insight {escape(kind)}"><p class="fq-insight-kind">{label}</p>'
         f'<p class="fq-insight-title">{escape(title)}</p>'

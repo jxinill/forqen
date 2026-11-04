@@ -35,7 +35,7 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
         st.divider()
         st.markdown(tr("setup.use_ai_to_write_explanations"))
         provider = "" if services.ai.available else tr("setup.no_ai_service_is_set_up")
-        st.markdown(AI_EXPLAINED.format(provider=provider))
+        st.markdown(str(AI_EXPLAINED).format(provider=provider))
         ai = st.toggle(tr("setup.use_ai_to_write_explanations_2"), value=False, key="fq_setup_ai")
         submitted = st.form_submit_button(tr("setup.save_and_start"), type="primary")
     if submitted:

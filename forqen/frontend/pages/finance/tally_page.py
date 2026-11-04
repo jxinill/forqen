@@ -84,9 +84,9 @@ def _journal_choices(plan) -> dict[str, JournalChoice]:
             st.dataframe(pd.DataFrame([{tr("finance.tally_page.ledger"): e.ledger, tr("finance.tally_page.debit"): money(-e.amount_paise) if e.amount_paise < 0 else "", tr("finance.tally_page.credit"): money(e.amount_paise) if e.amount_paise > 0 else ""} for e in v.entries]),
                          hide_index=True, width="stretch")  # fmt: skip
             left, right = st.columns(2)
-            picked = left.selectbox(tr("finance.tally_page.import_as"), [NOT_IMPORTED, *labels], key=f"{KEY}_j_{v.key}_type")
-            category = right.text_input(tr("finance.tally_page.category"), key=f"{KEY}_j_{v.key}_cat", max_chars=60, disabled=picked == NOT_IMPORTED)
-            if picked != NOT_IMPORTED:
+            picked = left.selectbox(tr("finance.tally_page.import_as"), [str(NOT_IMPORTED), *labels], key=f"{KEY}_j_{v.key}_type")
+            category = right.text_input(tr("finance.tally_page.category"), key=f"{KEY}_j_{v.key}_cat", max_chars=60, disabled=picked == str(NOT_IMPORTED))
+            if picked != str(NOT_IMPORTED):
                 choices[v.key] = JournalChoice(labels[picked], category.strip() or tr("finance.tally_page.journal_2"))
     return choices
 
@@ -186,7 +186,7 @@ def render(services: AppServices, ctx: BusinessContext) -> None:
     show_flash()
     for warning in st.session_state.pop(f"{KEY}_warnings", ()):
         st.warning(warning, icon=":material/warning:")
-    st.info(tr("finance.tally_page.steps_to_be_checked_against_your", HELP=HELP), icon=":material/info:")
+    st.info(tr("finance.tally_page.steps_to_be_checked_against_your", HELP=str(HELP)), icon=":material/info:")
     st.caption(tr("finance.tally_page.everything_runs_inside_forqen_the_file"))
     if ctx.business.is_sample:
         st.info(tr("finance.tally_page.this_is_a_sample_business_open"), icon=":material/info:")

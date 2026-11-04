@@ -29,7 +29,7 @@ def sample_notice(action: str) -> None:
     """In a sample business, instead of "remove the demo data first": the sample is emptied only by deleting it."""
     from ..design.components import notice
 
-    notice(tr("sample_ui.to_switch_to_your_own_business", SAMPLE_KEEPS=SAMPLE_KEEPS, action=action), title=tr("sample_ui.sample_business"), tone="info")
+    notice(tr("sample_ui.to_switch_to_your_own_business", SAMPLE_KEEPS=str(SAMPLE_KEEPS), action=action), title=tr("sample_ui.sample_business"), tone="info")
 
 
 def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: str, kind: str | None = None) -> None:

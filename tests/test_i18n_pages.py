@@ -14,7 +14,7 @@ from forqen.i18n import review
 PAGES = PROJECT_ROOT / "forqen" / "frontend" / "pages"
 TAGS = re.compile(r"<style.*?</style>|<script.*?</script>|<[^>]+>", re.S)
 # Names in the catalog that read the same as demo data or a code word: not a sign of a page in the wrong language.
-NOT_SIGNS = {"Sales", "Finance", "Inventory", "Admin", "Owner", "Accountant", "Manager", "Viewer"}
+NOT_SIGNS = {"Sales", "Finance", "Inventory", "Admin", "Owner", "Accountant", "Manager", "Viewer", "Stock purchases", "Demo data", "Staff payroll"}
 SKIPPED_FIELDS = {"id", "key", "css_class", "icon", "form_id", "element_id", "spec", "vega_lite_json"}
 # These need arguments beyond (services, ctx), or a business state of their own; the browser pass covers them.
 NOT_HERE = {"module_overview"}
@@ -23,7 +23,7 @@ NOT_HERE = {"module_overview"}
 def _all_pages() -> list[str]:
     found = []
     for path in sorted(PAGES.rglob("*.py")):
-        if re.search(r"^def render\(services, ctx\b[^)]*\)", path.read_text(encoding="utf-8"), re.M) and path.stem not in NOT_HERE:
+        if re.search(r"^def render\(services[^,]*, ctx[^,)]*\)", path.read_text(encoding="utf-8"), re.M) and path.stem not in NOT_HERE:
             found.append(".".join(path.relative_to(PROJECT_ROOT).with_suffix("").parts))
     return found
 

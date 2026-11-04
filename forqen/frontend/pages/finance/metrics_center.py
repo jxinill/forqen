@@ -94,9 +94,9 @@ def _settings(services: AppServices, ctx: BusinessContext) -> CalcSettings:
             help=tr("finance.metrics_center.used_to_label_money_values_forqen"),
         )  # fmt: skip
         bounds, categories = services.finance.filter_options(ctx)
-        options = [MANUAL, IMPORTED] if bounds else [MANUAL]
+        options = [str(MANUAL), str(IMPORTED)] if bounds else [str(MANUAL)]
         if st.session_state.get("mc_mode") not in options:
-            st.session_state["mc_mode"] = MANUAL
+            st.session_state["mc_mode"] = str(MANUAL)
         mode = right.radio(
             tr("finance.metrics_center.where_should_the_numbers_come_from"), options, key="mc_mode", horizontal=True,
             help=tr("finance.metrics_center.imported_records_fill_in_the_values"),
@@ -104,14 +104,14 @@ def _settings(services: AppServices, ctx: BusinessContext) -> CalcSettings:
         if not bounds:
             right.caption(tr("finance.metrics_center.import_transactions_in_finance_ai_to"))
 
-        if mode == IMPORTED and currency != "INR":
+        if mode == str(IMPORTED) and currency != "INR":
             st.warning(
                 tr("finance.metrics_center.your_imported_records_are_in_inr", currency=currency),
                 icon=":material/currency_exchange:",
             )
-            mode = MANUAL
+            mode = str(MANUAL)
 
-        if mode == MANUAL:
+        if mode == str(MANUAL):
             period = None
             if st.checkbox(tr("finance.metrics_center.record_a_reporting_period_with_saved"), key="mc_use_period"):
                 today = services.finance.today()
@@ -457,7 +457,7 @@ def _saved_tab(services: AppServices, ctx: BusinessContext) -> None:
             _bump(metric.key)
             state["loaded"][metric.key] = {k: v.value for k, v in pick.inputs.items()}
             state.setdefault("loaded_sources", {})[metric.key] = {k: v.source.value for k, v in pick.inputs.items()}
-            pending = {"mc_currency": pick.currency, "mc_mode": MANUAL, f"mc_pick_{metric.category.value}": metric.key}
+            pending = {"mc_currency": pick.currency, "mc_mode": str(MANUAL), f"mc_pick_{metric.category.value}": metric.key}
             for key, value in pick.confirmations.items():
                 pending[f"mc_conf_{metric.key}_{key}_{_nonce(metric.key)}"] = value
             st.session_state["mc_pending"] = pending

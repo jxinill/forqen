@@ -53,13 +53,13 @@ def _rises(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def history_chart(points: list[CostPoint]) -> alt.Chart:
-    frame = pd.DataFrame([{tr("inventory.supplier_prices.date"): p.day.isoformat(), tr("inventory.supplier_prices.supplier"): p.supplier or tr("inventory.supplier_prices.no_supplier_recorded"), tr("inventory.supplier_prices.unit_cost"): p.unit_cost_paise / 100}
+    frame = pd.DataFrame([{"Date": p.day.isoformat(), "Supplier": p.supplier or tr("inventory.supplier_prices.no_supplier_recorded"), "Unit cost (₹)": p.unit_cost_paise / 100}
                           for p in points])  # fmt: skip
     return (alt.Chart(frame).mark_line(point=True, strokeWidth=2)
             .encode(x=alt.X("Date:T", title=None, axis=alt.Axis(**AXIS, format="%b %Y")),
-                    y=alt.Y("Unit cost (₹):Q", scale=alt.Scale(zero=False), axis=alt.Axis(**AXIS)),
+                    y=alt.Y("Unit cost (₹):Q", title=tr("inventory.supplier_prices.unit_cost_title"), scale=alt.Scale(zero=False), axis=alt.Axis(**AXIS)),
                     color=alt.Color("Supplier:N", title=None),
-                    tooltip=["Date:T", "Supplier:N", alt.Tooltip("Unit cost (₹):Q", format=",.2f")])
+                    tooltip=[alt.Tooltip("Date:T", title=tr("chart.date")), alt.Tooltip("Supplier:N", title=tr("chart.supplier")), alt.Tooltip("Unit cost (₹):Q", title=tr("inventory.supplier_prices.unit_cost_title"), format=",.2f")])
             .properties(height=280))  # fmt: skip
 
 
@@ -75,12 +75,12 @@ def show_history(services: AppServices, ctx: BusinessContext, product, *, chart:
         show_chart(st, history_chart(own))
     with money_view(p.unit_cost_paise for p in points):
         with st.expander(tr("inventory.supplier_prices.all_purchases_per", label=product.unit.label, own=len(own)), icon=":material/list_alt:"):
-            st.dataframe(pd.DataFrame([{tr("inventory.supplier_prices.date"): p.day, tr("inventory.supplier_prices.supplier"): p.supplier or "—", tr("inventory.supplier_prices.unit"): p.unit.label, tr("inventory.supplier_prices.unit_cost_2"): money(p.unit_cost_paise),
+            st.dataframe(pd.DataFrame([{tr("inventory.supplier_prices.date"): p.day, "Supplier": p.supplier or "—", tr("inventory.supplier_prices.unit"): p.unit.label, tr("inventory.supplier_prices.unit_cost_2"): money(p.unit_cost_paise),
                                         tr("inventory.supplier_prices.quantity"): format(p.quantity, "f"), tr("inventory.supplier_prices.reference"): p.reference or "—"} for p in reversed(own)]),
                          hide_index=True, width="stretch", column_config={tr("inventory.supplier_prices.date"): st.column_config.DateColumn(tr("inventory.supplier_prices.date"), format="DD MMM YYYY")})  # fmt: skip
         if other:
             st.markdown(tr("inventory.supplier_prices.bought_in_another_unit_listed_separately"))
-            st.dataframe(pd.DataFrame([{tr("inventory.supplier_prices.date"): p.day, tr("inventory.supplier_prices.supplier"): p.supplier or "—", tr("inventory.supplier_prices.unit"): p.unit.label, tr("inventory.supplier_prices.unit_cost_2"): money(p.unit_cost_paise),
+            st.dataframe(pd.DataFrame([{tr("inventory.supplier_prices.date"): p.day, "Supplier": p.supplier or "—", tr("inventory.supplier_prices.unit"): p.unit.label, tr("inventory.supplier_prices.unit_cost_2"): money(p.unit_cost_paise),
                                         tr("inventory.supplier_prices.quantity"): format(p.quantity, "f"), tr("inventory.supplier_prices.reference"): p.reference or "—"} for p in reversed(other)]),
                          hide_index=True, width="stretch", column_config={tr("inventory.supplier_prices.date"): st.column_config.DateColumn(tr("inventory.supplier_prices.date"), format="DD MMM YYYY")})  # fmt: skip
 

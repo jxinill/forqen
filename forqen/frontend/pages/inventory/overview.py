@@ -50,14 +50,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         notice(tr("inventory.overview.sales_figures_are_not_available_so"),
                title=tr("inventory.overview.sales_not_available"), tone="warning")  # fmt: skip
     if s.has_unsold_stock_items or s.has_untracked_sold_items:
-        notice(NO_RECIPES, title=tr("inventory.overview.ingredients_and_recipes"), tone="info")
+        notice(str(NO_RECIPES), title=tr("inventory.overview.ingredients_and_recipes"), tone="info")
 
     section_title(tr("inventory.overview.stock_position"), badge_html=badge(tr("inventory.overview.as_of", as_of=overview.as_of), "primary"))
     row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-inventory")
     counts = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-inventory-counts")
     with money_view((s.stock_value_paise, s.dead_stock_value_paise)):  # two money cards per row, so figures fit
-        row.metric(tr("inventory.overview.stock_value_weighted_average_cost"), money(s.stock_value_paise), border=True, help=VALUE_HELP)
-        row.metric(tr("inventory.overview.dead_stock_value"), money(s.dead_stock_value_paise), border=True, help=DEAD_HELP)
+        row.metric(tr("inventory.overview.stock_value_weighted_average_cost"), money(s.stock_value_paise), border=True, help=str(VALUE_HELP))
+        row.metric(tr("inventory.overview.dead_stock_value"), money(s.dead_stock_value_paise), border=True, help=str(DEAD_HELP))
     counts.metric(tr("inventory.overview.low_stock_items"), f"{s.low_stock_products:,}", border=True,
                   help=tr("inventory.overview.expected_stock_at_or_below_the"))  # fmt: skip
     counts.metric(tr("inventory.overview.not_counted_yet"), f"{s.not_counted_products:,}", border=True,
@@ -67,14 +67,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         soon = sum(b.value_paise or 0 for p in batches for b in p.batches if b.is_expiring(overview.as_of, 30))
         counts.metric(tr("inventory.overview.expiring_in_30_days"), money(soon), border=True,
                       help=tr("inventory.overview.value_at_cost_of_batches_expiring"))  # fmt: skip
-    notes = [tr("inventory.overview.costing_method", COSTING_METHOD=COSTING_METHOD), services.inventory.stock_cost_rule(ctx)]
+    notes = [tr("inventory.overview.costing_method", COSTING_METHOD=str(COSTING_METHOD)), services.inventory.stock_cost_rule(ctx)]
     if s.cost_unknown_products:
         notes.append(tr("inventory.overview.product_s_with_stock_but_no", cost_unknown_products=s.cost_unknown_products))  # fmt: skip
     if s.dead_stock_products:
         notes.append(tr("inventory.overview.slow_moving_product_s_no_sales", dead_stock_products=s.dead_stock_products, slow_moving_days=overview.slow_moving_days)
                      + (tr("inventory.overview.with_cost_unknown_not_in_the", dead_stock_cost_unknown=s.dead_stock_cost_unknown) if s.dead_stock_cost_unknown else "."))  # fmt: skip
     st.caption(" ".join(notes))
-    st.caption(EXPECTED_HELP)
+    st.caption(str(EXPECTED_HELP))
 
     products = {x.product.id: x.product for x in overview.stocks}
     left, right = st.columns(2, gap="medium")

@@ -57,4 +57,4 @@ def render(services: AppServices, ctx: BusinessContext | None, spec: ModuleSpec)
         if spec.status is ModuleStatus.IN_DEVELOPMENT:
             with st.container(border=True):
                 st.markdown(tr("module_overview.foundation_ready_for_this_module"))
-                checklist(_FOUNDATION_READY, done=True)
+                checklist([str(x) for x in _FOUNDATION_READY], done=True)

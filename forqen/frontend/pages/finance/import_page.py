@@ -139,7 +139,7 @@ def _step_mapping(wizard: dict[str, Any], table: SourceTable) -> tuple[dict, dic
     with st.container(border=True):
         st.markdown(tr("finance.import_page.2_match_your_columns"))
         st.caption(tr("finance.import_page.tell_forqen_which_column_holds_each"))
-        options = [NOT_IN_FILE, *table.columns]
+        options = [str(NOT_IN_FILE), *table.columns]
         mapping: dict[str, str | None] = {}
         grid = st.columns(2)
         for i, f in enumerate(FIELDS):
@@ -151,7 +151,7 @@ def _step_mapping(wizard: dict[str, Any], table: SourceTable) -> tuple[dict, dic
                 help=f.help,
                 key=f"fin_map_{wizard['nonce']}_{f.key}",
             )
-            mapping[f.key] = None if choice == NOT_IN_FILE else choice
+            mapping[f.key] = None if choice == str(NOT_IN_FILE) else choice
         wizard["mapping"] = mapping
 
         c1, c2 = st.columns(2)
@@ -188,7 +188,7 @@ def _step_mapping(wizard: dict[str, Any], table: SourceTable) -> tuple[dict, dic
         st.caption(
             tr("finance.import_page.each_value_needs_a_forqen_transaction")
         )
-        labels = [CHOOSE, *[t.label for t in TransactionType]]
+        labels = [str(CHOOSE), *[t.label for t in TransactionType]]
         type_grid = st.columns(3)
         for i, value in enumerate(values):
             guess = guesses.get(value)
@@ -210,7 +210,7 @@ def _review_frame(staged: list[dict[str, Any]], includes: dict[int, bool]) -> pd
     records = []
     for row in staged:
         record: dict[str, Any] = {tr("finance.import_page.import"): includes.get(row["row"], False), tr("finance.import_page.row"): row["row"]}
-        for column, key in REVIEW_COLUMNS.items():
+        for column, key in ((str(c), k) for c, k in REVIEW_COLUMNS.items()):
             record[column] = row.get(key, "")
         records.append(record)
     return pd.DataFrame(records)
@@ -220,7 +220,7 @@ def _rows_from_editor(frame: pd.DataFrame) -> tuple[list[dict[str, Any]], set[in
     rows, included = [], set()
     for record in frame.to_dict("records"):
         row = {"row": int(record[tr("finance.import_page.row")])}
-        for column, key in REVIEW_COLUMNS.items():
+        for column, key in ((str(c), k) for c, k in REVIEW_COLUMNS.items()):
             value = record.get(column)
             row[key] = "" if value is None or (isinstance(value, float) and pd.isna(value)) else str(value)
         rows.append(row)

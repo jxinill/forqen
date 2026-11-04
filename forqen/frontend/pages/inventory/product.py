@@ -111,7 +111,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     ])  # fmt: skip
     st.caption(f"{EXPECTED_HELP} {COSTING_METHOD}")
     if counts_as_usage(product):
-        st.caption(NO_RECIPES)
+        st.caption(str(NO_RECIPES))
     _settings(services, ctx, product)
     if not product.tracks_stock:
         st.info(tr("inventory.product.this_product_does_not_track_stock"), icon=":material/info:")  # fmt: skip

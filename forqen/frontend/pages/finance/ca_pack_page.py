@@ -49,7 +49,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         notice(tr("finance.ca_pack_page.only_the_owner_and_accountants_can", label=ctx.role.label), title=tr("finance.ca_pack_page.not_available"),
                tone="neutral")  # fmt: skip
         return
-    notice(DISCLAIMER, title=tr("finance.ca_pack_page.for_your_ca"), tone="neutral")
+    notice(str(DISCLAIMER), title=tr("finance.ca_pack_page.for_your_ca"), tone="neutral")
     period = _choose_period(services, ctx)
     try:
         pack = services.ca_pack.build(ctx, period)
@@ -69,7 +69,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     st.caption(tr("finance.ca_pack_page.transactions_invoices_supplier_bills_in_the", transactions=len(pack.transactions), sales=len(pack.sales), purchases=len(pack.purchases), NOT_RECORDED=NOT_RECORDED))  # fmt: skip
 
     section_title(tr("finance.ca_pack_page.things_to_check"))
-    st.dataframe(pd.DataFrame([{tr("finance.ca_pack_page.check"): section, tr("finance.ca_pack_page.items"): len(pack.checks.get(section, ()))} for section in CHECK_SECTIONS]),
+    st.dataframe(pd.DataFrame([{tr("finance.ca_pack_page.check"): str(section), tr("finance.ca_pack_page.items"): len(pack.checks.get(section, ()))} for section in CHECK_SECTIONS]),
                  hide_index=True, width="stretch")  # fmt: skip
     if any(r.difference for r in pack.reconciliation):  # never expected: shown so it cannot go unnoticed
         st.error(tr("finance.ca_pack_page.some_totals_in_the_pack_do"), icon=":material/error:")

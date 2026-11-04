@@ -27,7 +27,7 @@ FILTERS = (lt("admin.tasks.open"), lt("admin.tasks.overdue"), lt("admin.tasks.du
 
 def _assignee_choices(services: AppServices, ctx: BusinessContext) -> dict[str, str]:
     """{choice key: label}: "" = not assigned, "s:<id>" = a staff member, "u:<id>" = an app member."""
-    choices = {"": NOT_ASSIGNED}
+    choices = {"": str(NOT_ASSIGNED)}
     choices |= {f"s:{s.id}": f"{s.name}" + (f" · {s.job_title}" if s.job_title else "") for s in services.admin.staff(ctx) if s.active}
     choices |= {f"u:{uid}": tr("admin.tasks.app_member", name=name) for uid, name in services.admin.members(ctx)}
     return choices
@@ -162,8 +162,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     staff = {s.id: s.name for s in services.admin.staff(ctx)}
     members = dict(services.admin.members(ctx))
     left, right = st.columns([3, 2])
-    choice = left.segmented_control(tr("admin.tasks.show"), FILTERS, default=tr("admin.tasks.open"), key="adm_task_filter") or tr("admin.tasks.open")
-    people = {"": tr("admin.tasks.everyone"), "-": NOT_ASSIGNED} | {f"s:{i}": n for i, n in staff.items()} | {f"u:{i}": tr("admin.tasks.app_member_2", n=n) for i, n in members.items()}
+    choice = left.segmented_control(tr("admin.tasks.show"), [str(x) for x in FILTERS], default=tr("admin.tasks.open"), key="adm_task_filter") or tr("admin.tasks.open")
+    people = {"": tr("admin.tasks.everyone"), "-": str(NOT_ASSIGNED)} | {f"s:{i}": n for i, n in staff.items()} | {f"u:{i}": tr("admin.tasks.app_member_2", n=n) for i, n in members.items()}
     who = right.selectbox(tr("admin.tasks.assigned_to"), list(people), format_func=people.get, key="adm_task_who")
     shown = _filtered(services, ctx, tasks, choice, who)
     section_title(f"{choice} · {len(shown)}")

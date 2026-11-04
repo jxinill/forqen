@@ -68,7 +68,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if not staff:
         empty_state(tr("admin.staff.no_staff_yet"), tr("admin.staff.add_the_people_who_work_in"), glyph="☺")  # fmt: skip
         return
-    choice = st.segmented_control(tr("admin.staff.show"), FILTERS, default=tr("admin.staff.active"), key="adm_staff_filter") or tr("admin.staff.active")
+    choice = st.segmented_control(tr("admin.staff.show"), [str(x) for x in FILTERS], default=tr("admin.staff.active"), key="adm_staff_filter") or tr("admin.staff.active")
     shown = [s for s in staff if choice == tr("admin.staff.all") or s.active == (choice == tr("admin.staff.active"))]
     open_tasks: dict[int, int] = {}
     for t in services.admin.tasks(ctx):

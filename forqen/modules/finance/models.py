@@ -67,7 +67,7 @@ class TransactionType(StrEnum):
 
     @property
     def label(self) -> str:
-        return _TYPE_INFO[self][0]
+        return str(_TYPE_INFO[self][0])
 
     @property
     def cash_direction(self) -> str | None:
@@ -80,7 +80,7 @@ class TransactionType(StrEnum):
 
     @property
     def description(self) -> str:
-        return _TYPE_INFO[self][2]
+        return str(_TYPE_INFO[self][2])
 
     @classmethod
     @reads_any_language

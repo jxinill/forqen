@@ -72,7 +72,7 @@ def attach(files: list[Any]) -> None:
 
 
 def chip(answer: AssistantAnswer) -> str:
-    label, tone = CHIPS[answer.mode]
+    label, tone = str(CHIPS[answer.mode][0]), CHIPS[answer.mode][1]
     return f'<span class="fq-chip {tone}">{escape(label)}</span>'
 
 
@@ -90,7 +90,7 @@ def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: 
                 if result.error:
                     st.error(md(result.error), icon=":material/error:")
                 if result.facts:
-                    st.dataframe(pd.DataFrame([{tr("assistant.figure"): f.label, tr("assistant.value"): f.value, tr("assistant.basis"): BASIS[f.kind]} for f in result.facts]),
+                    st.dataframe(pd.DataFrame([{tr("assistant.figure"): f.label, tr("assistant.value"): f.value, tr("assistant.basis"): str(BASIS[f.kind])} for f in result.facts]),
                                  hide_index=True, width="stretch")  # fmt: skip
                 if result.rows:
                     st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
@@ -180,7 +180,7 @@ def suggested_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str,
 
     groups = {"sales": _sales_prompts(services, ctx), "inventory": _inventory_prompts(services, ctx), "admin": _admin_prompts(services, ctx)}
     order = PROMPT_ORDER.get(ctx.business.business_type, ("sales", "inventory", "admin"))
-    return SUGGESTED_PROMPTS + tuple(p for g in order for p in groups[g])
+    return [str(x) for x in SUGGESTED_PROMPTS] + [p for g in order for p in groups[g]]
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:

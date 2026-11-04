@@ -32,7 +32,7 @@ def _table(txns: list[Transaction]) -> pd.DataFrame:
                 tr("finance.transactions.description"): t.description,
                 tr("finance.transactions.category"): t.category,
                 tr("finance.transactions.type"): t.txn_type.label,
-                tr("finance.transactions.effect_on_profit"): EFFECT_SHORT[t.txn_type.effect],
+                tr("finance.transactions.effect_on_profit"): str(EFFECT_SHORT[t.txn_type.effect]),
                 tr("finance.transactions.amount"): money(t.amount_paise, 2),
                 tr("finance.transactions.customer_or_supplier"): t.counterparty,
                 tr("finance.transactions.payment_status"): t.payment_status.label,

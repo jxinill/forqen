@@ -36,11 +36,12 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     left, right = st.columns([3, 2])
     search = left.text_input(tr("inventory.stock_list.search_products"), key="inv_stock_search", placeholder=tr("inventory.stock_list.e_g_led_panel_rice"))
-    show = right.selectbox(tr("inventory.stock_list.show"), list(FILTERS), key="inv_stock_filter")
+    filters = {str(label): status for label, status in FILTERS.items()}
+    show = right.selectbox(tr("inventory.stock_list.show"), list(filters), key="inv_stock_filter")
     stocks = [x for x in overview.stocks if not search or name_key(search) in name_key(x.product.name)]
-    if FILTERS[show] is not None:
-        stocks = [x for x in stocks if FILTERS[show] in x.statuses]
-    st.caption(tr("inventory.stock_list.days_of_stock_left_is_an", EXPECTED_HELP=EXPECTED_HELP, SALES_WINDOW_DAYS=SALES_WINDOW_DAYS))  # fmt: skip
+    if filters[show] is not None:
+        stocks = [x for x in stocks if filters[show] in x.statuses]
+    st.caption(tr("inventory.stock_list.days_of_stock_left_is_an", EXPECTED_HELP=str(EXPECTED_HELP), SALES_WINDOW_DAYS=SALES_WINDOW_DAYS))  # fmt: skip
     if not stocks:
         empty_state(tr("inventory.stock_list.no_products_match"), tr("inventory.stock_list.change_the_search_or_the_filter"), glyph="⌕")
         return

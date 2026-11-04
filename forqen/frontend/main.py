@@ -95,7 +95,7 @@ def run() -> None:
         _run()
     except Exception:  # st.rerun and st.stop raise BaseException subclasses and pass through
         logger.exception("Unhandled error in the app shell")
-        st.error(FRIENDLY_ERROR, icon=":material/error:")
+        st.error(str(FRIENDLY_ERROR), icon=":material/error:")
 
 
 def _run() -> None:

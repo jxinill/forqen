@@ -20,15 +20,15 @@ from ..finance.charts import _AXIS, money_unit
 @as_one_view
 def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> alt.Chart:
     divisor, unit = money_unit(max((m.booked_paise for m in monthly), default=0))
-    frame = pd.DataFrame([{tr("sales.charts.month"): m.label, tr("sales.charts.sales_booked"): m.booked_paise / divisor, tr("sales.charts.label"): format_money(m.booked_paise),
-                           tr("sales.charts.orders"): m.orders} for m in monthly])  # fmt: skip
+    frame = pd.DataFrame([{"Month": m.label, "Sales booked": m.booked_paise / divisor, "Label": format_money(m.booked_paise),
+                           "Orders": m.orders} for m in monthly])  # fmt: skip
     return (
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=CHART_PROFIT)
         .encode(
             x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, "labelOverlap": "greedy"})),
             y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
-            tooltip=[alt.Tooltip("Month:N"), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q")],
+            tooltip=[alt.Tooltip("Month:N", title=tr("sales.charts.month")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
         .properties(height=height)
     )
@@ -36,8 +36,8 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
 
 @as_one_view
 def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt.Chart:
-    frame = pd.DataFrame([{tr("sales.charts.channel"): c.channel.label, tr("sales.charts.share"): float(round_half_up(c.share_pct, 1)), tr("sales.charts.label"): format_money(c.booked_paise),
-                           tr("sales.charts.orders"): c.orders} for c in channels])  # fmt: skip
+    frame = pd.DataFrame([{"Channel": c.channel.label, "Share": float(round_half_up(c.share_pct, 1)), "Label": format_money(c.booked_paise),
+                           "Orders": c.orders} for c in channels])  # fmt: skip
     bars = (
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
@@ -45,8 +45,8 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
             y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
             x=alt.X("Share:Q", title=tr("sales.charts.share_of_sales_booked"), axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
             color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
-            tooltip=[alt.Tooltip("Channel:N"), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Share:Q", title=tr("sales.charts.share_2")),
-                     alt.Tooltip("Orders:Q")],
+            tooltip=[alt.Tooltip("Channel:N", title=tr("sales.charts.channel")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Share:Q", title=tr("sales.charts.share_2")),
+                     alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
     )
     labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"),

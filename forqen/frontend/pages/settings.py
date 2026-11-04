@@ -204,9 +204,9 @@ def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
         else:
             with st.form("fq_choices", border=False):
                 ai = st.toggle(tr("settings.use_ai_to_write_explanations"), value=business.ai_enabled)
-                st.caption(AI_SENTENCE)
+                st.caption(str(AI_SENTENCE))
                 names = st.toggle(tr("settings.share_customer_supplier_and_staff_names"), value=business.share_names)
-                st.caption(NAMES_SENTENCE)
+                st.caption(str(NAMES_SENTENCE))
                 if st.form_submit_button(tr("settings.save_ai_choices"), type="primary"):
                     try:
                         services.businesses.set_choices(ctx, ai_enabled=ai, share_names=names, fy_start_month=business.fy_start_month)
@@ -243,7 +243,7 @@ def _assistant_activity(services: AppServices, ctx: BusinessContext) -> None:
             st.caption(tr("settings.no_questions_yet"))
             return
         key_value_list([(tr("settings.questions"), f"{summary.questions:,}"),
-                        *((PATH_LABELS.get(p, p), f"{n:,}") for p, n in sorted(summary.by_path.items(), key=lambda x: -x[1])),
+                        *((str(PATH_LABELS.get(p, p)), f"{n:,}") for p, n in sorted(summary.by_path.items(), key=lambda x: -x[1])),
                         (tr("settings.ai_answers_rejected_by_the_figure"), f"{summary.rejected:,}"),
                         (tr("settings.thumbs_up"), f"{summary.thumbs_up:,}"), (tr("settings.thumbs_down"), f"{summary.thumbs_down:,}")])  # fmt: skip
         if summary.down_by_reason:
@@ -253,7 +253,7 @@ def _assistant_activity(services: AppServices, ctx: BusinessContext) -> None:
         if down:
             st.markdown(tr("settings.questions_marked_not_helpful"))
             st.dataframe(pd.DataFrame([{tr("settings.asked"): q.created_at[:10], tr("settings.question"): q.entry.question, tr("settings.reason"): q.feedback_reason or "—",
-                                        tr("settings.answered_by"): PATH_LABELS.get(q.entry.answer_path, q.entry.answer_path),
+                                        tr("settings.answered_by"): str(PATH_LABELS.get(q.entry.answer_path, q.entry.answer_path)),
                                         tr("settings.tools_and_exact_dates"): _tools_and_dates(q.entry)} for q in down]),
                          hide_index=True, width="stretch")  # fmt: skip
 

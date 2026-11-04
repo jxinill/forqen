@@ -51,13 +51,13 @@ def _blank_lines() -> pd.DataFrame:
 def _lines_from(frame: pd.DataFrame, gst: bool) -> list[LineDraft]:
     lines = []
     for r in frame.to_dict("records"):
-        desc = str(r.get("Description") or "").strip()
+        desc = str(r.get(tr("finance.billing_page.description")) or "").strip()
         if not desc or desc == "nan":
             continue
-        lines.append(LineDraft(desc, parse_decimal(r.get("Qty") or 0, tr("finance.billing_page.quantity")), parse_amount(str(r.get("Rate (rupees)") or 0)),
-                               parse_amount(str(r.get("Discount (rupees)") or 0)),
-                               parse_decimal(r.get("GST %") or 0, tr("finance.billing_page.gst_rate")) if gst else Decimal(0),
-                               str(r.get("HSN/SAC") or "").replace("nan", ""), str(r.get("Unit") or "").replace("nan", "")))  # fmt: skip
+        lines.append(LineDraft(desc, parse_decimal(r.get(tr("finance.billing_page.qty")) or 0, tr("finance.billing_page.quantity")), parse_amount(str(r.get(tr("finance.billing_page.rate_rupees")) or 0)),
+                               parse_amount(str(r.get(tr("finance.billing_page.discount_rupees")) or 0)),
+                               parse_decimal(r.get(tr("finance.billing_page.gst")) or 0, tr("finance.billing_page.gst_rate")) if gst else Decimal(0),
+                               str(r.get(tr("finance.billing_page.hsn_sac")) or "").replace("nan", ""), str(r.get(tr("finance.billing_page.unit")) or "").replace("nan", "")))  # fmt: skip
     return lines
 
 
@@ -82,7 +82,7 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
                                  tr("finance.billing_page.rate_rupees"): ln.unit_price_paise / 100, tr("finance.billing_page.discount_rupees"): 0.0, tr("finance.billing_page.gst"): "0"} for ln in order.lines])  # fmt: skip
     else:
         initial = _blank_lines()
-    columns = COLUMNS if gst else [c for c in COLUMNS if c not in (tr("finance.billing_page.hsn_sac"), tr("finance.billing_page.gst"))]
+    columns = [str(x) for x in COLUMNS] if gst else [c for c in map(str, COLUMNS) if c not in (tr("finance.billing_page.hsn_sac"), tr("finance.billing_page.gst"))]
     with st.form(f"{key}_form", border=False, enter_to_submit=False):
         left, right = st.columns(2)
         customer = left.selectbox(tr("finance.billing_page.customer"), customers, index=customers.index(default_customer) if default_customer in customers else None,

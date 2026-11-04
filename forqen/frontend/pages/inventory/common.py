@@ -83,7 +83,7 @@ def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> Non
     notice(tr("inventory.common.the_inventory_records_here_are_synthetic"),
            title=tr("inventory.common.demo_data"), tone="warning")  # fmt: skip
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and ctx.can(Permission.SALES_EDIT):
         with st.popover(tr("inventory.common.remove_demo_data"), icon=":material/delete:"):
             st.write(tr("inventory.common.this_deletes_every_demo_data_record"))  # fmt: skip

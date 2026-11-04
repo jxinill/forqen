@@ -2559,6 +2559,10 @@
 "status": "to review",
 "text": "कैटेगरी"
 },
+"chart.date": {
+"status": "to review",
+"text": "तारीख"
+},
 "chart.month": {
 "status": "to review",
 "text": "महीना"
@@ -2574,6 +2578,10 @@
 "chart.share": {
 "status": "to review",
 "text": "हिस्सा"
+},
+"chart.supplier": {
+"status": "to review",
+"text": "सप्लायर"
 },
 "common.cost_unknown": {
 "status": "to review",
@@ -15230,6 +15238,10 @@
 "inventory.supplier_prices.unit_cost_2": {
 "status": "to review",
 "text": "यूनिट लागत"
+},
+"inventory.supplier_prices.unit_cost_title": {
+"status": "to review",
+"text": "यूनिट लागत (₹)"
 },
 "inventory.supplier_prices.what_each_supplier_charged_over_time": {
 "status": "to review",

@@ -54,7 +54,7 @@ def render_calculation_rules() -> None:
             tr("finance.overview.revenue_income_refunds_to_customers_expenses")
         )
         st.dataframe(_rules_table(), hide_index=True, width="stretch")
-        st.caption(DISCLAIMER)
+        st.caption(str(DISCLAIMER))
 
 
 def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
@@ -105,7 +105,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         render_calculation_rules()
         return
 
-    notice(DISCLAIMER, title=tr("finance.overview.management_overview"), tone="neutral")
+    notice(str(DISCLAIMER), title=tr("finance.overview.management_overview"), tone="neutral")
     bounds, categories = services.finance.filter_options(ctx)
     flt = filter_bar(bounds, categories, key="fin_overview")
     with st.spinner(tr("finance.overview.calculating")):

@@ -118,7 +118,7 @@ class CollectionRow:
 
     @property
     def bucket_label(self) -> str:
-        return BUCKETS[self.bucket]
+        return str(BUCKETS[self.bucket])
 
     @property
     def oldest(self) -> OverdueInvoice:

@@ -61,7 +61,7 @@ def demo_banner(services: AppServices, ctx: BusinessContext, state: FinanceDataS
     if ctx.business.is_sample:  # a sample is emptied only by deleting it
         from ..sample_ui import SAMPLE_KEEPS
 
-        st.caption(SAMPLE_KEEPS)
+        st.caption(str(SAMPLE_KEEPS))
     elif can_edit(ctx):
         remove_demo_button(services, ctx, key=key)
 
