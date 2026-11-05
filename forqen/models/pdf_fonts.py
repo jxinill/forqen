@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase import ttfonts as _ttfonts_module
 from reportlab.pdfbase.ttfonts import ShapedStr, TTFont, uharfbuzz
 from reportlab.pdfgen.textobject import PDFTextObject
 from reportlab.platypus import Paragraph
@@ -58,7 +59,7 @@ def _keep_original_words() -> None:
         if len(_originals) > _MAX_REMEMBERED:
             _originals.clear()
         for (_, written), (frag, result) in zip(word[1:], shaped[1:], strict=False):
-            if isinstance(result, ShapedStr):
+            if isinstance(result, ShapedStr) and not isinstance(written, ShapedStr):  # a table lays a paragraph out twice
                 _originals[(frag.fontName, str(result))] = written
         return shaped
 
@@ -72,6 +73,7 @@ def _keep_original_words() -> None:
         return f"/Span <</ActualText <FEFF{actual.encode('utf-16-be').hex().upper()}>>> BDC {code} EMC"
 
     _paragraph_module.shapeFragWord = shaping
+    _ttfonts_module.shapeFragWord = shaping  # shapeStr, for a paragraph in one font, calls it from there
     PDFTextObject._formatText = formatting
 
 

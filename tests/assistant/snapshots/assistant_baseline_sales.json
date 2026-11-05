@@ -7472,7 +7472,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_product_performance\",\n  \"title\": \"Product: Veg thali\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders for this product (orders imported as totals only have no items). Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,13,500\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Quantity sold\",\n    \"value\": \"5075 plate\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"2,524\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"month\": \"Nov 2025\",\n    \"sales_booked\": \"₹78,300\"\n   },\n   {\n    \"month\": \"Dec 2025\",\n    \"sales_booked\": \"₹96,120\"\n   },\n   {\n    \"month\": \"Jan 2026\",\n    \"sales_booked\": \"₹86,580\"\n   },\n   {\n    \"month\": \"Feb 2026\",\n    \"sales_booked\": \"₹73,800\"\n   },\n   {\n    \"month\": \"Mar 2026\",\n    \"sales_booked\": \"₹89,460\"\n   },\n   {\n    \"month\": \"Apr 2026\",\n    \"sales_booked\": \"₹89,280\"\n   },\n   {\n    \"month\": \"May 2026\",\n    \"sales_booked\": \"₹79,920\"\n   },\n   {\n    \"month\": \"Jun 2026\",\n    \"sales_booked\": \"₹79,380\"\n   },\n   {\n    \"month\": \"Jul 2026\",\n    \"sales_booked\": \"₹66,780\"\n   },\n   {\n    \"month\": \"Aug 2026\",\n    \"sales_booked\": \"₹76,860\"\n   },\n   {\n    \"month\": \"Sep 2026\",\n    \"sales_booked\": \"₹74,880\"\n   },\n   {\n    \"month\": \"Oct 2026\",\n    \"sales_booked\": \"₹22,140\"\n   },\n   {\n    \"channel\": \"Counter\",\n    \"sales_booked\": \"₹6,04,620\",\n    \"share\": \"66.2%\"\n   },\n   {\n    \"channel\": \"Delivery platform\",\n    \"sales_booked\": \"₹2,80,260\",\n    \"share\": \"30.7%\"\n   },\n   {\n    \"channel\": \"WhatsApp\",\n    \"sales_booked\": \"₹14,580\",\n    \"share\": \"1.6%\"\n   },\n   {\n    \"channel\": \"Phone\",\n    \"sales_booked\": \"₹14,040\",\n    \"share\": \"1.5%\"\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_product_performance\",\n  \"title\": \"Product: Veg thali\",\n  \"period\": \"All recorded dates\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders for this product (orders imported as totals only have no items). Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked\",\n    \"value\": \"₹9,13,500\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Quantity sold\",\n    \"value\": \"5075 plates\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Orders\",\n    \"value\": \"2,524\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"month\": \"Nov 2025\",\n    \"sales_booked\": \"₹78,300\"\n   },\n   {\n    \"month\": \"Dec 2025\",\n    \"sales_booked\": \"₹96,120\"\n   },\n   {\n    \"month\": \"Jan 2026\",\n    \"sales_booked\": \"₹86,580\"\n   },\n   {\n    \"month\": \"Feb 2026\",\n    \"sales_booked\": \"₹73,800\"\n   },\n   {\n    \"month\": \"Mar 2026\",\n    \"sales_booked\": \"₹89,460\"\n   },\n   {\n    \"month\": \"Apr 2026\",\n    \"sales_booked\": \"₹89,280\"\n   },\n   {\n    \"month\": \"May 2026\",\n    \"sales_booked\": \"₹79,920\"\n   },\n   {\n    \"month\": \"Jun 2026\",\n    \"sales_booked\": \"₹79,380\"\n   },\n   {\n    \"month\": \"Jul 2026\",\n    \"sales_booked\": \"₹66,780\"\n   },\n   {\n    \"month\": \"Aug 2026\",\n    \"sales_booked\": \"₹76,860\"\n   },\n   {\n    \"month\": \"Sep 2026\",\n    \"sales_booked\": \"₹74,880\"\n   },\n   {\n    \"month\": \"Oct 2026\",\n    \"sales_booked\": \"₹22,140\"\n   },\n   {\n    \"channel\": \"Counter\",\n    \"sales_booked\": \"₹6,04,620\",\n    \"share\": \"66.2%\"\n   },\n   {\n    \"channel\": \"Delivery platform\",\n    \"sales_booked\": \"₹2,80,260\",\n    \"share\": \"30.7%\"\n   },\n   {\n    \"channel\": \"WhatsApp\",\n    \"sales_booked\": \"₹14,580\",\n    \"share\": \"1.6%\"\n   },\n   {\n    \"channel\": \"Phone\",\n    \"sales_booked\": \"₹14,040\",\n    \"share\": \"1.5%\"\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -7488,7 +7488,7 @@
      ],
      [
       "Quantity sold",
-      "5075 plate",
+      "5075 plates",
       "verified"
      ],
      [
@@ -7574,7 +7574,7 @@
     "tool": "sales.get_product_performance"
    }
   ],
-  "text": "**What your records show**\n₹9,13,500; 5075 plate; 2,524",
+  "text": "**What your records show**\n₹9,13,500; 5075 plates; 2,524",
   "unverified": []
  },
  "ai-s-product-missing-traders": {
@@ -11671,7 +11671,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by quantity\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹5,48,695\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"15\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"Butter naan\",\n    \"quantity\": \"484 piece\",\n    \"sales_booked\": \"₹21,780\",\n    \"orders\": 195\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Veg thali\",\n    \"quantity\": \"416 plate\",\n    \"sales_booked\": \"₹74,880\",\n    \"orders\": 208\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"Tandoori roti\",\n    \"quantity\": \"379 piece\",\n    \"sales_booked\": \"₹9,475\",\n    \"orders\": 148\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Chicken biryani\",\n    \"quantity\": \"367 plate\",\n    \"sales_booked\": \"₹88,080\",\n    \"orders\": 179\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Masala chaas\",\n    \"quantity\": \"298 piece\",\n    \"sales_booked\": \"₹11,920\",\n    \"orders\": 123\n   }\n  ],\n  \"missing\": [\n   \"Products are sold in different units (e.g. pieces and kg), so quantities are only comparable within a unit.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by quantity\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹5,48,695\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"15\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"Butter naan\",\n    \"quantity\": \"484 pieces\",\n    \"sales_booked\": \"₹21,780\",\n    \"orders\": 195\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Veg thali\",\n    \"quantity\": \"416 plates\",\n    \"sales_booked\": \"₹74,880\",\n    \"orders\": 208\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"Tandoori roti\",\n    \"quantity\": \"379 pieces\",\n    \"sales_booked\": \"₹9,475\",\n    \"orders\": 148\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Chicken biryani\",\n    \"quantity\": \"367 plates\",\n    \"sales_booked\": \"₹88,080\",\n    \"orders\": 179\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Masala chaas\",\n    \"quantity\": \"298 pieces\",\n    \"sales_booked\": \"₹11,920\",\n    \"orders\": 123\n   }\n  ],\n  \"missing\": [\n   \"Products are sold in different units (e.g. pieces and kg), so quantities are only comparable within a unit.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -11699,35 +11699,35 @@
      {
       "orders": 195,
       "product": "Butter naan",
-      "quantity": "484 piece",
+      "quantity": "484 pieces",
       "rank": 1,
       "sales_booked": "₹21,780"
      },
      {
       "orders": 208,
       "product": "Veg thali",
-      "quantity": "416 plate",
+      "quantity": "416 plates",
       "rank": 2,
       "sales_booked": "₹74,880"
      },
      {
       "orders": 148,
       "product": "Tandoori roti",
-      "quantity": "379 piece",
+      "quantity": "379 pieces",
       "rank": 3,
       "sales_booked": "₹9,475"
      },
      {
       "orders": 179,
       "product": "Chicken biryani",
-      "quantity": "367 plate",
+      "quantity": "367 plates",
       "rank": 4,
       "sales_booked": "₹88,080"
      },
      {
       "orders": 123,
       "product": "Masala chaas",
-      "quantity": "298 piece",
+      "quantity": "298 pieces",
       "rank": 5,
       "sales_booked": "₹11,920"
      }
@@ -13999,35 +13999,35 @@
      {
       "orders": 9,
       "product": "LED panel 12W",
-      "quantity": "413 piece",
+      "quantity": "413 pieces",
       "rank": 1,
       "sales_booked": "₹1,21,930.00"
      },
      {
       "orders": 5,
       "product": "Modular switch 6A",
-      "quantity": "2241 piece",
+      "quantity": "2241 pieces",
       "rank": 2,
       "sales_booked": "₹81,298.00"
      },
      {
       "orders": 3,
       "product": "LED batten 20W",
-      "quantity": "245 piece",
+      "quantity": "245 pieces",
       "rank": 3,
       "sales_booked": "₹78,190.00"
      },
      {
       "orders": 2,
       "product": "Copper wire 2.5 sq mm (90 m roll)",
-      "quantity": "26 roll",
+      "quantity": "26 rolls",
       "rank": 4,
       "sales_booked": "₹71,018.00"
      },
      {
       "orders": 3,
       "product": "Modular plate 8-module",
-      "quantity": "510 piece",
+      "quantity": "510 pieces",
       "rank": 5,
       "sales_booked": "₹68,280.00"
      }
@@ -14037,7 +14037,7 @@
     "tool": "sales.get_top_products"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Top products by Sales booked** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked from orders with items: ₹9,41,093.50\n- Products sold: 21\n- rank: 1 · product: LED panel 12W · quantity: 413 piece · sales booked: ₹1,21,930.00 · orders: 9\n- rank: 2 · product: Modular switch 6A · quantity: 2241 piece · sales booked: ₹81,298.00 · orders: 5\n- rank: 3 · product: LED batten 20W · quantity: 245 piece · sales booked: ₹78,190.00 · orders: 3\n- rank: 4 · product: Copper wire 2.5 sq mm (90 m roll) · quantity: 26 roll · sales booked: ₹71,018.00 · orders: 2\n- rank: 5 · product: Modular plate 8-module · quantity: 510 piece · sales booked: ₹68,280.00 · orders: 3",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Top products by Sales booked** · Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\n- Sales booked from orders with items: ₹9,41,093.50\n- Products sold: 21\n- rank: 1 · product: LED panel 12W · quantity: 413 pieces · sales booked: ₹1,21,930.00 · orders: 9\n- rank: 2 · product: Modular switch 6A · quantity: 2241 pieces · sales booked: ₹81,298.00 · orders: 5\n- rank: 3 · product: LED batten 20W · quantity: 245 pieces · sales booked: ₹78,190.00 · orders: 3\n- rank: 4 · product: Copper wire 2.5 sq mm (90 m roll) · quantity: 26 rolls · sales booked: ₹71,018.00 · orders: 2\n- rank: 5 · product: Modular plate 8-module · quantity: 510 pieces · sales booked: ₹68,280.00 · orders: 3",
   "unverified": []
  },
  "off-s-viewer-weekends": {

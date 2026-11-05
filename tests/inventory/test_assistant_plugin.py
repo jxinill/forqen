@@ -133,7 +133,7 @@ def test_purchases_are_inventory_records_with_suppliers_redacted_and_no_leak(dem
 
 def test_product_stock_finds_a_product_by_name_and_says_when_it_cannot(demo):
     result = run(demo, TRADERS, "get_product_stock", {"product": "led panel 12w"})
-    assert result.title == "Product stock: LED panel 12W" and result.fact("Expected stock").value.endswith("piece")
+    assert result.title == "Product stock: LED panel 12W" and result.fact("Expected stock").value.endswith("pieces")
     assert result.rows and set(result.rows[0]) == {"date", "movement", "change", "expected_after"}
     partial = run(demo, TRADERS, "get_product_stock", {"product": "batten"})
     assert partial.title == "Product stock: LED batten 20W"
@@ -242,7 +242,7 @@ def test_the_edge_cases_are_stated_in_the_results(app):
     low = app.assistant.registry.run(c, "inventory.get_low_stock", {})
     assert low.fact("Products low on stock").amount == 0 and "No reorder levels are set" in " ".join(low.missing)
     detail = app.assistant.registry.run(c, "inventory.get_product_stock", {"product": "Switch"})
-    assert detail.fact("Expected stock").value == "-5 piece" and "check with a count" in " ".join(detail.missing)
+    assert detail.fact("Expected stock").value == "-5 pieces" and "check with a count" in " ".join(detail.missing)
 
 
 def test_days_of_stock_left_is_the_only_estimate(app):
@@ -251,5 +251,5 @@ def test_days_of_stock_left_is_the_only_estimate(app):
     app.inventory.update_stock_settings(c, product(app, c, "Switch").id, ProductKind.BOTH, True, D(50))
     sell(app, c, "Switch", "4", date(2026, 10, 1), "S-1")
     [row] = app.assistant.registry.run(c, "inventory.get_low_stock", {}).rows
-    assert row == {"product": "Switch", "expected_stock": "6 piece", "reorder_level": "50 piece",
+    assert row == {"product": "Switch", "expected_stock": "6 pieces", "reorder_level": "50 pieces",
                    "days_of_stock_left": "about 45 days (estimate)"}  # 6 ÷ (4 sold in 30 days ÷ 30)  # fmt: skip
