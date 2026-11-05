@@ -2331,6 +2331,46 @@
 "status": "to review",
 "text": "- આ સમયનાં ઇન્વોઇસ જે હજી બાકી છે: {amount}"
 },
+"assistant.bridges.stock.all": {
+"status": "to review",
+"text": "{when} તમારા રેકોર્ડમાં {loss} નું નુકસાન દેખાય છે, પણ તે બધો એ સ્ટોક છે જે હજી તમારી પાસે છે: તમે {bought} નો સ્ટોક ખરીદ્યો, એટલે સ્ટોકની કિંમત {held} વધી."
+},
+"assistant.bridges.stock.equal": {
+"status": "to review",
+"text": "સ્ટોકનો વધારો નુકસાન જેટલો છે."
+},
+"assistant.bridges.stock.larger": {
+"status": "to review",
+"text": "સ્ટોકનો વધારો નુકસાન કરતાં {amount} વધુ છે."
+},
+"assistant.bridges.stock.most": {
+"status": "to review",
+"text": "{when} તમારા રેકોર્ડમાં {loss} નું નુકસાન દેખાય છે, પણ તેનો મોટો ભાગ એ સ્ટોક છે જે હજી તમારી પાસે છે: તમે {bought} નો સ્ટોક ખરીદ્યો, એટલે સ્ટોકની કિંમત {held} વધી."
+},
+"assistant.bridges.stock.note": {
+"status": "to review",
+"text": "આ મેનેજમેન્ટનો નજરિયો છે, એકાઉન્ટિંગ એડજસ્ટમેન્ટ નહીં: નોંધાયેલું નુકસાન એ જ રહે છે. Inventory ની ખરીદી અને Finance નાં પેમેન્ટ ઉધાર અને સમયને કારણે અલગ હોઈ શકે."
+},
+"assistant.bridges.stock.note_left_out": {
+"status": "to review",
+"text": "આ મેનેજમેન્ટનો નજરિયો છે, એકાઉન્ટિંગ એડજસ્ટમેન્ટ નહીં: નોંધાયેલું નુકસાન એ જ રહે છે. Inventory ની ખરીદી અને Finance નાં પેમેન્ટ ઉધાર અને સમયને કારણે અલગ હોઈ શકે, અને ખરીદી પડતર વગરની {products} સ્ટોકની કિંમતથી બહાર છે."
+},
+"assistant.bridges.stock.part": {
+"status": "to review",
+"text": "{when} તમારા રેકોર્ડમાં {loss} નું નુકસાન દેખાય છે, પણ તેનો થોડો ભાગ એ સ્ટોક છે જે હજી તમારી પાસે છે: તમે {bought} નો સ્ટોક ખરીદ્યો, એટલે સ્ટોકની કિંમત {held} વધી."
+},
+"assistant.bridges.stock.product": {
+"status": "to review",
+"text": "પ્રોડક્ટ"
+},
+"assistant.bridges.stock.products": {
+"status": "to review",
+"text": "પ્રોડક્ટ"
+},
+"assistant.bridges.stock.remaining": {
+"status": "to review",
+"text": "બાકીના {amount} સ્ટોકના વધારાથી સમજાતા નથી."
+},
 "assistant.estimate": {
 "status": "to review",
 "text": "અંદાજ"
@@ -3175,6 +3215,34 @@
 "status": "to review",
 "text": "સપ્ટેમ્બર"
 },
+"dates.weekday_0": {
+"status": "to review",
+"text": "સોમવાર"
+},
+"dates.weekday_1": {
+"status": "to review",
+"text": "મંગળવાર"
+},
+"dates.weekday_2": {
+"status": "to review",
+"text": "બુધવાર"
+},
+"dates.weekday_3": {
+"status": "to review",
+"text": "ગુરુવાર"
+},
+"dates.weekday_4": {
+"status": "to review",
+"text": "શુક્રવાર"
+},
+"dates.weekday_5": {
+"status": "to review",
+"text": "શનિવાર"
+},
+"dates.weekday_6": {
+"status": "to review",
+"text": "રવિવાર"
+},
 "demo_reset.backup_already_exists_try_again_in": {
 "status": "to review",
 "text": "Backup {target} already exists; try again in a second."
@@ -3662,6 +3730,10 @@
 "finance.alert_rules.when_the_unusual_transaction_check_flags": {
 "status": "to review",
 "text": "જ્યારે અસામાન્ય વ્યવહારની તપાસ છેલ્લા {days} દિવસનો કોઈ વ્યવહાર પકડે (છેલ્લા 90 દિવસ સાથે સરખામણી)."
+},
+"finance.anomalies.large_for_category": {
+"status": "to review",
+"text": "{amount} “{category}” માં સામાન્ય {kind} ના {times}× છે (મીડિયન {median}, {compared} વ્યવહાર સાથે સરખામણી)."
 },
 "finance.assistant_templates.a_few_categories_still_went_up": {
 "status": "to review",
@@ -19126,6 +19198,1498 @@
 "tool_note.16": {
 "status": "to review",
 "text": "હજી કોઈ સ્ટાફ, કામ કે રિમાઇન્ડર ઉમેરાયાં નથી."
+},
+"tool_text.000": {
+"status": "to review",
+"text": "બાકી એડવાન્સ"
+},
+"tool_text.001": {
+"status": "to review",
+"text": "કેશ ફોરકાસ્ટ (અંદાજ)"
+},
+"tool_text.002": {
+"status": "to review",
+"text": "કેશ ફોરકાસ્ટ"
+},
+"tool_text.003": {
+"status": "to review",
+"text": "કેશની સ્થિતિ"
+},
+"tool_text.004": {
+"status": "to review",
+"text": "ખરીદવાનું બંધ કરનારા ગ્રાહક"
+},
+"tool_text.005": {
+"status": "to review",
+"text": "ઉપલબ્ધ ડેટા"
+},
+"tool_text.006": {
+"status": "to review",
+"text": "કેટેગરી પ્રમાણે ખર્ચ"
+},
+"tool_text.007": {
+"status": "to review",
+"text": "એક્સપાયર અને એક્સપાયર થતો સ્ટોક"
+},
+"tool_text.008": {
+"status": "to review",
+"text": "ફાઇનાન્સનો સાર"
+},
+"tool_text.009": {
+"status": "to review",
+"text": "ગ્રાહકોએ કેવી રીતે પેમેન્ટ કર્યું"
+},
+"tool_text.010": {
+"status": "to review",
+"text": "જારી ઇન્વોઇસ"
+},
+"tool_text.011": {
+"status": "to review",
+"text": "તમને મળવાના પૈસા"
+},
+"tool_text.012": {
+"status": "to review",
+"text": "મહિના દર મહિને સરખામણી"
+},
+"tool_text.013": {
+"status": "to review",
+"text": "મહિનાનો ટ્રેન્ડ"
+},
+"tool_text.014": {
+"status": "to review",
+"text": "મોડાં કામ"
+},
+"tool_text.015": {
+"status": "to review",
+"text": "બાકી ક્વોટેશન"
+},
+"tool_text.016": {
+"status": "to review",
+"text": "ઓછા સ્ટોકવાળી પ્રોડક્ટ"
+},
+"tool_text.017": {
+"status": "to review",
+"text": "રિમાઇન્ડર"
+},
+"tool_text.018": {
+"status": "to review",
+"text": "આવકની વહેંચણી"
+},
+"tool_text.019": {
+"status": "to review",
+"text": "પગારનું બિલ"
+},
+"tool_text.020": {
+"status": "to review",
+"text": "ચેનલ પ્રમાણે બુક વેચાણ"
+},
+"tool_text.021": {
+"status": "to review",
+"text": "અઠવાડિયાના દિવસ પ્રમાણે બુક વેચાણ"
+},
+"tool_text.022": {
+"status": "to review",
+"text": "વેચાણનો સાર"
+},
+"tool_text.023": {
+"status": "to review",
+"text": "ધીમો ચાલતો સ્ટોક"
+},
+"tool_text.024": {
+"status": "to review",
+"text": "સ્ટોક ગણતરીનો ફરક"
+},
+"tool_text.025": {
+"status": "to review",
+"text": "સ્ટોકની ખરીદી (Inventory ના રેકોર્ડ)"
+},
+"tool_text.026": {
+"status": "to review",
+"text": "સ્ટોકની ખરીદી"
+},
+"tool_text.027": {
+"status": "to review",
+"text": "સ્ટોકનો સાર"
+},
+"tool_text.028": {
+"status": "to review",
+"text": "ગણતરીઓ વચ્ચે વપરાયેલો સ્ટોક"
+},
+"tool_text.029": {
+"status": "to review",
+"text": "સપ્લાયરના વધેલા ભાવ"
+},
+"tool_text.030": {
+"status": "to review",
+"text": "કામનો સાર"
+},
+"tool_text.031": {
+"status": "to review",
+"text": "મોટા ગ્રાહક"
+},
+"tool_text.032": {
+"status": "to review",
+"text": "બુક વેચાણ પ્રમાણે મોટી પ્રોડક્ટ"
+},
+"tool_text.033": {
+"status": "to review",
+"text": "મોટી પ્રોડક્ટ"
+},
+"tool_text.034": {
+"status": "to review",
+"text": "અસામાન્ય વ્યવહાર"
+},
+"tool_text.035": {
+"status": "to review",
+"text": "સપ્લાયરને આપવાનું બાકી"
+},
+"tool_text.036": {
+"status": "to review",
+"text": "કોને ફોલો અપ કરવાનું છે"
+},
+"tool_text.037": {
+"status": "to review",
+"text": "બુક વેચાણ અને મળેલી આવક અલગ કેમ છે"
+},
+"tool_text.038": {
+"status": "to review",
+"text": "ગેરહાજરી"
+},
+"tool_text.039": {
+"status": "to review",
+"text": "{day} થી {day2}"
+},
+"tool_text.040": {
+"status": "to review",
+"text": "બધી નોંધાયેલી તારીખો"
+},
+"tool_text.041": {
+"status": "to review",
+"text": "{day} સુધી"
+},
+"tool_text.042": {
+"status": "to review",
+"text": "{day} થી"
+},
+"tool_text.043": {
+"status": "to review",
+"text": "આ અઠવાડિયાના વાયદા"
+},
+"tool_text.044": {
+"status": "to review",
+"text": "ગયો મહિનો"
+},
+"tool_text.045": {
+"status": "to review",
+"text": "પૂરા મહિના"
+},
+"tool_text.046": {
+"status": "to review",
+"text": "સામે"
+},
+"tool_text.047": {
+"status": "to review",
+"text": "Forqen ના અલર્ટ નિયમ, તમારા રેકોર્ડ સાથે તપાસેલા"
+},
+"tool_text.048": {
+"status": "to review",
+"text": "Sales: તે સમયના પૂરા ઓર્ડર. Finance: તમારા વ્યવહારમાંથી આવક. ઇન્વોઇસ અને પેમેન્ટ Finance માંથી."
+},
+"tool_text.049": {
+"status": "to review",
+"text": "તમારા Forqen ના ખરીદી રેકોર્ડ"
+},
+"tool_text.050": {
+"status": "to review",
+"text": "તમારા Forqen ના સ્ટોક રેકોર્ડ (ખરીદી, ગણતરી અને એડજસ્ટમેન્ટ) અને પૂરા ઓર્ડરમાં વેચાયેલો જથ્થો"
+},
+"tool_text.051": {
+"status": "to review",
+"text": "તમારા Forqen નાં ઇન્વોઇસ અને નોંધાયેલાં પેમેન્ટ"
+},
+"tool_text.052": {
+"status": "to review",
+"text": "તમારા Forqen નાં ઇન્વોઇસ, પેમેન્ટ અને ફોલો અપ"
+},
+"tool_text.053": {
+"status": "to review",
+"text": "તમારા Forqen નાં ઇન્વોઇસ"
+},
+"tool_text.054": {
+"status": "to review",
+"text": "તમારું Forqen પેરોલ"
+},
+"tool_text.055": {
+"status": "to review",
+"text": "તમારા Forqen નાં ક્વોટેશન"
+},
+"tool_text.056": {
+"status": "to review",
+"text": "તમારા Forqen ના સેલ્સ ઓર્ડર (બુક વેચાણ: પૂરા ઓર્ડર, ઓર્ડરની તારીખે)"
+},
+"tool_text.057": {
+"status": "to review",
+"text": "તમારા Forqen નાં સપ્લાયર બિલ અને તેનાં પેમેન્ટ"
+},
+"tool_text.058": {
+"status": "to review",
+"text": "તમારા Forqen નાં કામ, રિમાઇન્ડર અને સ્ટાફ લિસ્ટ"
+},
+"tool_text.059": {
+"status": "to review",
+"text": "તમારા Forqen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ) અને તમારાં અપલોડ બેંક સ્ટેટમેન્ટ"
+},
+"tool_text.060": {
+"status": "to review",
+"text": "તમારા Forqen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ)"
+},
+"tool_text.061": {
+"status": "to review",
+"text": "તમારા ખરીદી રેકોર્ડ"
+},
+"tool_text.062": {
+"status": "to review",
+"text": "તમારું શરૂઆતનું બેલેન્સ, ઇન્વોઇસ, વાયદાનાં પેમેન્ટ, સપ્લાયર બિલ, નક્કી પેમેન્ટ અને હમણાંના વ્યવહાર"
+},
+"tool_text.063": {
+"status": "to review",
+"text": "ગ્રાહકોનું રેન્કિંગ ત્યારે જ દેખાય છે જ્યારે ઓછામાં ઓછા {n} નામવાળા ગ્રાહકોએ ઓર્ડર આપ્યો હોય અને બુક વેચાણમાં તેમનો હિસ્સો ઓછામાં ઓછો {n2} હોય. રદ ઓર્ડર ગણાતા નથી."
+},
+"tool_text.064": {
+"status": "to review",
+"text": "{n} કે વધુનો વધારો (પ્રોડક્ટ પોતાનો અલગ રાખી શકે), તે જ સપ્લાયરની છેલ્લી ખરીદી કે તે પહેલાંના {n2} દિવસની તેની સરેરાશ સામે, પ્રોડક્ટ પર નક્કી કર્યા પ્રમાણે, તે જ યુનિટમાં, છેલ્લા {n3} દિવસમાં અને હજી લાગુ. ગ્રોસ માર્જિનમાં વેચાણ ભાવ એ જ માન્યો છે."
+},
+"tool_text.065": {
+"status": "to review",
+"text": "બેલેન્સ = આપેલા એડવાન્સ − નક્કી પેરોલમાંથી વસૂલાત."
+},
+"tool_text.066": {
+"status": "to review",
+"text": "બેંક બેલેન્સ = સૌથી નવા અપલોડ સ્ટેટમેન્ટનું છેલ્લું બેલેન્સ (પછી અપડેટ નહીં). આવેલા અને ગયેલા પૈસા = તે સમયમાં ખરેખર મળેલાં અને આપેલાં પેમેન્ટ (Pending નહીં). નેટ કેશ ફ્લો = આવેલા − ગયેલા. ગ્રાહકો પાસે બાકી = ખુલ્લાં ઇન્વોઇસ − નોંધાયેલાં પેમેન્ટ, આજ સુધી."
+},
+"tool_text.067": {
+"status": "to review",
+"text": "તેમનાં જૂનાં ઇન્વોઇસ પરથી: ફક્ત પૂરાં ચૂકવેલાં ઇન્વોઇસ ગણ્યાં; મોડા દિવસ = ઇન્વોઇસ પૂરું કરનાર પેમેન્ટની તારીખ − ડ્યૂ ડેટ (સમયસર હોય તો {n}). ઓછામાં ઓછાં {n2} ચૂકવેલાં ઇન્વોઇસ હોય તો જ દેખાય છે."
+},
+"tool_text.068": {
+"status": "to review",
+"text": "કેલેન્ડર મહિના; Finance સાર જેવી જ વ્યાખ્યા."
+},
+"tool_text.069": {
+"status": "to review",
+"text": "ગ્રાહકોનો ક્રમ તેમના સૌથી જૂના મોડા ઇન્વોઇસથી છે ({n} દિવસથી ઉપર પહેલાં, પછી {n2} થી {n3}, પછી {n4} થી {n5}), અને દરેક સમૂહમાં મોડી રકમથી, મોટી પહેલાં."
+},
+"tool_text.070": {
+"status": "to review",
+"text": "ફરક = ગણેલું − ગણતરી પહેલાંનો અંદાજ (માઇનસ: અપેક્ષા કરતાં ઓછું). કિંમત તે સમયના છેલ્લા દિવસની સરેરાશ ખરીદી પડતર પર. ફક્ત વેચાતી અને ટ્રેક થતી પ્રોડક્ટ."
+},
+"tool_text.071": {
+"status": "to review",
+"text": "પૂરા ઓર્ડરની આઇટમમાંથી. રદ ઓર્ડર ગણાતા નથી."
+},
+"tool_text.072": {
+"status": "to review",
+"text": "ફરક = બુક વેચાણ − મળેલી આવક. સમજાયેલો = તે સમયનાં ઇન્વોઇસ પર બાકી + ગ્રાહકોને રિફંડ − પહેલાંનાં ઇન્વોઇસના તે સમયમાં મળેલા પૈસા. ન સમજાયેલો = ફરક − સમજાયેલો (જેમ કે કાઉન્ટર કે પ્લેટફોર્મની આવક જે ઓર્ડરથી અલગ નોંધાઈ, કે ઇન્વોઇસ સાથે ન જોડાયેલાં પેમેન્ટ)."
+},
+"tool_text.073": {
+"status": "to review",
+"text": "Income − ગ્રાહકોને રિફંડ, કેટેગરી અને ગ્રાહક પ્રમાણે."
+},
+"tool_text.074": {
+"status": "to review",
+"text": "તે સમયની તારીખવાળાં ઇન્વોઇસ (રદ છોડીને). પેમેન્ટ મળે ત્યાં સુધી ઇન્વોઇસ આવક નથી."
+},
+"tool_text.075": {
+"status": "to review",
+"text": "ઓછો = અંદાજિત સ્ટોક પ્રોડક્ટના રીઓર્ડર લેવલ પર કે નીચે."
+},
+"tool_text.076": {
+"status": "to review",
+"text": "ચૂકવવાની રકમ = કુલ પગાર + ઉમેરો − કપાત − એડવાન્સ વસૂલાત. ડ્રાફ્ટ મહિનામાં માર્ક વગરના દિવસ પગારવાળા ગણ્યા."
+},
+"tool_text.077": {
+"status": "to review",
+"text": "બાકી = ઇન્વોઇસ રકમ − નોંધાયેલાં પેમેન્ટ; મોડું = ડ્યૂ ડેટ વીતી ગઈ. ઇન્વોઇસ આવક નથી."
+},
+"tool_text.078": {
+"status": "to review",
+"text": "મોડું = ખુલ્લું અને ડ્યૂ ડેટ આજ પહેલાંની; સૌથી જૂનું પહેલાં."
+},
+"tool_text.079": {
+"status": "to review",
+"text": "બાકી = બિલ રકમ − નોંધાયેલાં કે જોડાયેલાં પેમેન્ટ; મોડું = ડ્યૂ ડેટ વીતી ગઈ. બિલ ખર્ચ નથી: નફો વ્યવહારમાંથી બને છે."
+},
+"tool_text.080": {
+"status": "to review",
+"text": "દરેક કેટેગરી: Expense − સપ્લાયર પાસેથી રિફંડ."
+},
+"tool_text.081": {
+"status": "to review",
+"text": "જથ્થો અંદાજિત છે, પહેલાં એક્સપાયરી પહેલાં બહાર. કિંમત બેચની પોતાની ખરીદી પડતર પર. જલ્દી એક્સપાયર: દરેક પ્રોડક્ટના પોતાના સમયમાં (ડિફોલ્ટ {n} દિવસ)."
+},
+"tool_text.082": {
+"status": "to review",
+"text": "આવક = Income − ગ્રાહકોને રિફંડ; ખર્ચ = Expense − સપ્લાયર પાસેથી રિફંડ; નેટ પ્રોફિટ = આવક − ખર્ચ; માર્જિન = નેટ પ્રોફિટ ÷ આવક. માલિકના પૈસા, લોન, એસેટ, ટેક્સ, ટ્રાન્સફર અને કેટેગરી વગરના બેંક વ્યવહાર સામેલ નથી."
+},
+"tool_text.083": {
+"status": "to review",
+"text": "નિયમ: કેટેગરીના મીડિયનના {n}× થી વધુ (સરખામણી માટે ≥ {n2}); એક ખર્ચ બધા ખર્ચના {n3} થી વધુ; એ જ તારીખ, રકમ, પ્રકાર અને પાર્ટી બે વાર."
+},
+"tool_text.084": {
+"status": "to review",
+"text": "બુક વેચાણ = પૂરા ઓર્ડરનું ટોટલ. સરેરાશ ઓર્ડર = બુક વેચાણ ÷ પૂરા ઓર્ડરની ગણતરી. રદ ઓર્ડર ગણાતા નથી. ફેરફાર તરત પહેલાંના એટલા જ સમય સામે છે, જો તેમાં ઓર્ડર હોય."
+},
+"tool_text.085": {
+"status": "to review",
+"text": "Finance સાર જેવી જ વ્યાખ્યા; કેટેગરીનો ફેરફાર દરેક કેટેગરીનો નેટ ખર્ચ છે."
+},
+"tool_text.086": {
+"status": "to review",
+"text": "હિસ્સો = ચેનલનું બુક વેચાણ ÷ કુલ બુક વેચાણ. રદ ઓર્ડર ગણાતા નથી."
+},
+"tool_text.087": {
+"status": "to review",
+"text": "ધીમો = વેચાતો અને ટ્રેક થતો, સ્ટોક છે, છેલ્લા {n} દિવસ વેચાણ નહીં, અને સ્ટોક રેકોર્ડ ઓછામાં ઓછો {n2} દિવસ જૂનો. સ્ટોકની કિંમત = અંદાજિત સ્ટોક × સરેરાશ ખરીદી પડતર (કુલ ખરીદી પડતર ÷ ખરીદેલો જથ્થો, તે દિવસ સુધી). શૂન્યથી નીચે સ્ટોક શૂન્ય ગણ્યો. ખરીદી પડતર વગરની પ્રોડક્ટ છોડી છે."
+},
+"tool_text.088": {
+"status": "to review",
+"text": "સ્ટોકની કિંમત = અંદાજિત સ્ટોક × સરેરાશ ખરીદી પડતર (કુલ ખરીદી પડતર ÷ ખરીદેલો જથ્થો, તે દિવસ સુધી). શૂન્યથી નીચે સ્ટોક શૂન્ય ગણ્યો. ખરીદી પડતર વગરની પ્રોડક્ટ છોડી છે. ડેડ સ્ટોક: વેચાતી અને ટ્રેક થતી પ્રોડક્ટ, સ્ટોક છે, અને છેલ્લા {n} દિવસ વેચાણ નહીં."
+},
+"tool_text.089": {
+"status": "to review",
+"text": "ટોટલ = તે સમયની ખરીદીનો સરવાળો (દરેક લાઇન પર જથ્થો × યુનિટ પડતર)."
+},
+"tool_text.090": {
+"status": "to review",
+"text": "વપરાશ = દરેક ગણતરી પહેલાંનો અંદાજિત સ્ટોક − ગણેલો, ન વેચાતી આઇટમ માટે, તે સમયની ગણતરી પર. કિંમત છેલ્લા દિવસની સરેરાશ ખરીદી પડતર પર."
+},
+"tool_text.091": {
+"status": "to review",
+"text": "{n} સ્ટોકવાળી પ્રોડક્ટની ખરીદી પડતર નથી, એટલે દરેક કિંમતથી બહાર:"
+},
+"tool_text.092": {
+"status": "to review",
+"text": "{n} સ્ટોકવાળી પ્રોડક્ટની ખરીદી પડતર નથી, એટલે દરેક કિંમતથી બહાર:"
+},
+"tool_text.093": {
+"status": "to review",
+"text": "બચેલા સ્ટોકના દિવસ એક અંદાજ છે: અંદાજિત સ્ટોક ÷ છેલ્લા {n} દિવસનું રોજનું સરેરાશ વેચાણ."
+},
+"tool_text.094": {
+"status": "to review",
+"text": "છેલ્લા બેલેન્સવાળું કોઈ બેંક સ્ટેટમેન્ટ અપલોડ નથી, એટલે Forqen ને બેંક બેલેન્સ ખબર નથી."
+},
+"tool_text.095": {
+"status": "to review",
+"text": "{rest} ની તારીખનું કોઈ ઇન્વોઇસ નથી."
+},
+"tool_text.096": {
+"status": "to review",
+"text": "Forqen માં કોઈ ક્વોટેશન બન્યું નથી."
+},
+"tool_text.097": {
+"status": "to review",
+"text": "આ નિયમથી કોઈ નિયમિત ગ્રાહકે ખરીદવાનું બંધ કર્યું નથી."
+},
+"tool_text.098": {
+"status": "to review",
+"text": "હજી કોઈ સેલ્સ ઓર્ડર નોંધાયો નથી."
+},
+"tool_text.099": {
+"status": "to review",
+"text": "કોઈ સ્ટાફ પર એડવાન્સ બાકી નથી."
+},
+"tool_text.100": {
+"status": "to review",
+"text": "{day} અને {day2} વચ્ચે વેચાતી અને ટ્રેક થતી પ્રોડક્ટની કોઈ સ્ટોક ગણતરી નોંધાઈ નથી"
+},
+"tool_text.101": {
+"status": "to review",
+"text": "Forqen માં કોઈ સપ્લાયર બિલ ઉમેરાયું નથી."
+},
+"tool_text.102": {
+"status": "to review",
+"text": "{rest} માટે કોઈ વ્યવહાર નોંધાયો નથી."
+},
+"tool_text.103": {
+"status": "to review",
+"text": "{rest} માં કોઈ વ્યવહાર નોંધાયો નથી"
+},
+"tool_text.104": {
+"status": "to review",
+"text": "હજી કોઈ વ્યવહાર નોંધાયો નથી."
+},
+"tool_text.105": {
+"status": "to review",
+"text": "બુક વેચાણનો ફક્ત {n} {n2} નામવાળા ગ્રાહકોથી છે; મોટા ભાગના ઓર્ડરમાં ગ્રાહકનું નામ નથી (વોક-ઇન, કાઉન્ટર કે ડિલિવરી પ્લેટફોર્મ). રેન્કિંગ ભ્રામક થાત, એટલે આપ્યું નથી."
+},
+"tool_text.106": {
+"status": "to review",
+"text": "પ્રોડક્ટ: {n2} માંથી સૌથી મોટી {n} બતાવી છે."
+},
+"tool_text.107": {
+"status": "to review",
+"text": "{n2} માંથી {n} બતાવ્યા"
+},
+"tool_text.108": {
+"status": "to review",
+"text": "કામ અને રિમાઇન્ડરનાં નામ અને નોંધ સામેલ નથી (તે Forqen માં જ રહે છે)."
+},
+"tool_text.109": {
+"status": "to review",
+"text": "પેરોલના આંકડા માટે તારીખોવાળો સમય પસંદ કરો"
+},
+"tool_text.110": {
+"status": "to review",
+"text": "ચાલુ અલર્ટ"
+},
+"tool_text.111": {
+"status": "to review",
+"text": "ઇન્વોઇસની રકમ"
+},
+"tool_text.112": {
+"status": "to review",
+"text": "સરેરાશ ઓર્ડર"
+},
+"tool_text.113": {
+"status": "to review",
+"text": "જલ્દી એક્સપાયર થતી બેચ"
+},
+"tool_text.114": {
+"status": "to review",
+"text": "બુક પણ તે સમયનાં ઇન્વોઇસ પર હજી બાકી"
+},
+"tool_text.115": {
+"status": "to review",
+"text": "સરેરાશ સૌથી વ્યસ્ત દિવસ"
+},
+"tool_text.116": {
+"status": "to review",
+"text": "રદ ઇન્વોઇસ (ગણ્યાં નથી)"
+},
+"tool_text.117": {
+"status": "to review",
+"text": "રદ ઓર્ડર (બંને આંકડામાં નથી)"
+},
+"tool_text.118": {
+"status": "to review",
+"text": "રદ ઓર્ડર (ગણ્યા નથી)"
+},
+"tool_text.119": {
+"status": "to review",
+"text": "બુક વેચાણમાં ફેરફાર"
+},
+"tool_text.120": {
+"status": "to review",
+"text": "ઓર્ડરમાં ફેરફાર"
+},
+"tool_text.121": {
+"status": "to review",
+"text": "પડતરની રીત"
+},
+"tool_text.122": {
+"status": "to review",
+"text": "આનાથી વધારો ગણ્યો"
+},
+"tool_text.123": {
+"status": "to review",
+"text": "સરખાવેલી ગણતરીઓ"
+},
+"tool_text.124": {
+"status": "to review",
+"text": "ફરકવાળી ગણતરીઓ"
+},
+"tool_text.125": {
+"status": "to review",
+"text": "મોડા ગ્રાહક"
+},
+"tool_text.126": {
+"status": "to review",
+"text": "પૂરતા ઇતિહાસવાળા ગ્રાહક"
+},
+"tool_text.127": {
+"status": "to review",
+"text": "તારીખો"
+},
+"tool_text.128": {
+"status": "to review",
+"text": "સેફ્ટી બફરથી નીચેના દિવસ"
+},
+"tool_text.129": {
+"status": "to review",
+"text": "શૂન્યથી નીચેના દિવસ"
+},
+"tool_text.130": {
+"status": "to review",
+"text": "મોડા દિવસ (સૌથી જૂનું)"
+},
+"tool_text.131": {
+"status": "to review",
+"text": "વેચાણ વગરના દિવસ"
+},
+"tool_text.132": {
+"status": "to review",
+"text": "ડેડ સ્ટોક પ્રોડક્ટ"
+},
+"tool_text.133": {
+"status": "to review",
+"text": "ડેડ સ્ટોકની કિંમત ({n} દિવસ વેચાણ નહીં)"
+},
+"tool_text.134": {
+"status": "to review",
+"text": "ડેડ સ્ટોકની કિંમત"
+},
+"tool_text.135": {
+"status": "to review",
+"text": "આવતા {n} દિવસમાં ડ્યૂ"
+},
+"tool_text.136": {
+"status": "to review",
+"text": "આ અઠવાડિયે ડ્યૂ"
+},
+"tool_text.137": {
+"status": "to review",
+"text": "છેલ્લી તારીખ"
+},
+"tool_text.138": {
+"status": "to review",
+"text": "ખર્ચમાં ફેરફાર"
+},
+"tool_text.139": {
+"status": "to review",
+"text": "ખર્ચ"
+},
+"tool_text.140": {
+"status": "to review",
+"text": "એક્સપાયર બેચ"
+},
+"tool_text.141": {
+"status": "to review",
+"text": "એક્સપાયરની પડતર કિંમત"
+},
+"tool_text.142": {
+"status": "to review",
+"text": "જલ્દી એક્સપાયરની પડતર કિંમત"
+},
+"tool_text.143": {
+"status": "to review",
+"text": "આનાથી સમજાયેલું"
+},
+"tool_text.144": {
+"status": "to review",
+"text": "શૂન્યથી નીચેનો પહેલો દિવસ"
+},
+"tool_text.145": {
+"status": "to review",
+"text": "પહેલા ઓર્ડરની તારીખ"
+},
+"tool_text.146": {
+"status": "to review",
+"text": "નિશાન કરેલા"
+},
+"tool_text.147": {
+"status": "to review",
+"text": "તમારી જાણ માટે"
+},
+"tool_text.148": {
+"status": "to review",
+"text": "ફરક (બુક વેચાણ − મળેલી આવક)"
+},
+"tool_text.149": {
+"status": "to review",
+"text": "વધુ જરૂરી ખુલ્લાં કામ"
+},
+"tool_text.150": {
+"status": "to review",
+"text": "વધુ જરૂરી મોડાં કામ"
+},
+"tool_text.151": {
+"status": "to review",
+"text": "જરૂરી"
+},
+"tool_text.152": {
+"status": "to review",
+"text": "ઇન્વોઇસ"
+},
+"tool_text.153": {
+"status": "to review",
+"text": "ખરીદવાનું બંધ કરનારા ગ્રાહક"
+},
+"tool_text.154": {
+"status": "to review",
+"text": "છેલ્લા ઓર્ડરની તારીખ"
+},
+"tool_text.155": {
+"status": "to review",
+"text": "સૌથી ઓછું ક્યારે"
+},
+"tool_text.156": {
+"status": "to review",
+"text": "સૌથી ઓછું અંદાજિત બેલેન્સ"
+},
+"tool_text.157": {
+"status": "to review",
+"text": "આવેલા પૈસા"
+},
+"tool_text.158": {
+"status": "to review",
+"text": "ગયેલા પૈસા"
+},
+"tool_text.159": {
+"status": "to review",
+"text": "ઓર્ડર આપનારા નામવાળા ગ્રાહક"
+},
+"tool_text.160": {
+"status": "to review",
+"text": "નેટ કેશ ફ્લો"
+},
+"tool_text.161": {
+"status": "to review",
+"text": "નેટ પ્રોફિટમાં ફેરફાર"
+},
+"tool_text.162": {
+"status": "to review",
+"text": "નેટ પ્રોફિટ"
+},
+"tool_text.163": {
+"status": "to review",
+"text": "નફામાં ગણ્યું નથી"
+},
+"tool_text.164": {
+"status": "to review",
+"text": "એસેટની ખરીદી"
+},
+"tool_text.165": {
+"status": "to review",
+"text": "લોનનો હપ્તો"
+},
+"tool_text.166": {
+"status": "to review",
+"text": "મળેલી લોન"
+},
+"tool_text.167": {
+"status": "to review",
+"text": "માલિકનું રોકાણ"
+},
+"tool_text.168": {
+"status": "to review",
+"text": "માલિકનો ઉપાડ"
+},
+"tool_text.169": {
+"status": "to review",
+"text": "ટેક્સ પેમેન્ટ"
+},
+"tool_text.170": {
+"status": "to review",
+"text": "આનાથી ન સમજાયેલું"
+},
+"tool_text.171": {
+"status": "to review",
+"text": "નોંધ"
+},
+"tool_text.172": {
+"status": "to review",
+"text": "ખુલ્લાં બિલ"
+},
+"tool_text.173": {
+"status": "to review",
+"text": "ખુલ્લાં ઇન્વોઇસ"
+},
+"tool_text.174": {
+"status": "to review",
+"text": "તમને આપેલાં ખુલ્લાં કામ"
+},
+"tool_text.175": {
+"status": "to review",
+"text": "ડ્યૂ ડેટ વગરનાં ખુલ્લાં કામ"
+},
+"tool_text.176": {
+"status": "to review",
+"text": "ખુલ્લાં કામ"
+},
+"tool_text.177": {
+"status": "to review",
+"text": "ઓર્ડર"
+},
+"tool_text.178": {
+"status": "to review",
+"text": "બાકી"
+},
+"tool_text.179": {
+"status": "to review",
+"text": "મોડાં બિલ"
+},
+"tool_text.180": {
+"status": "to review",
+"text": "મોડાં ઇન્વોઇસ જે ગણ્યાં નથી"
+},
+"tool_text.181": {
+"status": "to review",
+"text": "મોડાં ઇન્વોઇસ"
+},
+"tool_text.182": {
+"status": "to review",
+"text": "મોડાં રિમાઇન્ડર"
+},
+"tool_text.183": {
+"status": "to review",
+"text": "મોડું"
+},
+"tool_text.184": {
+"status": "to review",
+"text": "ગ્રાહકો પાસે બાકી (આજે)"
+},
+"tool_text.185": {
+"status": "to review",
+"text": "વધેલા ભાવ"
+},
+"tool_text.186": {
+"status": "to review",
+"text": "ખરીદેલી પ્રોડક્ટ"
+},
+"tool_text.187": {
+"status": "to review",
+"text": "ક્યારેય ન ગણેલી પ્રોડક્ટ"
+},
+"tool_text.188": {
+"status": "to review",
+"text": "વેચાયેલી પ્રોડક્ટ"
+},
+"tool_text.189": {
+"status": "to review",
+"text": "ટ્રેક થતી પ્રોડક્ટ"
+},
+"tool_text.190": {
+"status": "to review",
+"text": "એક્સપાયરીવાળી પ્રોડક્ટ"
+},
+"tool_text.191": {
+"status": "to review",
+"text": "રીઓર્ડર લેવલવાળી પ્રોડક્ટ"
+},
+"tool_text.192": {
+"status": "to review",
+"text": "પડતર ખબર નથી તેવી પ્રોડક્ટ (કિંમતથી બહાર)"
+},
+"tool_text.193": {
+"status": "to review",
+"text": "પ્રોફિટ માર્જિન"
+},
+"tool_text.194": {
+"status": "to review",
+"text": "અંતે અંદાજિત બેલેન્સ"
+},
+"tool_text.195": {
+"status": "to review",
+"text": "વીતેલી વાયદાની તારીખો"
+},
+"tool_text.196": {
+"status": "to review",
+"text": "તે સમયના વાયદા"
+},
+"tool_text.197": {
+"status": "to review",
+"text": "ખરીદી"
+},
+"tool_text.198": {
+"status": "to review",
+"text": "પહેલાંનાં ઇન્વોઇસના મળેલા પૈસા (હમણાં મળ્યા, પહેલાં બુક)"
+},
+"tool_text.199": {
+"status": "to review",
+"text": "ગ્રાહકોને રિફંડ (આવક ઘટાડે છે, ઓર્ડર નહીં)"
+},
+"tool_text.200": {
+"status": "to review",
+"text": "પહેલાંના સમયના નિયમિત ગ્રાહક"
+},
+"tool_text.201": {
+"status": "to review",
+"text": "આવતા {n} દિવસનાં રિમાઇન્ડર"
+},
+"tool_text.202": {
+"status": "to review",
+"text": "આજનાં રિમાઇન્ડર"
+},
+"tool_text.203": {
+"status": "to review",
+"text": "આવકમાં ફેરફાર"
+},
+"tool_text.204": {
+"status": "to review",
+"text": "મળેલી આવક"
+},
+"tool_text.205": {
+"status": "to review",
+"text": "આવક"
+},
+"tool_text.206": {
+"status": "to review",
+"text": "નામવાળા ગ્રાહકોનું બુક વેચાણ"
+},
+"tool_text.207": {
+"status": "to review",
+"text": "આઇટમવાળા ઓર્ડરનું બુક વેચાણ"
+},
+"tool_text.208": {
+"status": "to review",
+"text": "પાછલા સમયનું બુક વેચાણ"
+},
+"tool_text.209": {
+"status": "to review",
+"text": "નામ વગરના ગ્રાહકનું બુક વેચાણ"
+},
+"tool_text.210": {
+"status": "to review",
+"text": "બુક વેચાણ"
+},
+"tool_text.211": {
+"status": "to review",
+"text": "નામવાળા ગ્રાહકોનો હિસ્સો"
+},
+"tool_text.212": {
+"status": "to review",
+"text": "ધીમી ચાલતી પ્રોડક્ટ"
+},
+"tool_text.213": {
+"status": "to review",
+"text": "શરૂઆતના બેલેન્સની તારીખ"
+},
+"tool_text.214": {
+"status": "to review",
+"text": "શરૂઆતનું બેલેન્સ"
+},
+"tool_text.215": {
+"status": "to review",
+"text": "હજી બાકી"
+},
+"tool_text.216": {
+"status": "to review",
+"text": "વપરાશવાળી સ્ટોક આઇટમ"
+},
+"tool_text.217": {
+"status": "to review",
+"text": "સ્ટોક રેકોર્ડની શરૂઆત"
+},
+"tool_text.218": {
+"status": "to review",
+"text": "પડતર પર સ્ટોકની કિંમત"
+},
+"tool_text.219": {
+"status": "to review",
+"text": "સપ્લાયર"
+},
+"tool_text.220": {
+"status": "to review",
+"text": "છેલ્લા {n} દિવસમાં પૂરાં કામ"
+},
+"tool_text.221": {
+"status": "to review",
+"text": "આજથી રવિવાર સુધીનાં કામ"
+},
+"tool_text.222": {
+"status": "to review",
+"text": "આજનાં કામ"
+},
+"tool_text.223": {
+"status": "to review",
+"text": "કુલ ખર્ચ"
+},
+"tool_text.224": {
+"status": "to review",
+"text": "કુલ આવક"
+},
+"tool_text.225": {
+"status": "to review",
+"text": "તપાસેલા વ્યવહાર"
+},
+"tool_text.226": {
+"status": "to review",
+"text": "વ્યવહાર"
+},
+"tool_text.227": {
+"status": "to review",
+"text": "ખૂબ જરૂરી"
+},
+"tool_text.228": {
+"status": "to review",
+"text": "રદ ઓર્ડરની કિંમત (ગણી નથી)"
+},
+"tool_text.229": {
+"status": "to review",
+"text": "ઘટની કિંમત (અપેક્ષાથી ઓછું)"
+},
+"tool_text.230": {
+"status": "to review",
+"text": "વધારાની કિંમત (અપેક્ષાથી વધુ)"
+},
+"tool_text.231": {
+"status": "to review",
+"text": "વપરાશની પડતર કિંમત"
+},
+"tool_text.232": {
+"status": "to review",
+"text": "વીકએન્ડનો હિસ્સો (શનિવાર અને રવિવાર)"
+},
+"tool_text.233": {
+"status": "to review",
+"text": "તમારે આપવાનું છે"
+},
+"tool_text.234": {
+"status": "to review",
+"text": "કેટલાક રેકોર્ડ DEMO DATA છે"
+},
+"tool_text.235": {
+"status": "to review",
+"text": "સરેરાશ ખરીદી પડતર"
+},
+"tool_text.236": {
+"status": "to review",
+"text": "કોઈ નહીં"
+},
+"tool_text.237": {
+"status": "to review",
+"text": "પડતર ખબર નથી"
+},
+"tool_text.238": {
+"status": "to review",
+"text": "દર અઠવાડિયે"
+},
+"tool_text.239": {
+"status": "to review",
+"text": "દર મહિને"
+},
+"tool_text.240": {
+"status": "to review",
+"text": "દર વર્ષે"
+},
+"tool_text.241": {
+"status": "to review",
+"text": "વેચાતું નથી, એટલે અંદાજ નથી"
+},
+"tool_text.242": {
+"status": "to review",
+"text": "આશરે {n} દિવસ (અંદાજ)"
+},
+"tool_text.243": {
+"status": "to review",
+"text": "{n} દિવસ (અંદાજ)"
+},
+"tool_text.244": {
+"status": "to review",
+"text": "બચેલા સ્ટોકના દિવસ"
+},
+"tool_text.245": {
+"status": "to review",
+"text": "સ્ટોકમાં અંદાજિત"
+},
+"tool_text.246": {
+"status": "to review",
+"text": "રીઓર્ડર લેવલ"
+},
+"tool_text.247": {
+"status": "to review",
+"text": "{n} દિવસ મોડું"
+},
+"tool_text.248": {
+"status": "to review",
+"text": "હજી બાકી"
+},
+"tool_text.249": {
+"status": "to review",
+"text": "આવેલા પૈસા"
+},
+"tool_text.250": {
+"status": "to review",
+"text": "ગયેલા પૈસા"
+},
+"tool_text.251": {
+"status": "to review",
+"text": "અઠવાડિયાના અંતે બેલેન્સ"
+},
+"tool_text.252": {
+"status": "to review",
+"text": "પગાર"
+},
+"tool_text.253": {
+"status": "to review",
+"text": "સ્ટાફનું વેતન"
+},
+"tool_text.254": {
+"status": "to review",
+"text": "ભાડું"
+},
+"tool_text.255": {
+"status": "to review",
+"text": "દુકાન અને ગોડાઉનનું ભાડું"
+},
+"tool_text.256": {
+"status": "to review",
+"text": "રેસ્ટોરન્ટનું ભાડું"
+},
+"tool_text.257": {
+"status": "to review",
+"text": "લાઇટ-પાણી"
+},
+"tool_text.258": {
+"status": "to review",
+"text": "વીજળી"
+},
+"tool_text.259": {
+"status": "to review",
+"text": "વીજળીનું બિલ"
+},
+"tool_text.260": {
+"status": "to review",
+"text": "ટ્રાન્સપોર્ટ"
+},
+"tool_text.261": {
+"status": "to review",
+"text": "સમારકામ અને જાળવણી"
+},
+"tool_text.262": {
+"status": "to review",
+"text": "માર્કેટિંગ"
+},
+"tool_text.263": {
+"status": "to review",
+"text": "પેકેજિંગ"
+},
+"tool_text.264": {
+"status": "to review",
+"text": "કાચો માલ"
+},
+"tool_text.265": {
+"status": "to review",
+"text": "ફાઇનાન્સ ખર્ચ"
+},
+"tool_text.266": {
+"status": "to review",
+"text": "પ્રોફેશનલ ફી"
+},
+"tool_text.267": {
+"status": "to review",
+"text": "હોલસેલ વેચાણ"
+},
+"tool_text.268": {
+"status": "to review",
+"text": "કાઉન્ટર વેચાણ"
+},
+"tool_text.269": {
+"status": "to review",
+"text": "રેસ્ટોરન્ટમાં વેચાણ"
+},
+"tool_text.270": {
+"status": "to review",
+"text": "ડિલિવરી પ્લેટફોર્મ વેચાણ"
+},
+"tool_text.271": {
+"status": "to review",
+"text": "કેટરિંગ"
+},
+"tool_text.272": {
+"status": "to review",
+"text": "સ્ટાફ પેરોલ"
+},
+"tool_text.273": {
+"status": "to review",
+"text": "અલર્ટ"
+},
+"tool_text.274": {
+"status": "to review",
+"text": "રકમ"
+},
+"tool_text.275": {
+"status": "to review",
+"text": "ક્ષેત્ર"
+},
+"tool_text.276": {
+"status": "to review",
+"text": "કોને આપ્યું"
+},
+"tool_text.277": {
+"status": "to review",
+"text": "સરેરાશ મોડા દિવસ"
+},
+"tool_text.278": {
+"status": "to review",
+"text": "રોજની સરેરાશ"
+},
+"tool_text.279": {
+"status": "to review",
+"text": "અઠવાડિયાના અંતે બેલેન્સ"
+},
+"tool_text.280": {
+"status": "to review",
+"text": "બિલ"
+},
+"tool_text.281": {
+"status": "to review",
+"text": "કેટેગરી"
+},
+"tool_text.282": {
+"status": "to review",
+"text": "ફેરફાર"
+},
+"tool_text.283": {
+"status": "to review",
+"text": "ચેનલ"
+},
+"tool_text.284": {
+"status": "to review",
+"text": "સરખામણી"
+},
+"tool_text.285": {
+"status": "to review",
+"text": "પાર્ટી"
+},
+"tool_text.286": {
+"status": "to review",
+"text": "ગ્રાહક"
+},
+"tool_text.287": {
+"status": "to review",
+"text": "તારીખ"
+},
+"tool_text.288": {
+"status": "to review",
+"text": "દિવસ"
+},
+"tool_text.289": {
+"status": "to review",
+"text": "બચેલા સ્ટોકના દિવસ"
+},
+"tool_text.290": {
+"status": "to review",
+"text": "મોડા દિવસ"
+},
+"tool_text.291": {
+"status": "to review",
+"text": "છેલ્લા ઓર્ડર પછી દિવસ"
+},
+"tool_text.292": {
+"status": "to review",
+"text": "ડ્યૂ ડેટ"
+},
+"tool_text.293": {
+"status": "to review",
+"text": "ડ્યૂ"
+},
+"tool_text.294": {
+"status": "to review",
+"text": "અંદાજિત સ્ટોક"
+},
+"tool_text.295": {
+"status": "to review",
+"text": "આંકડા"
+},
+"tool_text.296": {
+"status": "to review",
+"text": "નવો ગ્રોસ માર્જિન"
+},
+"tool_text.297": {
+"status": "to review",
+"text": "જૂનો ગ્રોસ માર્જિન"
+},
+"tool_text.298": {
+"status": "to review",
+"text": "ઇન્વોઇસ"
+},
+"tool_text.299": {
+"status": "to review",
+"text": "છેલ્લું ફોલો અપ"
+},
+"tool_text.300": {
+"status": "to review",
+"text": "છેલ્લો ઓર્ડર"
+},
+"tool_text.301": {
+"status": "to review",
+"text": "છેલ્લું પેમેન્ટ"
+},
+"tool_text.302": {
+"status": "to review",
+"text": "કોની સાથે જોડાયેલું"
+},
+"tool_text.303": {
+"status": "to review",
+"text": "લિસ્ટ"
+},
+"tool_text.304": {
+"status": "to review",
+"text": "મહિનો"
+},
+"tool_text.305": {
+"status": "to review",
+"text": "નવી પડતર"
+},
+"tool_text.306": {
+"status": "to review",
+"text": "જૂની પડતર"
+},
+"tool_text.307": {
+"status": "to review",
+"text": "સૌથી જૂનું ડ્યૂ"
+},
+"tool_text.308": {
+"status": "to review",
+"text": "સૌથી જૂનું ઇન્વોઇસ"
+},
+"tool_text.309": {
+"status": "to review",
+"text": "સૌથી જૂનું"
+},
+"tool_text.310": {
+"status": "to review",
+"text": "ખુલ્લું"
+},
+"tool_text.311": {
+"status": "to review",
+"text": "પહેલાંના સમયના ઓર્ડર"
+},
+"tool_text.312": {
+"status": "to review",
+"text": "મોડાનો સમૂહ"
+},
+"tool_text.313": {
+"status": "to review",
+"text": "બાકીનો ક્રમ"
+},
+"tool_text.314": {
+"status": "to review",
+"text": "બાકી"
+},
+"tool_text.315": {
+"status": "to review",
+"text": "ચૂકવેલાં ઇન્વોઇસ"
+},
+"tool_text.316": {
+"status": "to review",
+"text": "સમયસર પેમેન્ટ"
+},
+"tool_text.317": {
+"status": "to review",
+"text": "પેમેન્ટ"
+},
+"tool_text.318": {
+"status": "to review",
+"text": "પ્રાથમિકતા"
+},
+"tool_text.319": {
+"status": "to review",
+"text": "પ્રોડક્ટ"
+},
+"tool_text.320": {
+"status": "to review",
+"text": "વાયદો વીતી ગયો"
+},
+"tool_text.321": {
+"status": "to review",
+"text": "વાયદાની તારીખ"
+},
+"tool_text.322": {
+"status": "to review",
+"text": "ખરીદ્યું"
+},
+"tool_text.323": {
+"status": "to review",
+"text": "જથ્થો"
+},
+"tool_text.324": {
+"status": "to review",
+"text": "ક્રમ"
+},
+"tool_text.325": {
+"status": "to review",
+"text": "કારણ"
+},
+"tool_text.326": {
+"status": "to review",
+"text": "રીઓર્ડર લેવલ"
+},
+"tool_text.327": {
+"status": "to review",
+"text": "પુનરાવર્તન"
+},
+"tool_text.328": {
+"status": "to review",
+"text": "વધારો"
+},
+"tool_text.329": {
+"status": "to review",
+"text": "ક્યારે વધ્યું"
+},
+"tool_text.330": {
+"status": "to review",
+"text": "પહેલાંના સમયનું બુક વેચાણ"
+},
+"tool_text.331": {
+"status": "to review",
+"text": "સ્તર"
+},
+"tool_text.332": {
+"status": "to review",
+"text": "હિસ્સો"
+},
+"tool_text.333": {
+"status": "to review",
+"text": "સ્ટેટસ"
+},
+"tool_text.334": {
+"status": "to review",
+"text": "સપ્લાયર"
+},
+"tool_text.335": {
+"status": "to review",
+"text": "પ્રકાર"
+},
+"tool_text.336": {
+"status": "to review",
+"text": "યુનિટ"
+},
+"tool_text.337": {
+"status": "to review",
+"text": "વપરાશ"
+},
+"tool_text.338": {
+"status": "to review",
+"text": "પડતર પર કિંમત"
+},
+"tool_text.339": {
+"status": "to review",
+"text": "અઠવાડિયું"
+},
+"tool_text.340": {
+"status": "to review",
+"text": "શું કરવાનું છે"
+},
+"tool_text.a01": {
+"status": "to review",
+"text": "રોજની સરેરાશ = તે વારનું બુક વેચાણ ÷ {day} થી {day2} સુધી એવા દિવસોની ગણતરી."
+},
+"tool_text.a02": {
+"status": "to review",
+"text": "રદ ઓર્ડર ગણાતા નથી."
+},
+"tool_text.a03": {
+"status": "to review",
+"text": "ખરીદવાનું બંધ = {day} અને {day2} વચ્ચે ({day3} થી {n2} થી {n3} દિવસ પહેલાં) ઓછામાં ઓછા {n} પૂરા ઓર્ડર, અને {day4} થી {day5} સુધી (છેલ્લા {n4} દિવસ) એકેય નહીં. નામ વગરના ગ્રાહક ગણી શકાતા નથી."
+},
+"tool_text.a04": {
+"status": "to review",
+"text": "ખુલ્લાં રિમાઇન્ડર જે મોડાં છે કે {day} સુધી ડ્યૂ. ફરી આવતું રિમાઇન્ડર ફક્ત આવતી વાર દેખાય છે. રિમાઇન્ડર ફક્ત Forqen માં દેખાય છે: મેસેજ કે ઈમેલથી કંઈ જતું નથી."
+},
+"tool_text.a05": {
+"status": "to review",
+"text": "મોડું = ખુલ્લું અને ડ્યૂ ડેટ આજ પહેલાંની. આ અઠવાડિયું = આજથી રવિવાર {day}. લાઇનો: કોને આપ્યાં, તે પ્રમાણે ખુલ્લાં કામ."
+},
+"tool_text.a06": {
+"status": "to review",
+"text": "{n} નક્કી પેમેન્ટ"
+},
+"tool_text.a07": {
+"status": "to review",
+"text": "{n} નક્કી પેમેન્ટ"
+},
+"tool_text.a08": {
+"status": "to review",
+"text": "ગેરહાજરી"
+},
+"tool_text.a09": {
+"status": "to review",
+"text": "{n} ખુલ્લાં કામ"
+},
+"tool_text.a10": {
+"status": "to review",
+"text": "{n} ખુલ્લું કામ"
+},
+"tool_text.unit_bag": {
+"status": "to review",
+"text": "{n} બેગ"
+},
+"tool_text.unit_bags": {
+"status": "to review",
+"text": "{n} બેગ"
+},
+"tool_text.unit_box": {
+"status": "to review",
+"text": "{n} બોક્સ"
+},
+"tool_text.unit_boxes": {
+"status": "to review",
+"text": "{n} બોક્સ"
+},
+"tool_text.unit_dozen": {
+"status": "to review",
+"text": "{n} ડઝન"
+},
+"tool_text.unit_gram": {
+"status": "to review",
+"text": "{n} ગ્રામ"
+},
+"tool_text.unit_grams": {
+"status": "to review",
+"text": "{n} ગ્રામ"
+},
+"tool_text.unit_kg": {
+"status": "to review",
+"text": "{n} કિલો"
+},
+"tool_text.unit_litre": {
+"status": "to review",
+"text": "{n} લિટર"
+},
+"tool_text.unit_litres": {
+"status": "to review",
+"text": "{n} લિટર"
+},
+"tool_text.unit_metre": {
+"status": "to review",
+"text": "{n} મીટર"
+},
+"tool_text.unit_metres": {
+"status": "to review",
+"text": "{n} મીટર"
+},
+"tool_text.unit_pack": {
+"status": "to review",
+"text": "{n} પેક"
+},
+"tool_text.unit_packs": {
+"status": "to review",
+"text": "{n} પેક"
+},
+"tool_text.unit_piece": {
+"status": "to review",
+"text": "{n} પીસ"
+},
+"tool_text.unit_pieces": {
+"status": "to review",
+"text": "{n} પીસ"
+},
+"tool_text.unit_plate": {
+"status": "to review",
+"text": "{n} પ્લેટ"
+},
+"tool_text.unit_plates": {
+"status": "to review",
+"text": "{n} પ્લેટ"
+},
+"tool_text.unit_roll": {
+"status": "to review",
+"text": "{n} રોલ"
+},
+"tool_text.unit_rolls": {
+"status": "to review",
+"text": "{n} રોલ"
+},
+"tool_text.unit_set": {
+"status": "to review",
+"text": "{n} સેટ"
+},
+"tool_text.unit_sets": {
+"status": "to review",
+"text": "{n} સેટ"
 },
 "units.bag": {
 "status": "to review",

@@ -4,7 +4,8 @@ business's data and the Privacy page. Each section shows only what the person's 
 
 from __future__ import annotations
 
-from forqen.i18n import LANGUAGES, from_english, lt, set_language, tr
+from forqen.i18n.tool_words import localize
+from forqen.i18n import LANGUAGES, lt, set_language, tr
 
 import pandas as pd
 import streamlit as st
@@ -234,7 +235,7 @@ def _tools_and_dates(entry) -> str:
     parts = []
     for t in entry.tools:
         dates = tr("settings.dates_span", start=t.start, end=t.end) if t.start and t.end else tr("settings.no_dates")
-        parts.append(f"{tool_name(t.tool)}: {dates}" + (f" ({from_english(t.period)})" if t.period else ""))
+        parts.append(f"{tool_name(t.tool)}: {dates}" + (f" ({localize(t.period)})" if t.period else ""))
     return "; ".join(parts) or tr("settings.no_tools")
 
 

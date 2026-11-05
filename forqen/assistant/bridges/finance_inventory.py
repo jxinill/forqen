@@ -19,6 +19,8 @@ needs is missing or not permitted.
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from datetime import timedelta
 from typing import Any
 
@@ -173,20 +175,15 @@ def loss_with_stock(inp: TemplateInput) -> str | None:
 
     held, bought = unsigned(change), r.fact(PURCHASES_LABEL).value
     if change.amount >= loss.amount:
-        conclusion = (f"{inp.when} your records show a loss of {unsigned(loss)}, but all of it is stock you are still holding: "
-                      f"your stock value rose by {held} because you bought {bought} of stock.")  # fmt: skip
-        rest = (f"The stock build-up is larger than the loss by {unsigned(remainder)}." if remainder.amount < 0 else
-                "The stock build-up equals the loss.")  # fmt: skip
+        conclusion = tr("assistant.bridges.stock.all", when=inp.when, loss=unsigned(loss), held=held, bought=bought)
+        rest = (tr("assistant.bridges.stock.larger", amount=unsigned(remainder)) if remainder.amount < 0 else tr("assistant.bridges.stock.equal"))
     else:
-        share = "most of it" if change.amount * 2 > loss.amount else "part of it"
-        conclusion = (f"{inp.when} your records show a loss of {unsigned(loss)}, but {share} is stock you are still holding: "
-                      f"your stock value rose by {held} because you bought {bought} of stock.")  # fmt: skip
-        rest = f"The remaining {unsigned(remainder)} is not explained by the stock build-up."
+        key = "assistant.bridges.stock.most" if change.amount * 2 > loss.amount else "assistant.bridges.stock.part"
+        conclusion = tr(key, when=inp.when, loss=unsigned(loss), held=held, bought=bought)
+        rest = tr("assistant.bridges.stock.remaining", amount=unsigned(remainder))
     left_out = unknown.amount if unknown is not None else 0
-    note = ("This is a management view, not an accounting adjustment: your recorded loss stays the same. Purchases "
-            "recorded in Inventory can differ from payments in Finance because of credit and timing"
-            + (f", and {count_noun(left_out, 'product')} with no purchase cost {agree(left_out, 'is', 'are')} left out of "
-               "the stock values." if left_out else "."))  # fmt: skip
+    note = (tr("assistant.bridges.stock.note_left_out", products=count_noun(left_out, tr("assistant.bridges.stock.product"), tr("assistant.bridges.stock.products")), value_verb=agree(left_out, "is", "are"))
+            if left_out else tr("assistant.bridges.stock.note"))  # fmt: skip
     return f"{conclusion} {rest}\n{note}"
 
 

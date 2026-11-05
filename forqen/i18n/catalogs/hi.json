@@ -2331,6 +2331,46 @@
 "status": "to review",
 "text": "- इस समय के इनवॉइस जो अभी बाकी हैं: {amount}"
 },
+"assistant.bridges.stock.all": {
+"status": "to review",
+"text": "{when} आपके रिकॉर्ड में {loss} का नुकसान दिखता है, पर यह सब वह स्टॉक है जो अभी आपके पास है: आपने {bought} का स्टॉक खरीदा, इसलिए स्टॉक की कीमत {held} बढ़ी।"
+},
+"assistant.bridges.stock.equal": {
+"status": "to review",
+"text": "स्टॉक की बढ़त नुकसान के बराबर है।"
+},
+"assistant.bridges.stock.larger": {
+"status": "to review",
+"text": "स्टॉक की बढ़त नुकसान से {amount} ज़्यादा है।"
+},
+"assistant.bridges.stock.most": {
+"status": "to review",
+"text": "{when} आपके रिकॉर्ड में {loss} का नुकसान दिखता है, पर इसका ज़्यादातर वह स्टॉक है जो अभी आपके पास है: आपने {bought} का स्टॉक खरीदा, इसलिए स्टॉक की कीमत {held} बढ़ी।"
+},
+"assistant.bridges.stock.note": {
+"status": "to review",
+"text": "यह मैनेजमेंट का नज़रिया है, अकाउंटिंग एडजस्टमेंट नहीं: दर्ज नुकसान वही रहता है। Inventory की खरीद और Finance के पेमेंट उधार और समय की वजह से अलग हो सकते हैं।"
+},
+"assistant.bridges.stock.note_left_out": {
+"status": "to review",
+"text": "यह मैनेजमेंट का नज़रिया है, अकाउंटिंग एडजस्टमेंट नहीं: दर्ज नुकसान वही रहता है। Inventory की खरीद और Finance के पेमेंट उधार और समय की वजह से अलग हो सकते हैं, और बिना खरीद लागत के {products} स्टॉक की कीमत से बाहर हैं।"
+},
+"assistant.bridges.stock.part": {
+"status": "to review",
+"text": "{when} आपके रिकॉर्ड में {loss} का नुकसान दिखता है, पर इसका कुछ हिस्सा वह स्टॉक है जो अभी आपके पास है: आपने {bought} का स्टॉक खरीदा, इसलिए स्टॉक की कीमत {held} बढ़ी।"
+},
+"assistant.bridges.stock.product": {
+"status": "to review",
+"text": "प्रोडक्ट"
+},
+"assistant.bridges.stock.products": {
+"status": "to review",
+"text": "प्रोडक्ट"
+},
+"assistant.bridges.stock.remaining": {
+"status": "to review",
+"text": "बाकी {amount} स्टॉक की बढ़त से नहीं समझ आता।"
+},
 "assistant.estimate": {
 "status": "to review",
 "text": "अनुमान"
@@ -3175,6 +3215,34 @@
 "status": "to review",
 "text": "सितंबर"
 },
+"dates.weekday_0": {
+"status": "to review",
+"text": "सोमवार"
+},
+"dates.weekday_1": {
+"status": "to review",
+"text": "मंगलवार"
+},
+"dates.weekday_2": {
+"status": "to review",
+"text": "बुधवार"
+},
+"dates.weekday_3": {
+"status": "to review",
+"text": "गुरुवार"
+},
+"dates.weekday_4": {
+"status": "to review",
+"text": "शुक्रवार"
+},
+"dates.weekday_5": {
+"status": "to review",
+"text": "शनिवार"
+},
+"dates.weekday_6": {
+"status": "to review",
+"text": "रविवार"
+},
 "demo_reset.backup_already_exists_try_again_in": {
 "status": "to review",
 "text": "Backup {target} already exists; try again in a second."
@@ -3662,6 +3730,10 @@
 "finance.alert_rules.when_the_unusual_transaction_check_flags": {
 "status": "to review",
 "text": "जब अजीब लेन-देन की जांच पिछले {days} दिन का कोई लेन-देन पकड़े (पिछले 90 दिन से तुलना)।"
+},
+"finance.anomalies.large_for_category": {
+"status": "to review",
+"text": "{amount} “{category}” में आम {kind} का {times}× है (मीडियन {median}, {compared} लेन-देन से तुलना)।"
 },
 "finance.assistant_templates.a_few_categories_still_went_up": {
 "status": "to review",
@@ -19126,6 +19198,1498 @@
 "tool_note.16": {
 "status": "to review",
 "text": "अभी कोई स्टाफ़, काम या रिमाइंडर नहीं जोड़ा गया।"
+},
+"tool_text.000": {
+"status": "to review",
+"text": "बाकी एडवांस"
+},
+"tool_text.001": {
+"status": "to review",
+"text": "कैश फ़ोरकास्ट (अनुमान)"
+},
+"tool_text.002": {
+"status": "to review",
+"text": "कैश फ़ोरकास्ट"
+},
+"tool_text.003": {
+"status": "to review",
+"text": "कैश की स्थिति"
+},
+"tool_text.004": {
+"status": "to review",
+"text": "खरीदना बंद करने वाले ग्राहक"
+},
+"tool_text.005": {
+"status": "to review",
+"text": "उपलब्ध डेटा"
+},
+"tool_text.006": {
+"status": "to review",
+"text": "कैटेगरी के हिसाब से खर्च"
+},
+"tool_text.007": {
+"status": "to review",
+"text": "एक्सपायर और एक्सपायर होने वाला स्टॉक"
+},
+"tool_text.008": {
+"status": "to review",
+"text": "फ़ाइनेंस का सार"
+},
+"tool_text.009": {
+"status": "to review",
+"text": "ग्राहकों ने कैसे पेमेंट किया"
+},
+"tool_text.010": {
+"status": "to review",
+"text": "जारी इनवॉइस"
+},
+"tool_text.011": {
+"status": "to review",
+"text": "आपको मिलने वाला पैसा"
+},
+"tool_text.012": {
+"status": "to review",
+"text": "महीने दर महीने तुलना"
+},
+"tool_text.013": {
+"status": "to review",
+"text": "महीने का ट्रेंड"
+},
+"tool_text.014": {
+"status": "to review",
+"text": "लेट काम"
+},
+"tool_text.015": {
+"status": "to review",
+"text": "बाकी कोटेशन"
+},
+"tool_text.016": {
+"status": "to review",
+"text": "कम स्टॉक वाले प्रोडक्ट"
+},
+"tool_text.017": {
+"status": "to review",
+"text": "रिमाइंडर"
+},
+"tool_text.018": {
+"status": "to review",
+"text": "कमाई का बंटवारा"
+},
+"tool_text.019": {
+"status": "to review",
+"text": "सैलरी का बिल"
+},
+"tool_text.020": {
+"status": "to review",
+"text": "चैनल के हिसाब से बुक बिक्री"
+},
+"tool_text.021": {
+"status": "to review",
+"text": "हफ़्ते के दिन के हिसाब से बुक बिक्री"
+},
+"tool_text.022": {
+"status": "to review",
+"text": "बिक्री का सार"
+},
+"tool_text.023": {
+"status": "to review",
+"text": "धीमा चलने वाला स्टॉक"
+},
+"tool_text.024": {
+"status": "to review",
+"text": "स्टॉक गिनती का फ़र्क"
+},
+"tool_text.025": {
+"status": "to review",
+"text": "स्टॉक की खरीद (Inventory के रिकॉर्ड)"
+},
+"tool_text.026": {
+"status": "to review",
+"text": "स्टॉक की खरीद"
+},
+"tool_text.027": {
+"status": "to review",
+"text": "स्टॉक का सार"
+},
+"tool_text.028": {
+"status": "to review",
+"text": "गिनतियों के बीच इस्तेमाल स्टॉक"
+},
+"tool_text.029": {
+"status": "to review",
+"text": "सप्लायर के बढ़े दाम"
+},
+"tool_text.030": {
+"status": "to review",
+"text": "काम का सार"
+},
+"tool_text.031": {
+"status": "to review",
+"text": "बड़े ग्राहक"
+},
+"tool_text.032": {
+"status": "to review",
+"text": "बुक बिक्री के हिसाब से बड़े प्रोडक्ट"
+},
+"tool_text.033": {
+"status": "to review",
+"text": "बड़े प्रोडक्ट"
+},
+"tool_text.034": {
+"status": "to review",
+"text": "अजीब लेन-देन"
+},
+"tool_text.035": {
+"status": "to review",
+"text": "सप्लायर को देना बाकी"
+},
+"tool_text.036": {
+"status": "to review",
+"text": "किसे फ़ॉलो अप करना है"
+},
+"tool_text.037": {
+"status": "to review",
+"text": "बुक बिक्री और मिली कमाई अलग क्यों है"
+},
+"tool_text.038": {
+"status": "to review",
+"text": "गैरहाज़िरी"
+},
+"tool_text.039": {
+"status": "to review",
+"text": "{day} से {day2}"
+},
+"tool_text.040": {
+"status": "to review",
+"text": "सभी दर्ज तारीखें"
+},
+"tool_text.041": {
+"status": "to review",
+"text": "{day} तक"
+},
+"tool_text.042": {
+"status": "to review",
+"text": "{day} से"
+},
+"tool_text.043": {
+"status": "to review",
+"text": "इस हफ़्ते के वादे"
+},
+"tool_text.044": {
+"status": "to review",
+"text": "पिछला महीना"
+},
+"tool_text.045": {
+"status": "to review",
+"text": "पूरे महीने"
+},
+"tool_text.046": {
+"status": "to review",
+"text": "बनाम"
+},
+"tool_text.047": {
+"status": "to review",
+"text": "Forqen के अलर्ट नियम, आपके रिकॉर्ड से जांचे हुए"
+},
+"tool_text.048": {
+"status": "to review",
+"text": "Sales: उस समय के पूरे ऑर्डर। Finance: आपके लेन-देन से कमाई। इनवॉइस और पेमेंट Finance से।"
+},
+"tool_text.049": {
+"status": "to review",
+"text": "आपके Forqen के खरीद रिकॉर्ड"
+},
+"tool_text.050": {
+"status": "to review",
+"text": "आपके Forqen के स्टॉक रिकॉर्ड (खरीद, गिनती और एडजस्टमेंट) और पूरे ऑर्डर में बिकी मात्रा"
+},
+"tool_text.051": {
+"status": "to review",
+"text": "आपके Forqen के इनवॉइस और दर्ज पेमेंट"
+},
+"tool_text.052": {
+"status": "to review",
+"text": "आपके Forqen के इनवॉइस, पेमेंट और फ़ॉलो अप"
+},
+"tool_text.053": {
+"status": "to review",
+"text": "आपके Forqen के इनवॉइस"
+},
+"tool_text.054": {
+"status": "to review",
+"text": "आपका Forqen पेरोल"
+},
+"tool_text.055": {
+"status": "to review",
+"text": "आपके Forqen के कोटेशन"
+},
+"tool_text.056": {
+"status": "to review",
+"text": "आपके Forqen के सेल्स ऑर्डर (बुक बिक्री: पूरे ऑर्डर, ऑर्डर की तारीख पर)"
+},
+"tool_text.057": {
+"status": "to review",
+"text": "आपके Forqen के सप्लायर बिल और उनके पेमेंट"
+},
+"tool_text.058": {
+"status": "to review",
+"text": "आपके Forqen के काम, रिमाइंडर और स्टाफ़ लिस्ट"
+},
+"tool_text.059": {
+"status": "to review",
+"text": "आपके Forqen के लेन-देन रिकॉर्ड (इंपोर्ट फ़ाइलें, अपलोड स्टेटमेंट और इनवॉइस पेमेंट) और आपके अपलोड बैंक स्टेटमेंट"
+},
+"tool_text.060": {
+"status": "to review",
+"text": "आपके Forqen के लेन-देन रिकॉर्ड (इंपोर्ट फ़ाइलें, अपलोड स्टेटमेंट और इनवॉइस पेमेंट)"
+},
+"tool_text.061": {
+"status": "to review",
+"text": "आपके खरीद रिकॉर्ड"
+},
+"tool_text.062": {
+"status": "to review",
+"text": "आपका शुरुआती बैलेंस, इनवॉइस, वादे के पेमेंट, सप्लायर बिल, तय पेमेंट और हाल के लेन-देन"
+},
+"tool_text.063": {
+"status": "to review",
+"text": "ग्राहकों की रैंकिंग तभी दिखती है जब कम से कम {n} नाम वाले ग्राहकों ने ऑर्डर दिया हो और बुक बिक्री में उनका हिस्सा कम से कम {n2} हो। रद्द ऑर्डर नहीं गिने जाते।"
+},
+"tool_text.064": {
+"status": "to review",
+"text": "{n} या ज़्यादा की बढ़त (प्रोडक्ट अपनी अलग रख सकता है), उसी सप्लायर की पिछली खरीद या उससे पहले के {n2} दिन के उसके औसत के मुकाबले, जैसा प्रोडक्ट पर तय है, उसी यूनिट में, पिछले {n3} दिन में और अभी लागू। ग्रॉस मार्जिन में बिक्री दाम वही माना है।"
+},
+"tool_text.065": {
+"status": "to review",
+"text": "बैलेंस = दिए एडवांस − पक्के पेरोल से वसूली।"
+},
+"tool_text.066": {
+"status": "to review",
+"text": "बैंक बैलेंस = सबसे नए अपलोड स्टेटमेंट का आखिरी बैलेंस (उसके बाद अपडेट नहीं)। आया और गया पैसा = उस समय में असल में मिले और दिए पेमेंट (Pending नहीं)। नेट कैश फ़्लो = आया − गया। ग्राहकों पर बाकी = खुले इनवॉइस − दर्ज पेमेंट, आज तक।"
+},
+"tool_text.067": {
+"status": "to review",
+"text": "उनके पुराने इनवॉइस से: सिर्फ़ पूरे चुके इनवॉइस गिने; लेट दिन = इनवॉइस पूरा करने वाले पेमेंट की तारीख − ड्यू डेट (समय पर हो तो {n})। कम से कम {n2} चुके इनवॉइस होने पर ही दिखता है।"
+},
+"tool_text.068": {
+"status": "to review",
+"text": "कैलेंडर महीने; Finance सार जैसी ही परिभाषा।"
+},
+"tool_text.069": {
+"status": "to review",
+"text": "ग्राहकों का क्रम उनके सबसे पुराने लेट इनवॉइस से है ({n} दिन से ऊपर पहले, फिर {n2} से {n3}, फिर {n4} से {n5}), और हर समूह में लेट रकम से, बड़ी पहले।"
+},
+"tool_text.070": {
+"status": "to review",
+"text": "फ़र्क = गिना − गिनती से ठीक पहले का अनुमान (माइनस: उम्मीद से कम)। कीमत उस समय के आखिरी दिन की औसत खरीद लागत पर। सिर्फ़ बिकने और ट्रैक वाले प्रोडक्ट।"
+},
+"tool_text.071": {
+"status": "to review",
+"text": "पूरे ऑर्डर के आइटम से। रद्द ऑर्डर नहीं गिने जाते।"
+},
+"tool_text.072": {
+"status": "to review",
+"text": "फ़र्क = बुक बिक्री − मिली कमाई। समझा हुआ = उस समय के इनवॉइस पर बाकी + ग्राहकों को रिफ़ंड − पहले के इनवॉइस का उस समय में मिला पैसा। बिना समझा = फ़र्क − समझा हुआ (जैसे काउंटर या प्लेटफ़ॉर्म की कमाई जो ऑर्डर से अलग दर्ज हुई, या इनवॉइस से न जुड़े पेमेंट)।"
+},
+"tool_text.073": {
+"status": "to review",
+"text": "Income − ग्राहकों को रिफ़ंड, कैटेगरी और ग्राहक के हिसाब से।"
+},
+"tool_text.074": {
+"status": "to review",
+"text": "उस समय की तारीख वाले इनवॉइस (रद्द छोड़कर)। पेमेंट मिलने तक इनवॉइस कमाई नहीं।"
+},
+"tool_text.075": {
+"status": "to review",
+"text": "कम = अनुमानित स्टॉक प्रोडक्ट के रीऑर्डर लेवल पर या नीचे।"
+},
+"tool_text.076": {
+"status": "to review",
+"text": "देने वाली रकम = कुल पगार + जोड़ − कटौती − एडवांस वसूली। ड्राफ़्ट महीने में बिना मार्क दिन पेमेंट वाले गिने।"
+},
+"tool_text.077": {
+"status": "to review",
+"text": "बाकी = इनवॉइस रकम − दर्ज पेमेंट; लेट = ड्यू डेट निकल गई। इनवॉइस कमाई नहीं।"
+},
+"tool_text.078": {
+"status": "to review",
+"text": "लेट = खुला और ड्यू डेट आज से पहले; सबसे पुराना पहले।"
+},
+"tool_text.079": {
+"status": "to review",
+"text": "बाकी = बिल रकम − दर्ज या जुड़े पेमेंट; लेट = ड्यू डेट निकल गई। बिल खर्च नहीं: मुनाफ़ा लेन-देन से बनता है।"
+},
+"tool_text.080": {
+"status": "to review",
+"text": "हर कैटेगरी: Expense − सप्लायर से रिफ़ंड।"
+},
+"tool_text.081": {
+"status": "to review",
+"text": "मात्रा अनुमानित है, पहले एक्सपायरी पहले बाहर। कीमत बैच की अपनी खरीद लागत पर। जल्द एक्सपायर: हर प्रोडक्ट की अपनी अवधि में (डिफ़ॉल्ट {n} दिन)।"
+},
+"tool_text.082": {
+"status": "to review",
+"text": "कमाई = Income − ग्राहकों को रिफ़ंड; खर्च = Expense − सप्लायर से रिफ़ंड; नेट प्रॉफ़िट = कमाई − खर्च; मार्जिन = नेट प्रॉफ़िट ÷ कमाई। मालिक का पैसा, लोन, एसेट, टैक्स, ट्रांसफ़र और बिना कैटेगरी के बैंक लेन-देन शामिल नहीं।"
+},
+"tool_text.083": {
+"status": "to review",
+"text": "नियम: कैटेगरी के मीडियन के {n}× से ज़्यादा (तुलना को ≥ {n2}); एक खर्च सभी खर्च के {n3} से ज़्यादा; वही तारीख, रकम, प्रकार और पार्टी दो बार।"
+},
+"tool_text.084": {
+"status": "to review",
+"text": "बुक बिक्री = पूरे ऑर्डर का टोटल। औसत ऑर्डर = बुक बिक्री ÷ पूरे ऑर्डर की गिनती। रद्द ऑर्डर नहीं गिने जाते। बदलाव ठीक पहले के उतने ही समय से है, अगर उसमें ऑर्डर हों।"
+},
+"tool_text.085": {
+"status": "to review",
+"text": "Finance सार जैसी ही परिभाषा; कैटेगरी का बदलाव हर कैटेगरी का नेट खर्च है।"
+},
+"tool_text.086": {
+"status": "to review",
+"text": "हिस्सा = चैनल की बुक बिक्री ÷ कुल बुक बिक्री। रद्द ऑर्डर नहीं गिने जाते।"
+},
+"tool_text.087": {
+"status": "to review",
+"text": "धीमा = बिकने और ट्रैक वाला, स्टॉक है, पिछले {n} दिन बिक्री नहीं, और स्टॉक रिकॉर्ड कम से कम {n2} दिन पुराना। स्टॉक की कीमत = अनुमानित स्टॉक × औसत खरीद लागत (कुल खरीद लागत ÷ खरीदी मात्रा, उस दिन तक)। शून्य से नीचे स्टॉक शून्य गिना। बिना खरीद लागत के प्रोडक्ट छोड़े गए।"
+},
+"tool_text.088": {
+"status": "to review",
+"text": "स्टॉक की कीमत = अनुमानित स्टॉक × औसत खरीद लागत (कुल खरीद लागत ÷ खरीदी मात्रा, उस दिन तक)। शून्य से नीचे स्टॉक शून्य गिना। बिना खरीद लागत के प्रोडक्ट छोड़े गए। डेड स्टॉक: बिकने और ट्रैक वाले प्रोडक्ट, स्टॉक है, और पिछले {n} दिन बिक्री नहीं।"
+},
+"tool_text.089": {
+"status": "to review",
+"text": "टोटल = उस समय की खरीद का जोड़ (हर लाइन पर मात्रा × यूनिट लागत)।"
+},
+"tool_text.090": {
+"status": "to review",
+"text": "इस्तेमाल = हर गिनती से ठीक पहले का अनुमानित स्टॉक − गिना, न बिकने वाले आइटम के लिए, उस समय की गिनती पर। कीमत आखिरी दिन की औसत खरीद लागत पर।"
+},
+"tool_text.091": {
+"status": "to review",
+"text": "{n} स्टॉक वाले प्रोडक्ट की खरीद लागत नहीं, इसलिए हर कीमत से बाहर:"
+},
+"tool_text.092": {
+"status": "to review",
+"text": "{n} स्टॉक वाले प्रोडक्ट की खरीद लागत नहीं, इसलिए हर कीमत से बाहर:"
+},
+"tool_text.093": {
+"status": "to review",
+"text": "बचे स्टॉक के दिन एक अनुमान है: अनुमानित स्टॉक ÷ पिछले {n} दिन की रोज़ की औसत बिक्री।"
+},
+"tool_text.094": {
+"status": "to review",
+"text": "आखिरी बैलेंस वाला कोई बैंक स्टेटमेंट अपलोड नहीं, इसलिए Forqen को बैंक बैलेंस नहीं पता।"
+},
+"tool_text.095": {
+"status": "to review",
+"text": "{rest} की तारीख का कोई इनवॉइस नहीं।"
+},
+"tool_text.096": {
+"status": "to review",
+"text": "Forqen में कोई कोटेशन नहीं बना।"
+},
+"tool_text.097": {
+"status": "to review",
+"text": "इस नियम से किसी नियमित ग्राहक ने खरीदना बंद नहीं किया।"
+},
+"tool_text.098": {
+"status": "to review",
+"text": "अभी कोई सेल्स ऑर्डर दर्ज नहीं है।"
+},
+"tool_text.099": {
+"status": "to review",
+"text": "किसी स्टाफ़ पर एडवांस बाकी नहीं।"
+},
+"tool_text.100": {
+"status": "to review",
+"text": "{day} और {day2} के बीच बिकने और ट्रैक वाले प्रोडक्ट की कोई स्टॉक गिनती दर्ज नहीं"
+},
+"tool_text.101": {
+"status": "to review",
+"text": "Forqen में कोई सप्लायर बिल नहीं जोड़ा गया।"
+},
+"tool_text.102": {
+"status": "to review",
+"text": "{rest} के लिए कोई लेन-देन दर्ज नहीं।"
+},
+"tool_text.103": {
+"status": "to review",
+"text": "{rest} में कोई लेन-देन दर्ज नहीं"
+},
+"tool_text.104": {
+"status": "to review",
+"text": "अभी कोई लेन-देन दर्ज नहीं।"
+},
+"tool_text.105": {
+"status": "to review",
+"text": "बुक बिक्री का सिर्फ़ {n} {n2} नाम वाले ग्राहकों से है; ज़्यादातर ऑर्डर में ग्राहक का नाम नहीं (वॉक-इन, काउंटर या डिलीवरी प्लेटफ़ॉर्म)। रैंकिंग भ्रामक होती, इसलिए नहीं दी।"
+},
+"tool_text.106": {
+"status": "to review",
+"text": "प्रोडक्ट: {n2} में से सबसे बड़े {n} दिखाए हैं।"
+},
+"tool_text.107": {
+"status": "to review",
+"text": "{n2} में से {n} दिखाए"
+},
+"tool_text.108": {
+"status": "to review",
+"text": "काम और रिमाइंडर के नाम और नोट शामिल नहीं (वे Forqen में ही रहते हैं)।"
+},
+"tool_text.109": {
+"status": "to review",
+"text": "पेरोल के आंकड़ों के लिए तारीखों वाला समय चुनें"
+},
+"tool_text.110": {
+"status": "to review",
+"text": "चालू अलर्ट"
+},
+"tool_text.111": {
+"status": "to review",
+"text": "इनवॉइस की रकम"
+},
+"tool_text.112": {
+"status": "to review",
+"text": "औसत ऑर्डर"
+},
+"tool_text.113": {
+"status": "to review",
+"text": "जल्द एक्सपायर होने वाले बैच"
+},
+"tool_text.114": {
+"status": "to review",
+"text": "बुक पर उस समय के इनवॉइस पर अभी बाकी"
+},
+"tool_text.115": {
+"status": "to review",
+"text": "औसतन सबसे व्यस्त दिन"
+},
+"tool_text.116": {
+"status": "to review",
+"text": "रद्द इनवॉइस (गिने नहीं)"
+},
+"tool_text.117": {
+"status": "to review",
+"text": "रद्द ऑर्डर (दोनों आंकड़ों में नहीं)"
+},
+"tool_text.118": {
+"status": "to review",
+"text": "रद्द ऑर्डर (गिने नहीं)"
+},
+"tool_text.119": {
+"status": "to review",
+"text": "बुक बिक्री में बदलाव"
+},
+"tool_text.120": {
+"status": "to review",
+"text": "ऑर्डर में बदलाव"
+},
+"tool_text.121": {
+"status": "to review",
+"text": "लागत का तरीका"
+},
+"tool_text.122": {
+"status": "to review",
+"text": "इससे बढ़त गिनी"
+},
+"tool_text.123": {
+"status": "to review",
+"text": "तुलना की गिनतियां"
+},
+"tool_text.124": {
+"status": "to review",
+"text": "फ़र्क वाली गिनतियां"
+},
+"tool_text.125": {
+"status": "to review",
+"text": "लेट ग्राहक"
+},
+"tool_text.126": {
+"status": "to review",
+"text": "पूरे इतिहास वाले ग्राहक"
+},
+"tool_text.127": {
+"status": "to review",
+"text": "तारीखें"
+},
+"tool_text.128": {
+"status": "to review",
+"text": "सेफ़्टी बफ़र से नीचे के दिन"
+},
+"tool_text.129": {
+"status": "to review",
+"text": "शून्य से नीचे के दिन"
+},
+"tool_text.130": {
+"status": "to review",
+"text": "लेट दिन (सबसे पुराना)"
+},
+"tool_text.131": {
+"status": "to review",
+"text": "बिना बिक्री के दिन"
+},
+"tool_text.132": {
+"status": "to review",
+"text": "डेड स्टॉक प्रोडक्ट"
+},
+"tool_text.133": {
+"status": "to review",
+"text": "डेड स्टॉक की कीमत ({n} दिन बिक्री नहीं)"
+},
+"tool_text.134": {
+"status": "to review",
+"text": "डेड स्टॉक की कीमत"
+},
+"tool_text.135": {
+"status": "to review",
+"text": "अगले {n} दिन में ड्यू"
+},
+"tool_text.136": {
+"status": "to review",
+"text": "इस हफ़्ते ड्यू"
+},
+"tool_text.137": {
+"status": "to review",
+"text": "आखिरी तारीख"
+},
+"tool_text.138": {
+"status": "to review",
+"text": "खर्च में बदलाव"
+},
+"tool_text.139": {
+"status": "to review",
+"text": "खर्च"
+},
+"tool_text.140": {
+"status": "to review",
+"text": "एक्सपायर बैच"
+},
+"tool_text.141": {
+"status": "to review",
+"text": "एक्सपायर की लागत कीमत"
+},
+"tool_text.142": {
+"status": "to review",
+"text": "जल्द एक्सपायर की लागत कीमत"
+},
+"tool_text.143": {
+"status": "to review",
+"text": "इनसे समझा"
+},
+"tool_text.144": {
+"status": "to review",
+"text": "शून्य से नीचे का पहला दिन"
+},
+"tool_text.145": {
+"status": "to review",
+"text": "पहले ऑर्डर की तारीख"
+},
+"tool_text.146": {
+"status": "to review",
+"text": "चिह्नित"
+},
+"tool_text.147": {
+"status": "to review",
+"text": "आपकी जानकारी के लिए"
+},
+"tool_text.148": {
+"status": "to review",
+"text": "फ़र्क (बुक बिक्री − मिली कमाई)"
+},
+"tool_text.149": {
+"status": "to review",
+"text": "ज़्यादा ज़रूरी खुले काम"
+},
+"tool_text.150": {
+"status": "to review",
+"text": "ज़्यादा ज़रूरी लेट काम"
+},
+"tool_text.151": {
+"status": "to review",
+"text": "ज़रूरी"
+},
+"tool_text.152": {
+"status": "to review",
+"text": "इनवॉइस"
+},
+"tool_text.153": {
+"status": "to review",
+"text": "खरीदना बंद करने वाले ग्राहक"
+},
+"tool_text.154": {
+"status": "to review",
+"text": "आखिरी ऑर्डर की तारीख"
+},
+"tool_text.155": {
+"status": "to review",
+"text": "सबसे कम कब"
+},
+"tool_text.156": {
+"status": "to review",
+"text": "सबसे कम अनुमानित बैलेंस"
+},
+"tool_text.157": {
+"status": "to review",
+"text": "आया पैसा"
+},
+"tool_text.158": {
+"status": "to review",
+"text": "गया पैसा"
+},
+"tool_text.159": {
+"status": "to review",
+"text": "ऑर्डर देने वाले नाम वाले ग्राहक"
+},
+"tool_text.160": {
+"status": "to review",
+"text": "नेट कैश फ़्लो"
+},
+"tool_text.161": {
+"status": "to review",
+"text": "नेट प्रॉफ़िट में बदलाव"
+},
+"tool_text.162": {
+"status": "to review",
+"text": "नेट प्रॉफ़िट"
+},
+"tool_text.163": {
+"status": "to review",
+"text": "मुनाफ़े में नहीं गिना"
+},
+"tool_text.164": {
+"status": "to review",
+"text": "एसेट की खरीद"
+},
+"tool_text.165": {
+"status": "to review",
+"text": "लोन की किस्त"
+},
+"tool_text.166": {
+"status": "to review",
+"text": "मिला लोन"
+},
+"tool_text.167": {
+"status": "to review",
+"text": "मालिक का निवेश"
+},
+"tool_text.168": {
+"status": "to review",
+"text": "मालिक की निकासी"
+},
+"tool_text.169": {
+"status": "to review",
+"text": "टैक्स पेमेंट"
+},
+"tool_text.170": {
+"status": "to review",
+"text": "इनसे नहीं समझा"
+},
+"tool_text.171": {
+"status": "to review",
+"text": "नोट"
+},
+"tool_text.172": {
+"status": "to review",
+"text": "खुले बिल"
+},
+"tool_text.173": {
+"status": "to review",
+"text": "खुले इनवॉइस"
+},
+"tool_text.174": {
+"status": "to review",
+"text": "आपको दिए खुले काम"
+},
+"tool_text.175": {
+"status": "to review",
+"text": "बिना ड्यू डेट के खुले काम"
+},
+"tool_text.176": {
+"status": "to review",
+"text": "खुले काम"
+},
+"tool_text.177": {
+"status": "to review",
+"text": "ऑर्डर"
+},
+"tool_text.178": {
+"status": "to review",
+"text": "बाकी"
+},
+"tool_text.179": {
+"status": "to review",
+"text": "लेट बिल"
+},
+"tool_text.180": {
+"status": "to review",
+"text": "लेट इनवॉइस जो नहीं गिने"
+},
+"tool_text.181": {
+"status": "to review",
+"text": "लेट इनवॉइस"
+},
+"tool_text.182": {
+"status": "to review",
+"text": "लेट रिमाइंडर"
+},
+"tool_text.183": {
+"status": "to review",
+"text": "लेट"
+},
+"tool_text.184": {
+"status": "to review",
+"text": "ग्राहकों पर बाकी (आज)"
+},
+"tool_text.185": {
+"status": "to review",
+"text": "बढ़े दाम"
+},
+"tool_text.186": {
+"status": "to review",
+"text": "खरीदे प्रोडक्ट"
+},
+"tool_text.187": {
+"status": "to review",
+"text": "कभी न गिने प्रोडक्ट"
+},
+"tool_text.188": {
+"status": "to review",
+"text": "बिके प्रोडक्ट"
+},
+"tool_text.189": {
+"status": "to review",
+"text": "ट्रैक वाले प्रोडक्ट"
+},
+"tool_text.190": {
+"status": "to review",
+"text": "एक्सपायरी वाले प्रोडक्ट"
+},
+"tool_text.191": {
+"status": "to review",
+"text": "रीऑर्डर लेवल वाले प्रोडक्ट"
+},
+"tool_text.192": {
+"status": "to review",
+"text": "लागत पता नहीं वाले प्रोडक्ट (कीमत से बाहर)"
+},
+"tool_text.193": {
+"status": "to review",
+"text": "प्रॉफ़िट मार्जिन"
+},
+"tool_text.194": {
+"status": "to review",
+"text": "अंत में अनुमानित बैलेंस"
+},
+"tool_text.195": {
+"status": "to review",
+"text": "वादे की निकली तारीखें"
+},
+"tool_text.196": {
+"status": "to review",
+"text": "उस समय के वादे"
+},
+"tool_text.197": {
+"status": "to review",
+"text": "खरीद"
+},
+"tool_text.198": {
+"status": "to review",
+"text": "पहले के इनवॉइस का मिला पैसा (अभी मिला, पहले बुक)"
+},
+"tool_text.199": {
+"status": "to review",
+"text": "ग्राहकों को रिफ़ंड (कमाई घटाते हैं, ऑर्डर नहीं)"
+},
+"tool_text.200": {
+"status": "to review",
+"text": "पहले के समय के नियमित ग्राहक"
+},
+"tool_text.201": {
+"status": "to review",
+"text": "अगले {n} दिन के रिमाइंडर"
+},
+"tool_text.202": {
+"status": "to review",
+"text": "आज के रिमाइंडर"
+},
+"tool_text.203": {
+"status": "to review",
+"text": "कमाई में बदलाव"
+},
+"tool_text.204": {
+"status": "to review",
+"text": "मिली कमाई"
+},
+"tool_text.205": {
+"status": "to review",
+"text": "कमाई"
+},
+"tool_text.206": {
+"status": "to review",
+"text": "नाम वाले ग्राहकों की बुक बिक्री"
+},
+"tool_text.207": {
+"status": "to review",
+"text": "आइटम वाले ऑर्डर की बुक बिक्री"
+},
+"tool_text.208": {
+"status": "to review",
+"text": "पिछले समय की बुक बिक्री"
+},
+"tool_text.209": {
+"status": "to review",
+"text": "बिना नाम ग्राहक की बुक बिक्री"
+},
+"tool_text.210": {
+"status": "to review",
+"text": "बुक बिक्री"
+},
+"tool_text.211": {
+"status": "to review",
+"text": "नाम वाले ग्राहकों का हिस्सा"
+},
+"tool_text.212": {
+"status": "to review",
+"text": "धीमे चलने वाले प्रोडक्ट"
+},
+"tool_text.213": {
+"status": "to review",
+"text": "शुरुआती बैलेंस की तारीख"
+},
+"tool_text.214": {
+"status": "to review",
+"text": "शुरुआती बैलेंस"
+},
+"tool_text.215": {
+"status": "to review",
+"text": "अभी बाकी"
+},
+"tool_text.216": {
+"status": "to review",
+"text": "इस्तेमाल वाले स्टॉक आइटम"
+},
+"tool_text.217": {
+"status": "to review",
+"text": "स्टॉक रिकॉर्ड की शुरुआत"
+},
+"tool_text.218": {
+"status": "to review",
+"text": "लागत पर स्टॉक की कीमत"
+},
+"tool_text.219": {
+"status": "to review",
+"text": "सप्लायर"
+},
+"tool_text.220": {
+"status": "to review",
+"text": "पिछले {n} दिन में पूरे काम"
+},
+"tool_text.221": {
+"status": "to review",
+"text": "आज से रविवार तक के काम"
+},
+"tool_text.222": {
+"status": "to review",
+"text": "आज के काम"
+},
+"tool_text.223": {
+"status": "to review",
+"text": "कुल खर्च"
+},
+"tool_text.224": {
+"status": "to review",
+"text": "कुल कमाई"
+},
+"tool_text.225": {
+"status": "to review",
+"text": "जांचे लेन-देन"
+},
+"tool_text.226": {
+"status": "to review",
+"text": "लेन-देन"
+},
+"tool_text.227": {
+"status": "to review",
+"text": "बहुत ज़रूरी"
+},
+"tool_text.228": {
+"status": "to review",
+"text": "रद्द ऑर्डर की कीमत (गिनी नहीं)"
+},
+"tool_text.229": {
+"status": "to review",
+"text": "कमी की कीमत (उम्मीद से कम)"
+},
+"tool_text.230": {
+"status": "to review",
+"text": "बढ़त की कीमत (उम्मीद से ज़्यादा)"
+},
+"tool_text.231": {
+"status": "to review",
+"text": "इस्तेमाल की लागत कीमत"
+},
+"tool_text.232": {
+"status": "to review",
+"text": "वीकेंड का हिस्सा (शनिवार और रविवार)"
+},
+"tool_text.233": {
+"status": "to review",
+"text": "आपको देना है"
+},
+"tool_text.234": {
+"status": "to review",
+"text": "कुछ रिकॉर्ड DEMO DATA हैं"
+},
+"tool_text.235": {
+"status": "to review",
+"text": "औसत खरीद लागत"
+},
+"tool_text.236": {
+"status": "to review",
+"text": "कोई नहीं"
+},
+"tool_text.237": {
+"status": "to review",
+"text": "लागत पता नहीं"
+},
+"tool_text.238": {
+"status": "to review",
+"text": "हर हफ़्ते"
+},
+"tool_text.239": {
+"status": "to review",
+"text": "हर महीने"
+},
+"tool_text.240": {
+"status": "to review",
+"text": "हर साल"
+},
+"tool_text.241": {
+"status": "to review",
+"text": "बिकता नहीं, इसलिए अनुमान नहीं"
+},
+"tool_text.242": {
+"status": "to review",
+"text": "करीब {n} दिन (अनुमान)"
+},
+"tool_text.243": {
+"status": "to review",
+"text": "{n} दिन (अनुमान)"
+},
+"tool_text.244": {
+"status": "to review",
+"text": "बचे स्टॉक के दिन"
+},
+"tool_text.245": {
+"status": "to review",
+"text": "स्टॉक में अनुमानित"
+},
+"tool_text.246": {
+"status": "to review",
+"text": "रीऑर्डर लेवल"
+},
+"tool_text.247": {
+"status": "to review",
+"text": "{n} दिन लेट"
+},
+"tool_text.248": {
+"status": "to review",
+"text": "अभी बाकी"
+},
+"tool_text.249": {
+"status": "to review",
+"text": "आया पैसा"
+},
+"tool_text.250": {
+"status": "to review",
+"text": "गया पैसा"
+},
+"tool_text.251": {
+"status": "to review",
+"text": "हफ़्ते के अंत में बैलेंस"
+},
+"tool_text.252": {
+"status": "to review",
+"text": "सैलरी"
+},
+"tool_text.253": {
+"status": "to review",
+"text": "स्टाफ़ की मज़दूरी"
+},
+"tool_text.254": {
+"status": "to review",
+"text": "किराया"
+},
+"tool_text.255": {
+"status": "to review",
+"text": "दुकान और गोदाम का किराया"
+},
+"tool_text.256": {
+"status": "to review",
+"text": "रेस्टोरेंट का किराया"
+},
+"tool_text.257": {
+"status": "to review",
+"text": "बिजली-पानी"
+},
+"tool_text.258": {
+"status": "to review",
+"text": "बिजली"
+},
+"tool_text.259": {
+"status": "to review",
+"text": "बिजली का बिल"
+},
+"tool_text.260": {
+"status": "to review",
+"text": "ट्रांसपोर्ट"
+},
+"tool_text.261": {
+"status": "to review",
+"text": "मरम्मत और रखरखाव"
+},
+"tool_text.262": {
+"status": "to review",
+"text": "मार्केटिंग"
+},
+"tool_text.263": {
+"status": "to review",
+"text": "पैकेजिंग"
+},
+"tool_text.264": {
+"status": "to review",
+"text": "कच्चा माल"
+},
+"tool_text.265": {
+"status": "to review",
+"text": "फ़ाइनेंस खर्च"
+},
+"tool_text.266": {
+"status": "to review",
+"text": "प्रोफ़ेशनल फ़ीस"
+},
+"tool_text.267": {
+"status": "to review",
+"text": "होलसेल बिक्री"
+},
+"tool_text.268": {
+"status": "to review",
+"text": "काउंटर बिक्री"
+},
+"tool_text.269": {
+"status": "to review",
+"text": "रेस्टोरेंट में बिक्री"
+},
+"tool_text.270": {
+"status": "to review",
+"text": "डिलीवरी प्लेटफ़ॉर्म बिक्री"
+},
+"tool_text.271": {
+"status": "to review",
+"text": "केटरिंग"
+},
+"tool_text.272": {
+"status": "to review",
+"text": "स्टाफ़ पेरोल"
+},
+"tool_text.273": {
+"status": "to review",
+"text": "अलर्ट"
+},
+"tool_text.274": {
+"status": "to review",
+"text": "रकम"
+},
+"tool_text.275": {
+"status": "to review",
+"text": "क्षेत्र"
+},
+"tool_text.276": {
+"status": "to review",
+"text": "किसे दिया"
+},
+"tool_text.277": {
+"status": "to review",
+"text": "औसत लेट दिन"
+},
+"tool_text.278": {
+"status": "to review",
+"text": "रोज़ का औसत"
+},
+"tool_text.279": {
+"status": "to review",
+"text": "हफ़्ते के अंत में बैलेंस"
+},
+"tool_text.280": {
+"status": "to review",
+"text": "बिल"
+},
+"tool_text.281": {
+"status": "to review",
+"text": "कैटेगरी"
+},
+"tool_text.282": {
+"status": "to review",
+"text": "बदलाव"
+},
+"tool_text.283": {
+"status": "to review",
+"text": "चैनल"
+},
+"tool_text.284": {
+"status": "to review",
+"text": "तुलना"
+},
+"tool_text.285": {
+"status": "to review",
+"text": "पार्टी"
+},
+"tool_text.286": {
+"status": "to review",
+"text": "ग्राहक"
+},
+"tool_text.287": {
+"status": "to review",
+"text": "तारीख"
+},
+"tool_text.288": {
+"status": "to review",
+"text": "दिन"
+},
+"tool_text.289": {
+"status": "to review",
+"text": "बचे स्टॉक के दिन"
+},
+"tool_text.290": {
+"status": "to review",
+"text": "लेट दिन"
+},
+"tool_text.291": {
+"status": "to review",
+"text": "आखिरी ऑर्डर के बाद दिन"
+},
+"tool_text.292": {
+"status": "to review",
+"text": "ड्यू डेट"
+},
+"tool_text.293": {
+"status": "to review",
+"text": "ड्यू"
+},
+"tool_text.294": {
+"status": "to review",
+"text": "अनुमानित स्टॉक"
+},
+"tool_text.295": {
+"status": "to review",
+"text": "आंकड़े"
+},
+"tool_text.296": {
+"status": "to review",
+"text": "नया ग्रॉस मार्जिन"
+},
+"tool_text.297": {
+"status": "to review",
+"text": "पुराना ग्रॉस मार्जिन"
+},
+"tool_text.298": {
+"status": "to review",
+"text": "इनवॉइस"
+},
+"tool_text.299": {
+"status": "to review",
+"text": "आखिरी फ़ॉलो अप"
+},
+"tool_text.300": {
+"status": "to review",
+"text": "आखिरी ऑर्डर"
+},
+"tool_text.301": {
+"status": "to review",
+"text": "आखिरी पेमेंट"
+},
+"tool_text.302": {
+"status": "to review",
+"text": "किससे जुड़ा"
+},
+"tool_text.303": {
+"status": "to review",
+"text": "लिस्ट"
+},
+"tool_text.304": {
+"status": "to review",
+"text": "महीना"
+},
+"tool_text.305": {
+"status": "to review",
+"text": "नई लागत"
+},
+"tool_text.306": {
+"status": "to review",
+"text": "पुरानी लागत"
+},
+"tool_text.307": {
+"status": "to review",
+"text": "सबसे पुराना ड्यू"
+},
+"tool_text.308": {
+"status": "to review",
+"text": "सबसे पुराना इनवॉइस"
+},
+"tool_text.309": {
+"status": "to review",
+"text": "सबसे पुराना"
+},
+"tool_text.310": {
+"status": "to review",
+"text": "खुला"
+},
+"tool_text.311": {
+"status": "to review",
+"text": "पहले के समय के ऑर्डर"
+},
+"tool_text.312": {
+"status": "to review",
+"text": "लेट का समूह"
+},
+"tool_text.313": {
+"status": "to review",
+"text": "बाकी का क्रम"
+},
+"tool_text.314": {
+"status": "to review",
+"text": "बाकी"
+},
+"tool_text.315": {
+"status": "to review",
+"text": "चुके इनवॉइस"
+},
+"tool_text.316": {
+"status": "to review",
+"text": "समय पर पेमेंट"
+},
+"tool_text.317": {
+"status": "to review",
+"text": "पेमेंट"
+},
+"tool_text.318": {
+"status": "to review",
+"text": "प्राथमिकता"
+},
+"tool_text.319": {
+"status": "to review",
+"text": "प्रोडक्ट"
+},
+"tool_text.320": {
+"status": "to review",
+"text": "वादा निकल गया"
+},
+"tool_text.321": {
+"status": "to review",
+"text": "वादे की तारीख"
+},
+"tool_text.322": {
+"status": "to review",
+"text": "खरीदा"
+},
+"tool_text.323": {
+"status": "to review",
+"text": "मात्रा"
+},
+"tool_text.324": {
+"status": "to review",
+"text": "क्रम"
+},
+"tool_text.325": {
+"status": "to review",
+"text": "कारण"
+},
+"tool_text.326": {
+"status": "to review",
+"text": "रीऑर्डर लेवल"
+},
+"tool_text.327": {
+"status": "to review",
+"text": "दोहराव"
+},
+"tool_text.328": {
+"status": "to review",
+"text": "बढ़त"
+},
+"tool_text.329": {
+"status": "to review",
+"text": "कब बढ़ा"
+},
+"tool_text.330": {
+"status": "to review",
+"text": "पहले के समय की बुक बिक्री"
+},
+"tool_text.331": {
+"status": "to review",
+"text": "स्तर"
+},
+"tool_text.332": {
+"status": "to review",
+"text": "हिस्सा"
+},
+"tool_text.333": {
+"status": "to review",
+"text": "स्टेटस"
+},
+"tool_text.334": {
+"status": "to review",
+"text": "सप्लायर"
+},
+"tool_text.335": {
+"status": "to review",
+"text": "प्रकार"
+},
+"tool_text.336": {
+"status": "to review",
+"text": "यूनिट"
+},
+"tool_text.337": {
+"status": "to review",
+"text": "इस्तेमाल"
+},
+"tool_text.338": {
+"status": "to review",
+"text": "लागत पर कीमत"
+},
+"tool_text.339": {
+"status": "to review",
+"text": "हफ़्ता"
+},
+"tool_text.340": {
+"status": "to review",
+"text": "क्या करना है"
+},
+"tool_text.a01": {
+"status": "to review",
+"text": "रोज़ का औसत = उस दिन की बुक बिक्री ÷ {day} से {day2} तक ऐसे दिनों की गिनती।"
+},
+"tool_text.a02": {
+"status": "to review",
+"text": "रद्द ऑर्डर नहीं गिने जाते।"
+},
+"tool_text.a03": {
+"status": "to review",
+"text": "खरीदना बंद = {day} और {day2} के बीच ({day3} से {n2} से {n3} दिन पहले) कम से कम {n} पूरे ऑर्डर, और {day4} से {day5} तक (पिछले {n4} दिन) कोई नहीं। बिना नाम के ग्राहक नहीं गिने जा सकते।"
+},
+"tool_text.a04": {
+"status": "to review",
+"text": "खुले रिमाइंडर जो लेट हैं या {day} तक ड्यू। दोहराने वाला रिमाइंडर सिर्फ़ अगली बार दिखता है। रिमाइंडर सिर्फ़ Forqen में दिखते हैं: मैसेज या ईमेल से कुछ नहीं जाता।"
+},
+"tool_text.a05": {
+"status": "to review",
+"text": "लेट = खुला और ड्यू डेट आज से पहले। यह हफ़्ता = आज से रविवार {day}। लाइनें: किसे दिए, उसके हिसाब से खुले काम।"
+},
+"tool_text.a06": {
+"status": "to review",
+"text": "{n} तय पेमेंट"
+},
+"tool_text.a07": {
+"status": "to review",
+"text": "{n} तय पेमेंट"
+},
+"tool_text.a08": {
+"status": "to review",
+"text": "गैरहाज़िरी"
+},
+"tool_text.a09": {
+"status": "to review",
+"text": "{n} खुले काम"
+},
+"tool_text.a10": {
+"status": "to review",
+"text": "{n} खुला काम"
+},
+"tool_text.unit_bag": {
+"status": "to review",
+"text": "{n} बैग"
+},
+"tool_text.unit_bags": {
+"status": "to review",
+"text": "{n} बैग"
+},
+"tool_text.unit_box": {
+"status": "to review",
+"text": "{n} बॉक्स"
+},
+"tool_text.unit_boxes": {
+"status": "to review",
+"text": "{n} बॉक्स"
+},
+"tool_text.unit_dozen": {
+"status": "to review",
+"text": "{n} दर्जन"
+},
+"tool_text.unit_gram": {
+"status": "to review",
+"text": "{n} ग्राम"
+},
+"tool_text.unit_grams": {
+"status": "to review",
+"text": "{n} ग्राम"
+},
+"tool_text.unit_kg": {
+"status": "to review",
+"text": "{n} किलो"
+},
+"tool_text.unit_litre": {
+"status": "to review",
+"text": "{n} लीटर"
+},
+"tool_text.unit_litres": {
+"status": "to review",
+"text": "{n} लीटर"
+},
+"tool_text.unit_metre": {
+"status": "to review",
+"text": "{n} मीटर"
+},
+"tool_text.unit_metres": {
+"status": "to review",
+"text": "{n} मीटर"
+},
+"tool_text.unit_pack": {
+"status": "to review",
+"text": "{n} पैक"
+},
+"tool_text.unit_packs": {
+"status": "to review",
+"text": "{n} पैक"
+},
+"tool_text.unit_piece": {
+"status": "to review",
+"text": "{n} पीस"
+},
+"tool_text.unit_pieces": {
+"status": "to review",
+"text": "{n} पीस"
+},
+"tool_text.unit_plate": {
+"status": "to review",
+"text": "{n} प्लेट"
+},
+"tool_text.unit_plates": {
+"status": "to review",
+"text": "{n} प्लेट"
+},
+"tool_text.unit_roll": {
+"status": "to review",
+"text": "{n} रोल"
+},
+"tool_text.unit_rolls": {
+"status": "to review",
+"text": "{n} रोल"
+},
+"tool_text.unit_set": {
+"status": "to review",
+"text": "{n} सेट"
+},
+"tool_text.unit_sets": {
+"status": "to review",
+"text": "{n} सेट"
 },
 "units.bag": {
 "status": "to review",

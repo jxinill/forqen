@@ -9,6 +9,8 @@ Rules, each explained to the user:
 
 from __future__ import annotations
 
+from forqen.i18n import tr
+
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -46,8 +48,8 @@ def find_unusual_transactions(transactions: Sequence[Transaction]) -> list[Anoma
             if t.amount_paise > 3 * mid and t.amount_paise > mid + 4 * mad:
                 found.setdefault(t.id, Anomaly(
                     t, "large_for_category",
-                    f"{format_money(t.amount_paise)} is {format_number(ratio(t.amount_paise, Decimal(str(mid))))}× the typical "
-                    f"{txn_type.label.lower()} in “{category}” (median {format_money(int(mid))}, {len(group)} transactions compared).",
+                    tr("finance.anomalies.large_for_category", amount=format_money(t.amount_paise), times=format_number(ratio(t.amount_paise, Decimal(str(mid)))),
+                       kind=txn_type.label.lower(), category=category, median=format_money(int(mid)), compared=len(group)),
                 ))  # fmt: skip
 
     expenses = [t for t in transactions if t.txn_type.effect is ProfitEffect.EXPENSE]
