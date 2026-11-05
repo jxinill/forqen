@@ -3521,7 +3521,7 @@
 },
 "finance.alert_rules.finance": {
 "status": "to review",
-"text": "Finance"
+"text": "ફાઇનાન્સ"
 },
 "finance.alert_rules.first_alert_after_days_overdue": {
 "status": "to review",
@@ -7967,13 +7967,9 @@
 "status": "to review",
 "text": "પ્રોફિટ અને ખર્ચની ઇનસાઇટ જોવા રેકોર્ડ ઇમ્પોર્ટ કરો કે તારીખ વધારો."
 },
-"finance.insights.invoice_is": {
+"finance.insights.invoices_overdue": {
 "status": "to review",
-"text": "ઇન્વોઇસ"
-},
-"finance.insights.invoices_are": {
-"status": "to review",
-"text": "ઇન્વોઇસ"
+"text": "{count} ઇન્વોઇસની ડ્યૂ તારીખ વીતી ગઈ"
 },
 "finance.insights.is_of_your_expenses": {
 "status": "to review",
@@ -8026,6 +8022,10 @@
 "finance.insights.of_total_expenses_in_the_selected": {
 "status": "to review",
 "text": "પસંદ કરેલા સમયગાળાના કુલ ખર્ચ {total} માંથી {amount_paise}. {CONCENTRATION_THRESHOLD_PCT} થી ઉપરની કેટેગરી જોવા જેવી છે."
+},
+"finance.insights.one_invoice_overdue": {
+"status": "to review",
+"text": "1 ઇન્વોઇસની ડ્યૂ તારીખ વીતી ગઈ"
 },
 "finance.insights.revenue_declined_in": {
 "status": "to review",
@@ -10053,7 +10053,7 @@
 },
 "finance.metrics.formatting.days": {
 "status": "to review",
-"text": "દિવસ"
+"text": "{count} દિવસ"
 },
 "finance.metrics.formatting.euro": {
 "status": "to review",
@@ -10065,7 +10065,7 @@
 },
 "finance.metrics.formatting.months": {
 "status": "to review",
-"text": "મહિના"
+"text": "{count} મહિના"
 },
 "finance.metrics.formatting.multiple_x": {
 "status": "to review",
@@ -10089,7 +10089,7 @@
 },
 "finance.metrics.formatting.units": {
 "status": "to review",
-"text": "યુનિટ"
+"text": "{count} યુનિટ"
 },
 "finance.metrics.formatting.unsupported_currency": {
 "status": "to review",

@@ -202,11 +202,11 @@ class RuleBasedInsightEngine:
             if oldest
             else ""
         )
-        noun = tr("finance.insights.invoice_is") if r.overdue_count == 1 else tr("finance.insights.invoices_are")
+        title = tr("finance.insights.one_invoice_overdue") if r.overdue_count == 1 else tr("finance.insights.invoices_overdue", count=r.overdue_count)
         return [
             Insight(
                 InsightKind.WARNING,
-                f"{r.overdue_count} {noun} overdue",
+                title,
                 tr("finance.insights.is_past_its_due_date_out", overdue_paise=_money(r.overdue_paise), outstanding_paise=_money(r.outstanding_paise), today=data.today, oldest_text=oldest_text),
                 "overdue_invoices",
             )

@@ -150,6 +150,37 @@ def test_the_scroll_script_is_one_the_browser_accepts_and_runs_again_on_each_pag
     assert "{page}" in _OPEN_AT_TOP, "each page's frame must differ, or the browser keeps it and does not run the script"
 
 
+# ------------------------------------------------------------------ English found inside Hindi and Gujarati screens
+
+
+@pytest.mark.parametrize(("language", "finance"), [("hi", "फ़ाइनेंस"), ("gu", "ફાઇનાન્સ"), ("en", "Finance")])
+def test_the_sidebar_headings_follow_the_language(language, finance):
+    from forqen.i18n import in_language
+    from forqen.modules.registry import list_modules
+
+    with in_language(language):
+        spec = next(m for m in list_modules() if m.key == "finance")
+        assert spec.section_title == finance
+
+
+@pytest.mark.parametrize(("language", "word"), [("hi", "दिन"), ("gu", "દિવસ"), ("en", "days")])
+def test_metric_values_keep_their_figure_and_change_their_word(language, word):
+    from forqen.i18n import in_language, tr
+
+    with in_language(language):
+        assert tr("finance.metrics.formatting.days", count="12.5") == f"12.5 {word}"
+
+
+@pytest.mark.parametrize(("language", "word"), [("hi", "इनवॉइस"), ("gu", "ઇન્વોઇસ"), ("en", "invoices")])
+def test_the_overdue_insight_title_has_no_stray_english(language, word):
+    from forqen.i18n import in_language, tr
+
+    with in_language(language):
+        title = tr("finance.insights.invoices_overdue", count=10)
+    assert title.startswith(f"10 {word}")
+    assert (language == "en") == ("overdue" in title)
+
+
 # ------------------------------------------------------------------ alert history as records change
 
 
