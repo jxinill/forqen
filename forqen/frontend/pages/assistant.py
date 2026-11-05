@@ -189,7 +189,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     chat: list[dict[str, Any]] = st.session_state.setdefault(chat_key(ctx), [])
     with st.container(key="fq-assistant"):
-        head, new = st.columns([4, 1], vertical_alignment="bottom")
+        head, new = st.columns([3, 1], vertical_alignment="bottom")
         with head:
             page_header(tr("assistant.assistant"), tr("assistant.ask_about_your_business_answers_come"), eyebrow=tr("assistant.forqen"))
         log_notice(services, ctx)

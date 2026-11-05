@@ -6,7 +6,7 @@ import ast
 import re
 from pathlib import Path
 
-_UI_CALLS = {"badge", "_card_head", "_kpi", "sample_notice", "view_only", "html", "markdown", "button", "caption", "checkbox", "code_", "columns_", "dataframe_", "date_input", "download_button", "error", "expander", "file_uploader", "flash", "form_submit_button", "header", "info", "markdown", "metric", "multiselect",
+_UI_CALLS = {"_p", "badge", "_card_head", "_kpi", "sample_notice", "view_only", "html", "markdown", "button", "caption", "checkbox", "code_", "columns_", "dataframe_", "date_input", "download_button", "error", "expander", "file_uploader", "flash", "form_submit_button", "header", "info", "markdown", "metric", "multiselect",
              "notice", "number_input", "page_header", "page_link", "popover", "progress", "radio", "section_title", "select_slider", "selectbox", "slider", "spinner", "subheader", "success", "tabs", "text_area", "text_input", "time_input",
              "title", "toast", "toggle", "warning", "write", "empty_state"}  # fmt: skip
 _ERRORS = re.compile(r"(Error|PossibleDuplicate|Blocked)$")

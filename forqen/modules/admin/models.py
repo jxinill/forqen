@@ -7,7 +7,7 @@ shown in Forqen (pages and template answers, which run locally) but never sent t
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import LANGUAGES, tr
 
 import re
 from dataclasses import dataclass, replace
@@ -90,6 +90,7 @@ class StaffDraft:
     active: bool = True
     member_user_id: str | None = None  # optional link to an app member
     not_on_payroll: bool = False  # not paid through payroll (for example a family member)
+    language: str = ""  # payslips in this language; blank: the business's
 
     def validated(self, today: date | None = None) -> StaffDraft:
         phone = str(self.phone or "").strip()
@@ -99,7 +100,7 @@ class StaffDraft:
             raise ValidationError(tr("admin.models.the_joining_date_cannot_be_in"))
         return replace(self, name=_text(self.name, tr("admin.models.name"), MAX_NAME, required=True),
                        job_title=_text(self.job_title, tr("admin.models.job_title"), MAX_JOB_TITLE), phone=phone,
-                       member_user_id=self.member_user_id or None)  # fmt: skip
+                       member_user_id=self.member_user_id or None, language=self.language if self.language in LANGUAGES else "")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -113,6 +114,7 @@ class Staff:
     member_user_id: str | None
     is_demo: bool
     not_on_payroll: bool = False
+    language: str = ""
 
 
 # ---------------------------------------------------------------------------------------------------- tasks

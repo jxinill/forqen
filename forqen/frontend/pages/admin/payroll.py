@@ -18,6 +18,8 @@ from forqen.models.money import money_view
 from forqen.models.payments import whatsapp_link
 from forqen.models.wording import count_noun
 from forqen.modules.admin.payroll import (
+    UNMARKED_SHOWN,
+    unmarked_groups,
     ADVANCE_NOTE,
     DEFAULT_PRORATION,
     STATUTORY_NOTE,
@@ -112,11 +114,11 @@ def _draft_actions(services: AppServices, ctx: BusinessContext, view: PayrollMon
     if view.unmarked:
         section_title(tr("admin.payroll.days_not_marked", unmarked=len(view.unmarked)))
         st.caption(tr("admin.payroll.draft_figures_count_these_days_and"))
-        per_person: dict[str, list[str]] = {}
-        for name, day in view.unmarked:
-            per_person.setdefault(name, []).append(f"{day:%d}")
-        for name, days in per_person.items():
-            st.markdown(f"**{md(name)}**: {', '.join(days)} {label}")
+        groups = unmarked_groups(view.unmarked)
+        shown = st.container() if len(groups) <= UNMARKED_SHOWN else st.expander(tr("admin.payroll.people_with_days_not_marked", people=sum(len(g[0]) for g in groups)), icon=":material/event_busy:")
+        with shown:
+            for names, days in groups:
+                st.markdown(f"**{md(', '.join(names))}**: {days} {label}")
         if view.blocking and edit and ctx.role is Role.OWNER and st.button(tr("admin.payroll.accept_count_these_days_as_paid"), icon=":material/rule:", key=f"{KEY}_accept"):
             _do(lambda: services.payroll.accept_unmarked(ctx, view.month), tr("admin.payroll.accepted_as_a_stated_assumption_it"))
     if not edit:
@@ -189,7 +191,8 @@ def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -
     people = {x.staff_id or -n: x for n, x in enumerate(view.lines, 1)}
     pick = st.selectbox(tr("admin.payroll.payslip_for"), list(people), format_func=lambda k: str(people[k].staff_name), key=f"{KEY}_slip_{view.month}")
     line = people[pick]
-    pdf = payslip_pdf(line, view.month, ctx.business, view.proration, view.assumption)
+    languages = {s.id: s.language for s in services.admin.staff(ctx)}
+    pdf = payslip_pdf(line, view.month, ctx.business, view.proration, view.assumption, language=languages.get(line.staff_id, ""))
     name = file_name(line, view.month)
     a, b = st.columns([1, 2], vertical_alignment="center")
     a.download_button(tr("admin.payroll.download_payslip"), pdf, file_name=name, mime="application/pdf", icon=":material/download:", key=f"{KEY}_dl_{pick}")

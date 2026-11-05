@@ -13,6 +13,7 @@ import logging
 from collections.abc import Callable
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from forqen.app_factory import AppServices
 from forqen.errors import ForqenError, PermissionDeniedError
@@ -37,6 +38,40 @@ MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales
                                                 "admin": ADMIN_PAGES}  # fmt: skip
 
 
+_OPEN_AT_TOP = """<script>
+const top = () => { for (const id of ["stMain", "stAppScrollToBottomContainer"]) {
+  const box = window.parent.document.querySelector('[data-testid="' + id + '"]'); if (box) box.scrollTop = 0; } };
+top(); setTimeout(top, 300);
+</script>"""
+
+
+def open_at_top(url_path: str) -> bool:
+    """A phone keeps the previous page's scroll position: moving to another page goes back to the top. True when it did."""
+    previous = st.session_state.get("fq_last_page")
+    st.session_state["fq_last_page"] = url_path
+    if previous is None or previous == url_path:
+        return False
+    with st.container(key="fq-open-at-top"):
+        components.html(_OPEN_AT_TOP, height=0)
+    return True
+
+
+def keep_alert_history(services: AppServices, ctx: BusinessContext | None) -> None:
+    """A cleared alert is written to the history as soon as the records change, on whatever page that happened."""
+    if ctx is None:
+        return
+    key = f"fq_alert_stamp_{ctx.business.id}"
+    stamp = services.db.change_stamp()
+    known = st.session_state.get(key)
+    st.session_state[key] = stamp
+    if known is None or known == stamp:
+        return
+    try:
+        services.alerts.view(ctx)
+    except ForqenError:
+        logger.info("The alert history was not updated after a change.", exc_info=True)
+
+
 def guarded(services: AppServices, render: Callable[[], None]) -> None:
     """Render a page, turning errors into friendly messages instead of a crash screen. Records are read once per page
     run (forqen/services/read_cache.py); any write during the run empties that cache."""
@@ -55,11 +90,21 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
                 st.exception(exc)
 
 
+def known_page_paths() -> tuple[str, ...]:
+    """Every address the signed-in app has: without a session they show Sign in, not Streamlit's "Page not found"."""
+    paths = ["home", "assistant", "alerts", "settings", "members", "data", "privacy"]
+    paths += [p.url_path for pages in MODULE_PAGES.values() for p in pages]
+    paths += [spec.key for spec in list_modules() if spec.key not in MODULE_PAGES]
+    return tuple(dict.fromkeys(paths))
+
+
 def build_navigation(services: AppServices, ctx: BusinessContext | None,
                      principal: Principal | None = None) -> dict[str, list[st.Page]]:  # fmt: skip
     def page(render: PageRenderer, title: str, icon: str, url_path: str, *, default: bool = False) -> st.Page:
         def run_page() -> None:
+            open_at_top(url_path)
             guarded(services, lambda: render(services, ctx))
+            keep_alert_history(services, ctx)
 
         return st.Page(run_page, title=str(title), icon=f":material/{icon}:", url_path=url_path, default=default)
 

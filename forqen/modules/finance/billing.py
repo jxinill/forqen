@@ -11,7 +11,7 @@ ROUND_HALF_UP).
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import DEFAULT_LANGUAGE, LANGUAGES, lt, tr
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -209,6 +209,7 @@ class DocDraft:
     terms: str = ""
     order_id: int | None = None
     quotation_id: int | None = None
+    language: str = DEFAULT_LANGUAGE  # what the PDF is written in; the app's own language has nothing to do with it
 
     def validated(self, today: date) -> DocDraft:
         name = " ".join((self.customer_name or "").split())
@@ -220,7 +221,7 @@ class DocDraft:
             raise ValidationError(tr("finance.billing.the_due_date_cannot_be_before") if self.kind is DocKind.INVOICE
                                   else tr("finance.billing.the_quotation_cannot_be_valid_until"))  # fmt: skip
         return DocDraft(self.kind, name, self.doc_date, self.due_date, tuple(self.lines), self.customer_id, (self.notes or "").strip()[:500],
-                        (self.terms or "").strip()[:500], self.order_id, self.quotation_id)  # fmt: skip
+                        (self.terms or "").strip()[:500], self.order_id, self.quotation_id, self.language if self.language in LANGUAGES else DEFAULT_LANGUAGE)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -273,6 +274,7 @@ class BillingDoc:
     converted_kind: str
     converted_id: int | None
     lines: tuple[BillingLine, ...] = field(default=())
+    language: str = DEFAULT_LANGUAGE
 
     def display_status(self, today: date) -> str:
         if self.kind is DocKind.QUOTATION and self.status in (DocStatus.DRAFT, DocStatus.SENT) and self.due_date < today:

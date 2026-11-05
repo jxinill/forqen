@@ -30,7 +30,9 @@ from forqen.models.cells import safe_text
 from forqen.models.money import format_inr, round_half_up
 
 from .ca_pack import AGE_BUCKETS, CHECK_SECTIONS, DISCLAIMER, NOT_RECORDED, AgeingRow, CAPack, RegisterRow, TaxSummary
-from .pdf import ACCENT, BOLD, LINE, MUTED, _fonts, _p
+from forqen.models.pdf_fonts import BOLD
+
+from .pdf import ACCENT, LINE, MUTED, _fonts, _p
 
 # Indian grouping: 1,23,45,678.90. Excel and LibreOffice allow two conditions, so amounts of a crore or more and of a
 # lakh or more get their own sections, and a negative amount gets the mirror format (checked in Excel: -2,99,406.00).
@@ -43,7 +45,7 @@ QUANTITY_FORMAT = "#,##0.###"
 HEADER_FILL = PatternFill("solid", fgColor="E0E7FF")
 BOLD_FONT = Font(bold=True)
 SHEETS = ("Summary", "Sales register", "Purchase register", "GST summary", "Transactions", "Receivables ageing",
-          "Payables ageing", "Stock summary", "Things to check", "Reconciliation")  # fmt: skip
+          "Payables ageing", "Stock summary", "Things to check", "Reconciliation", "Activity")  # fmt: skip
 
 
 def rupees(paise: int) -> Decimal:
@@ -317,6 +319,21 @@ def _checks(s: _Sheet, pack: CAPack) -> None:
         s.next()
 
 
+def _activity(s: _Sheet, pack: CAPack) -> None:
+    """Changes to the records since the period began: what moved a figure, and what came after the period ended."""
+    s.header(["Date", "By", "Change", "Details", "After the period ended"])
+    if not pack.activity:
+        s.text(1, "No changes recorded since the period began.")
+        s.next()
+    for row in pack.activity:
+        s.text(1, row.when)
+        s.text(2, row.who)
+        s.text(3, row.change)
+        s.text(4, row.details)
+        s.text(5, "Yes" if row.after_period else "No")
+        s.next()
+
+
 def _salary_register(s: _Sheet, pack: CAPack) -> None:
     s.text(1, "Finalised payroll of the months in this period. Forqen does not calculate PF, ESI, professional tax or TDS.")
     s.next(2)
@@ -393,6 +410,7 @@ def workbook_bytes(pack: CAPack) -> bytes:
         "Stock summary": (lambda s: _stock(s, pack), (34, 12, 14, 22, 18)),
         "Things to check": (lambda s: _checks(s, pack), (13, 30, 105, 16)),
         "Reconciliation": (lambda s: _reconciliation(s, pack), (34, 20, 18, 22, 14)),
+        "Activity": (lambda s: _activity(s, pack), (13, 22, 32, 90, 18)),
     }  # fmt: skip
     names = list(SHEETS)
     if pack.salary_register is not None:  # only for members who may see pay, and only with payroll in use

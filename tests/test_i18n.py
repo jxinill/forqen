@@ -18,7 +18,7 @@ from forqen import i18n
 from forqen.i18n import guard, review
 
 FORQEN = PROJECT_ROOT / "forqen"
-SKIP = ("demo/", "ai/", "i18n/", "ca_pack_files.py", "/pdf.py", "payslip.py", "data/database.py", "data/seed.py", "config.py", "app_factory.py",
+SKIP = ("demo/", "ai/", "i18n/", "ca_pack_files.py", "data/database.py", "data/seed.py", "config.py", "app_factory.py",
         "assistant/core/contracts.py", "assistant/core/registry.py", "assistant_plugin.py", "metrics/engine.py", "demo_reset.py", "data/backups.py")  # fmt: skip
 ERRORS_ONLY = ("modules/", "services/", "models/", "data/", "assistant/", "data_control.py", "demo_reset.py", "onboarding.py", "samples.py")
 INDIAN_DIGITS = re.compile(r"[०-९૦-૯]")

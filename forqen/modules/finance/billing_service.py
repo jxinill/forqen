@@ -81,7 +81,7 @@ class BillingService:
         clean = draft.validated(self.today())
         customer_id, snapshot = self._customer(ctx, clean)
         clean = DocDraft(clean.kind, clean.customer_name, clean.doc_date, clean.due_date, clean.lines, customer_id, clean.notes, clean.terms,
-                         clean.order_id, clean.quotation_id)  # fmt: skip
+                         clean.order_id, clean.quotation_id, clean.language)  # fmt: skip
         business = ctx.business
         totals = compute_totals(clean.lines, gst_mode(business.gstin, business.state, snapshot[1]))
         saved = self._repo(ctx).save_draft(doc_id, clean, totals, customer=snapshot, user_id=ctx.principal.user.id)
@@ -151,7 +151,7 @@ class BillingService:
         lines = tuple(LineDraft(line.description, line.quantity, line.rate_paise, line.discount_paise, line.gst_rate, line.hsn_sac, line.unit,
                                 line.product_id) for line in quote.lines)  # fmt: skip
         draft = DocDraft(DocKind.INVOICE, quote.customer_name, today, self.due_date(ctx, today), lines, quote.customer_id, quote.notes,
-                         quote.terms, quotation_id=quote.id)  # fmt: skip
+                         quote.terms, quotation_id=quote.id, language=quote.language)  # fmt: skip
         invoice_id = self.save_draft(ctx, draft)
         number = self.issue_invoice(ctx, invoice_id)
         self._repo(ctx).set_converted(quote.id, "invoice", invoice_id)

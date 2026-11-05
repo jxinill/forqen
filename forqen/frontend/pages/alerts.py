@@ -45,15 +45,14 @@ def _card(services: AppServices, ctx: BusinessContext, alert: Alert, *, compact:
         if compact:
             page_link(url_path, label, ":material/arrow_forward:")
             return
-        act, a, b, c = st.columns([2.2, 1, 1, 1.4], vertical_alignment="center")
-        with act:
-            page_link(url_path, label, ":material/arrow_forward:")
-            _price_settings(services, ctx, alert)
-        for col, (_, days) in zip((a, b), SNOOZE_DAYS.items(), strict=True):
+        page_link(url_path, label, ":material/arrow_forward:")
+        _price_settings(services, ctx, alert)
+        row = st.container(horizontal=True, wrap=True, gap="small", key=f"{KEY}_actions_{abs(hash(alert.key))}")
+        for _, days in SNOOZE_DAYS.items():
             text = tr("alerts.snooze_1_day") if days == 1 else tr("alerts.snooze_1_week")
-            if col.button(tr("alerts.snooze", text=text), key=f"{KEY}_snooze{days}_{alert.key}", icon=":material/snooze:"):
+            if row.button(tr("alerts.snooze", text=text), key=f"{KEY}_snooze{days}_{alert.key}", icon=":material/snooze:"):
                 _act(lambda d=days: services.alerts.snooze(ctx, alert.key, d), tr("alerts.snoozed_for", text=text))
-        if c.button(tr("alerts.dismiss_until_it_changes"), key=f"{KEY}_dismiss_{alert.key}", icon=":material/notifications_off:",
+        if row.button(tr("alerts.dismiss_until_it_changes"), key=f"{KEY}_dismiss_{alert.key}", icon=":material/notifications_off:",
                     help=tr("alerts.hidden_until_it_gets_worse_another")):  # fmt: skip
             _act(lambda: services.alerts.dismiss(ctx, alert.key), tr("alerts.dismissed_until_it_changes"))
 

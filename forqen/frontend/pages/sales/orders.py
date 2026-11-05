@@ -11,6 +11,7 @@ from forqen.app_factory import AppServices
 from forqen.errors import ForqenError, PossibleDuplicate
 from forqen.models.parties import name_key
 from forqen.modules.sales.models import Channel, OrderStatus
+from forqen.models.wording import quantity_noun
 from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, page_header
@@ -113,7 +114,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     order = labels[picked]
     st.html(badge(order.status.label, "primary" if order.is_booked else "neutral") + " " + badge(order.channel.label, "neutral"))
     if order.has_lines:
-        st.dataframe(pd.DataFrame([{"#": line.line_no, tr("sales.orders.product"): line.product_name, tr("sales.orders.quantity"): f"{quantity(line.quantity)} {line.unit.label}",
+        st.dataframe(pd.DataFrame([{"#": line.line_no, tr("sales.orders.product"): line.product_name, tr("sales.orders.quantity"): quantity_noun(quantity(line.quantity), line.unit.label),
                                     tr("sales.orders.unit_price"): money(line.unit_price_paise), tr("sales.orders.line_total"): money(line.line_total_paise)}
                                    for line in order.lines]), hide_index=True, width="stretch")  # fmt: skip
         st.caption(tr("sales.orders.order_total_sum_of_the_line", total_paise=money(order.total_paise)))

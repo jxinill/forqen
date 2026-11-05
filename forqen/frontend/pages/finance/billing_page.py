@@ -4,7 +4,9 @@ forqen/modules/finance/billing.py and billing_service.py."""
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.models.wording import quantity_noun
+
+from forqen.i18n import LANGUAGES, lt, tr
 
 from datetime import timedelta
 from decimal import Decimal
@@ -100,12 +102,15 @@ def _editor(services: AppServices, ctx: BusinessContext, kind: DocKind, *, doc: 
         notes = st.text_area(tr("finance.billing_page.notes_on_this") + kind.label.lower() + tr("common.optional_suffix"), value=doc.notes if doc else "", max_chars=500, height=68,
                              key=f"{key}_notes")  # fmt: skip
         terms = st.text_input(tr("finance.billing_page.terms_optional"), value=doc.terms if doc else "", max_chars=300, key=f"{key}_terms")
+        codes = list(LANGUAGES)
+        language = st.selectbox(tr("finance.billing_page.document_language"), codes, index=codes.index(doc.language) if doc and doc.language in codes else 0,
+                                format_func=lambda code: str(LANGUAGES[code]), key=f"{key}_language")  # fmt: skip
         a, b = st.columns([1, 4])
         save = a.form_submit_button(tr("finance.billing_page.save_draft"), type="primary")
         b.form_submit_button(tr("finance.billing_page.update_totals"))
     try:
         lines = _lines_from(frame, gst)
-        draft = DocDraft(kind, customer or "", doc_date, due, tuple(lines), notes=notes, terms=terms, order_id=order.id if order else None)
+        draft = DocDraft(kind, customer or "", doc_date, due, tuple(lines), notes=notes, terms=terms, order_id=order.id if order else None, language=language)
         totals = services.billing.preview(ctx, draft) if lines else None
     except (ForqenError, ValueError) as exc:
         st.warning(getattr(exc, "user_message", str(exc)), icon=":material/warning:")
@@ -140,7 +145,7 @@ def _lines_table(doc: BillingDoc) -> None:
     gst = doc.gst_mode is not GstMode.NONE
     with money_view(ln.amount_paise for ln in doc.lines):
         rows = [{"#": ln.line_no, tr("finance.billing_page.description"): ln.description, **({tr("finance.billing_page.hsn_sac"): ln.hsn_sac} if gst else {}),
-                 tr("finance.billing_page.qty"): f"{format(ln.quantity.normalize(), 'f')} {ln.unit}".strip(), tr("finance.billing_page.rate"): money(ln.rate_paise, 2),
+                 tr("finance.billing_page.qty"): quantity_noun(format(ln.quantity.normalize(), 'f'), ln.unit), tr("finance.billing_page.rate"): money(ln.rate_paise, 2),
                  tr("finance.billing_page.discount"): money(ln.discount_paise, 2) if ln.discount_paise else "",
                  **({tr("finance.billing_page.gst"): format(ln.gst_rate.normalize(), "f")} if gst else {}), tr("finance.billing_page.amount"): money(ln.taxable_paise, 2)}
                 for ln in doc.lines]  # fmt: skip
@@ -274,7 +279,8 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
     ids = [d.id for d in docs]
     selected_key = f"{KEY}_{kind}_selected"
     selected = st.session_state.get(selected_key)
-    labels = [f"{d.number or tr("finance.billing_page.draft")} · {d.customer_name} · {money(d.total_paise, 2)}" for d in docs]
+    with money_view(d.total_paise for d in docs):  # the same figures as the table above
+        labels = [f"{d.number or tr("finance.billing_page.draft")} · {d.customer_name} · {money(d.total_paise)}" for d in docs]
     # The labels are part of the key so a new number or status shows at once; the choice itself is kept in selected_key.
     pick = st.selectbox(tr("finance.billing_page.open", value=tr("finance.billing_page.an_invoice") if kind is DocKind.INVOICE else tr("finance.billing_page.a_quotation")), range(len(docs)), index=ids.index(selected) if selected in ids else 0,
                         format_func=lambda n: str(labels[n]), key=f"{KEY}_{kind}_pick_{abs(hash(tuple(labels)))}")  # fmt: skip

@@ -99,6 +99,10 @@
 "status": "to review",
 "text": "ઇન્વાઇટ કોડથી જોડાઓ"
 },
+"account.language": {
+"status": "to review",
+"text": "ભાષા"
+},
 "account.my_account": {
 "status": "to review",
 "text": "મારું અકાઉન્ટ"
@@ -134,6 +138,10 @@
 "account.sign_in_to_forqen": {
 "status": "to review",
 "text": "Forqenમાં સાઇન ઇન કરો"
+},
+"account.sign_in_to_open_that_page": {
+"status": "to review",
+"text": "તે પેજ ખોલવા સાઇન ઇન કરો."
 },
 "account.start_a_new_business": {
 "status": "to review",
@@ -1091,6 +1099,10 @@
 "status": "to review",
 "text": "લોકો"
 },
+"admin.payroll.people_with_days_not_marked": {
+"status": "to review",
+"text": "{people} લોકોના દિવસ માર્ક નથી"
+},
 "admin.payroll.per_month": {
 "status": "to review",
 "text": "{monthly_paise} મહિને"
@@ -1695,6 +1707,10 @@
 "status": "to review",
 "text": "એપ મેમ્બર (ઇચ્છો તો)"
 },
+"admin.staff.business_default_language": {
+"status": "to review",
+"text": "બિઝનેસની ડિફોલ્ટ ({name})"
+},
 "admin.staff.delete_this_record_their_tasks_stay": {
 "status": "to review",
 "text": "આ રેકોર્ડ કાઢવો છે? તેમનાં કામ રહેશે, કોઈના નામ વગર. હિસ્ટ્રી રાખવી હોય તો ઇનએક્ટિવ કરો."
@@ -1762,6 +1778,10 @@
 "admin.staff.open_tasks": {
 "status": "to review",
 "text": "ખુલ્લાં કામ"
+},
+"admin.staff.payslip_language": {
+"status": "to review",
+"text": "પગાર સ્લિપની ભાષા"
 },
 "admin.staff.phone": {
 "status": "to review",
@@ -4339,6 +4359,10 @@
 "status": "to review",
 "text": "છૂટ (રૂપિયા)"
 },
+"finance.billing_page.document_language": {
+"status": "to review",
+"text": "આ દસ્તાવેજની ભાષા"
+},
 "finance.billing_page.download_pdf": {
 "status": "to review",
 "text": "PDF ડાઉનલોડ કરો"
@@ -5902,6 +5926,10 @@
 "finance.common.share": {
 "status": "to review",
 "text": "હિસ્સો"
+},
+"finance.common.sharing_not_supported": {
+"status": "to review",
+"text": "અહીં ફાઇલ શેર થઈ શકતી નથી: ડાઉનલોડ બટન વાપરો."
 },
 "finance.common.suggested_payment_links": {
 "status": "to review",
@@ -15865,11 +15893,11 @@
 },
 "models.words.and_paise": {
 "status": "to review",
-"text": " and {p} Paise"
+"text": " અને {p} પૈસા"
 },
 "models.words.crore": {
 "status": "to review",
-"text": "{crore} Crore"
+"text": "{crore} કરોડ"
 },
 "models.words.eight": {
 "status": "to review",
@@ -15913,15 +15941,15 @@
 },
 "models.words.hundred": {
 "status": "to review",
-"text": "{ONES} Hundred"
+"text": "{ONES} સો"
 },
 "models.words.lakh": {
 "status": "to review",
-"text": "{lakh} Lakh"
+"text": "{lakh} લાખ"
 },
 "models.words.minus": {
 "status": "to review",
-"text": "Minus"
+"text": "માઇનસ "
 },
 "models.words.nine": {
 "status": "to review",
@@ -15941,11 +15969,11 @@
 },
 "models.words.only": {
 "status": "to review",
-"text": " Only"
+"text": " પૂરા"
 },
 "models.words.rupees": {
 "status": "to review",
-"text": "Rupees {rupees}"
+"text": "રૂપિયા {rupees}"
 },
 "models.words.seven": {
 "status": "to review",
@@ -15985,7 +16013,7 @@
 },
 "models.words.thousand": {
 "status": "to review",
-"text": "{thousand} Thousand"
+"text": "{thousand} હજાર"
 },
 "models.words.three": {
 "status": "to review",
@@ -16005,7 +16033,7 @@
 },
 "models.words.zero": {
 "status": "to review",
-"text": "Zero"
+"text": "શૂન્ય"
 },
 "module_overview.activity_log_for_every_change": {
 "status": "to review",
@@ -16166,6 +16194,230 @@
 "onboarding.upload_a_statement_pdf_or_a": {
 "status": "to review",
 "text": "સ્ટેટમેન્ટ (PDF) કે આવક અને ખર્ચની CSV કે Excel ફાઇલ અપલોડ કરો."
+},
+"payslip.addition": {
+"status": "to review",
+"text": "ઉમેરો: {label}"
+},
+"payslip.advance_balance": {
+"status": "to review",
+"text": "બાકી એડવાન્સ: {amount}"
+},
+"payslip.advance_recovered": {
+"status": "to review",
+"text": "એડવાન્સની વસૂલાત"
+},
+"payslip.deduction": {
+"status": "to review",
+"text": "કપાત: {label}"
+},
+"payslip.for_month": {
+"status": "to review",
+"text": "{month} ની પગાર સ્લિપ"
+},
+"payslip.gross_pay": {
+"status": "to review",
+"text": "કુલ પગાર"
+},
+"payslip.how_days_are_counted": {
+"status": "to review",
+"text": "દિવસ કેવી રીતે ગણ્યા"
+},
+"payslip.job_title": {
+"status": "to review",
+"text": "હોદ્દો"
+},
+"payslip.name": {
+"status": "to review",
+"text": "નામ"
+},
+"payslip.net_pay": {
+"status": "to review",
+"text": "હાથમાં પગાર"
+},
+"payslip.not_paid_yet": {
+"status": "to review",
+"text": "હજી પેમેન્ટ થયું નથી"
+},
+"payslip.not_recorded": {
+"status": "to review",
+"text": "નોંધાયું નથી"
+},
+"payslip.paid_days": {
+"status": "to review",
+"text": "પગારના દિવસ"
+},
+"payslip.pay": {
+"status": "to review",
+"text": "પગાર"
+},
+"payslip.payment_date": {
+"status": "to review",
+"text": "પેમેન્ટની તારીખ"
+},
+"payslip.payment_method": {
+"status": "to review",
+"text": "પેમેન્ટની રીત"
+},
+"payslip.prepared_by": {
+"status": "to review",
+"text": "Forqen એ બિઝનેસના પોતાના રેકોર્ડમાંથી બનાવ્યું."
+},
+"payslip.rule_daily": {
+"status": "to review",
+"text": "રોજનું વેતન: કામના દરેક દિવસનું પેમેન્ટ; અડધા દિવસનું અડધું વેતન."
+},
+"payslip.rule_monthly": {
+"status": "to review",
+"text": "મહિનાનો પગાર, {proration} પ્રમાણે."
+},
+"pdf.account_name": {
+"status": "to review",
+"text": "ખાતાનું નામ"
+},
+"pdf.account_number": {
+"status": "to review",
+"text": "ખાતા નંબર"
+},
+"pdf.amount": {
+"status": "to review",
+"text": "રકમ"
+},
+"pdf.amount_due": {
+"status": "to review",
+"text": "ચૂકવવાની રકમ"
+},
+"pdf.amount_in_words": {
+"status": "to review",
+"text": "રકમ શબ્દોમાં: {words}"
+},
+"pdf.bank": {
+"status": "to review",
+"text": "બેંક"
+},
+"pdf.bill_to": {
+"status": "to review",
+"text": "બિલ કોના નામે"
+},
+"pdf.cancelled_mark": {
+"status": "to review",
+"text": " · રદ"
+},
+"pdf.cancelled_reason": {
+"status": "to review",
+"text": "રદ: {reason}"
+},
+"pdf.date": {
+"status": "to review",
+"text": "તારીખ: {day}"
+},
+"pdf.description": {
+"status": "to review",
+"text": "વિગત"
+},
+"pdf.discount": {
+"status": "to review",
+"text": "છૂટ"
+},
+"pdf.draft_mark": {
+"status": "to review",
+"text": " · ડ્રાફ્ટ"
+},
+"pdf.due": {
+"status": "to review",
+"text": "ડ્યૂ ડેટ: {day}"
+},
+"pdf.gst_rate": {
+"status": "to review",
+"text": "GST દર"
+},
+"pdf.invoice": {
+"status": "to review",
+"text": "ઇન્વોઇસ"
+},
+"pdf.not_yet_numbered": {
+"status": "to review",
+"text": "હજી નંબર નથી"
+},
+"pdf.notes": {
+"status": "to review",
+"text": "નોંધ"
+},
+"pdf.number": {
+"status": "to review",
+"text": "નંબર {number}"
+},
+"pdf.payment": {
+"status": "to review",
+"text": "પેમેન્ટ"
+},
+"pdf.payment_terms": {
+"status": "to review",
+"text": "પેમેન્ટની શરત: {day} સુધી"
+},
+"pdf.payment_terms_days": {
+"status": "to review",
+"text": " ({days} દિવસ)"
+},
+"pdf.place_of_supply": {
+"status": "to review",
+"text": "સપ્લાયનું સ્થળ"
+},
+"pdf.prepared_for": {
+"status": "to review",
+"text": "કોના માટે"
+},
+"pdf.qty": {
+"status": "to review",
+"text": "જથ્થો"
+},
+"pdf.quotation": {
+"status": "to review",
+"text": "ક્વોટેશન"
+},
+"pdf.rate": {
+"status": "to review",
+"text": "ભાવ"
+},
+"pdf.scan_to_pay": {
+"status": "to review",
+"text": "{amount} ચૂકવવા સ્કેન કરો"
+},
+"pdf.subtotal": {
+"status": "to review",
+"text": "પેટા સરવાળો"
+},
+"pdf.tax_breakdown": {
+"status": "to review",
+"text": "ટેક્સની વહેંચણી"
+},
+"pdf.tax_invoice": {
+"status": "to review",
+"text": "ટેક્સ ઇન્વોઇસ"
+},
+"pdf.taxable": {
+"status": "to review",
+"text": "ટેક્સપાત્ર"
+},
+"pdf.taxable_value": {
+"status": "to review",
+"text": "ટેક્સપાત્ર રકમ"
+},
+"pdf.terms": {
+"status": "to review",
+"text": "શરતો"
+},
+"pdf.total": {
+"status": "to review",
+"text": "કુલ"
+},
+"pdf.total_tax": {
+"status": "to review",
+"text": "કુલ ટેક્સ"
+},
+"pdf.valid_until": {
+"status": "to review",
+"text": "{day} સુધી માન્ય"
 },
 "privacy.ai_explanations_are_off_for_no": {
 "status": "to review",
@@ -17655,9 +17907,25 @@
 "status": "to review",
 "text": "{SAMPLE_KEEPS} {action} માટે સાઇડબારમાંથી તમારા બિઝનેસ પર જાઓ."
 },
+"samples.about_restaurant": {
+"status": "to review",
+"text": "બેંગલુરુનું ડિલિવરીવાળું રેસ્ટોરન્ટ"
+},
+"samples.about_traders": {
+"status": "to review",
+"text": "પુણેનો ઇલેક્ટ્રિકલ સામાનનો હોલસેલર"
+},
 "samples.choose_a_sample_business_traders_or": {
 "status": "to review",
 "text": "નમૂનાનો બિઝનેસ પસંદ કરો: ટ્રેડર કે રેસ્ટોરન્ટ."
+},
+"samples.restaurant": {
+"status": "to review",
+"text": "રેસ્ટોરન્ટ"
+},
+"samples.traders": {
+"status": "to review",
+"text": "ટ્રેડર"
 },
 "services.accounts.a_business_must_keep_at_least": {
 "status": "to review",
@@ -18579,6 +18847,218 @@
 "status": "to review",
 "text": "Forqen શરૂ થઈ રહ્યું છે…"
 },
+"tool.admin.get_absences": {
+"status": "to review",
+"text": "ગેરહાજરી"
+},
+"tool.admin.get_advances_total": {
+"status": "to review",
+"text": "આપેલા એડવાન્સ"
+},
+"tool.admin.get_attendance_rate": {
+"status": "to review",
+"text": "હાજરી"
+},
+"tool.admin.get_overdue_tasks": {
+"status": "to review",
+"text": "મોડાં કામ"
+},
+"tool.admin.get_salary_bill": {
+"status": "to review",
+"text": "પગારનું બિલ"
+},
+"tool.admin.get_staff_summary": {
+"status": "to review",
+"text": "સ્ટાફ"
+},
+"tool.admin.get_tasks_summary": {
+"status": "to review",
+"text": "કામ"
+},
+"tool.admin.get_upcoming_reminders": {
+"status": "to review",
+"text": "આવનારાં રિમાઇન્ડર"
+},
+"tool.alerts.get_active_alerts": {
+"status": "to review",
+"text": "ચાલુ અલર્ટ"
+},
+"tool.finance.calculate_metric": {
+"status": "to review",
+"text": "ગણેલું મેટ્રિક"
+},
+"tool.finance.compare_periods": {
+"status": "to review",
+"text": "બે સમયની સરખામણી (Finance)"
+},
+"tool.finance.find_unusual_transactions": {
+"status": "to review",
+"text": "અસામાન્ય વ્યવહાર"
+},
+"tool.finance.get_advertising_performance": {
+"status": "to review",
+"text": "જાહેરાતનાં પરિણામ"
+},
+"tool.finance.get_billing_status": {
+"status": "to review",
+"text": "ઓર્ડર સામે ઇન્વોઇસ"
+},
+"tool.finance.get_bills_due": {
+"status": "to review",
+"text": "ડ્યૂ બિલ"
+},
+"tool.finance.get_ca_pack_link": {
+"status": "to review",
+"text": "CA પેક"
+},
+"tool.finance.get_cash_forecast": {
+"status": "to review",
+"text": "કેશ ફોરકાસ્ટ"
+},
+"tool.finance.get_cash_position": {
+"status": "to review",
+"text": "કેશની સ્થિતિ"
+},
+"tool.finance.get_data_coverage": {
+"status": "to review",
+"text": "કયા રેકોર્ડ છે"
+},
+"tool.finance.get_expense_breakdown": {
+"status": "to review",
+"text": "ખર્ચની વહેંચણી"
+},
+"tool.finance.get_financial_insights": {
+"status": "to review",
+"text": "ફાઇનાન્સ ઇનસાઇટ"
+},
+"tool.finance.get_financial_summary": {
+"status": "to review",
+"text": "ફાઇનાન્સનો સાર"
+},
+"tool.finance.get_followup_list": {
+"status": "to review",
+"text": "કોને ફોલો અપ કરવાનું છે"
+},
+"tool.finance.get_invoices_issued": {
+"status": "to review",
+"text": "જારી ઇન્વોઇસ"
+},
+"tool.finance.get_monthly_trend": {
+"status": "to review",
+"text": "મહિનાનો ટ્રેન્ડ"
+},
+"tool.finance.get_open_quotations": {
+"status": "to review",
+"text": "ખુલ્લાં ક્વોટેશન"
+},
+"tool.finance.get_payables": {
+"status": "to review",
+"text": "સપ્લાયરને આપવાનું બાકી"
+},
+"tool.finance.get_payment_behaviour": {
+"status": "to review",
+"text": "ગ્રાહકો કેવી રીતે પેમેન્ટ કરે છે"
+},
+"tool.finance.get_projected_balance": {
+"status": "to review",
+"text": "અંદાજિત બેલેન્સ"
+},
+"tool.finance.get_receivables": {
+"status": "to review",
+"text": "ગ્રાહકો પાસે બાકી"
+},
+"tool.finance.get_reported_statements": {
+"status": "to review",
+"text": "સ્ટેટમેન્ટના આંકડા"
+},
+"tool.finance.get_revenue_breakdown": {
+"status": "to review",
+"text": "આવકની વહેંચણી"
+},
+"tool.insights.explain_booked_vs_received": {
+"status": "to review",
+"text": "બુક વેચાણ અને મળેલા પૈસા"
+},
+"tool.inventory.get_count_variances": {
+"status": "to review",
+"text": "સ્ટોક ગણતરીનો ફરક"
+},
+"tool.inventory.get_expiring_stock": {
+"status": "to review",
+"text": "એક્સપાયર થતો સ્ટોક"
+},
+"tool.inventory.get_low_stock": {
+"status": "to review",
+"text": "ઓછો સ્ટોક"
+},
+"tool.inventory.get_price_changes": {
+"status": "to review",
+"text": "સપ્લાયરના ભાવમાં ફેરફાર"
+},
+"tool.inventory.get_product_stock": {
+"status": "to review",
+"text": "એક પ્રોડક્ટનો સ્ટોક"
+},
+"tool.inventory.get_purchases_summary": {
+"status": "to review",
+"text": "ખરીદીનો સાર"
+},
+"tool.inventory.get_slow_moving": {
+"status": "to review",
+"text": "ધીમો ચાલતો સ્ટોક"
+},
+"tool.inventory.get_stock_summary": {
+"status": "to review",
+"text": "સ્ટોકનો સાર"
+},
+"tool.inventory.get_supplier_comparison": {
+"status": "to review",
+"text": "સપ્લાયરની સરખામણી"
+},
+"tool.inventory.get_usage": {
+"status": "to review",
+"text": "વપરાયેલો સ્ટોક"
+},
+"tool.profitstock.explain_loss_with_stock": {
+"status": "to review",
+"text": "સ્ટોકથી સમજાયેલું નુકસાન"
+},
+"tool.sales.compare_periods": {
+"status": "to review",
+"text": "બે સમયની સરખામણી (Sales)"
+},
+"tool.sales.get_lapsed_customers": {
+"status": "to review",
+"text": "ખરીદવાનું બંધ કરનારા ગ્રાહક"
+},
+"tool.sales.get_product_performance": {
+"status": "to review",
+"text": "એક પ્રોડક્ટનું વેચાણ"
+},
+"tool.sales.get_sales_by_channel": {
+"status": "to review",
+"text": "ચેનલ પ્રમાણે વેચાણ"
+},
+"tool.sales.get_sales_by_weekday": {
+"status": "to review",
+"text": "અઠવાડિયાના દિવસ પ્રમાણે વેચાણ"
+},
+"tool.sales.get_sales_summary": {
+"status": "to review",
+"text": "વેચાણનો સાર"
+},
+"tool.sales.get_sales_trend": {
+"status": "to review",
+"text": "વેચાણનો ટ્રેન્ડ"
+},
+"tool.sales.get_top_customers": {
+"status": "to review",
+"text": "સૌથી મોટા ગ્રાહક"
+},
+"tool.sales.get_top_products": {
+"status": "to review",
+"text": "સૌથી વધુ વેચાતી પ્રોડક્ટ"
+},
 "tool_note.00": {
 "status": "to review",
 "text": "કોઈ પ્રોડક્ટ એક્સપાયરી ટ્રેક કરતી નથી."
@@ -18646,6 +19126,58 @@
 "tool_note.16": {
 "status": "to review",
 "text": "હજી કોઈ સ્ટાફ, કામ કે રિમાઇન્ડર ઉમેરાયાં નથી."
+},
+"units.bag": {
+"status": "to review",
+"text": "બેગ"
+},
+"units.box": {
+"status": "to review",
+"text": "બોક્સ"
+},
+"units.dozen": {
+"status": "to review",
+"text": "ડઝન"
+},
+"units.g": {
+"status": "to review",
+"text": "ગ્રામ"
+},
+"units.kg": {
+"status": "to review",
+"text": "કિલો"
+},
+"units.litre": {
+"status": "to review",
+"text": "લિટર"
+},
+"units.metre": {
+"status": "to review",
+"text": "મીટર"
+},
+"units.ml": {
+"status": "to review",
+"text": "ml"
+},
+"units.pack": {
+"status": "to review",
+"text": "પેક"
+},
+"units.piece": {
+"status": "to review",
+"text": "પીસ"
+},
+"units.plate": {
+"status": "to review",
+"text": "પ્લેટ"
+},
+"units.roll": {
+"status": "to review",
+"text": "રોલ"
+},
+"units.set": {
+"status": "to review",
+"text": "સેટ"
 },
 "whatsapp.invoice.closing": {
 "status": "written earlier",

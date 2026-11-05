@@ -10,6 +10,8 @@ import base64
 import json
 from datetime import date
 
+from html import escape
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -180,8 +182,9 @@ def share_file_button(data: bytes, file_name: str, mime: str, label: str = lt("f
     encoded = base64.b64encode(data).decode()
     name, kind = json.dumps(file_name), json.dumps(mime)
     components.html(f"""
-<button id="share" style="font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #4338CA;background:#1B1D3F;color:#E0E7FF;cursor:pointer">
-{label}</button><span id="msg" style="font:12px sans-serif;color:#9CA3AF;margin-left:8px"></span>
+<style>html, body {{ margin: 0; padding: 0; background: transparent; }}</style>
+<button id="share" style="font:14px 'Inter','Noto Sans Devanagari','Noto Sans Gujarati',sans-serif;height:40px;padding:0 14px;border-radius:8px;border:1px solid #4338CA;background:#1B1D3F;color:#E0E7FF;cursor:pointer">
+{escape(str(label))}</button><span id="msg" style="font:12px sans-serif;color:#9CA3AF;margin-left:8px"></span>
 <script>
 document.getElementById("share").onclick = async () => {{
   const bytes = Uint8Array.from(atob("{encoded}"), c => c.charCodeAt(0));
@@ -189,7 +192,7 @@ document.getElementById("share").onclick = async () => {{
   if (navigator.canShare && navigator.canShare({{files: [file]}})) {{
     try {{ await navigator.share({{files: [file], title: {name}}}); return; }} catch (e) {{ if (e.name === "AbortError") return; }}
   }}
-  document.getElementById("msg").textContent = "Sharing files is not supported here: use the download button.";
+  document.getElementById("msg").textContent = {json.dumps(tr("finance.common.sharing_not_supported"))};
 }};
 </script>""", height=48)
 

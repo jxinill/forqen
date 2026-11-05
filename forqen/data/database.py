@@ -1309,6 +1309,13 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE businesses ADD COLUMN default_language TEXT NOT NULL DEFAULT 'en'",
         ),
     ),
+    (
+        31,
+        (  # Printed documents in a language: payslips by the staff member's (blank: the business's), invoices and quotations their own.
+            "ALTER TABLE admin_staff ADD COLUMN language TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE finance_billing_docs ADD COLUMN language TEXT NOT NULL DEFAULT 'en'",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

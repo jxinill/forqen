@@ -5,7 +5,7 @@ as reference, plus the UPI ID written out. Fonts: Noto Sans (static/fonts), whic
 
 from __future__ import annotations
 
-from forqen.i18n import in_english
+from forqen.i18n import in_language, tr
 
 import io
 from decimal import Decimal
@@ -15,14 +15,14 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-from xml.sax.saxutils import escape
 
 from forqen.models.business import BusinessProfile
-from forqen.models.pdf_fonts import BOLD, FONT, register_fonts
+from forqen.models.dates import long_date
+from forqen.models.pdf_fonts import pdf_language, pdf_paragraph, register_fonts
+from forqen.models.wording import quantity_noun
 from forqen.models.money import format_inr
 from forqen.models.payments import upi_link
 from forqen.models.words import rupees_in_words
@@ -33,12 +33,8 @@ INK, MUTED, LINE, ACCENT = colors.HexColor("#111827"), colors.HexColor("#4B5563"
 _fonts = register_fonts
 
 
-def _style(size: float = 9, *, bold: bool = False, color=INK, align=0, leading: float | None = None) -> ParagraphStyle:
-    return ParagraphStyle("s", fontName=BOLD if bold else FONT, fontSize=size, leading=leading or size * 1.35, textColor=color, alignment=align)
-
-
-def _p(text: str, **kw) -> Paragraph:
-    return Paragraph(escape(text).replace("\n", "<br/>"), _style(**kw))
+def _p(text: str, *, size: float = 9, bold: bool = False, color=INK, align: int = 0) -> Paragraph:
+    return pdf_paragraph(text, size=size, bold=bold, color=color, align=align)
 
 
 def _money(paise: int) -> str:
@@ -55,11 +51,16 @@ def upi_qr_payload(business: BusinessProfile, doc: BillingDoc, amount_paise: int
     return upi_link(business.upi_id, business.payment_name, amount_paise, f"Invoice {doc.number}")
 
 
-@in_english
 def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None = None, amount_due_paise: int | None = None) -> bytes:
+    """In the document's own language, whatever language the person making it uses."""
     _fonts()
+    with in_language(pdf_language(doc.language)):
+        return _render(doc, business, logo, amount_due_paise)
+
+
+def _render(doc: BillingDoc, business: BusinessProfile, logo: bytes | None, amount_due_paise: int | None) -> bytes:
     buffer = io.BytesIO()
-    title = ("Tax invoice" if doc.gst_mode is not GstMode.NONE else "Invoice") if doc.kind is DocKind.INVOICE else "Quotation"
+    title = (tr("pdf.tax_invoice") if doc.gst_mode is not GstMode.NONE else tr("pdf.invoice")) if doc.kind is DocKind.INVOICE else tr("pdf.quotation")
     pdf = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm, bottomMargin=14 * mm,
                             title=f"{title} {doc.number or 'draft'}", author=business.invoice_name)  # fmt: skip
     width = A4[0] - 32 * mm
@@ -79,19 +80,19 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
             left.append(_p(text, size=8.5, color=MUTED))
     if business.gstin:
         left.append(_p(f"GSTIN: {business.gstin}", size=8.5, color=MUTED))
-    status = " · CANCELLED" if doc.status is DocStatus.CANCELLED else (" · DRAFT" if doc.status is DocStatus.DRAFT else "")
-    right = [_p(title.upper() + status, size=14, bold=True, color=colors.HexColor("#B91C1C") if status == " · CANCELLED" else ACCENT, align=TA_RIGHT),
-             _p(f"No. {doc.number}" if doc.number else "Not yet numbered", size=9, bold=True, align=TA_RIGHT),
-             _p(f"Date: {doc.doc_date:%d %b %Y}", size=8.5, align=TA_RIGHT),
-             _p(("Due: " if doc.kind is DocKind.INVOICE else "Valid until: ") + f"{doc.due_date:%d %b %Y}", size=8.5, align=TA_RIGHT)]  # fmt: skip
+    status = tr("pdf.cancelled_mark") if doc.status is DocStatus.CANCELLED else (tr("pdf.draft_mark") if doc.status is DocStatus.DRAFT else "")
+    right = [_p(title.upper() + status, size=14, bold=True, color=colors.HexColor("#B91C1C") if doc.status is DocStatus.CANCELLED else ACCENT, align=TA_RIGHT),
+             _p(tr("pdf.number", number=doc.number) if doc.number else tr("pdf.not_yet_numbered"), size=9, bold=True, align=TA_RIGHT),
+             _p(tr("pdf.date", day=long_date(doc.doc_date)), size=8.5, align=TA_RIGHT),
+             _p(tr("pdf.due" if doc.kind is DocKind.INVOICE else "pdf.valid_until", day=long_date(doc.due_date)), size=8.5, align=TA_RIGHT)]  # fmt: skip
     if doc.status is DocStatus.CANCELLED and doc.cancel_reason:
-        right.append(_p(f"Cancelled: {doc.cancel_reason}", size=8, color=MUTED, align=TA_RIGHT))
+        right.append(_p(tr("pdf.cancelled_reason", reason=doc.cancel_reason), size=8, color=MUTED, align=TA_RIGHT))
     header = Table([[left, right]], colWidths=[width * 0.6, width * 0.4])
     header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
     story += [header, Spacer(1, 6 * mm)]
 
     # ---- customer
-    bill_to = [_p("Bill to" if doc.kind is DocKind.INVOICE else "Prepared for", size=8, bold=True, color=MUTED), _p(doc.customer_name, size=10, bold=True)]
+    bill_to = [_p(tr("pdf.bill_to") if doc.kind is DocKind.INVOICE else tr("pdf.prepared_for"), size=8, bold=True, color=MUTED), _p(doc.customer_name, size=10, bold=True)]
     for text in (doc.customer_address, doc.customer_state):
         if text:
             bill_to.append(_p(text, size=8.5))
@@ -99,7 +100,7 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
         bill_to.append(_p(f"GSTIN: {doc.customer_gstin}", size=8.5))
     supply = []
     if doc.gst_mode is not GstMode.NONE:
-        supply = [_p("Place of supply", size=8, bold=True, color=MUTED), _p(doc.customer_state or business.state, size=9),
+        supply = [_p(tr("pdf.place_of_supply"), size=8, bold=True, color=MUTED), _p(doc.customer_state or business.state, size=9),
                   _p(doc.gst_mode.label, size=8, color=MUTED)]  # fmt: skip
     party = Table([[bill_to, supply]], colWidths=[width * 0.6, width * 0.4])
     party.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("BOX", (0, 0), (-1, -1), 0, colors.white)]))
@@ -107,11 +108,11 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
 
     # ---- lines
     gst = doc.gst_mode is not GstMode.NONE
-    head = ["#", "Description", "Qty", "Rate", "Discount"] + (["Taxable", "GST"] if gst else []) + ["Amount"]
+    head = ["#", tr("pdf.description"), tr("pdf.qty"), tr("pdf.rate"), tr("pdf.discount")] + ([tr("pdf.taxable"), "GST"] if gst else []) + [tr("pdf.amount")]
     rows = [[_p(h, size=8, bold=True, color=colors.white, align=TA_RIGHT if i >= 2 else 0) for i, h in enumerate(head)]]
     for line in doc.lines:
         desc = line.description + (f"\nHSN/SAC {line.hsn_sac}" if line.hsn_sac else "")
-        cells = [_p(str(line.line_no), size=8.5), _p(desc, size=8.5), _p(f"{_qty(line.quantity)} {line.unit}".strip(), size=8.5, align=TA_RIGHT),
+        cells = [_p(str(line.line_no), size=8.5), _p(desc, size=8.5), _p(quantity_noun(_qty(line.quantity), line.unit), size=8.5, align=TA_RIGHT),
                  _p(_money(line.rate_paise), size=8.5, align=TA_RIGHT), _p(_money(line.discount_paise) if line.discount_paise else "—", size=8.5, align=TA_RIGHT)]  # fmt: skip
         if gst:
             cells += [_p(_money(line.taxable_paise), size=8.5, align=TA_RIGHT), _p(f"{line.gst_rate.normalize():f}%", size=8.5, align=TA_RIGHT)]
@@ -126,19 +127,19 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
     story += [table, Spacer(1, 4 * mm)]
 
     # ---- totals
-    totals = [("Subtotal", doc.subtotal_paise)]
+    totals = [(tr("pdf.subtotal"), doc.subtotal_paise)]
     if doc.discount_paise:
-        totals.append(("Discount", -doc.discount_paise))
+        totals.append((tr("pdf.discount"), -doc.discount_paise))
     if gst:
-        totals.append(("Taxable value", doc.taxable_paise))
+        totals.append((tr("pdf.taxable_value"), doc.taxable_paise))
         totals += [("CGST", doc.cgst_paise), ("SGST", doc.sgst_paise)] if doc.gst_mode is GstMode.INTRA else [("IGST", doc.igst_paise)]
     total_rows = [[_p(label, size=9, color=MUTED, align=TA_RIGHT), _p(_money(v), size=9, align=TA_RIGHT)] for label, v in totals]
-    total_rows.append([_p("Total", size=11, bold=True, align=TA_RIGHT), _p(_money(doc.total_paise), size=11, bold=True, align=TA_RIGHT)])
+    total_rows.append([_p(tr("pdf.total"), size=11, bold=True, align=TA_RIGHT), _p(_money(doc.total_paise), size=11, bold=True, align=TA_RIGHT)])
     if amount_due_paise is not None and doc.kind is DocKind.INVOICE and amount_due_paise != doc.total_paise:
-        total_rows.append([_p("Amount due", size=9, bold=True, align=TA_RIGHT), _p(_money(amount_due_paise), size=9, bold=True, align=TA_RIGHT)])
+        total_rows.append([_p(tr("pdf.amount_due"), size=9, bold=True, align=TA_RIGHT), _p(_money(amount_due_paise), size=9, bold=True, align=TA_RIGHT)])
     totals_table = Table(total_rows, colWidths=[width - 40 * mm, 40 * mm])
     totals_table.setStyle(TableStyle([("LINEABOVE", (0, len(total_rows) - (2 if len(total_rows) > len(totals) + 1 else 1)), (-1, -1), 0.8, INK)]))
-    story += [totals_table, Spacer(1, 2 * mm), _p(f"Amount in words: {rupees_in_words(doc.total_paise)}", size=8.5, color=MUTED), Spacer(1, 4 * mm)]
+    story += [totals_table, Spacer(1, 2 * mm), _p(tr("pdf.amount_in_words", words=rupees_in_words(doc.total_paise)), size=8.5, color=MUTED), Spacer(1, 4 * mm)]
 
     # ---- tax breakdown
     if gst:
@@ -148,25 +149,25 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
             for i, v in enumerate((line.taxable_paise, line.cgst_paise, line.sgst_paise, line.igst_paise)):
                 row[i] += v
         intra = doc.gst_mode is GstMode.INTRA
-        head = ["GST rate", "Taxable value"] + (["CGST", "SGST"] if intra else ["IGST"]) + ["Total tax"]
+        head = [tr("pdf.gst_rate"), tr("pdf.taxable_value")] + (["CGST", "SGST"] if intra else ["IGST"]) + [tr("pdf.total_tax")]
         tax_rows = [[_p(h, size=8, bold=True, align=TA_RIGHT if i else 0) for i, h in enumerate(head)]]
         for rate, (taxable, cgst, sgst, igst) in sorted(by_rate.items()):
             amounts = [cgst, sgst] if intra else [igst]
             tax_rows.append([_p(f"{rate.normalize():f}%", size=8)] + [_p(_money(v), size=8, align=TA_RIGHT) for v in [taxable, *amounts, sum(amounts)]])
         tax = Table(tax_rows, colWidths=[width / len(head)] * len(head))
         tax.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.6, INK), ("LINEBELOW", (0, 1), (-1, -1), 0.3, LINE)]))
-        story += [KeepTogether([_p("Tax breakdown", size=9, bold=True), Spacer(1, 1.5 * mm), tax]), Spacer(1, 5 * mm)]
+        story += [KeepTogether([_p(tr("pdf.tax_breakdown"), size=9, bold=True), Spacer(1, 1.5 * mm), tax]), Spacer(1, 5 * mm)]
 
     # ---- payment: bank details and the UPI QR code
     pay_left = []
     if doc.kind is DocKind.INVOICE:
-        pay_left.append(_p("Payment", size=9, bold=True))
+        pay_left.append(_p(tr("pdf.payment"), size=9, bold=True))
         if business.bank_account_number:
-            for label, value in (("Account name", business.bank_account_name or business.invoice_name), ("Account number", business.bank_account_number),
-                                 ("IFSC", business.bank_ifsc), ("Bank", business.bank_name)):  # fmt: skip
+            for label, value in ((tr("pdf.account_name"), business.bank_account_name or business.invoice_name), (tr("pdf.account_number"), business.bank_account_number),
+                                 ("IFSC", business.bank_ifsc), (tr("pdf.bank"), business.bank_name)):  # fmt: skip
                 if value:
                     pay_left.append(_p(f"{label}: {value}", size=8.5))
-        pay_left.append(_p(f"Payment terms: due by {doc.due_date:%d %b %Y}" + (f" ({business.payment_terms_days} days)" if business.payment_terms_days else ""),
+        pay_left.append(_p(tr("pdf.payment_terms", day=long_date(doc.due_date)) + (tr("pdf.payment_terms_days", days=business.payment_terms_days) if business.payment_terms_days else ""),
                            size=8.5, color=MUTED))  # fmt: skip
     qr_cell = []
     due = doc.total_paise if amount_due_paise is None else amount_due_paise
@@ -176,13 +177,13 @@ def render_pdf(doc: BillingDoc, business: BusinessProfile, *, logo: bytes | None
         size = 32 * mm
         drawing = Drawing(size, size, transform=[size / (x2 - x1), 0, 0, size / (y2 - y1), 0, 0])
         drawing.add(widget)
-        qr_cell = [drawing, _p(f"Scan to pay {_money(due)}", size=8, bold=True, align=1), _p(f"UPI ID: {business.upi_id}", size=8, align=1)]
+        qr_cell = [drawing, _p(tr("pdf.scan_to_pay", amount=_money(due)), size=8, bold=True, align=1), _p(f"UPI ID: {business.upi_id}", size=8, align=1)]
     if pay_left or qr_cell:
         pay = Table([[pay_left, qr_cell]], colWidths=[width - 45 * mm, 45 * mm])
         pay.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
         story += [KeepTogether([pay]), Spacer(1, 4 * mm)]
 
-    for heading, text in (("Terms", doc.terms), ("Notes", "\n".join(t for t in (doc.notes, business.invoice_notes if doc.kind is DocKind.INVOICE else "") if t))):
+    for heading, text in ((tr("pdf.terms"), doc.terms), (tr("pdf.notes"), "\n".join(t for t in (doc.notes, business.invoice_notes if doc.kind is DocKind.INVOICE else "") if t))):
         if text:
             story += [_p(heading, size=9, bold=True), _p(text, size=8.5, color=MUTED), Spacer(1, 3 * mm)]
     pdf.build(story)
