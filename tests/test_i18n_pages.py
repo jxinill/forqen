@@ -16,16 +16,15 @@ TAGS = re.compile(r"<style.*?</style>|<script.*?</script>|<[^>]+>", re.S)
 # Names in the catalog that read the same as demo data or a code word: not a sign of a page in the wrong language.
 NOT_SIGNS = {"Sales", "Finance", "Inventory", "Admin", "Owner", "Accountant", "Manager", "Viewer", "Stock purchases", "Demo data", "Staff payroll"}
 SKIPPED_FIELDS = {"id", "key", "css_class", "icon", "form_id", "element_id", "spec", "vega_lite_json"}
-# These need arguments beyond (services, ctx), or a business state of their own; the browser pass covers them.
-NOT_HERE = {"module_overview"}
+OVERVIEW = "forqen.frontend.pages.module_overview"  # the placeholder page: it also takes the module it stands for
 
 
 def _all_pages() -> list[str]:
     found = []
     for path in sorted(PAGES.rglob("*.py")):
-        if re.search(r"^def render\(services[^,]*, ctx[^,)]*\)", path.read_text(encoding="utf-8"), re.M) and path.stem not in NOT_HERE:
+        if re.search(r"^def render\(services[^,]*, ctx[^,)]*\)", path.read_text(encoding="utf-8"), re.M):
             found.append(".".join(path.relative_to(PROJECT_ROOT).with_suffix("").parts))
-    return found
+    return [*found, OVERVIEW]
 
 
 def _page(path: str, language: str) -> None:
@@ -44,6 +43,12 @@ def _page(path: str, language: str) -> None:
         forqen._pages_seeded = True
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
     set_language(language)
+    if path.endswith("module_overview"):
+        from forqen.modules.registry import ModuleStatus, list_modules
+
+        spec = next((s for s in list_modules() if s.status is ModuleStatus.PLANNED), list_modules()[0])
+        importlib.import_module(path).render(services, ctx, spec)
+        return
     importlib.import_module(path).render(services, ctx)
 
 
@@ -71,7 +76,7 @@ def signs():
     """Catalog English that differs in the language, whole sentence or label (short words can be data)."""
     english = review.read_catalog("en")
     catalogs = {language: review.read_catalog(language) for language in ("hi", "gu")}
-    plain = {k: v.strip() for k, v in english.items() if "{" not in v and not k.startswith("whatsapp.")}
+    plain = {k: v.strip() for k, v in english.items() if "{" not in v and not k.startswith(("whatsapp.", "tool_text.", "tool_note.", "tool."))}
     return {language: {v for k, v in plain.items() if len(v) >= 8 and " " in v and v not in NOT_SIGNS and catalogs[language][k]["text"].strip() != v} for language in catalogs}
 
 

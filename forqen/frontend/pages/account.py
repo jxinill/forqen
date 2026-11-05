@@ -110,6 +110,8 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
             return
         try:
             signed_in = services.accounts.sign_up(email, name, password, business=business, invite_code=code or "")
+            if st.session_state.get(SIGNED_OUT_LANGUAGE) in LANGUAGES:  # the language they chose before signing up stays theirs
+                services.accounts.set_language(signed_in.principal, st.session_state[SIGNED_OUT_LANGUAGE])
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:

@@ -167,6 +167,7 @@ def _run() -> None:
 
 def _signed_out_navigation(services: AppServices) -> None:
     """Only Sign in and Sign up exist without a session: any other page address shows Sign in."""
+    set_language(account.signed_out_language())
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:",
                     url_path="login", default=True)  # fmt: skip
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
