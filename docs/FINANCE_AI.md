@@ -96,6 +96,10 @@ The engine sits behind `InsightEngine` in `forqen/modules/finance/insights.py`. 
 
 Every name and number in them is fictional.
 
+## Document language and the CA pack Activity sheet (Phase 7.0)
+
+Invoices and quotations have an optional document language, English by default, used for the PDF's labels and amount in words. The CA pack stays English. Its Activity sheet lists audit log entries that moved figures since the period began (additions, edits, deletions, payments); staff pay and reminders are left out.
+
 ## Known limitations
 
 - Single currency (INR). No GST/TDS calculation, no chart of accounts or double-entry ledger.

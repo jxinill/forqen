@@ -39,6 +39,8 @@ Demo New Shop has none. `tools/reset_demo_data.py` replaces Admin records for th
 
 ## Payroll (Phase 6.4)
 
+Payslip language (7.0): each staff member has an optional language, the business language when not set. The payslip PDF is produced in it.
+
 `payroll.py` is pure calculation, `payroll_repository.py` the admin_* payroll tables, `payroll_service.py` the use cases, `payslip.py` the PDF and message.
 
 - **Permissions.** PAYROLL_VIEW and PAYROLL_EDIT: Owner and Accountant. Attendance has no amounts and follows ADMIN_VIEW; ADMIN_EDIT or PAYROLL_EDIT may mark it. The activity log can be read without payroll permission, so its entries carry no amounts or reasons.
