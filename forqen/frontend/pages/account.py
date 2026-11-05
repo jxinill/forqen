@@ -44,8 +44,9 @@ def language_picker() -> None:
     """English, हिन्दी, ગુજરાતી on the sign in and sign up pages."""
     current = signed_out_language()
     set_language(current)
-    chosen = st.segmented_control(tr("account.language"), list(LANGUAGES), default=current, format_func=lambda code: str(LANGUAGES[code]),
-                                  key="fq_signed_out_language_picker", label_visibility="collapsed", width="content")  # fmt: skip
+    with st.container(key="fq-language-picker"):  # in the top bar's corner, where a language choice is looked for
+        chosen = st.segmented_control(tr("account.language"), list(LANGUAGES), default=current, format_func=lambda code: str(LANGUAGES[code]),
+                                      key="fq_signed_out_language_picker", label_visibility="collapsed", width="content")  # fmt: skip
     if chosen and chosen != current:
         st.session_state[SIGNED_OUT_LANGUAGE] = chosen
         st.query_params["lang"] = chosen

@@ -311,6 +311,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 
 /* The app's own small controls */
 .st-key-fq-open-at-top { position: absolute; height: 0; overflow: hidden; }
+.st-key-fq-language-picker { position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto; }
 [class*="st-key-fq_alerts_actions"] button p, .st-key-fq_new_chat button p { white-space: nowrap; }
 
 /* ---------- Small screens ---------- */
