@@ -113,7 +113,7 @@ class BillDraft:
             errors.append(tr("finance.bills.a_bill_has_either_cgst_and"))
         if isinstance(self.amount_paise, int) and taxable + cgst + sgst + igst + self.round_off_paise != self.amount_paise:
             difference = self.amount_paise - (taxable + cgst + sgst + igst + self.round_off_paise)
-            errors.append(tr("finance.bills.taxable_value_plus_gst_plus_round", amount_paise=format_inr(self.amount_paise, decimals=2), difference=format_inr(abs(difference), decimals=2), value='short' if difference > 0 else 'over'))
+            errors.append(tr("finance.bills.taxable_value_plus_gst_plus_round", amount_paise=format_inr(self.amount_paise, decimals=2), difference=format_inr(abs(difference), decimals=2), value=tr("finance.bills.short") if difference > 0 else tr("finance.bills.over")))
         return taxable, cgst, sgst, igst
 
     def validated(self, today: date) -> BillDraft:

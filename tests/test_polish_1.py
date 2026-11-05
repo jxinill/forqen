@@ -181,6 +181,47 @@ def test_the_overdue_insight_title_has_no_stray_english(language, word):
     assert (language == "en") == ("overdue" in title)
 
 
+@pytest.mark.parametrize("language", ["hi", "gu"])
+def test_the_rejected_answer_notice_has_no_stray_english(language):
+    from forqen.i18n import in_language, tr
+
+    with in_language(language):
+        text = tr("assistant.assistant.the_ai_s_answer_contained_that", value="a figure", unverified="₹1,75,881")
+    assert "a figure" not in text and "₹1,75,881" in text
+
+
+@pytest.mark.parametrize(("language", "short", "on"), [("hi", "कम", "चालू"), ("gu", "ઓછા", "ચાલુ"), ("en", "short", "on")])
+def test_words_passed_into_a_sentence_are_translated_too(language, short, on):
+    from forqen.i18n import in_language, tr
+
+    with in_language(language):
+        assert tr("finance.bills.short") == short
+        assert tr("services.business_service.on") == on
+        assert tr("services.business_service.ai_explanations", value=tr("services.business_service.on")).endswith(on)
+
+
+def test_no_translation_keeps_a_placeholder_that_is_filled_with_english_words():
+    """tr(key, value='s are' if n != 1 else ' is') is only safe when the Hindi and Gujarati text leaves {value} out."""
+    import json
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "forqen"
+    catalogs = {lang: json.loads((root / "i18n" / "catalogs" / f"{lang}.json").read_text(encoding="utf-8")) for lang in ("hi", "gu")}
+    call = re.compile(r"""tr\(\s*["']([\w.]+)["']""")
+    english = re.compile(r"""(\w+)=f?["'][^"']*[A-Za-z][^"']*["']\s+if""")
+    problems = []
+    for path in root.rglob("*.py"):
+        if "i18n" in path.parts:
+            continue
+        source = path.read_text(encoding="utf-8")
+        for match in call.finditer(source):
+            for arg in english.finditer(source[match.end():match.end() + 300].split(chr(10))[0]):
+                problems += [f"{path.name}: {match[1]} ({lang}) {{{arg[1]}}}" for lang, catalog in catalogs.items()
+                             if "{" + arg[1] in catalog.get(match[1], {}).get("text", "")]  # fmt: skip
+    assert not problems, problems
+
+
 # ------------------------------------------------------------------ alert history as records change
 
 

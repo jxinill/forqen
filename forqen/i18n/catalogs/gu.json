@@ -2293,7 +2293,7 @@
 },
 "assistant.assistant.the_ai_s_answer_contained_that": {
 "status": "to review",
-"text": "AI ના જવાબમાં {value} એવા હતા જે તમારા રેકોર્ડ સાથે મળ્યા નહીં ({unverified}), એટલે જવાબ બતાવ્યો નથી"
+"text": "AI ના જવાબમાં એવા આંકડા હતા જે તમારા રેકોર્ડ સાથે મળ્યા નહીં ({unverified}), એટલે જવાબ બતાવ્યો નથી"
 },
 "assistant.assistant.the_ai_s_answer_could_not": {
 "status": "to review",
@@ -5023,6 +5023,10 @@
 "status": "to review",
 "text": "બાકી"
 },
+"finance.bills.over": {
+"status": "to review",
+"text": "વધારે"
+},
 "finance.bills.overdue": {
 "status": "to review",
 "text": "મોડું"
@@ -5098,6 +5102,10 @@
 "finance.bills.sgst": {
 "status": "to review",
 "text": "SGST (₹)"
+},
+"finance.bills.short": {
+"status": "to review",
+"text": "ઓછા"
 },
 "finance.bills.status": {
 "status": "to review",
@@ -18134,6 +18142,14 @@
 "services.business_service.hidden_from_the_ai": {
 "status": "to review",
 "text": "AI થી છુપાયેલાં"
+},
+"services.business_service.off": {
+"status": "to review",
+"text": "બંધ"
+},
+"services.business_service.on": {
+"status": "to review",
+"text": "ચાલુ"
 },
 "services.business_service.shared_with_the_ai": {
 "status": "to review",
