@@ -21,7 +21,7 @@ def _d(text: str | None) -> date | None:
 
 def _staff(r: sqlite3.Row) -> Staff:
     return Staff(r["id"], r["name"], r["job_title"], r["phone"], _d(r["joined_on"]), bool(r["active"]), r["member_user_id"],
-                 bool(r["is_demo"]), bool(r["not_on_payroll"]))  # fmt: skip
+                 bool(r["is_demo"]), bool(r["not_on_payroll"]), r["language"])  # fmt: skip
 
 
 def _task(r: sqlite3.Row) -> Task:
@@ -81,18 +81,18 @@ class AdminRepository(TenantScopedRepository):
     def add_staff(self, draft: StaffDraft, *, is_demo: bool = False, conn: sqlite3.Connection | None = None) -> int:
         now = utc_now()
         sql = ("INSERT INTO admin_staff (business_id, name, job_title, phone, joined_on, active, member_user_id, is_demo, "
-               "created_at, updated_at, not_on_payroll) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
+               "created_at, updated_at, not_on_payroll, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")  # fmt: skip
         values = (self.business_id, draft.name, draft.job_title, draft.phone, draft.joined_on.isoformat() if draft.joined_on else None,
-                  int(draft.active), draft.member_user_id, int(is_demo), now, now, int(draft.not_on_payroll))  # fmt: skip
+                  int(draft.active), draft.member_user_id, int(is_demo), now, now, int(draft.not_on_payroll), draft.language)  # fmt: skip
         return self._insert(sql, values, conn)
 
     def update_staff(self, staff_id: int, draft: StaffDraft) -> bool:
         with self._db.transaction() as conn:
             return conn.execute(
                 "UPDATE admin_staff SET name = ?, job_title = ?, phone = ?, joined_on = ?, active = ?, member_user_id = ?, "
-                "not_on_payroll = ?, updated_at = ? WHERE business_id = ? AND id = ?",
+                "not_on_payroll = ?, language = ?, updated_at = ? WHERE business_id = ? AND id = ?",
                 (draft.name, draft.job_title, draft.phone, draft.joined_on.isoformat() if draft.joined_on else None,
-                 int(draft.active), draft.member_user_id, int(draft.not_on_payroll), utc_now(), self.business_id, staff_id),
+                 int(draft.active), draft.member_user_id, int(draft.not_on_payroll), draft.language, utc_now(), self.business_id, staff_id),
             ).rowcount == 1  # fmt: skip
 
     def delete_staff(self, staff_id: int) -> bool:

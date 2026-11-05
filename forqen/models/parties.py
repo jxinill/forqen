@@ -64,7 +64,7 @@ class Unit(StrEnum):
 
     @property
     def label(self) -> str:
-        return {"g": "gram", "ml": "ml"}.get(self.value, self.value)
+        return tr(f"units.{self.value}")
 
     @classmethod
     @reads_any_language

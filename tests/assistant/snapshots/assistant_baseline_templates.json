@@ -29,35 +29,35 @@
      {
       "orders": 9,
       "product": "LED panel 12W",
-      "quantity": "413 piece",
+      "quantity": "413 pieces",
       "rank": 1,
       "sales_booked": "₹1,21,930.00"
      },
      {
       "orders": 5,
       "product": "Modular switch 6A",
-      "quantity": "2241 piece",
+      "quantity": "2241 pieces",
       "rank": 2,
       "sales_booked": "₹81,298.00"
      },
      {
       "orders": 3,
       "product": "LED batten 20W",
-      "quantity": "245 piece",
+      "quantity": "245 pieces",
       "rank": 3,
       "sales_booked": "₹78,190.00"
      },
      {
       "orders": 2,
       "product": "Copper wire 2.5 sq mm (90 m roll)",
-      "quantity": "26 roll",
+      "quantity": "26 rolls",
       "rank": 4,
       "sales_booked": "₹71,018.00"
      },
      {
       "orders": 3,
       "product": "Modular plate 8-module",
-      "quantity": "510 piece",
+      "quantity": "510 pieces",
       "rank": 5,
       "sales_booked": "₹68,280.00"
      }
@@ -67,7 +67,7 @@
     "tool": "sales.get_top_products"
    }
   ],
-  "text": "In September 2026, your best-selling products by Sales booked were:\n1. LED panel 12W: ₹1,21,930.00 (413 piece, 9 orders)\n2. Modular switch 6A: ₹81,298.00 (2241 piece, 5 orders)\n3. LED batten 20W: ₹78,190.00 (245 piece, 3 orders)\n4. Copper wire 2.5 sq mm (90 m roll): ₹71,018.00 (26 roll, 2 orders)\n5. Modular plate 8-module: ₹68,280.00 (510 piece, 3 orders)\nSales booked counts orders placed, not money received.",
+  "text": "In September 2026, your best-selling products by Sales booked were:\n1. LED panel 12W: ₹1,21,930.00 (413 pieces, 9 orders)\n2. Modular switch 6A: ₹81,298.00 (2241 pieces, 5 orders)\n3. LED batten 20W: ₹78,190.00 (245 pieces, 3 orders)\n4. Copper wire 2.5 sq mm (90 m roll): ₹71,018.00 (26 rolls, 2 orders)\n5. Modular plate 8-module: ₹68,280.00 (510 pieces, 3 orders)\nSales booked counts orders placed, not money received.",
   "unverified": []
  },
  "t-best-products-kitchen": {
@@ -100,35 +100,35 @@
      {
       "orders": 58,
       "product": "Chicken biryani",
-      "quantity": "123 plate",
+      "quantity": "123 plates",
       "rank": 1,
       "sales_booked": "₹29,520"
      },
      {
       "orders": 66,
       "product": "Veg thali",
-      "quantity": "123 plate",
+      "quantity": "123 plates",
       "rank": 2,
       "sales_booked": "₹22,140"
      },
      {
       "orders": 43,
       "product": "Paneer butter masala",
-      "quantity": "80 plate",
+      "quantity": "80 plates",
       "rank": 3,
       "sales_booked": "₹17,600"
      },
      {
       "orders": 24,
       "product": "Mutton biryani",
-      "quantity": "50 plate",
+      "quantity": "50 plates",
       "rank": 4,
       "sales_booked": "₹16,000"
      },
      {
       "orders": 29,
       "product": "Special thali",
-      "quantity": "54 plate",
+      "quantity": "54 plates",
       "rank": 5,
       "sales_booked": "₹14,040"
      }
@@ -138,7 +138,7 @@
     "tool": "sales.get_top_products"
    }
   ],
-  "text": "So far this month (1 to 9 October 2026), your best-selling products by Sales booked were:\n1. Chicken biryani: ₹29,520 (123 plate, 58 orders)\n2. Veg thali: ₹22,140 (123 plate, 66 orders)\n3. Paneer butter masala: ₹17,600 (80 plate, 43 orders)\n4. Mutton biryani: ₹16,000 (50 plate, 24 orders)\n5. Special thali: ₹14,040 (54 plate, 29 orders)\nSales booked counts orders placed, not money received.",
+  "text": "So far this month (1 to 9 October 2026), your best-selling products by Sales booked were:\n1. Chicken biryani: ₹29,520 (123 plates, 58 orders)\n2. Veg thali: ₹22,140 (123 plates, 66 orders)\n3. Paneer butter masala: ₹17,600 (80 plates, 43 orders)\n4. Mutton biryani: ₹16,000 (50 plates, 24 orders)\n5. Special thali: ₹14,040 (54 plates, 29 orders)\nSales booked counts orders placed, not money received.",
   "unverified": []
  },
  "t-booked-vs-received": {
@@ -2564,7 +2564,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by Sales booked\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"LED panel 12W\",\n    \"quantity\": \"413 piece\",\n    \"sales_booked\": \"₹1,21,930.00\",\n    \"orders\": 9\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Modular switch 6A\",\n    \"quantity\": \"2241 piece\",\n    \"sales_booked\": \"₹81,298.00\",\n    \"orders\": 5\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"LED batten 20W\",\n    \"quantity\": \"245 piece\",\n    \"sales_booked\": \"₹78,190.00\",\n    \"orders\": 3\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"quantity\": \"26 roll\",\n    \"sales_booked\": \"₹71,018.00\",\n    \"orders\": 2\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Modular plate 8-module\",\n    \"quantity\": \"510 piece\",\n    \"sales_booked\": \"₹68,280.00\",\n    \"orders\": 3\n   }\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by Sales booked\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"LED panel 12W\",\n    \"quantity\": \"413 pieces\",\n    \"sales_booked\": \"₹1,21,930.00\",\n    \"orders\": 9\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Modular switch 6A\",\n    \"quantity\": \"2241 pieces\",\n    \"sales_booked\": \"₹81,298.00\",\n    \"orders\": 5\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"LED batten 20W\",\n    \"quantity\": \"245 pieces\",\n    \"sales_booked\": \"₹78,190.00\",\n    \"orders\": 3\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"quantity\": \"26 rolls\",\n    \"sales_booked\": \"₹71,018.00\",\n    \"orders\": 2\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Modular plate 8-module\",\n    \"quantity\": \"510 pieces\",\n    \"sales_booked\": \"₹68,280.00\",\n    \"orders\": 3\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -2590,35 +2590,35 @@
      {
       "orders": 9,
       "product": "LED panel 12W",
-      "quantity": "413 piece",
+      "quantity": "413 pieces",
       "rank": 1,
       "sales_booked": "₹1,21,930.00"
      },
      {
       "orders": 5,
       "product": "Modular switch 6A",
-      "quantity": "2241 piece",
+      "quantity": "2241 pieces",
       "rank": 2,
       "sales_booked": "₹81,298.00"
      },
      {
       "orders": 3,
       "product": "LED batten 20W",
-      "quantity": "245 piece",
+      "quantity": "245 pieces",
       "rank": 3,
       "sales_booked": "₹78,190.00"
      },
      {
       "orders": 2,
       "product": "Copper wire 2.5 sq mm (90 m roll)",
-      "quantity": "26 roll",
+      "quantity": "26 rolls",
       "rank": 4,
       "sales_booked": "₹71,018.00"
      },
      {
       "orders": 3,
       "product": "Modular plate 8-module",
-      "quantity": "510 piece",
+      "quantity": "510 pieces",
       "rank": 5,
       "sales_booked": "₹68,280.00"
      }

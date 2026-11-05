@@ -246,6 +246,31 @@ class BankBalance:
     source: str  # the statement it comes from, or why there is none
 
 
+# Changes that move figures in the pack, as the audit log names them. Not reminders, plans, settings or anything about staff pay.
+FIGURE_ACTIONS = {
+    "finance.bill_added": "Bill added", "finance.bill_linked": "Payment linked to a bill", "finance.bill_payment": "Bill payment recorded",
+    "finance.bill_payment_removed": "Bill payment removed", "finance.bills_imported": "Bills imported", "finance.import_deleted": "Import deleted",
+    "finance.invoice_cancelled": "Invoice cancelled", "finance.invoice_created": "Invoice added", "finance.invoice_deleted": "Invoice deleted",
+    "finance.invoice_issued": "Invoice issued", "finance.invoice_updated": "Invoice changed", "finance.payment_deleted": "Payment removed",
+    "finance.receipt_linked": "Money received linked to an invoice", "finance.document_saved": "Document imported", "finance.transaction_classified": "Transaction classified",
+    "finance.tally_import": "Tally import", "finance.tally_import_undone": "Tally import undone", "inventory.adjusted": "Stock adjusted", "inventory.counted": "Stock counted",
+    "inventory.counts_imported": "Stock counts imported", "inventory.import_deleted": "Stock import deleted", "inventory.purchases_imported": "Purchases imported",
+    "inventory.purchase_on_credit": "Purchase on credit", "inventory.purchase_from_photo": "Purchase from a bill photo", "inventory.cash_expense": "Cash expense for a purchase",
+    "inventory.payment_linked": "Payment linked to a purchase",
+}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class ActivityRow:
+    """A change to the records since the period began, from the audit log."""
+
+    when: str  # YYYY-MM-DD
+    who: str
+    change: str
+    details: str
+    after_period: bool  # made after the period ended, so a pack already sent would not show it
+
+
 CHECK_SECTIONS = (lt("finance.ca_pack.uncategorised_transactions"), lt("finance.ca_pack.money_in_not_linked_to_an"), lt("finance.ca_pack.everyday_sales_not_invoiced"),
                   lt("finance.ca_pack.money_out_not_linked_to_a"), lt("finance.ca_pack.payment_link_suggestions_to_review"), lt("finance.ca_pack.invoices_without_tax_data"),
                   lt("finance.ca_pack.bills_without_tax_data"), lt("finance.ca_pack.gaps_in_bank_statement_coverage"), lt("finance.ca_pack.cancelled_invoices"))  # fmt: skip
@@ -278,6 +303,7 @@ class CAPack:
     everyday_by_day: tuple[tuple[date, int, int], ...] = ()  # everyday sales not invoiced: (day, transactions, total)
     salary_register: tuple[RegisterLine, ...] | None = None  # None: no payroll, or the user may not see pay: no sheet
     advances_given: tuple[AdvanceLine, ...] = ()  # advances given in the period
+    activity: tuple[ActivityRow, ...] = ()  # changes since the period began
 
     @property
     def receivables_paise(self) -> int:
@@ -441,7 +467,13 @@ class CAPackService:
                       tuple(rows), receivables, payables, stock, checks, everyday_by_day=everyday_by_day)  # fmt: skip
         pack = CAPack(**{**pack.__dict__, "salary_register": self.payroll.register(ctx, period.start, period.end),
                                 "advances_given": self.payroll.advances_given(ctx, period.start, period.end)})
+        pack = CAPack(**{**pack.__dict__, "activity": self._activity(ctx, period)})
         return CAPack(**{**pack.__dict__, "reconciliation": self._reconcile(ctx, pack)})
+
+    def _activity(self, ctx: BusinessContext, period: PackPeriod) -> tuple[ActivityRow, ...]:
+        entries = ctx.audit_log().since(period.start.isoformat(), tuple(FIGURE_ACTIONS))
+        end = period.end.isoformat()
+        return tuple(ActivityRow(e.created_at[:10], e.actor_name or "Forqen", FIGURE_ACTIONS[e.action], e.details, e.created_at[:10] > end) for e in entries)
 
     def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
         """The pack as a ZIP (workbook and PDF cover): (file name, bytes). Every download is in the activity log."""
@@ -517,6 +549,6 @@ class CAPackService:
         return tuple(rows)
 
 
-__all__ = ["AGE_BUCKETS", "CHECK_SECTIONS", "DISCLAIMER", "NOT_RECORDED", "AgeingRow", "BankBalance", "CAPack", "CAPackService",
+__all__ = ["ActivityRow", "AGE_BUCKETS", "CHECK_SECTIONS", "DISCLAIMER", "NOT_RECORDED", "AgeingRow", "BankBalance", "CAPack", "CAPackService",
            "CheckItem", "PackPeriod", "PeriodKind", "ReconRow", "RegisterRow", "Tax", "TaxSummary", "TransactionRow",
            "period_containing", "period_from", "period_matching", "recent_periods", "tax_summary"]  # fmt: skip

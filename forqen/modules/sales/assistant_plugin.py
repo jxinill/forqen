@@ -20,7 +20,7 @@ from forqen.errors import ValidationError
 from forqen.models.identity import Permission
 from forqen.models.money import change_percent, divide_paise, format_money, format_percent, percent, record_exact
 from forqen.models.parties import name_key
-from forqen.models.wording import agree, count_noun
+from forqen.models.wording import agree, count_noun, quantity_noun
 from forqen.services.auth import BusinessContext
 
 from . import calculations as calc
@@ -211,7 +211,7 @@ class SalesTools:
             notes.append("Products are sold in different units (e.g. pieces and kg), so quantities are only comparable within a unit.")
         if not products:
             notes.append("No order in this period has items, so products cannot be ranked.")
-        rows = tuple({"rank": i, "product": p.name, "quantity": f"{_qty(p.quantity)} {p.unit.label}", "sales_booked": _money(p.booked_paise),
+        rows = tuple({"rank": i, "product": p.name, "quantity": quantity_noun(_qty(p.quantity), p.unit.label), "sales_booked": _money(p.booked_paise),
                       "orders": p.orders} for i, p in enumerate(products[:limit], start=1))  # fmt: skip
         with_items = sum(p.booked_paise for p in products)
         return ToolResult(_name("get_top_products"), f"Top products by {'Sales booked' if rank_by == 'value' else 'quantity'}",
@@ -396,7 +396,7 @@ class SalesTools:
         return ToolResult(tool, f"Product: {match}", period.describe(), SOURCE,
                           f"From the items of completed orders for this product (orders imported as totals only have no items). {EXCLUDED}",
                           (Fact("Sales booked", _money(value), amount=value, unit="paise"),
-                           Fact("Quantity sold", f"{_qty(quantity)} {unit.label}", amount=quantity),
+                           Fact("Quantity sold", quantity_noun(_qty(quantity), unit.label), amount=quantity),
                            Fact("Orders", f"{order_count:,}", amount=order_count, unit="count")),
                           tuple(rows), tuple(shown), **self._dates(period))  # fmt: skip
 

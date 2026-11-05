@@ -1874,7 +1874,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_product_stock\",\n  \"title\": \"Product stock: LED panel 12W\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Stock value = expected stock × weighted average purchase cost (total cost of purchases ÷ quantity purchased, up to the day valued). Stock below zero counts as zero. Products with no purchase cost are left out.\",\n  \"facts\": [\n   {\n    \"label\": \"Expected stock\",\n    \"value\": \"159 piece\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Reorder level\",\n    \"value\": \"90 piece\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last count\",\n    \"value\": \"195 piece on 31 Jul 2026\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average purchase cost per unit (to the paisa)\",\n    \"value\": \"₹230.93 per piece\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value at cost\",\n    \"value\": \"₹36,718.13\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Days of stock left\",\n    \"value\": \"about 17 days (estimate)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Status\",\n    \"value\": \"no flags\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"date\": \"26 Aug 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-29\",\n    \"expected_after\": \"202\"\n   },\n   {\n    \"date\": \"03 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-100\",\n    \"expected_after\": \"102\"\n   },\n   {\n    \"date\": \"05 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-17\",\n    \"expected_after\": \"85\"\n   },\n   {\n    \"date\": \"09 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-22\",\n    \"expected_after\": \"63\"\n   },\n   {\n    \"date\": \"12 Sep 2026\",\n    \"movement\": \"Purchase\",\n    \"change\": \"350\",\n    \"expected_after\": \"413\"\n   },\n   {\n    \"date\": \"17 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-25\",\n    \"expected_after\": \"388\"\n   },\n   {\n    \"date\": \"22 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-58\",\n    \"expected_after\": \"330\"\n   },\n   {\n    \"date\": \"24 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-41\",\n    \"expected_after\": \"289\"\n   },\n   {\n    \"date\": \"25 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-150\",\n    \"expected_after\": \"139\"\n   },\n   {\n    \"date\": \"26 Sep 2026\",\n    \"movement\": \"Purchase\",\n    \"change\": \"20\",\n    \"expected_after\": \"159\"\n   }\n  ],\n  \"missing\": [\n   \"Latest 10 movements of 83.\",\n   \"Days of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\",\n   \"Forqen does not forecast demand or suggest reorder quantities.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_product_stock\",\n  \"title\": \"Product stock: LED panel 12W\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Stock value = expected stock × weighted average purchase cost (total cost of purchases ÷ quantity purchased, up to the day valued). Stock below zero counts as zero. Products with no purchase cost are left out.\",\n  \"facts\": [\n   {\n    \"label\": \"Expected stock\",\n    \"value\": \"159 pieces\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Reorder level\",\n    \"value\": \"90 pieces\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Last count\",\n    \"value\": \"195 pieces on 31 Jul 2026\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Average purchase cost per unit (to the paisa)\",\n    \"value\": \"₹230.93 per piece\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value at cost\",\n    \"value\": \"₹36,718.13\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Days of stock left\",\n    \"value\": \"about 17 days (estimate)\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Status\",\n    \"value\": \"no flags\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"date\": \"26 Aug 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-29\",\n    \"expected_after\": \"202\"\n   },\n   {\n    \"date\": \"03 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-100\",\n    \"expected_after\": \"102\"\n   },\n   {\n    \"date\": \"05 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-17\",\n    \"expected_after\": \"85\"\n   },\n   {\n    \"date\": \"09 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-22\",\n    \"expected_after\": \"63\"\n   },\n   {\n    \"date\": \"12 Sep 2026\",\n    \"movement\": \"Purchase\",\n    \"change\": \"350\",\n    \"expected_after\": \"413\"\n   },\n   {\n    \"date\": \"17 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-25\",\n    \"expected_after\": \"388\"\n   },\n   {\n    \"date\": \"22 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-58\",\n    \"expected_after\": \"330\"\n   },\n   {\n    \"date\": \"24 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-41\",\n    \"expected_after\": \"289\"\n   },\n   {\n    \"date\": \"25 Sep 2026\",\n    \"movement\": \"Sale\",\n    \"change\": \"-150\",\n    \"expected_after\": \"139\"\n   },\n   {\n    \"date\": \"26 Sep 2026\",\n    \"movement\": \"Purchase\",\n    \"change\": \"20\",\n    \"expected_after\": \"159\"\n   }\n  ],\n  \"missing\": [\n   \"Latest 10 movements of 83.\",\n   \"Days of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\",\n   \"Forqen does not forecast demand or suggest reorder quantities.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -1885,17 +1885,17 @@
     "facts": [
      [
       "Expected stock",
-      "159 piece",
+      "159 pieces",
       "verified"
      ],
      [
       "Reorder level",
-      "90 piece",
+      "90 pieces",
       "verified"
      ],
      [
       "Last count",
-      "195 piece on 31 Jul 2026",
+      "195 pieces on 31 Jul 2026",
       "verified"
      ],
      [
@@ -1993,7 +1993,7 @@
     "tool": "inventory.get_product_stock"
    }
   ],
-  "text": "**What your records show**\n159 piece; 90 piece; 195 piece on 31 Jul 2026",
+  "text": "**What your records show**\n159 pieces; 90 pieces; 195 pieces on 31 Jul 2026",
   "unverified": []
  },
  "ai-i-stock-at-a-past-date-traders": {
@@ -3106,7 +3106,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_usage\",\n  \"title\": \"Stock used between counts\",\n  \"period\": \"Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Used = expected stock just before each count − counted, for stock items that are not sold, for counts in the period. Valued at the average purchase cost on the last day of the period.\",\n  \"facts\": [\n   {\n    \"label\": \"Value used at cost\",\n    \"value\": \"₹4,61,965.41\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Stock items with usage\",\n    \"value\": \"13\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Counts compared\",\n    \"value\": \"169\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Chicken\",\n    \"used\": \"410 kg\",\n    \"value_at_cost\": \"₹94,256.25\"\n   },\n   {\n    \"product\": \"LPG cylinder 19 kg (commercial)\",\n    \"used\": \"31 piece\",\n    \"value_at_cost\": \"₹61,954.91\"\n   },\n   {\n    \"product\": \"Basmati rice\",\n    \"used\": \"415.4 kg\",\n    \"value_at_cost\": \"₹40,093.81\"\n   },\n   {\n    \"product\": \"Mutton\",\n    \"used\": \"45.4 kg\",\n    \"value_at_cost\": \"₹32,810.14\"\n   },\n   {\n    \"product\": \"Sunflower oil\",\n    \"used\": \"226.5 litre\",\n    \"value_at_cost\": \"₹32,559.44\"\n   },\n   {\n    \"product\": \"Mixed vegetables\",\n    \"used\": \"570.4 kg\",\n    \"value_at_cost\": \"₹31,850.58\"\n   },\n   {\n    \"product\": \"Paneer\",\n    \"used\": \"81.4 kg\",\n    \"value_at_cost\": \"₹31,312.05\"\n   },\n   {\n    \"product\": \"Takeaway packaging (pack of 50)\",\n    \"used\": \"76 pack\",\n    \"value_at_cost\": \"₹27,280.32\"\n   },\n   {\n    \"product\": \"Spices and masalas\",\n    \"used\": \"56.4 kg\",\n    \"value_at_cost\": \"₹23,263.05\"\n   },\n   {\n    \"product\": \"Onions\",\n    \"used\": \"603.9 kg\",\n    \"value_at_cost\": \"₹23,257.34\"\n   },\n   {\n    \"product\": \"Toor dal\",\n    \"used\": \"146.8 kg\",\n    \"value_at_cost\": \"₹22,360.10\"\n   },\n   {\n    \"product\": \"Tomatoes\",\n    \"used\": \"516.5 kg\",\n    \"value_at_cost\": \"₹21,681.82\"\n   }\n  ],\n  \"missing\": [\n   \"Showing 12 of 13.\",\n   \"Usage includes everything that left between counts: cooking or consumption, wastage and any loss.\",\n   \"A negative figure means more was counted than expected.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_usage\",\n  \"title\": \"Stock used between counts\",\n  \"period\": \"Last 3 complete months (01 Jul 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Used = expected stock just before each count − counted, for stock items that are not sold, for counts in the period. Valued at the average purchase cost on the last day of the period.\",\n  \"facts\": [\n   {\n    \"label\": \"Value used at cost\",\n    \"value\": \"₹4,61,965.41\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Stock items with usage\",\n    \"value\": \"13\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Counts compared\",\n    \"value\": \"169\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"Chicken\",\n    \"used\": \"410 kg\",\n    \"value_at_cost\": \"₹94,256.25\"\n   },\n   {\n    \"product\": \"LPG cylinder 19 kg (commercial)\",\n    \"used\": \"31 pieces\",\n    \"value_at_cost\": \"₹61,954.91\"\n   },\n   {\n    \"product\": \"Basmati rice\",\n    \"used\": \"415.4 kg\",\n    \"value_at_cost\": \"₹40,093.81\"\n   },\n   {\n    \"product\": \"Mutton\",\n    \"used\": \"45.4 kg\",\n    \"value_at_cost\": \"₹32,810.14\"\n   },\n   {\n    \"product\": \"Sunflower oil\",\n    \"used\": \"226.5 litres\",\n    \"value_at_cost\": \"₹32,559.44\"\n   },\n   {\n    \"product\": \"Mixed vegetables\",\n    \"used\": \"570.4 kg\",\n    \"value_at_cost\": \"₹31,850.58\"\n   },\n   {\n    \"product\": \"Paneer\",\n    \"used\": \"81.4 kg\",\n    \"value_at_cost\": \"₹31,312.05\"\n   },\n   {\n    \"product\": \"Takeaway packaging (pack of 50)\",\n    \"used\": \"76 packs\",\n    \"value_at_cost\": \"₹27,280.32\"\n   },\n   {\n    \"product\": \"Spices and masalas\",\n    \"used\": \"56.4 kg\",\n    \"value_at_cost\": \"₹23,263.05\"\n   },\n   {\n    \"product\": \"Onions\",\n    \"used\": \"603.9 kg\",\n    \"value_at_cost\": \"₹23,257.34\"\n   },\n   {\n    \"product\": \"Toor dal\",\n    \"used\": \"146.8 kg\",\n    \"value_at_cost\": \"₹22,360.10\"\n   },\n   {\n    \"product\": \"Tomatoes\",\n    \"used\": \"516.5 kg\",\n    \"value_at_cost\": \"₹21,681.82\"\n   }\n  ],\n  \"missing\": [\n   \"Showing 12 of 13.\",\n   \"Usage includes everything that left between counts: cooking or consumption, wastage and any loss.\",\n   \"A negative figure means more was counted than expected.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -3146,7 +3146,7 @@
      },
      {
       "product": "LPG cylinder 19 kg (commercial)",
-      "used": "31 piece",
+      "used": "31 pieces",
       "value_at_cost": "₹61,954.91"
      },
      {
@@ -3161,7 +3161,7 @@
      },
      {
       "product": "Sunflower oil",
-      "used": "226.5 litre",
+      "used": "226.5 litres",
       "value_at_cost": "₹32,559.44"
      },
      {
@@ -3176,7 +3176,7 @@
      },
      {
       "product": "Takeaway packaging (pack of 50)",
-      "used": "76 pack",
+      "used": "76 packs",
       "value_at_cost": "₹27,280.32"
      },
      {
@@ -4085,7 +4085,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_count_variances\",\n  \"title\": \"Stock count differences\",\n  \"period\": \"Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Difference = counted − expected just before the count (negative: less on the shelf than expected). Valued at the average purchase cost on the last day of the period. Sold and tracked products only.\",\n  \"facts\": [\n   {\n    \"label\": \"Counts compared\",\n    \"value\": \"54\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Counts with a difference\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of shortfalls (less than expected)\",\n    \"value\": \"₹21,974.35\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of surpluses (more than expected)\",\n    \"value\": \"₹2,309.32\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"LED panel 18W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"16 piece\",\n    \"expected\": \"26 piece\",\n    \"difference\": \"-10\",\n    \"value_at_cost\": \"₹3,120.68\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"91 piece\",\n    \"expected\": \"81 piece\",\n    \"difference\": \"10\",\n    \"value_at_cost\": \"₹2,309.32\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"195 piece\",\n    \"expected\": \"205 piece\",\n    \"difference\": \"-10\",\n    \"value_at_cost\": \"₹2,309.32\"\n   },\n   {\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"3 roll\",\n    \"expected\": \"4 roll\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹2,305.76\"\n   },\n   {\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"3 roll\",\n    \"expected\": \"4 roll\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹2,305.76\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"10 piece\",\n    \"expected\": \"11 piece\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,836.58\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"8 roll\",\n    \"expected\": \"9 roll\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,439.78\"\n   },\n   {\n    \"product\": \"LED batten 20W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"25 piece\",\n    \"expected\": \"30 piece\",\n    \"difference\": \"-5\",\n    \"value_at_cost\": \"₹1,266.28\"\n   },\n   {\n    \"product\": \"LED batten 20W\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"25 piece\",\n    \"expected\": \"30 piece\",\n    \"difference\": \"-5\",\n    \"value_at_cost\": \"₹1,266.28\"\n   },\n   {\n    \"product\": \"Ceiling fan 1200 mm\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"5 piece\",\n    \"expected\": \"6 piece\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,224.52\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"125 piece\",\n    \"expected\": \"150 piece\",\n    \"difference\": \"-25\",\n    \"value_at_cost\": \"₹1,208.52\"\n   },\n   {\n    \"product\": \"Exhaust fan 150 mm\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"41 piece\",\n    \"expected\": \"42 piece\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹726.95\"\n   }\n  ],\n  \"missing\": [\n   \"Showing the 12 largest of 20.\",\n   \"Stock items that are not sold (for example ingredients) are not included: their count differences are usage.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
+    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Days of stock left is an estimate; never forecast demand or suggest how much to reorder.\n9. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"inventory.get_count_variances\",\n  \"title\": \"Stock count differences\",\n  \"period\": \"Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress\",\n  \"source\": \"Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders\",\n  \"calculation\": \"Difference = counted − expected just before the count (negative: less on the shelf than expected). Valued at the average purchase cost on the last day of the period. Sold and tracked products only.\",\n  \"facts\": [\n   {\n    \"label\": \"Counts compared\",\n    \"value\": \"54\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Counts with a difference\",\n    \"value\": \"20\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of shortfalls (less than expected)\",\n    \"value\": \"₹21,974.35\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Value of surpluses (more than expected)\",\n    \"value\": \"₹2,309.32\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"product\": \"LED panel 18W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"16 pieces\",\n    \"expected\": \"26 pieces\",\n    \"difference\": \"-10\",\n    \"value_at_cost\": \"₹3,120.68\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"91 pieces\",\n    \"expected\": \"81 pieces\",\n    \"difference\": \"10\",\n    \"value_at_cost\": \"₹2,309.32\"\n   },\n   {\n    \"product\": \"LED panel 12W\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"195 pieces\",\n    \"expected\": \"205 pieces\",\n    \"difference\": \"-10\",\n    \"value_at_cost\": \"₹2,309.32\"\n   },\n   {\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"3 rolls\",\n    \"expected\": \"4 rolls\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹2,305.76\"\n   },\n   {\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"3 rolls\",\n    \"expected\": \"4 rolls\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹2,305.76\"\n   },\n   {\n    \"product\": \"RCCB 40A 30mA\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"10 pieces\",\n    \"expected\": \"11 pieces\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,836.58\"\n   },\n   {\n    \"product\": \"Copper wire 1.5 sq mm (90 m roll)\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"8 rolls\",\n    \"expected\": \"9 rolls\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,439.78\"\n   },\n   {\n    \"product\": \"LED batten 20W\",\n    \"count_date\": \"30 Apr 2026\",\n    \"counted\": \"25 pieces\",\n    \"expected\": \"30 pieces\",\n    \"difference\": \"-5\",\n    \"value_at_cost\": \"₹1,266.28\"\n   },\n   {\n    \"product\": \"LED batten 20W\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"25 pieces\",\n    \"expected\": \"30 pieces\",\n    \"difference\": \"-5\",\n    \"value_at_cost\": \"₹1,266.28\"\n   },\n   {\n    \"product\": \"Ceiling fan 1200 mm\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"5 pieces\",\n    \"expected\": \"6 pieces\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹1,224.52\"\n   },\n   {\n    \"product\": \"PVC conduit pipe 25 mm (3 m)\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"125 pieces\",\n    \"expected\": \"150 pieces\",\n    \"difference\": \"-25\",\n    \"value_at_cost\": \"₹1,208.52\"\n   },\n   {\n    \"product\": \"Exhaust fan 150 mm\",\n    \"count_date\": \"31 Jul 2026\",\n    \"counted\": \"41 pieces\",\n    \"expected\": \"42 pieces\",\n    \"difference\": \"-1\",\n    \"value_at_cost\": \"₹726.95\"\n   }\n  ],\n  \"missing\": [\n   \"Showing the 12 largest of 20.\",\n   \"Stock items that are not sold (for example ingredients) are not included: their count differences are usage.\",\n   \"Records include DEMO DATA, not real figures.\"\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -4124,97 +4124,97 @@
     "rows": [
      {
       "count_date": "30 Apr 2026",
-      "counted": "16 piece",
+      "counted": "16 pieces",
       "difference": "-10",
-      "expected": "26 piece",
+      "expected": "26 pieces",
       "product": "LED panel 18W",
       "value_at_cost": "₹3,120.68"
      },
      {
       "count_date": "30 Apr 2026",
-      "counted": "91 piece",
+      "counted": "91 pieces",
       "difference": "10",
-      "expected": "81 piece",
+      "expected": "81 pieces",
       "product": "LED panel 12W",
       "value_at_cost": "₹2,309.32"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "195 piece",
+      "counted": "195 pieces",
       "difference": "-10",
-      "expected": "205 piece",
+      "expected": "205 pieces",
       "product": "LED panel 12W",
       "value_at_cost": "₹2,309.32"
      },
      {
       "count_date": "30 Apr 2026",
-      "counted": "3 roll",
+      "counted": "3 rolls",
       "difference": "-1",
-      "expected": "4 roll",
+      "expected": "4 rolls",
       "product": "Copper wire 2.5 sq mm (90 m roll)",
       "value_at_cost": "₹2,305.76"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "3 roll",
+      "counted": "3 rolls",
       "difference": "-1",
-      "expected": "4 roll",
+      "expected": "4 rolls",
       "product": "Copper wire 2.5 sq mm (90 m roll)",
       "value_at_cost": "₹2,305.76"
      },
      {
       "count_date": "30 Apr 2026",
-      "counted": "10 piece",
+      "counted": "10 pieces",
       "difference": "-1",
-      "expected": "11 piece",
+      "expected": "11 pieces",
       "product": "RCCB 40A 30mA",
       "value_at_cost": "₹1,836.58"
      },
      {
       "count_date": "30 Apr 2026",
-      "counted": "8 roll",
+      "counted": "8 rolls",
       "difference": "-1",
-      "expected": "9 roll",
+      "expected": "9 rolls",
       "product": "Copper wire 1.5 sq mm (90 m roll)",
       "value_at_cost": "₹1,439.78"
      },
      {
       "count_date": "30 Apr 2026",
-      "counted": "25 piece",
+      "counted": "25 pieces",
       "difference": "-5",
-      "expected": "30 piece",
+      "expected": "30 pieces",
       "product": "LED batten 20W",
       "value_at_cost": "₹1,266.28"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "25 piece",
+      "counted": "25 pieces",
       "difference": "-5",
-      "expected": "30 piece",
+      "expected": "30 pieces",
       "product": "LED batten 20W",
       "value_at_cost": "₹1,266.28"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "5 piece",
+      "counted": "5 pieces",
       "difference": "-1",
-      "expected": "6 piece",
+      "expected": "6 pieces",
       "product": "Ceiling fan 1200 mm",
       "value_at_cost": "₹1,224.52"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "125 piece",
+      "counted": "125 pieces",
       "difference": "-25",
-      "expected": "150 piece",
+      "expected": "150 pieces",
       "product": "PVC conduit pipe 25 mm (3 m)",
       "value_at_cost": "₹1,208.52"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "41 piece",
+      "counted": "41 pieces",
       "difference": "-1",
-      "expected": "42 piece",
+      "expected": "42 pieces",
       "product": "Exhaust fan 150 mm",
       "value_at_cost": "₹726.95"
      }
@@ -4332,9 +4332,9 @@
     "rows": [
      {
       "days_of_stock_left": "not sold, so no estimate",
-      "expected_stock": "2 piece",
+      "expected_stock": "2 pieces",
       "product": "LPG cylinder 19 kg (commercial)",
-      "reorder_level": "3 piece"
+      "reorder_level": "3 pieces"
      }
     ],
     "source": "Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders",
@@ -4402,7 +4402,7 @@
     "tool": "inventory.get_stock_summary"
    }
   ],
-  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Products low on stock** · As of 09 Oct 2026\n- Products low on stock: 1\n- Products with a reorder level: 10\n- product: LPG cylinder 19 kg (commercial) · expected stock: 2 piece · reorder level: 3 piece · days of stock left: not sold, so no estimate\n- Missing: The items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\n- Missing: Days of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\n- Missing: Forqen does not forecast demand or suggest reorder quantities.\n- Missing: Records include DEMO DATA, not real figures.\n\n**Stock summary** · As of 09 Oct 2026\n- Stock value at cost: ₹72,846.07\n- Costing method: weighted average purchase cost\n- Products tracked: 13\n- Products low on stock: 1\n- Products never counted: 0\n- Products with cost unknown (left out of values): 0\n- Dead stock value (no sales in 60 days): ₹0.00\n- Dead stock products: 0\n- Stock records begin: 2025-11-01\n- Missing: The items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\n- Missing: Records include DEMO DATA, not real figures.",
+  "text": "**AI explanation is not available**: No AI provider is configured. Set FORQEN_AI_PROVIDER (or GEMINI_API_KEY) in your .env file to enable AI features.\nThese are the verified figures from your records that relate to your question — no AI was used to write this.\n\n**Products low on stock** · As of 09 Oct 2026\n- Products low on stock: 1\n- Products with a reorder level: 10\n- product: LPG cylinder 19 kg (commercial) · expected stock: 2 pieces · reorder level: 3 pieces · days of stock left: not sold, so no estimate\n- Missing: The items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\n- Missing: Days of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\n- Missing: Forqen does not forecast demand or suggest reorder quantities.\n- Missing: Records include DEMO DATA, not real figures.\n\n**Stock summary** · As of 09 Oct 2026\n- Stock value at cost: ₹72,846.07\n- Costing method: weighted average purchase cost\n- Products tracked: 13\n- Products low on stock: 1\n- Products never counted: 0\n- Products with cost unknown (left out of values): 0\n- Dead stock value (no sales in 60 days): ₹0.00\n- Dead stock products: 0\n- Stock records begin: 2025-11-01\n- Missing: The items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\n- Missing: Records include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-i-bought-kitchen": {
@@ -4571,17 +4571,17 @@
     "period": "As of 09 Oct 2026",
     "rows": [
      {
-      "expected_stock": "17 piece",
+      "expected_stock": "17 pieces",
       "product": "Ceiling fan 1050 mm (discontinued)",
       "value_at_cost": "₹18,207"
      },
      {
-      "expected_stock": "39 piece",
+      "expected_stock": "39 pieces",
       "product": "Tube light fitting 40W (old model)",
       "value_at_cost": "₹7,488"
      },
      {
-      "expected_stock": "9 roll",
+      "expected_stock": "9 rolls",
       "product": "Copper wire 1 sq mm (90 m roll)",
       "value_at_cost": "cost unknown"
      }
@@ -4591,7 +4591,7 @@
     "tool": "inventory.get_slow_moving"
    }
   ],
-  "text": "As of 9 October 2026, 3 products have stock but no sales in the last 60 days, worth ₹25,695 at cost:\n- Ceiling fan 1050 mm (discontinued): 17 piece, ₹18,207\n- Tube light fitting 40W (old model): 39 piece, ₹7,488\n- Copper wire 1 sq mm (90 m roll): 9 roll, cost unknown\n1 product with stock has no purchase cost and is left out of every value: Copper wire 1 sq mm (90 m roll).\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, 3 products have stock but no sales in the last 60 days, worth ₹25,695 at cost:\n- Ceiling fan 1050 mm (discontinued): 17 pieces, ₹18,207\n- Tube light fitting 40W (old model): 39 pieces, ₹7,488\n- Copper wire 1 sq mm (90 m roll): 9 rolls, cost unknown\n1 product with stock has no purchase cost and is left out of every value: Copper wire 1 sq mm (90 m roll).\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-i-low-traders": {
@@ -4627,27 +4627,27 @@
     "rows": [
      {
       "days_of_stock_left": "about 6 days (estimate)",
-      "expected_stock": "616 piece",
+      "expected_stock": "616 pieces",
       "product": "Modular switch 6A",
-      "reorder_level": "930 piece"
+      "reorder_level": "930 pieces"
      },
      {
       "days_of_stock_left": "about 6 days (estimate)",
-      "expected_stock": "115 piece",
+      "expected_stock": "115 pieces",
       "product": "Modular plate 8-module",
-      "reorder_level": "175 piece"
+      "reorder_level": "175 pieces"
      },
      {
       "days_of_stock_left": "about 8 days (estimate)",
-      "expected_stock": "75 piece",
+      "expected_stock": "75 pieces",
       "product": "LED batten 20W",
-      "reorder_level": "80 piece"
+      "reorder_level": "80 pieces"
      },
      {
       "days_of_stock_left": "about 10 days (estimate)",
-      "expected_stock": "65 piece",
+      "expected_stock": "65 pieces",
       "product": "MCB 32A single pole",
-      "reorder_level": "65 piece"
+      "reorder_level": "65 pieces"
      }
     ],
     "source": "Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders",
@@ -4655,7 +4655,7 @@
     "tool": "inventory.get_low_stock"
    }
   ],
-  "text": "As of 9 October 2026, 4 products are at or below the reorder level you set:\n- Modular switch 6A: 616 piece expected in stock (reorder level 930 piece), days of stock left: about 6 days (estimate)\n- Modular plate 8-module: 115 piece expected in stock (reorder level 175 piece), days of stock left: about 6 days (estimate)\n- LED batten 20W: 75 piece expected in stock (reorder level 80 piece), days of stock left: about 8 days (estimate)\n- MCB 32A single pole: 65 piece expected in stock (reorder level 65 piece), days of stock left: about 10 days (estimate)\nDays of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\nForqen does not forecast demand or suggest reorder quantities.\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, 4 products are at or below the reorder level you set:\n- Modular switch 6A: 616 pieces expected in stock (reorder level 930 pieces), days of stock left: about 6 days (estimate)\n- Modular plate 8-module: 115 pieces expected in stock (reorder level 175 pieces), days of stock left: about 6 days (estimate)\n- LED batten 20W: 75 pieces expected in stock (reorder level 80 pieces), days of stock left: about 8 days (estimate)\n- MCB 32A single pole: 65 pieces expected in stock (reorder level 65 pieces), days of stock left: about 10 days (estimate)\nDays of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\nForqen does not forecast demand or suggest reorder quantities.\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-i-missing-3m-traders": {
@@ -4700,57 +4700,57 @@
     "rows": [
      {
       "count_date": "31 Jul 2026",
-      "counted": "195 piece",
+      "counted": "195 pieces",
       "difference": "-10",
-      "expected": "205 piece",
+      "expected": "205 pieces",
       "product": "LED panel 12W",
       "value_at_cost": "₹2,309.32"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "3 roll",
+      "counted": "3 rolls",
       "difference": "-1",
-      "expected": "4 roll",
+      "expected": "4 rolls",
       "product": "Copper wire 2.5 sq mm (90 m roll)",
       "value_at_cost": "₹2,305.76"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "25 piece",
+      "counted": "25 pieces",
       "difference": "-5",
-      "expected": "30 piece",
+      "expected": "30 pieces",
       "product": "LED batten 20W",
       "value_at_cost": "₹1,266.28"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "5 piece",
+      "counted": "5 pieces",
       "difference": "-1",
-      "expected": "6 piece",
+      "expected": "6 pieces",
       "product": "Ceiling fan 1200 mm",
       "value_at_cost": "₹1,224.52"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "125 piece",
+      "counted": "125 pieces",
       "difference": "-25",
-      "expected": "150 piece",
+      "expected": "150 pieces",
       "product": "PVC conduit pipe 25 mm (3 m)",
       "value_at_cost": "₹1,207.99"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "41 piece",
+      "counted": "41 pieces",
       "difference": "-1",
-      "expected": "42 piece",
+      "expected": "42 pieces",
       "product": "Exhaust fan 150 mm",
       "value_at_cost": "₹726.95"
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "478 piece",
+      "counted": "478 pieces",
       "difference": "-10",
-      "expected": "488 piece",
+      "expected": "488 pieces",
       "product": "Modular socket 6A 3-pin",
       "value_at_cost": "₹473.35"
      },
@@ -4764,9 +4764,9 @@
      },
      {
       "count_date": "31 Jul 2026",
-      "counted": "50 box",
+      "counted": "50 boxes",
       "difference": "-1",
-      "expected": "51 box",
+      "expected": "51 boxes",
       "product": "Conduit bend 20 mm",
       "value_at_cost": "₹136.02"
      }
@@ -4776,7 +4776,7 @@
     "tool": "inventory.get_count_variances"
    }
   ],
-  "text": "In the last 3 complete months (July 2026 to September 2026), 27 stock counts of products you sell and track were compared with expected stock, and 9 showed a difference. Less on the shelf than expected: ₹9,838.42 at cost; more than expected: ₹0.00.\nThe largest differences:\n- LED panel 12W, counted 31 Jul 2026: 195 piece counted, 205 piece expected (difference -10, ₹2,309.32)\n- Copper wire 2.5 sq mm (90 m roll), counted 31 Jul 2026: 3 roll counted, 4 roll expected (difference -1, ₹2,305.76)\n- LED batten 20W, counted 31 Jul 2026: 25 piece counted, 30 piece expected (difference -5, ₹1,266.28)\n- Ceiling fan 1200 mm, counted 31 Jul 2026: 5 piece counted, 6 piece expected (difference -1, ₹1,224.52)\n- PVC conduit pipe 25 mm (3 m), counted 31 Jul 2026: 125 piece counted, 150 piece expected (difference -25, ₹1,207.99)\n- Exhaust fan 150 mm, counted 31 Jul 2026: 41 piece counted, 42 piece expected (difference -1, ₹726.95)\n- Modular socket 6A 3-pin, counted 31 Jul 2026: 478 piece counted, 488 piece expected (difference -10, ₹473.35)\n- Binding wire (GI), counted 31 Jul 2026: 143.5 kg counted, 146 kg expected (difference -2.5, ₹188.23)\n- Conduit bend 20 mm, counted 31 Jul 2026: 50 box counted, 51 box expected (difference -1, ₹136.02)\nA shortfall can be loss, theft, breakage or a recording mistake; the records cannot tell which.\nStock items that are not sold (for example ingredients) are not included: their count differences are usage.\nRecords include DEMO DATA, not real figures.",
+  "text": "In the last 3 complete months (July 2026 to September 2026), 27 stock counts of products you sell and track were compared with expected stock, and 9 showed a difference. Less on the shelf than expected: ₹9,838.42 at cost; more than expected: ₹0.00.\nThe largest differences:\n- LED panel 12W, counted 31 Jul 2026: 195 pieces counted, 205 pieces expected (difference -10, ₹2,309.32)\n- Copper wire 2.5 sq mm (90 m roll), counted 31 Jul 2026: 3 rolls counted, 4 rolls expected (difference -1, ₹2,305.76)\n- LED batten 20W, counted 31 Jul 2026: 25 pieces counted, 30 pieces expected (difference -5, ₹1,266.28)\n- Ceiling fan 1200 mm, counted 31 Jul 2026: 5 pieces counted, 6 pieces expected (difference -1, ₹1,224.52)\n- PVC conduit pipe 25 mm (3 m), counted 31 Jul 2026: 125 pieces counted, 150 pieces expected (difference -25, ₹1,207.99)\n- Exhaust fan 150 mm, counted 31 Jul 2026: 41 pieces counted, 42 pieces expected (difference -1, ₹726.95)\n- Modular socket 6A 3-pin, counted 31 Jul 2026: 478 pieces counted, 488 pieces expected (difference -10, ₹473.35)\n- Binding wire (GI), counted 31 Jul 2026: 143.5 kg counted, 146 kg expected (difference -2.5, ₹188.23)\n- Conduit bend 20 mm, counted 31 Jul 2026: 50 boxes counted, 51 boxes expected (difference -1, ₹136.02)\nA shortfall can be loss, theft, breakage or a recording mistake; the records cannot tell which.\nStock items that are not sold (for example ingredients) are not included: their count differences are usage.\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-i-not-selling-kitchen": {
@@ -4857,9 +4857,9 @@
     "rows": [
      {
       "days_of_stock_left": "not sold, so no estimate",
-      "expected_stock": "2 piece",
+      "expected_stock": "2 pieces",
       "product": "LPG cylinder 19 kg (commercial)",
-      "reorder_level": "3 piece"
+      "reorder_level": "3 pieces"
      }
     ],
     "source": "Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders",
@@ -4867,7 +4867,7 @@
     "tool": "inventory.get_low_stock"
    }
   ],
-  "text": "As of 9 October 2026, 1 product is at or below the reorder level you set:\n- LPG cylinder 19 kg (commercial): 2 piece expected in stock (reorder level 3 piece), days of stock left: not sold, so no estimate\nThe items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\nDays of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\nForqen does not forecast demand or suggest reorder quantities.\nRecords include DEMO DATA, not real figures.",
+  "text": "As of 9 October 2026, 1 product is at or below the reorder level you set:\n- LPG cylinder 19 kg (commercial): 2 pieces expected in stock (reorder level 3 pieces), days of stock left: not sold, so no estimate\nThe items you sell (for example dishes) do not track stock. Ingredients and supplies are followed through purchases and counts; the difference between counts is shown as usage. Forqen has no recipes linking what you sell to what you use.\nDays of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days.\nForqen does not forecast demand or suggest reorder quantities.\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "t-i-stock-value-newshop": {
@@ -5007,7 +5007,7 @@
     "rows": [
      {
       "product": "LPG cylinder 19 kg (commercial)",
-      "used": "12 piece",
+      "used": "12 pieces",
       "value_at_cost": "₹23,591.22"
      },
      {
@@ -5046,7 +5046,7 @@
     "tool": "inventory.get_usage"
    }
   ],
-  "text": "Last week (28 September to 4 October 2026), stock items worth ₹37,514.32 at cost were used between counts. The largest:\n- LPG cylinder 19 kg (commercial): 12 piece (₹23,591.22)\n- Mixed vegetables: 66.4 kg (₹3,710.14)\n- Onions: 84.3 kg (₹3,242.95)\n- Tomatoes: 76.6 kg (₹3,210.69)\n- Paneer: 7.8 kg (₹3,000.74)\n- Toor dal: 4.4 kg (₹670.19)\n- Wheat flour (atta): 2.1 kg (₹88.39)\nUsage includes everything that left between counts: cooking or consumption, wastage and any loss.\nA negative figure means more was counted than expected.\nRecords include DEMO DATA, not real figures.",
+  "text": "Last week (28 September to 4 October 2026), stock items worth ₹37,514.32 at cost were used between counts. The largest:\n- LPG cylinder 19 kg (commercial): 12 pieces (₹23,591.22)\n- Mixed vegetables: 66.4 kg (₹3,710.14)\n- Onions: 84.3 kg (₹3,242.95)\n- Tomatoes: 76.6 kg (₹3,210.69)\n- Paneer: 7.8 kg (₹3,000.74)\n- Toor dal: 4.4 kg (₹670.19)\n- Wheat flour (atta): 2.1 kg (₹88.39)\nUsage includes everything that left between counts: cooking or consumption, wastage and any loss.\nA negative figure means more was counted than expected.\nRecords include DEMO DATA, not real figures.",
   "unverified": []
  },
  "x-i-loss-ai-traders": {

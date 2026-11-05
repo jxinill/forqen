@@ -4,6 +4,7 @@ business's data and the Privacy page. Each section shows only what the person's 
 
 from __future__ import annotations
 
+from forqen.i18n.tool_words import localize
 from forqen.i18n import LANGUAGES, lt, set_language, tr
 
 import pandas as pd
@@ -222,11 +223,19 @@ PATH_LABELS = {"template": lt("settings.verified_answer"), "verified_figures": l
                "ai_general": lt("settings.general_explanation_no_business_data")}  # fmt: skip
 
 
+def tool_name(tool: str) -> str:
+    """A tool's plain name; a tool removed since the question was asked keeps readable words."""
+    try:
+        return tr(f"tool.{tool}")
+    except KeyError:
+        return tool.rsplit(".", 1)[-1].removeprefix("get_").replace("_", " ").capitalize()
+
+
 def _tools_and_dates(entry) -> str:
     parts = []
     for t in entry.tools:
         dates = tr("settings.dates_span", start=t.start, end=t.end) if t.start and t.end else tr("settings.no_dates")
-        parts.append(f"{t.tool}: {dates}" + (f" ({t.period})" if t.period else ""))
+        parts.append(f"{tool_name(t.tool)}: {dates}" + (f" ({localize(t.period)})" if t.period else ""))
     return "; ".join(parts) or tr("settings.no_tools")
 
 

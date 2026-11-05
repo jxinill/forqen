@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.models.wording import quantity_noun
+
 from forqen.i18n import lt, tr
 
 from decimal import Decimal
@@ -47,7 +49,7 @@ def qty(value: Decimal | None, product: Product | None = None) -> str:
     if value is None:
         return "—"
     text = format(value.quantize(Decimal(1)) if value == value.to_integral_value() else value.normalize(), "f")
-    return f"{text} {product.unit.label}" if product else text
+    return quantity_noun(text, product.unit.label) if product else text
 
 
 def status_text(stock: ProductStock) -> str:

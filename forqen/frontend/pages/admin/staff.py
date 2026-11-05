@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import LANGUAGES, tr
 
 from forqen.i18n import lt
 
@@ -37,10 +37,13 @@ def _form(services: AppServices, ctx: BusinessContext, key: str, person: Staff |
         active = st.checkbox(tr("admin.staff.works_here_now_active"), value=person.active if person else True)
         unpaid = st.checkbox(tr("admin.staff.not_paid_through_payroll_for_example"), value=person.not_on_payroll if person else False,
                              help=tr("admin.staff.they_stay_in_attendance_and_tasks"))  # fmt: skip
+        choices = ["", *LANGUAGES]
+        language = right.selectbox(tr("admin.staff.payslip_language"), choices, index=choices.index(person.language if person and person.language in LANGUAGES else ""),
+                                   format_func=lambda code: str(LANGUAGES.get(code) or tr("admin.staff.business_default_language", name=LANGUAGES.get(ctx.business.default_language, "English"))))  # fmt: skip
         submitted = st.form_submit_button(tr("admin.staff.save") if person else tr("admin.staff.add_staff_member"), type="primary")
     if submitted:
         try:
-            draft = StaffDraft(name, job, phone, joined if has_joined else None, active, member or None, unpaid)
+            draft = StaffDraft(name, job, phone, joined if has_joined else None, active, member or None, unpaid, language)
             if person is None:
                 services.admin.add_staff(ctx, draft)
             else:

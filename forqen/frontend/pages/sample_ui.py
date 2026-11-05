@@ -22,6 +22,7 @@ from ..state import flash, switch_business
 SAMPLE_BANNER = (lt("sample_ui.sample_business_synthetic_data_for_exploring"))  # fmt: skip
 
 
+SAMPLE_WORDS = {"traders": lt("samples.traders"), "restaurant": lt("samples.restaurant")}
 SAMPLE_KEEPS = (lt("sample_ui.this_is_a_sample_business_its"))  # fmt: skip
 
 
@@ -32,10 +33,18 @@ def sample_notice(action: str) -> None:
     notice(tr("sample_ui.to_switch_to_your_own_business", SAMPLE_KEEPS=str(SAMPLE_KEEPS), action=action), title=tr("sample_ui.sample_business"), tone="info")
 
 
-def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: str, kind: str | None = None) -> None:
-    kind = kind or sample_for(ctx.business.business_type)
+def explore_sample_button(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
+    """Both samples, whatever the business type; the one closest to this business comes first."""
+    first = sample_for(ctx.business.business_type)
+    row = st.container(horizontal=True, wrap=True, gap="small")
+    for kind in (first, *(k for k in SAMPLES if k != first)):
+        with row:
+            _one_sample_button(services, ctx, kind, key=f"{key}_sample" if kind == first else f"{key}_sample_{kind}")
+
+
+def _one_sample_button(services: AppServices, ctx: BusinessContext, kind: str, *, key: str) -> None:
     name, _, about = SAMPLES[kind]
-    if st.button(tr("sample_ui.explore_a_sample_business", value=name.removeprefix('Sample: ')), key=f"{key}_sample", icon=":material/science:",
+    if st.button(tr("sample_ui.explore_a_sample_business", value=str(SAMPLE_WORDS[kind])), key=key, icon=":material/science:",
                  help=tr("sample_ui.opens_filled_with_12_months_of", name=name, lower=about.lower())):  # fmt: skip
         with st.spinner(tr("sample_ui.creating_the_sample_business")):
             try:

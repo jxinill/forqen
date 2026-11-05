@@ -19,7 +19,7 @@ from .design.theme import apply_theme
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
 
-from .pages import account, build_navigation, setup
+from .pages import account, build_navigation, known_page_paths, setup
 from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
@@ -167,12 +167,15 @@ def _run() -> None:
 
 def _signed_out_navigation(services: AppServices) -> None:
     """Only Sign in and Sign up exist without a session: any other page address shows Sign in."""
+    set_language(account.signed_out_language())
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:",
                     url_path="login", default=True)  # fmt: skip
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
                      url_path="signup")  # fmt: skip
     st.session_state["fq_auth_pages"] = {"login": login, "signup": signup}
-    st.navigation([login, signup], position="hidden").run()
+    deep = [st.Page(lambda: account.render_sign_in(services, deep_link=True), title=tr("main.sign_in"), icon=":material/login:", url_path=path)
+            for path in known_page_paths() if path not in ("login", "signup")]  # fmt: skip
+    st.navigation([login, signup, *deep], position="hidden").run()
 
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:

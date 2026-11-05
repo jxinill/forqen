@@ -32,27 +32,15 @@ Done:
 - **6.5 Bill photo to purchase, payroll follow ups** (v1.10.0). A supplier bill read from a photo by AI, checked by code, reviewed by the owner and saved through the purchase rules; staff not on payroll, advances in Finance, days not marked up to today only, and the trader sample's pay reset.
 - **6.6 Tally import, bill photo follow ups** (v1.11.0). Tally XML masters and vouchers: safe parsing, mapping, dry run, re-import that creates nothing, and reconciliation; round off on bills, stock cost by GSTIN, purchases paid in cash or by bank, and a tick for failed photo checks.
 - **6.7 Hindi and Gujarati, Tally opening balances and undo** (v1.12.0). Message catalogs for every user facing string with a per-person language and a business default, guard tests, a review spreadsheet, bundled fonts, template answers and phrasings in Hindi, Gujarati and mixed language, grounding and redaction across scripts; Tally opening balances, undo and progress.
+- **7.0 Polish pass 1, language finish, Hindi and Gujarati PDFs** (v1.13.0). The known polish list; a language picker before signing in; tool notes, labels and periods in the answer's language; layout checks in real renders; shaped PDFs with payslips in the staff member's language and invoices and quotations with a document language.
 
 Next:
 
-1. **7.0 Page-by-page polish.** Go through every page at desktop and phone width. Known items:
-   - On a phone, switching pages keeps the previous page's scroll position; each page should open at the top.
-   - Offer both sample businesses (trader and restaurant) whatever the business type; today only the one matching the type is offered.
-   - KPI numbers touch the card edge at around 800px width (see Version 1.1 below).
-   - CA pack: the activity behind changed figures (edits and deletions after a period was sent to the CA) is not in the pack yet; consider an "Activity" sheet from the audit log.
-   - CA pack: for businesses whose sales are mostly cash (restaurants), "Money in not linked to an invoice" lists every day's takings; consider leaving out counter sales.
-   - Alerts page: the Snooze buttons wrap onto two lines at desktop width; the Home panel could show one line per alert on phones.
-   - Alerts: a resolved alert's history entry is written the next time Home or the Alerts page loads, not at the moment the condition clears.
-   - Settings → Assistant activity shows internal tool names (for example `finance.get_financial_summary`); show plain names.
-   - On the Assistant page, "New conversation" wraps onto two lines.
-   - The cash forecast cannot include supplier bills not yet received; learn regular supplier spending from bill history.
-   - Create invoices: the Share PDF button sits lower than Download PDF; the document picker shows ₹5,310.00 while the table shows ₹5,310.
-   - Create invoices: line totals update only on Update totals or Save draft (the grid is in a form so Tab works); consider live totals that keep keyboard focus.
-   - Languages: a few tool notes that carry figures, and the row labels and period names from tools, still show in English inside Hindi and Gujarati answers, because tools run in English so templates can find figures by label.
-   - Languages: the sign-in and sign-up pages are in English until someone is signed in; consider a language choice there.
-   - Languages: chart month labels and dates stay Latin English abbreviations (Sep, Oct).
+1. **7.0 Page-by-page polish, the owner's own notes.** Go through every page at desktop and phone width. Still open from the known list:
+   - The cash forecast cannot include supplier bills not yet received; learn regular supplier spending from bill history. Waits: everyday spending in the forecast already contains some of it, so adding it could count the same money twice. It needs a rule the owner can check, not a guess.
+   - Create invoices: line totals update only on Update totals or Save draft (the grid is in a form so Tab works). Waits: tried in 7.0 with the grid outside the form, and figures typed at normal speed were lost without warning (focus held only when typing slowly). A wrong invoice is worse than a button press.
+   - Languages: chart month labels and dates stay Latin English abbreviations (Sep, Oct). They read correctly and fit at every width; translating them means changing the shared date format, so it waits for the owner's notes.
    - Translations are "to review"; apply the owner's Gujarati corrections with tools/apply_translations.py.
-   - **PDFs in Hindi and Gujarati (investigated in 6.7, not built).** Without a text shaping engine, ReportLab 4.4.10 breaks Devanagari and Gujarati: vowel signs and joined letters come out wrong. With `uharfbuzz` (Apache 2.0, a 1.59 MB wheel), `TTFont(..., shapable=True)` and a Paragraph style with `shaping=1`, both render correctly, including with the variable Noto fonts. `canvas.drawString(shaping=True)` did not shape in the test, so canvas text would have to move to Paragraphs. Adding the library needs the owner's approval.
 2. **7.1 Hosting.** Everything under "Before hosting" above, then a first hosted deployment.
 
 ## Version 1.1
@@ -63,8 +51,6 @@ Next:
 - **Merge duplicate customers.** Let users merge customer records that are the same business under different names (for example "Sharma Traders" and "Sharma Traders Pvt Ltd"), moving their invoices and orders to one record, with an audit entry.
 - **Link Finance's "Customer or supplier" text to the shared suppliers.** Purchases point at supplier records; Finance stock payments still carry the supplier as free text. Link them by exact name (as migration 8 did for customers), report variants, never merge automatically.
 - **Template matcher and "this week" for other intents.** Weeks and named months are opt-in per intent (Inventory usage, the stock-loss question). Other intents (Sales "best products this week", Finance "expenses in August") could opt in once their wording is checked.
-- **Streamlit's own "Page not found" notice on deep links while signed out.** Opening `/finance` without a session correctly shows Sign in, but Streamlit also shows its own notice. Replace it with a Forqen message such as "Sign in to open that page".
-- **KPI numbers touch the card edge at around 800px width** on the Home dashboard (for example ₹65,64,940). Scale the value font with the card width or let it wrap.
 
 ## Later
 

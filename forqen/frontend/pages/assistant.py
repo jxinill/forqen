@@ -10,6 +10,7 @@ one-time notice tells each user so.
 
 from __future__ import annotations
 
+from forqen.i18n.tool_words import column_name, localize
 from forqen.i18n import tr
 
 from forqen.i18n import lt
@@ -86,17 +87,17 @@ def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: 
     if answer.results:
         with st.expander(tr("assistant.show_the_numbers"), icon=":material/table_chart:"):
             for result in answer.results:
-                st.markdown(f"**{md(result.title)}**" + (f" · {md(result.period)}" if result.period else ""))
+                st.markdown(f"**{md(localize(result.title))}**" + (f" · {md(localize(result.period))}" if result.period else ""))
                 if result.error:
                     st.error(md(result.error), icon=":material/error:")
                 if result.facts:
-                    st.dataframe(pd.DataFrame([{tr("assistant.figure"): f.label, tr("assistant.value"): f.value, tr("assistant.basis"): str(BASIS[f.kind])} for f in result.facts]),
+                    st.dataframe(pd.DataFrame([{tr("assistant.figure"): localize(f.label), tr("assistant.value"): localize(f.value), tr("assistant.basis"): str(BASIS[f.kind])} for f in result.facts]),
                                  hide_index=True, width="stretch")  # fmt: skip
                 if result.rows:
-                    st.dataframe(pd.DataFrame(list(result.rows)), hide_index=True, width="stretch")
+                    st.dataframe(pd.DataFrame([{column_name(k): localize(v) if isinstance(v, str) else v for k, v in row.items()} for row in result.rows]), hide_index=True, width="stretch")
                 for item in result.missing:
-                    st.caption(tr("assistant.missing", item=md(item)))
-                notes = [tr("assistant.source", source=md(result.source)) if result.source else "", tr("assistant.how_it_is_worked_out", calculation=result.calculation)
+                    st.caption(tr("assistant.missing", item=md(localize(item))))
+                notes = [tr("assistant.source", source=md(localize(result.source))) if result.source else "", tr("assistant.how_it_is_worked_out", calculation=localize(result.calculation))
                          if result.calculation else ""]  # fmt: skip
                 if any(notes):
                     st.caption("  \n".join(n for n in notes if n))
@@ -189,7 +190,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     chat: list[dict[str, Any]] = st.session_state.setdefault(chat_key(ctx), [])
     with st.container(key="fq-assistant"):
-        head, new = st.columns([4, 1], vertical_alignment="bottom")
+        head, new = st.columns([3, 1], vertical_alignment="bottom")
         with head:
             page_header(tr("assistant.assistant"), tr("assistant.ask_about_your_business_answers_come"), eyebrow=tr("assistant.forqen"))
         log_notice(services, ctx)

@@ -8,7 +8,7 @@ separate and unchanged.
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import lt, tr
 
 import uuid
 from typing import TYPE_CHECKING
@@ -23,8 +23,8 @@ if TYPE_CHECKING:
     from forqen.services.auth import Principal
 
 SAMPLES: dict[str, tuple[str, BusinessType, str]] = {
-    "traders": ("Sample: Traders", BusinessType.WHOLESALE_TRADING, "An electrical goods wholesaler in Pune"),
-    "restaurant": ("Sample: Restaurant", BusinessType.FOOD_AND_HOSPITALITY, "A restaurant with delivery in Bengaluru"),
+    "traders": ("Sample: Traders", BusinessType.WHOLESALE_TRADING, lt("samples.about_traders")),
+    "restaurant": ("Sample: Restaurant", BusinessType.FOOD_AND_HOSPITALITY, lt("samples.about_restaurant")),
 }
 SAMPLE_PREFIX = "Sample: "
 

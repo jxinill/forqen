@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.13.0 (2026-11-05) Polish 1
+
+- Hindi and Gujarati PDFs: payslips follow a new optional language on the staff member (the business language by default), invoices and quotations have an optional document language (English by default), and the CA pack stays English. Vowel signs and joined letters are shaped by uharfbuzz 0.57.0, bold is real bold, amounts in words follow the language, and text copied or extracted from the PDF reads in the original letters.
+- Sign in, sign up and join pages: a language picker (English, हिन्दी, ગુજરાતી) kept for the browser session, starting from the browser's language when it is Hindi or Gujarati. Signing up keeps the choice.
+- Assistant: tool notes, row labels, period names and "Show the numbers" in the answer's language, with exactly the same figures; grounding unchanged.
+- Sidebar headings, the overdue invoices insight title and metric day and month words were English inside Hindi and Gujarati screens; now translated.
+- Each page opens at the top when you move between pages.
+- Deep links while signed out show Sign in, without Streamlit's "Page not found" notice.
+- Both sample businesses are offered, whatever the business type.
+- Alerts: Snooze and Dismiss stay on one line; on phones the Home panel shows one line per alert; a resolved alert reaches the history as soon as the records change, on whatever page that happens.
+- Settings → Assistant activity shows plain tool names.
+- "New conversation" stays on one line. Share PDF lines up with Download PDF. The document picker shows amounts the same way as the table. Units have plural forms ("160 pieces"). A long "Days not marked" list groups people and date ranges and shows the first few.
+- KPI figures scale with their card, so they clear the edge at around 800px; metric cards have padding.
+- CA pack: a new Activity sheet lists changes to figures since the period began, from the audit log.
+- Database schema 31 (language on staff and on billing documents): a backup is made before the update.
+
 ## v1.12.0 (2026-11-04) Languages
 
 - Hindi and Gujarati across every page, button, label, empty state, error, alert, notice and answer, written in everyday business words and marked "to review". English is the fallback. Each person chooses in Settings → Account; the business has a default for those who chose none.

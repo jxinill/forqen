@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.models.wording import quantity_noun
+
 from forqen.i18n import tr
 
 
@@ -40,7 +42,7 @@ def _purchases(services: AppServices, ctx: BusinessContext) -> None:
                      hide_index=True, width="stretch")  # fmt: skip
     with st.expander(tr("inventory.purchases.purchase_lines"), icon=":material/list_alt:"):
         rows = [{tr("inventory.purchases.date"): p.purchase_date, tr("inventory.purchases.reference"): p.reference or "—", tr("inventory.purchases.product"): line.product_name,
-                 tr("inventory.purchases.quantity"): qty(line.quantity) + f" {line.unit.label}", tr("inventory.purchases.unit_cost"): money(line.unit_cost_paise),
+                 tr("inventory.purchases.quantity"): quantity_noun(qty(line.quantity), line.unit.label), tr("inventory.purchases.unit_cost"): money(line.unit_cost_paise),
                  tr("inventory.purchases.line_total"): money(line.line_total_paise), tr("inventory.purchases.batch"): line.batch_ref or "—",
                  tr("inventory.purchases.expiry"): f"{line.expiry_date:%d %b %Y}" if line.expiry_date else "—"} for p in purchases[:300] for line in p.lines]  # fmt: skip
         with money_view(r for p in purchases[:300] for line in p.lines for r in (line.unit_cost_paise, line.line_total_paise)):

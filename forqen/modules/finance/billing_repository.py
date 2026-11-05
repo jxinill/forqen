@@ -22,7 +22,7 @@ def _doc(r: sqlite3.Row, lines: tuple[BillingLine, ...]) -> BillingDoc:
         r["customer_address"], r["customer_state"], r["customer_gstin"], date.fromisoformat(r["doc_date"]), date.fromisoformat(r["due_date"]),
         GstMode(r["gst_mode"]), r["subtotal_paise"], r["discount_paise"], r["taxable_paise"], r["cgst_paise"], r["sgst_paise"],
         r["igst_paise"], r["total_paise"], r["notes"], r["terms"], r["cancel_reason"], r["finance_invoice_id"], r["order_id"],
-        r["quotation_id"], r["converted_kind"], r["converted_id"], lines,
+        r["quotation_id"], r["converted_kind"], r["converted_id"], lines, r["language"],
     )  # fmt: skip
 
 
@@ -57,15 +57,15 @@ class BillingRepository(FinanceRepository):
         now = utc_now()
         values = (draft.customer_id, draft.customer_name, address, state, gstin, draft.doc_date.isoformat(), draft.due_date.isoformat(),
                   str(totals.mode), totals.subtotal_paise, totals.discount_paise, totals.taxable_paise, totals.cgst_paise, totals.sgst_paise,
-                  totals.igst_paise, totals.total_paise, draft.notes, draft.terms, draft.order_id, draft.quotation_id)  # fmt: skip
+                  totals.igst_paise, totals.total_paise, draft.notes, draft.terms, draft.order_id, draft.quotation_id, draft.language)  # fmt: skip
         with self._db.transaction() as conn:
             conn.execute("BEGIN IMMEDIATE")
             if doc_id is None:
                 doc_id = int(conn.execute(
                     "INSERT INTO finance_billing_docs (business_id, kind, status, customer_id, customer_name, customer_address, "
                     "customer_state, customer_gstin, doc_date, due_date, gst_mode, subtotal_paise, discount_paise, taxable_paise, "
-                    "cgst_paise, sgst_paise, igst_paise, total_paise, notes, terms, order_id, quotation_id, created_by, created_at, "
-                    "updated_at) VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "cgst_paise, sgst_paise, igst_paise, total_paise, notes, terms, order_id, quotation_id, language, created_by, created_at, "
+                    "updated_at) VALUES (?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (self.business_id, str(draft.kind), *values, user_id, now, now),
                 ).lastrowid)  # fmt: skip
             else:
@@ -77,7 +77,7 @@ class BillingRepository(FinanceRepository):
                 conn.execute(
                     "UPDATE finance_billing_docs SET customer_id = ?, customer_name = ?, customer_address = ?, customer_state = ?, "
                     "customer_gstin = ?, doc_date = ?, due_date = ?, gst_mode = ?, subtotal_paise = ?, discount_paise = ?, taxable_paise = ?, "
-                    "cgst_paise = ?, sgst_paise = ?, igst_paise = ?, total_paise = ?, notes = ?, terms = ?, order_id = ?, quotation_id = ?, "
+                    "cgst_paise = ?, sgst_paise = ?, igst_paise = ?, total_paise = ?, notes = ?, terms = ?, order_id = ?, quotation_id = ?, language = ?, "
                     "updated_at = ? WHERE id = ? AND business_id = ?", (*values, now, doc_id, self.business_id),
                 )  # fmt: skip
                 conn.execute("DELETE FROM finance_billing_lines WHERE doc_id = ? AND business_id = ?", (doc_id, self.business_id))

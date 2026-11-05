@@ -98,11 +98,11 @@ class Formatter:
             case Unit.RATIO:
                 return self.number(value, 2)
             case Unit.DAYS:
-                return f"{self.number(value, 1)} days"
+                return tr("finance.metrics.formatting.days", count=self.number(value, 1))
             case Unit.MONTHS:
-                return f"{self.number(value, 1)} months"
+                return tr("finance.metrics.formatting.months", count=self.number(value, 1))
             case Unit.UNITS:
-                return f"{self.number(value, 2)} units"
+                return tr("finance.metrics.formatting.units", count=self.number(value, 2))
             case Unit.COUNT:
                 return self.number(value, 0)
         raise ValueError(unit)

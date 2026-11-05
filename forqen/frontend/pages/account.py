@@ -6,7 +6,7 @@ URL, a cookie or the browser's storage). Reloading or opening a new tab asks the
 
 from __future__ import annotations
 
-from forqen.i18n import lt, tr
+from forqen.i18n import DEFAULT_LANGUAGE, LANGUAGES, lt, set_language, tr
 
 import streamlit as st
 
@@ -19,19 +19,54 @@ from ..design.components import notice, page_header
 from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
+SIGNED_OUT_LANGUAGE = "fq_signed_out_language"
 RESET_HELP = (lt("account.forgot_your_password_ask_the_owner"))  # fmt: skip
+
+
+def browser_language(accept_language: str) -> str:
+    """Hindi or Gujarati when the browser's own first preference among the languages Forqen has is one of them, else English."""
+    for part in (accept_language or "").split(","):
+        code = part.split(";")[0].strip().lower().split("-")[0]
+        if code in LANGUAGES:
+            return code
+    return DEFAULT_LANGUAGE
+
+
+def signed_out_language() -> str:
+    """The language chosen before signing in: this tab's choice, kept in the address so a reload keeps it; else the browser's."""
+    chosen = st.session_state.get(SIGNED_OUT_LANGUAGE) or st.query_params.get("lang", "")
+    if chosen in LANGUAGES:
+        return chosen
+    return browser_language(st.context.headers.get("Accept-Language", ""))
+
+
+def language_picker() -> None:
+    """English, हिन्दी, ગુજરાતી on the sign in and sign up pages."""
+    current = signed_out_language()
+    set_language(current)
+    with st.container(key="fq-language-picker"):  # in the top bar's corner, where a language choice is looked for
+        chosen = st.segmented_control(tr("account.language"), list(LANGUAGES), default=current, format_func=lambda code: str(LANGUAGES[code]),
+                                      key="fq_signed_out_language_picker", label_visibility="collapsed", width="content")  # fmt: skip
+    if chosen and chosen != current:
+        st.session_state[SIGNED_OUT_LANGUAGE] = chosen
+        st.query_params["lang"] = chosen
+        st.rerun()
 
 
 def _start(services: AppServices, token: str) -> None:
     for key in (SESSION_TOKEN, SESSION_BUSINESS_ID):
         st.session_state.pop(key, None)
     st.session_state[SESSION_TOKEN] = token
+    st.query_params.pop("lang", None)
     st.rerun()
 
 
-def render_sign_in(services: AppServices, ctx: BusinessContext | None = None) -> None:
+def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *, deep_link: bool = False) -> None:
+    language_picker()
     page_header(tr("account.sign_in_to_forqen"), tr("account.your_business_records_protected_by_your"), eyebrow=tr("account.welcome_back"))
     show_flash()
+    if deep_link:
+        st.info(tr("account.sign_in_to_open_that_page"), icon=":material/login:")
     with st.form("fq_sign_in", border=True):
         email = st.text_input(tr("account.email"), autocomplete="email")
         password = st.text_input(tr("account.password"), type="password", autocomplete="current-password")
@@ -50,6 +85,7 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None) ->
 
 
 def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) -> None:
+    language_picker()
     page_header(tr("account.create_your_forqen_account"), tr("account.start_your_own_business_on_forqen"),
                 eyebrow=tr("account.get_started"))  # fmt: skip
     choice = st.radio(tr("account.how_are_you_joining"), [tr("account.start_a_new_business"), tr("account.join_with_an_invite_code")], horizontal=True)
@@ -75,6 +111,8 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
             return
         try:
             signed_in = services.accounts.sign_up(email, name, password, business=business, invite_code=code or "")
+            if st.session_state.get(SIGNED_OUT_LANGUAGE) in LANGUAGES:  # the language they chose before signing up stays theirs
+                services.accounts.set_language(signed_in.principal, st.session_state[SIGNED_OUT_LANGUAGE])
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:

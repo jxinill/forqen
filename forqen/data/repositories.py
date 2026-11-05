@@ -344,6 +344,22 @@ class AuditLogRepository(TenantScopedRepository):
                 (self.business_id, user_id, action, details, utc_now()),
             )
 
+    def since(self, day: str, actions: tuple[str, ...], limit: int = 5000) -> list[AuditEntry]:
+        """Entries on or after a day for these actions, oldest first."""
+        marks = ", ".join("?" for _ in actions)
+        with self._db.transaction() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT a.*, u.display_name AS actor_name
+                FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+                WHERE a.business_id = ? AND a.created_at >= ? AND a.action IN ({marks})
+                ORDER BY a.id LIMIT ?
+                """,
+                (self.business_id, day, *actions, limit),
+            ).fetchall()
+        return [AuditEntry(id=row["id"], business_id=row["business_id"], user_id=row["user_id"], action=row["action"], details=row["details"],
+                           created_at=row["created_at"], actor_name=row["actor_name"]) for row in rows]  # fmt: skip
+
     def recent(self, limit: int = 10) -> list[AuditEntry]:
         with self._db.transaction() as conn:
             rows = conn.execute(

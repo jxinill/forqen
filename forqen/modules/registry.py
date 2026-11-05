@@ -39,9 +39,12 @@ class ModuleSpec:
 
     @property
     def section_title(self) -> str:
-        """Sidebar heading for a built module: "Finance AI" -> "Finance"."""
-        return self.name.removesuffix(" AI")
+        """Sidebar heading for a built module, in the reader's language: "Finance AI" -> "Finance"."""
+        return str(_SECTION_TITLES.get(self.key, str(self.name).removesuffix(" AI")))
 
+
+_SECTION_TITLES = {"finance": lt("finance.alert_rules.finance"), "sales": lt("sales.alert_rules.sales"),
+                   "inventory": lt("inventory.alert_rules.inventory"), "admin": lt("admin.alert_rules.admin")}  # fmt: skip
 
 MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec(

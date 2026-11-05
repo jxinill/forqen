@@ -71,7 +71,7 @@ section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 
 
 /* ---------- Generic widgets ---------- */
 div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
-div[data-testid="stMetric"] { background: var(--fq-surface); border-radius: 16px; }
+div[data-testid="stMetric"] { background: var(--fq-surface); border-radius: 16px; padding: 12px 16px; }
 div[data-testid="stMetricValue"] { letter-spacing: -.02em; font-weight: 600; }
 div[data-testid="stMetricValue"], div[data-testid="stMetricValue"] * { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }  /* a figure is never cut off */
 div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
@@ -212,7 +212,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
   border-radius: 16px; }
 .fq-ai-note { color: #A5B4FC; font-size: .72rem; margin-top: 2px; }
 
-.fq-kpi { background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: 16px; padding: 16px 18px; height: 100%%; }
+.fq-kpi { container-type: inline-size; background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: 16px; padding: 16px 18px; height: 100%%; }
 .fq-kpi .head { white-space: nowrap; display: flex; align-items: center; justify-content: space-between; color: var(--fq-ink); font-size: .86rem; font-weight: 500; }
 .fq-kpi .head .l { display: flex; align-items: center; gap: 9px; }
 .fq-kpi .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--fq-neutral-soft); display: flex; align-items: center;
@@ -270,7 +270,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .fq-kpi .head { white-space: normal; gap: 8px; }
 .fq-kpi .head .l { min-width: 0; }
 .fq-kpi .row { flex-wrap: wrap; }
-.fq-kpi .v { font-size: clamp(1.2rem, 1.1rem + 0.9vw, 1.65rem); overflow-wrap: anywhere; min-width: 0; }
+.fq-kpi .v { font-size: clamp(.95rem, 11.5cqi, 1.65rem); overflow-wrap: anywhere; min-width: 0; }  /* the card's width, not the window's */
 /* Buttons show their whole label (wrapping if needed) instead of "AI …". */
 .stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button,
 [data-testid="stPageLink"] a { height: auto; min-height: 2.5rem; white-space: normal; }
@@ -309,12 +309,17 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: .8rem; }
 .fq-chip.warning { color: #FBBF24; background: var(--fq-warning-soft); border-color: var(--fq-warning-border); }
 .fq-chip.danger { color: #F87171; background: var(--fq-danger-soft); border-color: var(--fq-danger-border); }
 
+/* The app's own small controls */
+.st-key-fq-open-at-top { position: absolute; height: 0; overflow: hidden; }
+.st-key-fq-language-picker { position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto; }
+[class*="st-key-fq_alerts_actions"] button p, .st-key-fq_new_chat button p { white-space: nowrap; }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
+  .st-key-fq-needs-attention [class*="st-key-fq_alerts_card"] [data-testid="stCaptionContainer"] { display: none; }  /* one line per alert; the Alerts page has the figures */
   .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 4rem; }
   .fq-title { font-size: 1.3rem; }
   .st-key-fq-ai-card h2 { font-size: 1.2rem; }
-  .fq-kpi .v { font-size: 1.4rem; }
   .fq-avatar span.name { display: none; }
 }
 """

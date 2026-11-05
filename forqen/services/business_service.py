@@ -108,7 +108,7 @@ class BusinessService:
         self._businesses.set_choices(ctx.business.id, ai_enabled=ai_enabled, share_names=share_names, fy_start_month=fy_start_month)
         changes = []
         if before.ai_enabled != ai_enabled:
-            changes.append(tr("services.business_service.ai_explanations", value='on' if ai_enabled else 'off'))
+            changes.append(tr("services.business_service.ai_explanations", value=tr("services.business_service.on") if ai_enabled else tr("services.business_service.off")))
         if before.share_names != share_names:
             changes.append(tr("services.business_service.customer_supplier_and_staff_names") + (tr("services.business_service.shared_with_the_ai") if share_names else tr("services.business_service.hidden_from_the_ai")))
         if before.fy_start_month != fy_start_month:

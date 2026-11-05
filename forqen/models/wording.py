@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from forqen.i18n import DEFAULT_LANGUAGE, current_language, from_english
+
 
 def count_noun(n: int, singular: str, plural: str | None = None) -> str:
     """'1 product', '3 products', '0 products' ('1 tracked product', '2 stock counts')."""
@@ -18,6 +20,10 @@ _UNIT_PLURALS = {"kg": "kg", "g": "g", "ml": "ml", "dozen": "dozen", "box": "box
 
 def quantity_noun(quantity: str, unit: str) -> str:
     """A quantity as shown, with its unit agreeing: '1 piece', '5 pieces', '2.5 litres', '6.2 kg', '2 boxes'."""
+    if not unit:
+        return quantity
+    if current_language() != DEFAULT_LANGUAGE:  # Hindi and Gujarati say "5 पीस"
+        return f"{quantity} {from_english(unit)}"
     return f"{quantity} {unit if quantity in ('1', '-1') else _UNIT_PLURALS.get(unit, unit + 's')}"
 
 

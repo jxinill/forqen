@@ -6,7 +6,8 @@ Module-agnostic: tools, routing rules and module-specific prompt wording all com
 
 from __future__ import annotations
 
-from forqen.i18n import DEFAULT_LANGUAGE, current_language, from_english, in_language, lt, tr
+from forqen.i18n import DEFAULT_LANGUAGE, current_language, in_language, lt, tr
+from forqen.i18n.tool_words import localize
 
 from .phrasings import answer_language
 
@@ -267,8 +268,7 @@ class Assistant:
             when_english = match_opening(found, today)
         text = intent.render(TemplateInput(by_tool, match_opening(found, today), when_english))
         if text is not None:
-            for note in sorted({n for r in results for n in r.missing}, key=len, reverse=True):
-                text = text.replace(note, from_english(note))
+            text = localize(text)
         if text is None:
             logger.info("Template %s declined: its results do not fit the question; the normal path answers it.", intent.id)
             return None

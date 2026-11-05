@@ -9,4 +9,7 @@ google-genai>=1.0,<3
 # Reads text-based PDF statements. Pure Python.
 pypdf>=5,<7
 # Invoice and quotation PDFs, including the UPI QR code (its own QR widget). Pure Python. Pinned below 5.
-reportlab>=4.4,<5
+# Pinned: Hindi and Gujarati PDFs hook into its shaping (forqen/models/pdf_fonts.py).
+reportlab==4.4.10
+# Text shaping for Hindi and Gujarati PDFs: joined letters and vowel signs. Apache 2.0.
+uharfbuzz==0.57.0

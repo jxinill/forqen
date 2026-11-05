@@ -79,6 +79,30 @@ class Attendance(StrEnum):
 
 
 NOT_MARKED = lt("admin.payroll.not_marked")
+UNMARKED_SHOWN = 6  # groups of people listed before the list folds away
+
+
+def day_ranges(days: Iterable[date]) -> str:
+    """'1–5, 8, 11–12' for those days of one month."""
+    ordered = sorted(set(days))
+    runs: list[list[date]] = []
+    for day in ordered:
+        if runs and (day - runs[-1][-1]).days == 1:
+            runs[-1].append(day)
+        else:
+            runs.append([day])
+    return ", ".join(str(r[0].day) if len(r) == 1 else f"{r[0].day}–{r[-1].day}" for r in runs)
+
+
+def unmarked_groups(unmarked: Iterable[tuple[str, date]]) -> list[tuple[list[str], str]]:
+    """Days not marked, shortest to read: people missing the same days together, most people first, days as ranges."""
+    per_person: dict[str, list[date]] = {}
+    for name, day in unmarked:
+        per_person.setdefault(name, []).append(day)
+    together: dict[str, list[str]] = {}
+    for name, days in per_person.items():
+        together.setdefault(day_ranges(days), []).append(name)
+    return [(names, days) for days, names in sorted(together.items(), key=lambda kv: (-len(kv[1]), kv[1][0]))]
 _MONTHLY_UNPAID = {Attendance.ABSENT: Fraction(1), Attendance.UNPAID_LEAVE: Fraction(1), Attendance.HALF_DAY: Fraction(1, 2)}
 _DAILY_EARNED = {Attendance.PRESENT: Fraction(1), Attendance.PAID_LEAVE: Fraction(1), Attendance.HALF_DAY: Fraction(1, 2)}
 

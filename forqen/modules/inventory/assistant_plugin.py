@@ -54,7 +54,7 @@ def _qty(value: Decimal) -> str:
 
 
 def _quantity(value: Decimal | None, product: Product) -> str:
-    return "not known" if value is None else f"{_qty(value)} {product.unit.label}"
+    return "not known" if value is None else quantity_noun(_qty(value), product.unit.label)
 
 
 def _days(value: Decimal | None, product: Product) -> str:
