@@ -38,10 +38,13 @@ MODULE_PAGES: dict[str, tuple[SubPage, ...]] = {"finance": FINANCE_PAGES, "sales
                                                 "admin": ADMIN_PAGES}  # fmt: skip
 
 
+# Inside a function: a script-level "const top" is refused by the browser, because window.top already exists.
 _OPEN_AT_TOP = """<script>
-const top = () => { for (const id of ["stMain", "stAppScrollToBottomContainer"]) {
-  const box = window.parent.document.querySelector('[data-testid="' + id + '"]'); if (box) box.scrollTop = 0; } };
-top(); setTimeout(top, 300);
+(function () { // page: {page}
+  const toTop = () => { for (const id of ["stMain", "stAppScrollToBottomContainer"]) {
+    const box = window.parent.document.querySelector('[data-testid="' + id + '"]'); if (box) box.scrollTop = 0; } };
+  toTop(); setTimeout(toTop, 300);
+})();
 </script>"""
 
 
@@ -52,7 +55,8 @@ def open_at_top(url_path: str) -> bool:
     if previous is None or previous == url_path:
         return False
     with st.container(key="fq-open-at-top"):
-        components.html(_OPEN_AT_TOP, height=0)
+        # The page's name makes each frame different: an identical frame is kept, and its script would not run again.
+        components.html(_OPEN_AT_TOP.replace("{page}", url_path), height=0)
     return True
 
 

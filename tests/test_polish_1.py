@@ -138,6 +138,18 @@ def test_the_scroll_reaches_the_boxes_streamlit_scrolls():
     assert "stMain" in _OPEN_AT_TOP and "stAppScrollToBottomContainer" in _OPEN_AT_TOP
 
 
+def test_the_scroll_script_is_one_the_browser_accepts_and_runs_again_on_each_page():
+    """A script-level const named after a window property (top) is a SyntaxError, so nothing ran: found in a real browser."""
+    import re
+
+    from forqen.frontend.pages import _OPEN_AT_TOP
+
+    assert "(function ()" in _OPEN_AT_TOP
+    assert not re.search(r"^(const|let) ", _OPEN_AT_TOP.removeprefix("<script>").strip(), re.M)
+    assert "toTop" in _OPEN_AT_TOP and not re.search(r"(const|let)\s+top", _OPEN_AT_TOP)
+    assert "{page}" in _OPEN_AT_TOP, "each page's frame must differ, or the browser keeps it and does not run the script"
+
+
 # ------------------------------------------------------------------ alert history as records change
 
 
