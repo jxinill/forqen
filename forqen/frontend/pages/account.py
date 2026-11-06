@@ -18,6 +18,7 @@ from forqen.services.auth import BusinessContext, Principal
 from html import escape
 
 from ..design.components import notice, page_header
+from ..design.theme import choose_native_mode
 from . import night
 from .google_sign_in import google_button, render_link
 from .google_sign_in import message as google_message
@@ -85,6 +86,8 @@ def _start(services: AppServices, token: str) -> None:
     for key in (SESSION_TOKEN, SESSION_BUSINESS_ID):
         st.session_state.pop(key, None)
     st.session_state[SESSION_TOKEN] = token
+    principal = services.accounts.principal_for(token)
+    choose_native_mode(principal.user.appearance if principal else None)  # the first signed-in page already in their mode
     st.query_params.pop("lang", None)
     st.rerun()
 

@@ -15,7 +15,7 @@ from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
 from .design.formatting import md
-from .design.theme import apply_theme, remember_appearance
+from .design.theme import apply_theme, choose_native_mode
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
 
@@ -179,7 +179,7 @@ def _run() -> None:
 def _appearance(principal: Principal) -> None:
     """The person's own appearance on every page, remembered by the browser for Streamlit's own widgets next time."""
     apply_theme(principal.user.appearance)
-    remember_appearance(principal.user.appearance)
+    choose_native_mode(principal.user.appearance)  # Streamlit's own tables and menus in the same mode
 
 
 def _signed_out_navigation(services: AppServices) -> None:
@@ -188,6 +188,7 @@ def _signed_out_navigation(services: AppServices) -> None:
     language = account.signed_out_language()
     set_language(language)
     apply_theme("system")  # before sign-in: the browser's own preference
+    choose_native_mode("system")
     google_sign_in.handle_return(services, lambda token: account.start_session(services, token))  # back from Google
     welcome = st.Page(lambda: welcome_page.render(services, language=language, on_language=account.choose_language), title=tr("main.forqen"),
                       icon=":material/wb_twilight:", url_path="welcome", default=True)  # fmt: skip

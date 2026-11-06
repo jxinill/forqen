@@ -276,7 +276,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 }
 
 /* ---------- The app's own small controls ---------- */
-.st-key-fq-open-at-top, .st-key-fq-theme-memory { position: absolute; height: 0; overflow: hidden; }
+.st-key-fq-open-at-top { position: absolute; height: 0; overflow: hidden; }
 .st-key-fq-language-picker { position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto; }
 [class*="st-key-fq_alerts_actions"] button p, .st-key-fq_new_chat button p { white-space: nowrap; }
 
@@ -473,10 +473,11 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 }
 """
 
-# Tables: Streamlit draws them on a canvas in its own theme, which follows the device. When the reader chose the other
-# mode, the table is shown through an invert filter so it still matches the page, until the next visit loads Streamlit
-# itself in the chosen mode (remember_appearance in forqen/frontend/pages/appearance.py).
-_TABLES_FLIPPED = '[data-testid="stDataFrame"] > div { filter: invert(1) hue-rotate(180deg); }'
+# Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
+# at the start of every page run. NATIVE_MODE holds the mode this session chose; `native_theme` puts that mode's token
+# values in the message (see _session_theme below), so tables match the page in either mode and meaning colours keep
+# their hue. "Follow my device" leaves Streamlit's own light and dark themes, which follow the device, in place.
+NATIVE_MODE = "fq_native_mode"
 
 
 def resolve(appearance: str | None) -> str:
@@ -498,9 +499,9 @@ def _language_rules(language: str) -> str:
     return f":root {{ --fq-headline-tracking: {tracking}; --fq-headline-tracking-small: {tracking}; --fq-font: {FONTS[language]}; }}"
 
 
-def stylesheet(appearance: str = DEFAULT_APPEARANCE, *, language: str = "en", flip_tables: bool = False) -> str:
+def stylesheet(appearance: str = DEFAULT_APPEARANCE, *, language: str = "en") -> str:
     """The whole stylesheet for an appearance ("light", "dark" or "system") and a language."""
-    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS, _TABLES_FLIPPED if flip_tables else ""))
+    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS))
 
 
 def native_mode() -> str | None:
@@ -522,33 +523,56 @@ def apply_theme(appearance: str = DEFAULT_APPEARANCE) -> None:
     st.session_state[CARD_COUNTER] = 0
     appearance = resolve(appearance)
     st.session_state[SHOWN_MODE] = shown_mode(appearance)
-    native = native_mode()
-    flip = appearance != "system" and native in ("light", "dark") and native != appearance
-    st.html(f"<style>{stylesheet(appearance, language=current_language(), flip_tables=flip)}</style>")
+    st.html(f"<style>{stylesheet(appearance, language=current_language())}</style>")
 
 
-_REMEMBER = """<script>
-(function () { // appearance: {name}
-  try {
-    const store = window.parent.localStorage, value = JSON.stringify("{name}");
-    for (const path of new Set(["/", window.parent.location.pathname])) store.setItem("stActiveTheme-" + path + "-v2", value);
-  } catch (e) {}
-})();
-</script>"""
-_STREAMLIT_NAMES = {"light": "Light", "dark": "Dark", "system": "System"}
+def choose_native_mode(appearance: str | None) -> None:
+    """Streamlit's own widgets in this mode from the next page run on ("system": they follow the device). Called before
+    a rerun when the mode changes (sign-in, the appearance switch) and on every run."""
+    st.session_state[NATIVE_MODE] = appearance if appearance in ("light", "dark") else None
 
 
-def remember_appearance(appearance: str) -> None:
-    """Tell the browser which theme Streamlit's own widgets should load in next time (they cannot switch until a page
-    load). Only the theme name is kept, in this browser's storage for this site; once per session and choice."""
-    appearance = resolve(appearance)
-    if st.session_state.get("fq_remembered_appearance") == appearance:
+# ---------------------------------------------------------------- Streamlit's own widgets in the chosen mode
+
+_NATIVE_FIELDS = {"primaryColor": "primary_color", "backgroundColor": "background_color", "secondaryBackgroundColor": "secondary_background_color",
+                  "textColor": "text_color", "linkColor": "link_color", "borderColor": "border_color"}  # fmt: skip
+
+
+def native_theme(theme_msg, mode: str) -> None:
+    """Fill Streamlit's theme message with `mode`'s token values: the main theme and its light and dark variants alike, so
+    whichever the browser picks, tables and menus use the chosen mode's colours."""
+    from .tokens import streamlit_theme
+
+    values = streamlit_theme(mode)
+    for target in (theme_msg, theme_msg.light, theme_msg.dark):
+        for key, field_name in _NATIVE_FIELDS.items():
+            setattr(target, field_name, values[key])
+        target.base = target.BaseTheme.DARK if mode == "dark" else target.BaseTheme.LIGHT
+        target.sidebar.background_color = values["sidebarBackground"]
+
+
+def _install_session_theme() -> None:
+    from streamlit.runtime.app_session import AppSession
+
+    original = AppSession._create_new_session_message
+    if getattr(original, "_fq_session_theme", False):
         return
-    st.session_state["fq_remembered_appearance"] = appearance
-    import streamlit.components.v1 as components
 
-    with st.container(key="fq-theme-memory"):
-        components.html(_REMEMBER.replace("{name}", _STREAMLIT_NAMES[appearance]), height=0)
+    def _session_theme(self, *args, **kwargs):
+        msg = original(self, *args, **kwargs)
+        try:
+            mode = self._session_state[NATIVE_MODE]
+        except (KeyError, AttributeError):
+            mode = None
+        if mode in ("light", "dark"):
+            native_theme(msg.new_session.custom_theme, mode)
+        return msg
+
+    _session_theme._fq_session_theme = True  # type: ignore[attr-defined]
+    AppSession._create_new_session_message = _session_theme  # type: ignore[method-assign]
+
+
+_install_session_theme()
 
 
 # ---------------------------------------------------------------- every bordered container is a card

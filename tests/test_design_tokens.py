@@ -196,3 +196,40 @@ def test_reduced_motion_is_respected():
     css = stylesheet("dark")
     block = css[css.index("prefers-reduced-motion"):]
     assert "animation: none" in block and "transition: none" in block
+
+
+# ---------------------------------------------------------------- tables and Streamlit's own widgets in the chosen mode
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_tables_use_the_token_values_of_the_chosen_mode(mode):
+    """Streamlit draws tables from the theme it sends each page run: ForQen fills that theme with the chosen mode's tokens
+    (main, light and dark variants alike), so tables match the page in either mode with no colour filter."""
+    from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
+
+    from forqen.frontend.design.theme import native_theme
+
+    msg = ForwardMsg()
+    native_theme(msg.new_session.custom_theme, mode)
+    t = tokens.MODES[mode]
+    for theme in (msg.new_session.custom_theme, msg.new_session.custom_theme.light, msg.new_session.custom_theme.dark):
+        assert theme.background_color == t["canvas"] and theme.text_color == t["ink"]  # cells and their text
+        assert theme.secondary_background_color == t["surface-solid"]  # headers
+        assert theme.primary_color == tokens.APRICOT and theme.link_color == t["link"]
+        assert theme.base == (theme.BaseTheme.DARK if mode == "dark" else theme.BaseTheme.LIGHT)
+        assert theme.sidebar.background_color == t["sidebar"]
+
+
+def test_meaning_colours_in_tables_keep_their_hue():
+    """No invert or hue-rotate filter anywhere: urgent red, important ochre and good green stay themselves."""
+    for appearance in ("light", "dark", "system"):
+        css = stylesheet(appearance)
+        assert "invert(" not in css and "hue-rotate" not in css
+
+
+def test_every_page_run_sends_the_chosen_modes_theme():
+    from streamlit.runtime.app_session import AppSession
+
+    import forqen.frontend.design.theme  # noqa: F401  (installs the hook)
+
+    assert getattr(AppSession._create_new_session_message, "_fq_session_theme", False)

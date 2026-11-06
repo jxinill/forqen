@@ -14,7 +14,7 @@ from forqen.errors import ForqenError
 from forqen.models.identity import APPEARANCES
 from forqen.services.auth import Principal
 
-from ..design.theme import SHOWN_MODE
+from ..design.theme import SHOWN_MODE, choose_native_mode
 
 LABELS = {"light": lt("appearance.light"), "dark": lt("appearance.dark"), "system": lt("appearance.system")}
 
@@ -28,6 +28,7 @@ def save(services: AppServices, principal: Principal, appearance: str) -> None:
     except ForqenError as exc:
         st.toast(exc.user_message, icon=":material/error:")
         return
+    choose_native_mode(appearance)  # the next page run brings Streamlit's own widgets along
     st.rerun()
 
 
