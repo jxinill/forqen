@@ -57,7 +57,7 @@ def test_a_page_error_shows_a_friendly_message_and_logs_the_details(app_env, mon
         at = AppTest.from_file(APP, default_timeout=60).run()
     shown = everything(at)
     assert not at.exception
-    assert "Something unexpected went wrong on this page. The details have been logged." in shown
+    assert "That didn’t work." in shown and "Something went wrong on our side, not yours." in shown  # the error page
     assert "secret_module" not in shown and "Traceback" not in shown and "Developer details" not in shown
     assert st.get_option("client.showErrorDetails") == "none"
     assert "secret_module" in caplog.text  # the details are in the server log
@@ -69,7 +69,7 @@ def test_an_error_outside_a_page_shows_a_friendly_message(app_env, monkeypatch, 
     with caplog.at_level(logging.ERROR, logger="forqen.frontend"):
         at = AppTest.from_file(APP, default_timeout=60).run()
     shown = everything(at)
-    assert not at.exception and "Something unexpected went wrong. The details have been logged." in shown
+    assert not at.exception and "That didn’t work." in shown and "Nothing in your records was changed." in shown
     assert "secret_module" not in shown and "Traceback" not in shown
     assert "secret_module" in caplog.text
 

@@ -268,7 +268,7 @@ def _figures(services: AppServices, ctx: BusinessContext, overview, period: Peri
     with money_view(amounts if has else [receivables.outstanding_paise]):  # one card group, one precision
         cards = [
             _figure(tr("home.revenue_received"), money(totals.revenue_paise) if has else "—",
-                    _period_label(period, bounds).split(" · ")[0] if has else tr("home.no_transactions_in_period")),
+                    _period_label(period, bounds, st.session_state.get("fq_home_period")).split(" · ")[0] if has else tr("home.no_transactions_in_period")),
             _figure(tr("home.net_loss") if has and totals.net_profit_paise < 0 else tr("home.net_profit"),
                     money(totals.net_profit_paise) if has else "—",
                     tr("home.margin_note", pct=format_percent(totals.profit_margin_pct)) if has and totals.profit_margin_pct is not None else "",

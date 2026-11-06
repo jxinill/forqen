@@ -283,14 +283,13 @@ def test_the_sign_in_page_has_the_picker_and_a_choice_is_remembered(normal_app):
     at = AppTest.from_file(APP, default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert any(b.label == tr("account.sign_in") for b in at.button) or at.get("form_submit_button") is not None
-    picker = at.get("button_group")[0]
+    picker = at.get("button_group")[0]  # Welcome's language switch
     assert list(picker.proto.options[i].content for i in range(3)) == ["English", "हिन्दी", "ગુજરાતી"]
     picker.set_value("gu").run() if hasattr(picker, "set_value") else None
     at.session_state["fq_signed_out_language"] = "gu"
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert tr("account.sign_in_to_forqen", lang="gu") in "\n".join(str(getattr(h, "proto", "")) for h in at.get("html")) + "\n".join(m.value for m in at.markdown)
+    assert tr("welcome.headline_1", lang="gu") in "\n".join(str(getattr(h, "proto", "")) for h in at.get("html")) + "\n".join(m.value for m in at.markdown)
     at.run()  # another page run: still Gujarati
     assert at.session_state["fq_signed_out_language"] == "gu"
 

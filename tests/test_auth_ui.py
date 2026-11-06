@@ -55,6 +55,14 @@ def run(token: str | None = None) -> AppTest:
     return at
 
 
+def open_auth_page(at: AppTest, url_path: str) -> AppTest:
+    """Open a signed-out page registered by st.navigation (AppTest only switches to files)."""
+    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == url_path)
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
 def text(at: AppTest) -> str:
     parts = [m.value for m in at.markdown] + [c.value for c in at.caption]
     parts += [str(getattr(h, "proto", "")) for h in at.get("html")]
@@ -64,17 +72,20 @@ def text(at: AppTest) -> str:
 def test_without_a_session_only_the_sign_in_page_exists(real_mode):
     at = run()
     page = text(at)
-    assert "Sign in to ForQen" in page and "ask the Owner of your business to reset it" in page.replace("Ask", "ask")
-    assert "Forgot password" not in page and "View as demo user" not in page
+    assert "Your business," in page and "explained." in page  # Welcome, at the root
+    assert {"Log in", "Create account →"} <= {b.label for b in at.button}
+    assert "View as demo user" not in page
+    login = text(open_auth_page(at, "login"))
+    assert "Ask your business owner to reset it" in login and "Forgot password?" not in login.replace("Forgot your password?", "")
     assert "fq_pages" not in at.session_state  # no protected page was even built for this run
     assert [b.label for b in at.button if b.label == "Log out"] == []
 
 
 def test_an_unknown_or_ended_session_shows_the_sign_in_page(real_mode):
     accounts, _, ravi, _ = real_mode
-    assert "Sign in to ForQen" in text(run("not-a-real-token"))
+    assert "Your business," in text(run("not-a-real-token"))
     accounts.sign_out(ravi.token)
-    assert "Sign in to ForQen" in text(run(ravi.token))
+    assert "Your business," in text(run(ravi.token))
 
 
 def test_signed_in_the_sidebar_shows_the_user_their_role_and_only_their_businesses(real_mode):
@@ -91,7 +102,7 @@ def test_log_out_ends_the_session_on_the_server(real_mode):
     accounts, _, ravi, _ = real_mode
     at = run(ravi.token)
     next(b for b in at.button if b.label == "Log out").click().run()
-    assert "Sign in to ForQen" in text(at)
+    assert "Your business," in text(at)
     assert accounts.principal_for(ravi.token) is None
 
 
@@ -138,15 +149,15 @@ def test_demo_mode_shows_the_banner_on_every_page_and_the_switcher(tmp_path, mon
 
 
 def test_every_protected_page_needs_a_session(real_mode):
-    """Signed out, the only pages that exist are Sign in (the default) and Create account: any other page address
-    (home, finance, sales, members, account, ...) falls back to Sign in, and no protected page is built at all."""
+    """Signed out, the only pages that exist are Welcome (the default), Log in and Create account: any page of the
+    signed-in app (home, finance, sales, members, account, ...) shows Log in, and no protected page is built at all."""
     _, _, ravi, _ = real_mode
     signed_in = run(ravi.token)
     protected = set(signed_in.session_state["fq_pages"])
     assert {"", "finance", "finance-import", "sales", "members", "data", "privacy", "settings"} <= protected  # "" = Home
     signed_out = run()
-    assert set(signed_out.session_state["fq_auth_pages"]) == {"login", "signup"}
-    assert not protected & {"login", "signup"} and "fq_pages" not in signed_out.session_state
+    assert set(signed_out.session_state["fq_auth_pages"]) == {"welcome", "login", "signup"}
+    assert not protected & {"welcome", "login", "signup"} and "fq_pages" not in signed_out.session_state
 
 
 def test_a_user_can_never_open_another_users_business(real_mode):

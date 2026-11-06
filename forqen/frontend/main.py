@@ -94,7 +94,13 @@ def run() -> None:
         _run()
     except Exception:  # st.rerun and st.stop raise BaseException subclasses and pass through
         logger.exception("Unhandled error in the app shell")
-        st.error(str(FRIENDLY_ERROR), icon=":material/error:")
+        from .pages.error_page import render as error_page
+
+        try:
+            apply_theme("system")
+        except Exception:  # noqa: BLE001  (the stylesheet itself must never hide the message)
+            pass
+        error_page("error", on_retry=st.rerun)  # "Something went wrong", never the details
 
 
 def _run() -> None:

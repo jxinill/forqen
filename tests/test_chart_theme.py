@@ -5,7 +5,11 @@ from __future__ import annotations
 import datetime as dt
 
 from forqen.config import PROJECT_ROOT
-from forqen.frontend.design.charts import LABEL, PALETTE, themed
+import pytest
+import streamlit as st
+
+from forqen.frontend.design.charts import themed
+from forqen.frontend.design.tokens import CHART
 from forqen.frontend.pages.finance.charts import expense_category_chart, revenue_expense_chart
 from forqen.modules.finance.calculations import CategoryRow, MonthlyRow
 
@@ -16,16 +20,21 @@ def test_pages_show_charts_only_through_the_shared_theme():
             assert ".altair_chart(" not in path.read_text(encoding="utf-8"), path
 
 
-def test_the_theme_uses_light_labels_and_the_high_contrast_palette():
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_theme_follows_the_mode_shown(mode, monkeypatch):
+    """Navy first series in light mode, cream in dark mode, periwinkle second; labels and gridlines from the tokens."""
     import inspect
 
+    monkeypatch.setattr(st, "session_state", {"fq_shown_mode": mode})
     fields = inspect.signature(MonthlyRow).parameters
     month = MonthlyRow(**{n: (dt.date(2026, 4, 1) if n == "month" else 100_000) for n in fields})
     for chart in (revenue_expense_chart([month]), expense_category_chart([CategoryRow("Rent", 50_000, 100)])):
         spec = themed(chart).to_dict()
-        assert spec["config"]["axis"]["labelColor"] == LABEL
-        assert spec["config"]["legend"]["labelColor"] == LABEL
-        assert spec["config"]["range"]["category"] == list(PALETTE)
+        assert spec["config"]["axis"]["labelColor"] == CHART[mode]["label"]
+        assert spec["config"]["axis"]["gridColor"] == CHART[mode]["grid"]
+        assert spec["config"]["legend"]["labelColor"] == CHART[mode]["label"]
+        assert spec["config"]["range"]["category"] == list(CHART[mode]["series"])
+    assert CHART[mode]["series"][:2] == (("#14213D", "#8FA8E8") if mode == "light" else ("#F4EDE0", "#8FA8E8"))
 
 
 def test_the_donut_total_fits_inside_the_hole():
@@ -44,4 +53,4 @@ def test_bar_value_labels_are_light_not_the_bar_colour():
     fields = __import__("inspect").signature(ChannelSales).parameters
     row = ChannelSales(**{n: {"channel": Channel.B2B, "share_pct": 60}.get(n, 1) for n in fields})
     text = next(layer for layer in channel_chart([row]).to_dict()["layer"] if layer["mark"]["type"] == "text")
-    assert text["encoding"]["color"] == {"value": __import__("forqen.frontend.design.charts", fromlist=["x"]).VALUE_LABEL}
+    assert text["encoding"]["color"] == {"value": __import__("forqen.frontend.design.charts", fromlist=["x"]).value_colour()}

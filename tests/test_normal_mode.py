@@ -97,7 +97,7 @@ def test_settings_are_normal_mode_with_development_seeding():
 
 def test_the_app_starts_cleanly_with_an_empty_database():
     at = run()
-    assert "Sign in to ForQen" in text(at) and not at.error
+    assert "Your business," in text(at) and not at.error  # Welcome
     assert services().auth is None  # no demo switcher outside demo mode
 
 
@@ -105,7 +105,7 @@ def test_the_app_starts_cleanly_with_an_existing_database():
     run()  # first start creates and seeds the database
     token = sign_up_owner()
     st.cache_resource.clear()  # restart: the services are rebuilt from the existing file
-    assert "Sign in to ForQen" in text(run())
+    assert "Your business," in text(run())
     st.cache_resource.clear()
     assert services().accounts.principal_for(token) is not None  # sessions survive a restart
     assert "Ravi Kumar" in text(run(token=token))
@@ -132,17 +132,18 @@ def test_sign_up_then_log_out_then_sign_in_through_the_pages():
     next(b for b in at.button if b.label == "Log out").click()
     run(at)
     assert TOKEN not in at.session_state and not [b for b in at.button if b.label == "Log out"]
-    open_page(at, "")  # Sign in is the default page, registered with an empty url path
-    assert "Sign in to ForQen" in text(at)
+    assert "Your business," in text(at)  # back on Welcome
+    open_page(at, "login")
+    assert "Welcome back." in text(at)
 
-    field(at, "Email").input("asha@example.com")
+    field(at, "Email address").input("asha@example.com")
     field(at, "Password").input("not-the-password")
-    next(b for b in at.button if b.label == "Sign in").click()
+    next(b for b in at.button if b.label == "Log in").click()
     run(at)
     assert SIGN_IN_FAILED in text(at) and TOKEN not in at.session_state
 
     field(at, "Password").input(PASSWORD)
-    next(b for b in at.button if b.label == "Sign in").click()
+    next(b for b in at.button if b.label == "Log in").click()
     run(at)
     assert "Asha Patel" in text(at) and at.session_state[TOKEN]
     user_id = services().accounts.principal_for(at.session_state[TOKEN]).user.id
@@ -161,7 +162,7 @@ def test_every_page_loads_for_a_signed_in_owner():
     for url_path in pages:
         open_page(at, url_path)
         assert not [e.value for e in at.error if not e.value.startswith("Not production-ready")], url_path
-        assert "<h1" in text(at) and "Sign in to ForQen" not in text(at), url_path  # the page itself rendered
+        assert "<h1" in text(at) and "Welcome back." not in text(at), url_path  # the page itself rendered
 
 
 def test_viewer_permissions_hold():
