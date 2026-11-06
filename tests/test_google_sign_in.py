@@ -283,3 +283,101 @@ def test_the_link_form_asks_for_the_forqen_password_once(app_env, tmp_path):
     [b for b in at.button if b.label == "Link and log in"][0].click().run()
     assert AccountRepository(db).identity_user("google", "google-ravi") is not None
     assert at.session_state["fq_session_token"]
+
+
+# ---------------------------------------------------------------- security of the flow (Phase 8.0 review)
+
+
+def test_every_sign_in_gets_its_own_random_state_and_nonce_with_pkce(env):
+    _, _, provider, flow, _ = env
+    seen = set()
+    for _ in range(3):
+        flow.start("login")
+        assert provider.state not in seen and provider.nonce not in seen and len(provider.state) >= 40
+        seen |= {provider.state, provider.nonce}
+    url = GoogleOIDC(GoogleSettings("cid", CLIENT_SECRET, "http://localhost:8501/")).authorization_url(state="s", nonce="n", code_challenge="c")
+    assert "code_challenge=c" in url and "code_challenge_method=S256" in url
+
+
+def test_a_wrong_or_reused_state_is_refused(env):
+    _, _, provider, flow, _ = env
+    started = flow.start("login")
+    provider.identity_to_return = _identity()
+    with pytest.raises(GoogleSignInError):
+        flow.finish(state="not-the-state", code="c", binding=started.binding)  # wrong state
+    assert isinstance(flow.finish(state=provider.state, code="c", binding=started.binding), SignedIn)  # the real one, once
+    with pytest.raises(GoogleSignInError):
+        flow.finish(state=provider.state, code="c", binding=started.binding)  # reused
+
+
+def test_the_redirect_address_comes_only_from_the_settings():
+    """Both the sign-in page address and the token exchange use the configured redirect, never one from the request."""
+    posted = {}
+    provider = GoogleOIDC(GoogleSettings("cid", CLIENT_SECRET, "http://localhost:8501/"),
+                          http_post=lambda url, form: (posted.update(form), (400, {}))[1], verify_token=lambda t, a: {})  # fmt: skip
+    assert "redirect_uri=http%3A%2F%2Flocalhost%3A8501%2F" in provider.authorization_url(state="s", nonce="n", code_challenge="c")
+    with pytest.raises(GoogleSignInError):
+        provider.identity(code="c", code_verifier="v", nonce="n")
+    assert posted["redirect_uri"] == "http://localhost:8501/"
+    import inspect
+
+    from forqen.frontend.pages import google_sign_in
+
+    assert "redirect" not in inspect.getsource(google_sign_in.handle_return)  # the return reads only code, state and error
+
+
+# ---- the real ID token check (google-auth), with a key made here instead of Google's: nothing contacts Google
+
+
+@pytest.fixture
+def signed_tokens(monkeypatch):
+    import time
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from google.auth import crypt, jwt
+    from google.oauth2 import id_token as google_id_token
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    public_pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    signer = crypt.RSASigner.from_string(private_pem, key_id="test-key")
+    monkeypatch.setattr(google_id_token, "_fetch_certs", lambda request, url: {"test-key": public_pem.decode()})
+
+    def make(**overrides) -> str:
+        now = int(time.time())
+        claims = {"iss": "https://accounts.google.com", "aud": "cid", "sub": "123", "email": "asha@example.com", "email_verified": True,
+                  "name": "Asha Rao", "nonce": "the-nonce", "iat": now, "exp": now + 600, **overrides}  # fmt: skip
+        return jwt.encode(signer, claims, header={"kid": "test-key"}).decode()
+
+    return make
+
+
+def _real_check(token: str, *, nonce: str = "the-nonce") -> ExternalIdentity:
+    provider = GoogleOIDC(GoogleSettings("cid", CLIENT_SECRET, "http://localhost:8501/"), http_post=lambda url, form: (200, {"id_token": token}))
+    return provider.identity(code="code", code_verifier="verifier", nonce=nonce)  # google-auth checks the token itself
+
+
+def test_a_good_id_token_passes_the_google_auth_check(signed_tokens):
+    assert _real_check(signed_tokens()) == ExternalIdentity("google", "123", "asha@example.com", True, "Asha Rao")
+
+
+@pytest.mark.parametrize(("claims", "nonce"), [
+    ({"aud": "another-client"}, "the-nonce"),  # wrong audience
+    ({"exp": 1_000_000_000, "iat": 999_999_000}, "the-nonce"),  # expired
+    ({"iss": "https://accounts.example.test"}, "the-nonce"),  # wrong issuer
+    ({}, "a-different-nonce"),  # wrong nonce (a token from another sign-in)
+], ids=["wrong-audience", "expired", "wrong-issuer", "wrong-nonce"])  # fmt: skip
+def test_a_bad_id_token_is_refused(signed_tokens, claims, nonce):
+    with pytest.raises(GoogleSignInError):
+        _real_check(signed_tokens(**claims), nonce=nonce)
+
+
+def test_a_token_signed_by_another_key_is_refused(signed_tokens):
+    import base64
+
+    good = signed_tokens()
+    head, body, signature = good.split(".")
+    forged = base64.urlsafe_b64encode(base64.urlsafe_b64decode(body + "==").replace(b"123", b"999")).rstrip(b"=").decode()
+    with pytest.raises(GoogleSignInError):
+        _real_check(f"{head}.{forged}.{signature}")
