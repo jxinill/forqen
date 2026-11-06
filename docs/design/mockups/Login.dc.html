@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forqen log in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Noto+Sans+Devanagari:wght@400;600;800&amp;family=Noto+Sans+Gujarati:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0;background:#0A1226}
+a{color:#14213D}a:hover{color:#2B4A8F}
+button{cursor:pointer}
+input:focus{outline:3px solid rgba(255,176,112,0.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 100%; min-height: 900px; box-sizing: border-box; background-color: #0A1226; background-image: radial-gradient(820px 500px at 0% 105%, rgba(255,107,91,0.65), transparent 65%), linear-gradient(168deg, transparent 52%, rgba(255,107,91,0.28) 58%, transparent 66%), radial-gradient(760px 520px at 100% -10%, rgba(43,74,143,0.85), transparent 70%); color: #F4EDE0; font-family: Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', system-ui, sans-serif; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 22px); pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(rgba(255,255,255,0.07) 0.8px, transparent 1.2px) 0 0 / 4px 4px; pointer-events: none"></div>
+
+<header style="position: relative; padding: 24px clamp(20px, 5vw, 72px) 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 22px rgba(255,140,90,0.55)"></div><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Forqen</span></div>
+<div role="group" aria-label="Language" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,0.25); border: 1px solid rgba(244,237,224,0.12)">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button aria-pressed="{{l.on}}" onClick="{{l.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; font-family: inherit; font-size: 14px; font-weight: 600; background: {{l.bg}}; color: {{l.fg}}">{{l.label}}</button>
+</sc-for>
+</div>
+</header>
+
+<main style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px; padding: 40px clamp(20px, 5vw, 72px) 64px; box-sizing: border-box">
+<div style="flex: 1 1 460px; min-width: 0; max-width: 620px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: clamp(44px, 5.4vw, 76px); line-height: 1.03; font-weight: 800; letter-spacing: {{t.track}}">{{t.h1a}}<br><span style="color: #C9D2E6">{{t.h1b}}</span></h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; color: #D9DEEA; max-width: 520px">{{t.sub}}</p>
+<div aria-hidden="true" style="position: relative; height: 230px; margin-top: 24px; max-width: 460px">
+<div style="position: absolute; left: 0; top: 0; padding: 16px 24px; border-radius: 999px; background: #FFB070; color: #14213D; font-size: 17px; font-weight: 700; transform: rotate(-4deg); box-shadow: 0 0 30px rgba(255,140,90,0.45)">{{t.q1}}</div>
+<div style="position: absolute; left: 70px; top: 78px; padding: 16px 24px; border-radius: 999px; background: #F4EDE0; color: #14213D; font-size: 17px; font-weight: 700; transform: rotate(3deg); box-shadow: 0 10px 30px rgba(0,0,0,0.25)">{{t.q2}}</div>
+<div style="position: absolute; left: 10px; top: 156px; padding: 16px 24px; border-radius: 999px; background: #8FA8E8; color: #0A1226; font-size: 17px; font-weight: 700; transform: rotate(-2deg); box-shadow: 0 0 30px rgba(143,168,232,0.4)">{{t.q3}}</div>
+</div>
+</div>
+
+<form onSubmit="{{submit}}" style="flex: 0 1 440px; min-width: 0; box-sizing: border-box; padding: 36px 32px 28px; border-radius: 24px; background: #FFFBF4; color: #14213D; box-shadow: 0 0 60px rgba(255,107,91,0.28), 0 24px 60px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0 0 4px; font-size: 30px; font-weight: 800; letter-spacing: {{t.trackSm}}; text-align: center">{{t.title}}</h2>
+<sc-if value="{{showError}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="padding: 12px 14px; border-radius: 12px; background: #FBE9E6; color: #8E1E13; font-size: 14px; line-height: 1.45">{{t.error}}</div>
+</sc-if>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #14213D">{{t.email}}
+<input type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px; color: #14213D">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #14213D">{{t.password}}
+<div style="display: flex; gap: 8px">
+<input type="{{pwType}}" autocomplete="current-password" value="{{pw}}" onChange="{{onPw}}" style="flex: 1; min-width: 0; min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px; color: #14213D">
+<button type="button" onClick="{{togglePw}}" aria-label="{{t.showLabel}}" style="min-height: 50px; padding: 0 14px; border-radius: 14px; border: 1px solid #D8CCB6; background: #F4EDE0; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 600">{{pwButton}}</button>
+</div>
+</label>
+<button type="submit" style="min-height: 52px; margin-top: 4px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 10px 26px rgba(20,33,61,0.28)">{{t.submit}}</button>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #56607A; text-align: center">{{t.forgot}}</p>
+<div style="height: 1px; background: #E6DAC6; margin: 4px 0"></div>
+<p style="margin: 0; font-size: 15px; text-align: center; color: #14213D">{{t.newHere}} <a href="#" style="font-weight: 700">{{t.create}}</a></p>
+<p style="margin: 0; font-size: 14px; text-align: center; color: #56607A">{{t.invite}} <a href="#" style="font-weight: 700">{{t.inviteLink}}</a></p>
+</form>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'en', email: '', pw: '', showPw: false, showError: false }; }
+  renderVals() {
+    var self = this;
+    var T = {
+      en: { h1a: 'Welcome back.', h1b: 'Your numbers are waiting.', sub: 'Sign in to see what needs you today, from money owed to stock running low.', q1: 'Who owes me money?', q2: 'What is running low?', q3: 'Will I run short this month?', title: 'Log in', email: 'Email address', password: 'Password', show: 'Show', hide: 'Hide', showLabel: 'Show or hide password', submit: 'Log in', forgot: 'Forgot your password? Ask your business owner to reset it.', newHere: 'New to Forqen?', create: 'Create an account', invite: 'Have an invite code?', inviteLink: 'Join a team', error: 'That email and password don’t match. Check them and try again.', track: '-0.035em', trackSm: '-0.02em' },
+      hi: { h1a: 'फिर से स्वागत है।', h1b: 'आपके आंकड़े तैयार हैं।', sub: 'साइन इन करके देखिए आज किस पर ध्यान देना है, बकाया पैसे से लेकर कम होते स्टॉक तक।', q1: 'मेरे पैसे किस पर बाकी हैं?', q2: 'कौन सा स्टॉक कम है?', q3: 'क्या इस महीने पैसे कम पड़ेंगे?', title: 'लॉग इन', email: 'ईमेल', password: 'पासवर्ड', show: 'दिखाएं', hide: 'छिपाएं', showLabel: 'पासवर्ड दिखाएं या छिपाएं', submit: 'लॉग इन करें', forgot: 'पासवर्ड भूल गए? अपने बिज़नेस मालिक से रीसेट करवाइए।', newHere: 'Forqen पर नए हैं?', create: 'अकाउंट बनाइए', invite: 'इनवाइट कोड है?', inviteLink: 'टीम से जुड़िए', error: 'ईमेल और पासवर्ड मेल नहीं खाते। एक बार जांच कर फिर कोशिश कीजिए।', track: 'normal', trackSm: 'normal' },
+      gu: { h1a: 'ફરી સ્વાગત છે.', h1b: 'તમારા આંકડા તૈયાર છે.', sub: 'સાઇન ઇન કરીને જુઓ આજે શેના પર ધ્યાન આપવાનું છે, બાકી પૈસાથી લઈને ઓછા થતા સ્ટોક સુધી.', q1: 'મારા પૈસા કોની પાસે બાકી છે?', q2: 'કયો સ્ટોક ઓછો છે?', q3: 'આ મહિને પૈસા ઓછા પડશે?', title: 'લૉગ ઇન', email: 'ઇમેઇલ', password: 'પાસવર્ડ', show: 'બતાવો', hide: 'છુપાવો', showLabel: 'પાસવર્ડ બતાવો અથવા છુપાવો', submit: 'લૉગ ઇન કરો', forgot: 'પાસવર્ડ ભૂલી ગયા? તમારા બિઝનેસ માલિકને રીસેટ કરવા કહો.', newHere: 'Forqen પર નવા છો?', create: 'એકાઉન્ટ બનાવો', invite: 'ઇન્વાઇટ કોડ છે?', inviteLink: 'ટીમમાં જોડાઓ', error: 'ઇમેઇલ અને પાસવર્ડ મેળ ખાતા નથી. એકવાર તપાસીને ફરી પ્રયત્ન કરો.', track: 'normal', trackSm: 'normal' }
+    };
+    var cur = this.state.lang;
+    var t = T[cur];
+    var langs = [{ id: 'en', label: 'English' }, { id: 'hi', label: 'हिन्दी' }, { id: 'gu', label: 'ગુજરાતી' }].map(function (l) {
+      var on = l.id === cur;
+      return { label: l.label, on: on, bg: on ? '#F4EDE0' : 'transparent', fg: on ? '#14213D' : '#F4EDE0', pick: function () { self.setState({ lang: l.id }); } };
+    });
+    return {
+      t: t,
+      langs: langs,
+      email: this.state.email,
+      pw: this.state.pw,
+      pwType: this.state.showPw ? 'text' : 'password',
+      pwButton: this.state.showPw ? t.hide : t.show,
+      showError: this.state.showError,
+      onEmail: function (e) { self.setState({ email: e.target.value, showError: false }); },
+      onPw: function (e) { self.setState({ pw: e.target.value, showError: false }); },
+      togglePw: function () { self.setState({ showPw: !self.state.showPw }); },
+      submit: function (e) { e.preventDefault(); self.setState({ showError: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
