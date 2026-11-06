@@ -13,7 +13,7 @@ The Admin section (Phase 4.3) keeps the staff directory, tasks and reminders. Co
 - **Reminders:** title, due date, optional notes, and an optional repeat: weekly, monthly on a day, or yearly. Marking a
   repeating reminder done adds the next occurrence after the date just completed. Monthly reminders keep their day (the
   month's last day when it is shorter: 31 Jan, 28 Feb, 31 Mar); yearly ones keep their first date's day and month
-  (29 Feb, then 28 Feb, then 29 Feb again in a leap year). Reminders appear only in Forqen: nothing is sent by
+  (29 Feb, then 28 Feb, then 29 Feb again in a leap year). Reminders appear only in ForQen: nothing is sent by
   WhatsApp, email or push notification.
 
 Overdue means open with a due date before today. "This week" is Monday to Sunday.

@@ -96,7 +96,7 @@ def test_the_tasks_page_lists_overdue_tasks_and_marks_one_done():
 @pytest.mark.slow
 def test_reminders_say_they_stay_in_forqen():
     page = text(render("reminders"))
-    assert "Forqen does not send messages, emails or notifications" in page
+    assert "ForQen does not send messages, emails or notifications" in page
 
 
 @pytest.mark.parametrize(("user", "drop", "shown"), [

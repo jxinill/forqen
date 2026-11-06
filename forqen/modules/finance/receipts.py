@@ -5,7 +5,7 @@ payouts. They are recognised by the transaction's category (or, without a catego
 amount. In the CA pack they are summed per month instead of being listed one by one as "not linked to an invoice".
 
 A suggested link: a transaction whose description contains the number of an invoice (money in) or a bill (money out)
-of this business, for no more than what is still due on it. Forqen only suggests: the owner links it with one tap or
+of this business, for no more than what is still due on it. ForQen only suggests: the owner links it with one tap or
 says "Not this one" (remembered). The usual rules apply when linking: a transaction pays one invoice once, never more
 than is due, and a transaction never covers bills for more than its own amount.
 """

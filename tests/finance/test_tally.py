@@ -248,7 +248,7 @@ def test_an_invoice_number_already_in_forqen_is_skipped_with_the_reason(app):
     ctx = business(app)
     app.finance.create_invoice(ctx, InvoiceDraft("S-102", "Someone", date(2026, 10, 1), date(2026, 10, 30), 5_00))
     _, _, plan = run(app, ctx, x.file_bytes(x.plain_sale()))
-    assert plan.plans[0].status is Status.SKIPPED and "already in Forqen" in plan.plans[0].reason
+    assert plan.plans[0].status is Status.SKIPPED and "already in ForQen" in plan.plans[0].reason
 
 
 # ------------------------------------------------------------------ what the vouchers become

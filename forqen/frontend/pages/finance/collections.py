@@ -1,7 +1,7 @@
 """Collections: who to call today about overdue invoices, with WhatsApp reminders and follow-up records.
 
 Ranking and payment-behaviour rules live in forqen/modules/finance/followups.py and are stated on the page. A WhatsApp
-reminder is a wa.me link the user opens; Forqen cannot know whether the message was then sent, so opening it is
+reminder is a wa.me link the user opens; ForQen cannot know whether the message was then sent, so opening it is
 recorded as "Reminder opened in WhatsApp" and the user can mark it as sent.
 """
 

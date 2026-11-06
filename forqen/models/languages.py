@@ -1,4 +1,4 @@
-"""The languages Forqen writes messages in."""
+"""The languages ForQen writes messages in."""
 
 from __future__ import annotations
 

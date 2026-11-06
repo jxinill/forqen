@@ -1,6 +1,6 @@
 """Stock by batch and expiry. Pure functions: quantities are Decimal, money is integer paise.
 
-Forqen does not record which batch each sale or use came from, so what is left of each batch is an estimate: every
+ForQen does not record which batch each sale or use came from, so what is left of each batch is an estimate: every
 sale, use (the difference at a count) and write-off is taken from the earliest expiring batch first ("estimated, first
 expiry first out"). Stock with no expiry date (from before batches were recorded, or a purchase without one) is taken
 first: it is usually the oldest, and otherwise it would hide what is really expiring. An adjustment that names a batch

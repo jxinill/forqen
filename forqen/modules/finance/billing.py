@@ -1,10 +1,10 @@
-"""Invoices and quotations made in Forqen: models and pure calculations (integer paise, Decimal quantities and rates,
+"""Invoices and quotations made in ForQen: models and pure calculations (integer paise, Decimal quantities and rates,
 ROUND_HALF_UP).
 
 * Each line: amount = quantity x rate (rounded to the paisa), taxable = amount - discount, then GST on the taxable
   amount at the line's rate. With CGST and SGST each half is rounded separately; IGST is rounded once.
 * GST applies only when the business has a GSTIN: CGST and SGST when the customer is in the business's state (or has
-  no state), IGST otherwise. Forqen calculates tax for convenience and never claims compliance (TAX_NOTE).
+  no state), IGST otherwise. ForQen calculates tax for convenience and never claims compliance (TAX_NOTE).
 * Numbers: PREFIX/2026-27/0001, sequential per financial year with no gaps, given only when a document is issued
   (drafts have none). Invoices are never deleted; a cancelled invoice keeps its number.
 """

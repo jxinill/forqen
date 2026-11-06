@@ -28,7 +28,7 @@ Optional inputs (such as interest expense in Net profit) are treated as 0 only w
 
 ## Where the numbers come from
 
-- **Enter values manually.** Every value is labelled *Manual input*. You can choose INR, USD, EUR, GBP, AED or SGD. Forqen only labels values in that currency; it never converts between currencies.
+- **Enter values manually.** Every value is labelled *Manual input*. You can choose INR, USD, EUR, GBP, AED or SGD. ForQen only labels values in that currency; it never converts between currencies.
 - **Use my imported records.** You pick a period and say which categories are *cost of goods sold* and which are *advertising*. Inputs that can be derived honestly are filled in and labelled *From your records*; **Review the data from your records** shows each value, its definition and its period. You can change any value. The result is then labelled *Imported + manual*, with a warning to check the typed values cover the same period.
 - **Currency:** imported records are INR. Choosing another currency switches imported values off, and a calculation using imported values can't be saved in another currency.
 - **Growth:** the previous period is always the same length, immediately before the selected one. If it has no records, the value is left blank, not set to 0.
@@ -55,7 +55,7 @@ Optional inputs (such as interest expense in Net profit) are treated as 0 only w
 
 **Manual input only (19):** CTR · Conversion rate · Lead-to-customer rate · Break-even units · Break-even revenue · ROI · CAC · Repeat purchase rate · Retention rate · Churn rate · LTV · LTV : CAC · CAC payback · Current ratio · Quick ratio · Working capital · Sell-through rate · GMROI · Slow-moving stock indicator
 
-The **Cash Flow & Liquidity** tab also shows an *accounts receivable summary*, aged by days overdue, from your invoices. It also shows a *payables summary* made up of expenses imported as Pending; Forqen doesn't track supplier bills yet.
+The **Cash Flow & Liquidity** tab also shows an *accounts receivable summary*, aged by days overdue, from your invoices. It also shows a *payables summary* made up of expenses imported as Pending; ForQen doesn't track supplier bills yet.
 
 ## Categories and formulas
 

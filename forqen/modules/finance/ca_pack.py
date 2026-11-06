@@ -8,7 +8,7 @@ Rules:
   transactions dated in the period; invoices and bills are not revenue or expenses.
 * "At period end" means at the end of the period's last day, or today for the current period: invoices and bills
   dated up to that day, payments dated up to that day.
-* Tax is shown only where it was recorded: invoices made in Forqen (their billing document) and supplier bills with
+* Tax is shown only where it was recorded: invoices made in ForQen (their billing document) and supplier bills with
   GST entered. Anything else shows "tax not recorded", never zero, and the GST summary counts what it leaves out.
   The pack never works out GST payable: that is the CA's job.
 * Every headline figure is set against the same figure worked out by the app's Finance calculations
@@ -473,7 +473,7 @@ class CAPackService:
     def _activity(self, ctx: BusinessContext, period: PackPeriod) -> tuple[ActivityRow, ...]:
         entries = ctx.audit_log().since(period.start.isoformat(), tuple(FIGURE_ACTIONS))
         end = period.end.isoformat()
-        return tuple(ActivityRow(e.created_at[:10], e.actor_name or "Forqen", FIGURE_ACTIONS[e.action], e.details, e.created_at[:10] > end) for e in entries)
+        return tuple(ActivityRow(e.created_at[:10], e.actor_name or "ForQen", FIGURE_ACTIONS[e.action], e.details, e.created_at[:10] > end) for e in entries)
 
     def download(self, ctx: BusinessContext, period: PackPeriod) -> tuple[str, bytes]:
         """The pack as a ZIP (workbook and PDF cover): (file name, bytes). Every download is in the activity log."""

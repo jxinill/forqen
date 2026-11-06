@@ -41,8 +41,8 @@ GENERAL_ROLE = "business assistant"  # when several modules are available
 GENERAL_EXAMPLE = "what is a profit margin?"
 PRIVACY_BLOCK = (lt("assistant.assistant.a_privacy_check_found_a_customer"))  # fmt: skip
 
-PLANNER_PROMPT = """You are the planning step of Forqen, {role} for small and medium-sized businesses in India.
-Decide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.
+PLANNER_PROMPT = """You are the planning step of ForQen, {role} for small and medium-sized businesses in India.
+Decide which read-only ForQen tools are needed to answer the user's latest question from their own verified records.
 {modules}- Call every tool needed (at most {max_calls}). Prefer specific periods: "last month" = previous complete calendar month.
 {module_rules}- If the question is general knowledge (e.g. "{example}") and needs no business data, answer briefly in text instead.
 Today's date is {today}. Amounts are in Indian rupees (INR)."""
@@ -52,7 +52,7 @@ _LANGUAGE_RULE = ("\n\nWrite the whole answer in {name}, in {script} script, in 
                   "Copy any label such as Party A exactly as written, in Latin letters, and do not translate or transliterate it. "
                   "Write the section headings (such as What your records show) and the names of periods in {name} too.")  # fmt: skip
 _LANGUAGE_RULES = {"hi": _LANGUAGE_RULE.format(name="Hindi", script="Devanagari", examples="पेमेंट, बिल, स्टॉक, कस्टमर"), "gu": _LANGUAGE_RULE.format(name="Gujarati", script="Gujarati", examples="પેમેન્ટ, બિલ, સ્ટોક, ગ્રાહક")}
-ANSWER_PROMPT = """You are Forqen's {role} for a small business owner in India. Write the answer to the user's question.
+ANSWER_PROMPT = """You are ForQen's {role} for a small business owner in India. Write the answer to the user's question.
 Rules — these are strict:
 1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.
    Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit
@@ -67,7 +67,7 @@ Rules — these are strict:
 5. Values marked "provided" came from the user; values marked "estimate" are estimates — say so.
 {module_rules}{last}. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.
 
-VERIFIED DATA (JSON from Forqen's calculations):
+VERIFIED DATA (JSON from ForQen's calculations):
 {data}"""
 
 _CORE_DATA_WORDS = ("my ", "our ", "last month", "this month", "report")
@@ -79,7 +79,7 @@ class AnswerMode(StrEnum):
     OFFLINE = "offline"  # no AI available: verified figures only
     AI_ERROR = "ai_error"  # AI failed or was withheld: verified figures only, with the reason
     AI_REJECTED = "ai_rejected"  # the AI's answer failed the grounding check: not shown; verified figures instead
-    TEMPLATE = "template"  # a common question answered by Forqen itself from fixed tools, without AI
+    TEMPLATE = "template"  # a common question answered by ForQen itself from fixed tools, without AI
 
 
 @dataclass(frozen=True)

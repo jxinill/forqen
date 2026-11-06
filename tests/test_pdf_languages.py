@@ -77,8 +77,8 @@ def test_the_app_language_does_not_change_a_document(business):
 
 
 @pytest.mark.parametrize("language, words", [
-    ("gu", ["પગાર", "સ્લિપ", "ઓક્ટોબર", "નામ", "હોદ્દો", "કુલ", "હાથમાં", "એડવાન્સ", "પેમેન્ટની", "તારીખ", "ઉમેરો", "કપાત", "Forqen"]),
-    ("hi", ["सैलरी", "स्लिप", "अक्टूबर", "नाम", "कुल", "पगार", "एडवांस", "पेमेंट", "तारीख", "जोड़", "कटौती", "Forqen"]),
+    ("gu", ["પગાર", "સ્લિપ", "ઓક્ટોબર", "નામ", "હોદ્દો", "કુલ", "હાથમાં", "એડવાન્સ", "પેમેન્ટની", "તારીખ", "ઉમેરો", "કપાત", "ForQen"]),
+    ("hi", ["सैलरी", "स्लिप", "अक्टूबर", "नाम", "कुल", "पगार", "एडवांस", "पेमेंट", "तारीख", "जोड़", "कटौती", "ForQen"]),
 ])  # fmt: skip
 def test_a_payslip_in_the_language(business, language, words):
     text = pdf_text(payslip_pdf(sample_line(), "2026-10", business, Proration.CALENDAR, language=language))

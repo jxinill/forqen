@@ -165,7 +165,7 @@ class ToolRegistry:
         if any has paise (or if `money_minimum` is 2). Tools are read-only, so the handler may run twice to decide."""
         tool = self.resolve(name)
         if tool is None:
-            return ToolResult(name, "Unknown tool", error=f"Forqen has no tool called {name}.")
+            return ToolResult(name, "Unknown tool", error=f"ForQen has no tool called {name}.")
         names = redactor if redactor is not None else Redactor(share_names)
         manifest = self._tools[tool.name][0]
         if refusal := undeclared_period_arguments(tool, arguments):

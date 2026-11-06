@@ -1,4 +1,4 @@
-"""The Assistant page: a chat with Forqen about the business's own records.
+"""The Assistant page: a chat with ForQen about the business's own records.
 
 The conversation sits in a comfortable reading column with the question box pinned to the bottom. With an empty
 conversation the page offers suggested questions. Each answer shows a small label saying how it was written, the answer

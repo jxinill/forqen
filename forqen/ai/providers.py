@@ -7,7 +7,7 @@
 * `openai_compatible`   Any server exposing `/chat/completions` (LM Studio, vLLM, hosted APIs).
 
 Business code calls `AIProvider.chat()` / `complete()` and never depends on a specific vendor.
-Tool (function) calling is supported so the model can request *read-only* Forqen tools; the
+Tool (function) calling is supported so the model can request *read-only* ForQen tools; the
 model never runs SQL or code. Errors never include API keys or raw response bodies.
 """
 
@@ -50,7 +50,7 @@ class ChatMessage:
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """A function the model may ask Forqen to run. `parameters` is a JSON Schema object."""
+    """A function the model may ask ForQen to run. `parameters` is a JSON Schema object."""
 
     name: str
     description: str
@@ -178,7 +178,7 @@ def _messages(messages: Sequence[ChatMessage]) -> list[dict[str, str]]:
     if not messages:
         raise AIProviderError("At least one message is required.")
     if any(m.images for m in messages):
-        raise AIProviderError("This AI provider cannot read images in this copy of Forqen.")
+        raise AIProviderError("This AI provider cannot read images in this copy of ForQen.")
     return [{"role": m.role, "content": m.content} for m in messages]
 
 
@@ -282,7 +282,7 @@ class OpenAICompatibleProvider(_HTTPProvider):
 
 class GeminiProvider(AIProvider):
     """Google Gemini via the official `google-genai` SDK. Automatic function calling is disabled:
-    Forqen decides whether and how to run each requested tool."""
+    ForQen decides whether and how to run each requested tool."""
 
     name = AIProviderName.GEMINI
     external = True

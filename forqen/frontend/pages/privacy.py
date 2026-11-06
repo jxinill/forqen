@@ -1,6 +1,6 @@
-"""Privacy: what Forqen does with your data today, in plain words for a small business owner.
+"""Privacy: what ForQen does with your data today, in plain words for a small business owner.
 
-Every statement that depends on how this copy of Forqen is set up (the AI provider, whether AI is on for this business,
+Every statement that depends on how this copy of ForQen is set up (the AI provider, whether AI is on for this business,
 whether names are shared, where data is stored) comes from `privacy_facts`, so the page cannot drift from the
 configuration (tests/test_privacy_and_settings.py checks it).
 """
@@ -23,7 +23,7 @@ from ..design.components import notice, page_header
 
 @dataclass(frozen=True)
 class PrivacyFacts:
-    provider: str  # the AI service configured for this copy of Forqen, or "none"
+    provider: str  # the AI service configured for this copy of ForQen, or "none"
     provider_configured: bool
     ai_on: bool  # AI explanations switched on for this business
     names_shared: bool

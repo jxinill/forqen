@@ -1,4 +1,4 @@
-"""Module registry — the single list of Forqen modules and their delivery status.
+"""Module registry — the single list of ForQen modules and their delivery status.
 
 The dashboard cards, navigation and module pages are all generated from this list. To add
 a module: append a `ModuleSpec` here, then (when it is built) register a page for its key

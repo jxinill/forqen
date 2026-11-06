@@ -24,7 +24,7 @@ RESET_HELP = (lt("account.forgot_your_password_ask_the_owner"))  # fmt: skip
 
 
 def browser_language(accept_language: str) -> str:
-    """Hindi or Gujarati when the browser's own first preference among the languages Forqen has is one of them, else English."""
+    """Hindi or Gujarati when the browser's own first preference among the languages ForQen has is one of them, else English."""
     for part in (accept_language or "").split(","):
         code = part.split(";")[0].strip().lower().split("-")[0]
         if code in LANGUAGES:

@@ -513,7 +513,7 @@ class FinanceRepository(TenantScopedRepository):
             return self.insert_invoice(conn, draft, is_demo=is_demo, order_id=order_id)
 
     def insert_invoice(self, conn: sqlite3.Connection, draft: InvoiceDraft, *, is_demo: bool = False, order_id: int | None = None, opening: bool = False) -> int:
-        """create_invoice inside a transaction the caller holds (an invoice issued in Forqen gets its number and its
+        """create_invoice inside a transaction the caller holds (an invoice issued in ForQen gets its number and its
         receivable in one transaction)."""
         now = utc_now()
         self._ensure_number_free(conn, draft.invoice_number)

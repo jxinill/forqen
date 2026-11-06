@@ -78,7 +78,7 @@ class AISettings:
     def missing_requirement(self) -> str | None:
         """Why a selected provider cannot run yet (e.g. no API key), or None."""
         if self.provider is AIProviderName.GEMINI and not self.api_key:
-            return "Gemini is selected but GEMINI_API_KEY is not set. Add it to your .env file and restart Forqen."
+            return "Gemini is selected but GEMINI_API_KEY is not set. Add it to your .env file and restart ForQen."
         return None
 
     def safe_summary(self) -> dict[str, str]:
@@ -263,7 +263,7 @@ def load_settings(
         raise ConfigurationError("The demo user switcher cannot run with FORQEN_ENV=production.")
     if not testing and (values.get("FORQEN_DEMO_MODE", "").strip() or values.get("FORQEN_AUTH_MODE", "").strip()):
         logging.getLogger(__name__).warning("FORQEN_DEMO_MODE and FORQEN_AUTH_MODE are no longer used and are ignored: "
-                                            "Forqen always asks users to sign in.")  # fmt: skip
+                                            "ForQen always asks users to sign in.")  # fmt: skip
 
     db_raw = values.get("FORQEN_DATABASE_PATH", "").strip()
     database_path = Path(db_raw) if db_raw else DEFAULT_DATABASE_PATH

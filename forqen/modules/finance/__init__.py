@@ -1,4 +1,4 @@
-"""Finance AI — the first functional Forqen module.
+"""Finance AI — the first functional ForQen module.
 
 Layout:
     money.py        amount parsing and INR formatting (integer paise, never floats)

@@ -1,8 +1,8 @@
-"""Every word Forqen shows a person comes from a catalog here, in English, Hindi or Gujarati, with English as the fallback.
+"""Every word ForQen shows a person comes from a catalog here, in English, Hindi or Gujarati, with English as the fallback.
 
 `tr("key", name=value)` is the text in the current person's language. `lt("key")` is the same for a constant made when a module loads, before anyone
 is signed in: it stays lazy, and turns into the right language whenever it is shown. `set_language` is called at the start of each page run; `in_language`
-is for what must stay in one language whoever asks, such as PDFs and files for an accountant. Nothing here imports the rest of Forqen.
+is for what must stay in one language whoever asks, such as PDFs and files for an accountant. Nothing here imports the rest of ForQen.
 """
 
 from __future__ import annotations

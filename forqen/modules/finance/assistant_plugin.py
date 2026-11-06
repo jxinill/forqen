@@ -51,7 +51,7 @@ from forqen.modules.finance.assistant_templates import INTENTS, TOPICS
 MODULE_ID = "finance"
 MAX_ROWS = 12
 FORECAST_SOURCE = "Your starting balance, invoices, promised payments, supplier bills, planned payments and recent transactions"
-RECORDS_SOURCE = "Your Forqen transaction records (imported files, uploaded statements and invoice payments)"
+RECORDS_SOURCE = "Your ForQen transaction records (imported files, uploaded statements and invoice payments)"
 
 
 def _dates(period: Period) -> dict[str, Any]:
@@ -172,7 +172,7 @@ class FinanceTools:
             if statement.period_end:
                 facts.append(Fact("Statement ends on", f"{statement.period_end:%d %b %Y}"))
         else:
-            missing.append("No bank statement with a closing balance has been uploaded, so Forqen does not know the bank balance.")
+            missing.append("No bank statement with a closing balance has been uploaded, so ForQen does not know the bank balance.")
         txns = self._txns(ctx, period)
         if txns:
             figures = self._metrics.imported_figures(ctx, period.start or txns[0].date, period.end or today)
@@ -191,7 +191,7 @@ class FinanceTools:
             facts.append(Fact("Owed by customers (today)", _money(owed), amount=owed, unit="paise"))
             facts.append(Fact("Open invoices", str(len(open_views)), amount=len(open_views), unit="count"))
         else:
-            missing.append("No invoices have been added in Forqen.")
+            missing.append("No invoices have been added in ForQen.")
         if self._finance.data_state(ctx).has_demo:
             missing.append("Records include DEMO DATA, not real figures.")
         return ToolResult(
@@ -302,10 +302,10 @@ class FinanceTools:
         views = self._finance.invoices(ctx)
         today = self._finance.today()
         open_views = [v for v in views if v.outstanding_paise > 0]
-        source = "Your Forqen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
+        source = "Your ForQen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
         if not views:
             return ToolResult(_name("get_receivables"), "Money owed to you", f"As of {today:%d %b %Y}", source,
-                              missing=("No invoices have been added in Forqen.",))  # fmt: skip
+                              missing=("No invoices have been added in ForQen.",))  # fmt: skip
         overdue = [v for v in open_views if v.days_overdue > 0]
         outstanding_paise = sum(v.outstanding_paise for v in open_views)
         overdue_paise = sum(v.outstanding_paise for v in overdue)
@@ -332,14 +332,14 @@ class FinanceTools:
         else:
             start, end = week_of(today)
             label = f"this week ({start:%d %b} to {end:%d %b %Y})"
-        source = "Your Forqen invoices, payments and follow-ups" + names.when_redacted("; customer names replaced with labels")
+        source = "Your ForQen invoices, payments and follow-ups" + names.when_redacted("; customer names replaced with labels")
         rows = self._finance.collections(ctx)
         followups = self._finance.followups(ctx)
         owed = {r.key: r.owed_paise for r in rows}
         promises = promises_between(followups, start, end)
         if not self._finance.invoices(ctx):
             return ToolResult(_name("get_followup_list"), "Who to follow up with", f"As of {today:%d %b %Y}", source,
-                              missing=("No invoices have been added in Forqen.",), period_start=start, period_end=end)  # fmt: skip
+                              missing=("No invoices have been added in ForQen.",), period_start=start, period_end=end)  # fmt: skip
         by_amount = {r.key: n for n, r in enumerate(sorted(rows, key=lambda r: (-r.owed_paise, r.customer_name.lower())), start=1)}
         overdue_rows = tuple({
             "list": "overdue", "rank": n, "customer": names(r.customer_name, "Customer"), "overdue_group": r.bucket_label,
@@ -366,11 +366,11 @@ class FinanceTools:
 
     def payment_behaviour(self, ctx, args, names: Redactor) -> ToolResult:
         today = self._finance.today()
-        source = "Your Forqen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
+        source = "Your ForQen invoices and recorded payments" + names.when_redacted("; customer names replaced with labels")
         behaviour = self._finance.payment_behaviour(ctx)
         if not behaviour:
             return ToolResult(_name("get_payment_behaviour"), "How customers have paid", f"As of {today:%d %b %Y}", source,
-                              missing=("No invoices have been added in Forqen.",))  # fmt: skip
+                              missing=("No invoices have been added in ForQen.",))  # fmt: skip
         enough = [b for b in behaviour if b.enough_history]
         rows = tuple({
             "customer": names(b.customer_name, "Customer"), "paid_invoices": b.paid_invoices,
@@ -387,10 +387,10 @@ class FinanceTools:
         """What the business owes suppliers as of today, by supplier (oldest due first), and the overdue bills. Bill
         notes are free text and never part of the result."""
         today = self._finance.today()
-        source = "Your Forqen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
+        source = "Your ForQen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
         if not self._finance.bills(ctx):
             return ToolResult(_name("get_payables"), "What you owe suppliers", f"As of {today:%d %b %Y}", source,
-                              missing=("No supplier bills have been added in Forqen.",))  # fmt: skip
+                              missing=("No supplier bills have been added in ForQen.",))  # fmt: skip
         p = self._finance.payables(ctx)
         facts = (
             Fact("You owe", _money(p.owed_paise), amount=p.owed_paise),
@@ -420,10 +420,10 @@ class FinanceTools:
         else:
             start, end = week_of(today)
             label = f"this week ({start:%d %b} to {end:%d %b %Y})"
-        source = "Your Forqen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
+        source = "Your ForQen supplier bills and their payments" + names.when_redacted("; supplier names replaced with labels")
         views = self._finance.bills(ctx)
         if not views:
-            return ToolResult(_name("get_bills_due"), "Bills due", label, source, missing=("No supplier bills have been added in Forqen.",),
+            return ToolResult(_name("get_bills_due"), "Bills due", label, source, missing=("No supplier bills have been added in ForQen.",),
                               period_start=start, period_end=end)  # fmt: skip
         due = sorted((v for v in views if v.outstanding_paise > 0 and (start is None or v.bill.due_date >= start)
                       and (end is None or v.bill.due_date <= end)), key=lambda v: (v.bill.due_date, v.bill.bill_number))  # fmt: skip
@@ -436,7 +436,7 @@ class FinanceTools:
 
     def _no_balance(self, tool: str, today) -> ToolResult:
         return ToolResult(_name(tool), "Cash forecast", f"From {today:%d %b %Y}", FORECAST_SOURCE,
-                          missing=("Forqen does not know the current bank and cash balance, so there is no forecast. Add today's "
+                          missing=("ForQen does not know the current bank and cash balance, so there is no forecast. Add today's "
                                    "balance on the Cash forecast page, or import a bank statement whose balances reconcile.",))  # fmt: skip
 
     def cash_forecast(self, ctx, args, names: Redactor) -> ToolResult:
@@ -500,11 +500,11 @@ class FinanceTools:
                           period_start=day, period_end=day)  # fmt: skip
 
     def invoices_issued(self, ctx, args, names: Redactor) -> ToolResult:
-        """Invoices dated in a period (made in Forqen or added and imported), with their total; cancelled Forqen
+        """Invoices dated in a period (made in ForQen or added and imported), with their total; cancelled ForQen
         invoices are counted separately and not in the total. Invoices are not revenue."""
         period = self._period(args)
         tool = _name("get_invoices_issued")
-        source = "Your Forqen invoices" + names.when_redacted("; customer names replaced with labels")
+        source = "Your ForQen invoices" + names.when_redacted("; customer names replaced with labels")
         views = [v for v in self._finance.invoices(ctx)
                  if (period.start is None or v.invoice.issue_date >= period.start) and (period.end is None or v.invoice.issue_date <= period.end)]  # fmt: skip
         cancelled = [d for d in self._billing.docs(ctx, DocKind.INVOICE) if d.status is DocStatus.CANCELLED
@@ -553,10 +553,10 @@ class FinanceTools:
         """Quotations sent and still valid (pending a reply), plus how many drafts and expired ones there are."""
         today = self._finance.today()
         tool = _name("get_open_quotations")
-        source = "Your Forqen quotations" + names.when_redacted("; customer names replaced with labels")
+        source = "Your ForQen quotations" + names.when_redacted("; customer names replaced with labels")
         quotes = self._billing.docs(ctx, DocKind.QUOTATION)
         if not quotes:
-            return ToolResult(tool, "Pending quotations", f"As of {today:%d %b %Y}", source, missing=("No quotations have been made in Forqen.",))
+            return ToolResult(tool, "Pending quotations", f"As of {today:%d %b %Y}", source, missing=("No quotations have been made in ForQen.",))
         pending = sorted((q for q in quotes if q.status is DocStatus.SENT and q.due_date >= today), key=lambda q: (q.due_date, q.number or ""))
         expired = [q for q in quotes if q.status is DocStatus.SENT and q.due_date < today]
         drafts = [q for q in quotes if q.status is DocStatus.DRAFT]
@@ -695,7 +695,7 @@ class FinanceTools:
                 earlier_received += sum(p.amount_paise for p in payments if in_period(p.payment_date))
         txns = self._txns(ctx, period)
         if not issued and not earlier_received and not txns:
-            return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your Forqen invoices and recorded payments",
+            return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your ForQen invoices and recorded payments",
                               missing=(f"No invoices, payments or transactions are recorded for {period.describe()}.",),
                               period_start=period.start, period_end=period.end)  # fmt: skip
         totals = compute_totals(txns)
@@ -710,7 +710,7 @@ class FinanceTools:
                  unit="paise"),
         )  # fmt: skip
         missing = () if issued or earlier_received else ("No invoices were issued or paid in this period.",)
-        return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your Forqen invoices and recorded payments",
+        return ToolResult(tool, "Invoices billed and paid", period.describe(), "Your ForQen invoices and recorded payments",
                           "Invoices issued in the period; payments counted by payment date. Still unpaid = invoiced − paid within "
                           "the period. Refunds to customers come from your transactions.", facts, missing=missing,
                           period_start=period.start, period_end=period.end)  # fmt: skip
@@ -763,7 +763,7 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              }, "required": ["metric_key", "inputs"]}, takes_period=False),
         tool("get_financial_insights", "Rule-based observations (month-on-month changes, loss months, concentration, overdue invoices).",
              tools.insights, _period_schema()),
-        tool("get_data_coverage", "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+        tool("get_data_coverage", "What data ForQen has: date range, number of transactions and invoices, unclassified bank movements.",
              tools.coverage, NO_PARAMS, takes_period=False),
         tool("get_billing_status", "Invoices issued in a period: amount invoiced, paid within the period and still unpaid at its "
              "end; money received in the period for invoices issued earlier; refunds to customers.", tools.billing_status,
@@ -790,7 +790,7 @@ def finance_manifest(finance: FinanceService, metrics: MetricsService, documents
              "with the money in and out that day. Use for questions like 'can I pay salaries on the 5th?'.", tools.projected_balance,
              {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"}}, "required": ["date"]},
              takes_period=False),
-        tool("get_invoices_issued", "Invoices dated in a period (made in Forqen or added): how many, the amount invoiced, what is still "
+        tool("get_invoices_issued", "Invoices dated in a period (made in ForQen or added): how many, the amount invoiced, what is still "
              "unpaid, and cancelled invoices (not counted). Invoices are not revenue.", tools.invoices_issued, _period_schema()),
         tool("get_ca_pack_link", "A link to the CA pack page for a month, quarter or financial year, where the user downloads the "
              "workbook and PDF for their accountant. It does not build the pack or give figures.", tools.ca_pack_link, _period_schema()),

@@ -1,6 +1,6 @@
 """Design tokens and global stylesheet.
 
-Palette and type follow the Forqen style guide (dark fintech): near-black background, charcoal
+Palette and type follow the ForQen style guide (dark fintech): near-black background, charcoal
 navy surfaces, indigo primary with purple gradients for AI, green for positive values.
 Base colours are also set in `.streamlit/config.toml` so Streamlit's own widgets match.
 """

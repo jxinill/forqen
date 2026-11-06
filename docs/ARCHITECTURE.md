@@ -57,7 +57,7 @@ Only the owner's repository writes to it. Deleting a business asks every owner t
 ## The assistant flow
 
 1. `Assistant.answer` (`forqen/assistant/core/assistant.py`) sets the business's financial year and opens a read cache.
-2. **Template**: if the question matches an intent in full, Forqen runs the intent's fixed tools and writes the answer
+2. **Template**: if the question matches an intent in full, ForQen runs the intent's fixed tools and writes the answer
    itself ("Verified answer"). No AI.
 3. If the business has AI off, or no provider is set up: a deterministic router picks tools and the verified figures are
    shown ("Verified figures").

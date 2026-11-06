@@ -1,4 +1,4 @@
-"""The plugin contract between the assistant core and Forqen's modules.
+"""The plugin contract between the assistant core and ForQen's modules.
 
 A module plugs into the assistant by describing itself in a `ModuleManifest` with its read-only
 `ToolSpec`s. The core (planner, deterministic router, summariser, grounding check, privacy checks)

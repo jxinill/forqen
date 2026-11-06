@@ -203,7 +203,7 @@ def test_issued_invoices_feed_receivables_like_any_invoice_and_change_no_existin
     after = app.finance.overview(ctx)
     assert (after.totals, after.monthly, after.categories) == (before.totals, before.monthly, before.categories)  # not revenue
     assert after.receivables.outstanding_paise == before.receivables.outstanding_paise + 1_180_00
-    with pytest.raises(ValidationError, match="made in Forqen"):
+    with pytest.raises(ValidationError, match="made in ForQen"):
         app.finance.delete_invoice(ctx, doc.finance_invoice_id)
 
 

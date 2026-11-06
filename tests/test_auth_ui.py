@@ -64,7 +64,7 @@ def text(at: AppTest) -> str:
 def test_without_a_session_only_the_sign_in_page_exists(real_mode):
     at = run()
     page = text(at)
-    assert "Sign in to Forqen" in page and "ask the Owner of your business to reset it" in page.replace("Ask", "ask")
+    assert "Sign in to ForQen" in page and "ask the Owner of your business to reset it" in page.replace("Ask", "ask")
     assert "Forgot password" not in page and "View as demo user" not in page
     assert "fq_pages" not in at.session_state  # no protected page was even built for this run
     assert [b.label for b in at.button if b.label == "Log out"] == []
@@ -72,9 +72,9 @@ def test_without_a_session_only_the_sign_in_page_exists(real_mode):
 
 def test_an_unknown_or_ended_session_shows_the_sign_in_page(real_mode):
     accounts, _, ravi, _ = real_mode
-    assert "Sign in to Forqen" in text(run("not-a-real-token"))
+    assert "Sign in to ForQen" in text(run("not-a-real-token"))
     accounts.sign_out(ravi.token)
-    assert "Sign in to Forqen" in text(run(ravi.token))
+    assert "Sign in to ForQen" in text(run(ravi.token))
 
 
 def test_signed_in_the_sidebar_shows_the_user_their_role_and_only_their_businesses(real_mode):
@@ -91,7 +91,7 @@ def test_log_out_ends_the_session_on_the_server(real_mode):
     accounts, _, ravi, _ = real_mode
     at = run(ravi.token)
     next(b for b in at.button if b.label == "Log out").click().run()
-    assert "Sign in to Forqen" in text(at)
+    assert "Sign in to ForQen" in text(at)
     assert accounts.principal_for(ravi.token) is None
 
 
@@ -132,7 +132,7 @@ def test_demo_mode_shows_the_banner_on_every_page_and_the_switcher(tmp_path, mon
         at = run()
         page = text(at)
         assert "Demo mode, not secure, synthetic data only" in page and "View as demo user" in [s.label for s in at.selectbox]
-        assert "Sign in to Forqen" not in page
+        assert "Sign in to ForQen" not in page
     finally:
         st.cache_resource.clear()
 

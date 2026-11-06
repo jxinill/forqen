@@ -1,4 +1,4 @@
-"""Large data check: how fast is Forqen with three years of a busy business's records?
+"""Large data check: how fast is ForQen with three years of a busy business's records?
 
 Builds a temporary database (never data/forqen.db) with one signed-up business holding about 200,000 transactions,
 100,000 sales orders with items, 50 products with weekly purchases, monthly counts and daily sales, 500 tasks, 30 staff
@@ -148,7 +148,7 @@ def measure(services, rounds: int) -> dict:
     at.session_state["fq_session_token"] = signed.token
     at.run()
     registered = {info.get("url_pathname") or "home": h for h, info in at._registered_pages.items()}
-    for page_hash in registered.values():  # one untimed pass: the first read of a large file is the disk, not Forqen
+    for page_hash in registered.values():  # one untimed pass: the first read of a large file is the disk, not ForQen
         at._page_hash = page_hash
         at.run()
     for _ in range(rounds):

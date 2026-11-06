@@ -14,7 +14,7 @@ Products are shared by Sales, Finance and Inventory (`forqen/models/parties.py`)
 | **Stock and sold item** | an LED panel at a trader | optional | only when it tracks stock |
 
 Existing products stay sold items that do not track stock, so nothing changes for them until you say so. A product's
-**reorder level** is optional; without one it is never marked low (Forqen never invents a threshold). Settings are
+**reorder level** is optional; without one it is never marked low (ForQen never invents a threshold). Settings are
 changed on the **Product stock** page by an Owner or Accountant, and every change is in the activity log.
 
 ## How the figures are worked out
@@ -29,7 +29,7 @@ All quantities are Decimal (2.5 kg), all money integer paise; nothing is a float
   expected stock (not zero).
 - **Count variance** (products that are sold and tracked) = counted − expected at the moment of the count. It is stored
   with the count; every count is kept, and a recount adds a new one.
-- **Used between counts** (stock items that are not sold, such as ingredients) = expected − counted at the count. Forqen
+- **Used between counts** (stock items that are not sold, such as ingredients) = expected − counted at the count. ForQen
   does not know recipes, so selling a dish never reduces ingredient stock; the difference at each count is mostly what
   was used, not lost. It is shown on the product page and the overview, and never in "largest recent count variances".
 - **Stock value** uses the **weighted average cost** of all purchases (total cost ÷ total quantity), rounded to the
@@ -127,7 +127,7 @@ Generated in `forqen/demo/stock.py`, consistent with the demo Finance and Sales 
 
 ## How a purchase was paid (Phase 6.6)
 
-A purchase paid now says `cash` or `bank` (`inventory_purchases.payment_method`), and may point at one Finance transaction (`txn_id`, unique per business). `created_txn` says Forqen made that transaction.
+A purchase paid now says `cash` or `bank` (`inventory_purchases.payment_method`), and may point at one Finance transaction (`txn_id`, unique per business). `created_txn` says ForQen made that transaction.
 
 - **Cash** can record its expense, through the supplier bills port, once. Deleting the purchase removes an expense it created. Deleting the expense in Finance offers it again.
 - **Bank** creates nothing. A money-out line of the same amount, from 3 days before to 15 days after, not paying a bill, an invoice, a salary or another purchase, is offered. Nothing links by itself, and a refusal is remembered.

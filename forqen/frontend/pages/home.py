@@ -1,6 +1,6 @@
 """Home dashboard: the AI assistant card beside verified KPI cards and charts.
 
-Layout follows the Forqen dashboard reference: AI Assistant card (left) beside two KPI cards and a
+Layout follows the ForQen dashboard reference: AI Assistant card (left) beside two KPI cards and a
 trend chart (right), then a summary card, expense breakdown and monthly profit. Every figure comes
 from the existing finance calculations for the selected period; nothing is invented. The AI
 conversation is visually separate from the verified figures.

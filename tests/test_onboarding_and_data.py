@@ -2,7 +2,7 @@
 the Getting started checklist, sample businesses kept apart from real ones, export, complete deletion, leaving a
 business, deleting an account, the Privacy page and Settings.
 
-Everything runs against a temporary database with demo mode off, the way real users run Forqen.
+Everything runs against a temporary database with demo mode off, the way real users run ForQen.
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ def text(at: AppTest) -> str:
 
 
 def import_examples(ctx) -> None:
-    """Import Forqen's own example files (transactions and sales) into a business, as an owner would."""
+    """Import ForQen's own example files (transactions and sales) into a business, as an owner would."""
     from forqen.modules.finance import importer as fin
     from forqen.modules.sales import importer as sal
 
@@ -677,7 +677,7 @@ def test_the_privacy_page_matches_the_configuration():
 
     sentence = provider_sentence(gemini_on)
     assert "third-party processor" in sentence and "people at Google may read it" in sentence and "paid tier" in sentence
-    assert "Forqen will use the paid tier before it is used with real customers' data" in sentence
+    assert "ForQen will use the paid tier before it is used with real customers' data" in sentence
     assert sum(text_on.count(w) for w in ("Google", "Gemini")) == sum(sentence.count(w) for w in ("Google", "Gemini"))  # only there
     assert "Google Fonts" not in text_on and "contacts no other website" in text_on  # the font is bundled (Phase 4.5)
     gemini_off = PrivacyFacts("Google Gemini", True, False, True, "db", "docs", True)
@@ -693,7 +693,7 @@ def test_the_privacy_page_follows_the_business_choice_live():
     facts = privacy_facts(services(), ctx_for(owner.token))
     assert facts.ai_on and facts.names_shared
     page = text(open_page(run(token=owner.token), "privacy"))
-    assert "What Forqen stores" in page and "not a legal agreement" in page
+    assert "What ForQen stores" in page and "not a legal agreement" in page
 
 
 def test_streamlit_usage_statistics_are_off_as_the_privacy_page_says():

@@ -32,11 +32,11 @@ from .service import InventoryService
 MODULE_ID = "inventory"
 MAX_ROWS = 12
 MOVEMENTS = 10
-SOURCE = "Your Forqen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders"
-PURCHASE_SOURCE = "Your Forqen inventory purchase records"
+SOURCE = "Your ForQen inventory records (purchases, stock counts and adjustments) and quantities sold in completed orders"
+PURCHASE_SOURCE = "Your ForQen inventory purchase records"
 COSTING = ("Stock value = expected stock × weighted average purchase cost (total cost of purchases ÷ quantity purchased, "
            "up to the day valued). Stock below zero counts as zero. Products with no purchase cost are left out.")  # fmt: skip
-NO_FORECAST = "Forqen does not forecast demand or suggest reorder quantities."
+NO_FORECAST = "ForQen does not forecast demand or suggest reorder quantities."
 ESTIMATE = "Days of stock left is an estimate: expected stock ÷ average daily quantity sold over the last 30 days."
 
 
@@ -140,7 +140,7 @@ class InventoryTools:
             notes.append("Quantities sold are not available, so expected stock is not shown for products that are sold.")
         if s.has_untracked_sold_items:
             notes.append("The items you sell (for example dishes) do not track stock. Ingredients and supplies are followed "
-                         "through purchases and counts; the difference between counts is shown as usage. Forqen has no "
+                         "through purchases and counts; the difference between counts is shown as usage. ForQen has no "
                          "recipes linking what you sell to what you use.")  # fmt: skip
         return notes
 

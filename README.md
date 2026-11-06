@@ -1,4 +1,4 @@
-# Forqen
+# ForQen
 
 **A business assistant for Indian small and medium-sized businesses.** Owners import their bank statements, sales,
 purchases and stock counts, see verified figures for Finance, Sales, Inventory and Admin, and ask questions in plain
@@ -9,7 +9,7 @@ Version 1.0. A local application: run it on your own computer. What remains befo
 
 ## Principles
 
-- **Verified figures first.** Every figure is calculated by Forqen from the business's records. AI only writes
+- **Verified figures first.** Every figure is calculated by ForQen from the business's records. AI only writes
   explanations, and an AI answer is shown only if every figure in it matches the records.
 - **AI is optional and off by default.** With AI off nothing is ever sent to an AI service, and every page and
   verified answer still works. With AI on, only summarised figures are sent; names are hidden unless the Owner shares
@@ -23,13 +23,13 @@ Version 1.0. A local application: run it on your own computer. What remains befo
 Requires Python 3.12+.
 
 ```powershell
-cd $env:USERPROFILE\Forqen
+cd $env:USERPROFILE\ForQen
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 ```
 
-Optional AI: set `GEMINI_API_KEY` in `.env` (see `.env.example`). Without a key Forqen works fully, without AI
+Optional AI: set `GEMINI_API_KEY` in `.env` (see `.env.example`). Without a key ForQen works fully, without AI
 explanations.
 
 ## Run
@@ -75,7 +75,7 @@ logic or the AI model:
 .\.venv\Scripts\python.exe tools\backup_db.py --dry-run  # what rotation would remove
 ```
 
-Rotation keeps the newest copy of each of the last 7 days and 4 weeks that have a backup; Forqen also backs up before
+Rotation keeps the newest copy of each of the last 7 days and 4 weeks that have a backup; ForQen also backs up before
 every database update. Rename a copy (for example `keep-before-import.db`) to keep it forever. Schedule the command
 daily with Windows Task Scheduler, and copy backups to another place you trust.
 

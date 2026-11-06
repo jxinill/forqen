@@ -164,7 +164,7 @@ class Purchase:
     bill_total_paise: int | None = None  # what the printed bill totalled, tax included, when added from a photo
     payment_method: str = ""
     txn_id: int | None = None  # the Finance transaction that paid it
-    created_txn: bool = False  # Forqen created that transaction (a bank line was linked otherwise)
+    created_txn: bool = False  # ForQen created that transaction (a bank line was linked otherwise)
 
     @property
     def amount_paid_paise(self) -> int:

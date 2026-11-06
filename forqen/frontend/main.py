@@ -26,7 +26,7 @@ from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, S
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
 BRAND = PROJECT_ROOT / "assets" / "brand"
-LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
+LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided ForQen logo (tools/make_brand_assets.py)
 MARK = BRAND / "forqen-mark-white.png"
 ICON = BRAND / "forqen-icon.png"
 logger = logging.getLogger("forqen.frontend")

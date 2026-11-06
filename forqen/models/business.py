@@ -24,7 +24,7 @@ class Currency:
     symbol: str
 
 
-# Forqen launches for India. Add entries here to support more markets.
+# ForQen launches for India. Add entries here to support more markets.
 SUPPORTED_COUNTRIES: dict[str, Country] = {"IN": Country("IN", "India")}
 SUPPORTED_CURRENCIES: dict[str, Currency] = {"INR": Currency("INR", "Indian Rupee", "₹")}
 

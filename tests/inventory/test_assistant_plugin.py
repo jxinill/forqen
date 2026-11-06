@@ -80,7 +80,7 @@ def test_low_stock_lists_estimates_and_never_a_reorder_quantity(demo):
     assert result.fact("Products low on stock").amount == len(low) == len(result.rows) > 0
     assert all(r["days_of_stock_left"].endswith("days (estimate)") for r in result.rows)
     assert set(result.rows[0]) == {"product", "expected_stock", "reorder_level", "days_of_stock_left"}  # no quantity to order
-    assert "Forqen does not forecast demand or suggest reorder quantities." in result.missing
+    assert "ForQen does not forecast demand or suggest reorder quantities." in result.missing
     kitchen = run(demo, KITCHEN, "get_low_stock")
     assert all(r["days_of_stock_left"] == "not sold, so no estimate" for r in kitchen.rows)  # ingredients are not sold
 
@@ -236,7 +236,7 @@ def test_the_edge_cases_are_stated_in_the_results(app):
     assert "2 tracked products have never been counted; their expected stock" in notes  # Switch and Masala
     assert "1 product with stock has no purchase cost and is left out of every value: Mustard oil." in notes
     assert "Expected stock is below zero for Switch: check with a count." in notes
-    assert "Forqen has no recipes linking what you sell to what you use." in notes
+    assert "ForQen has no recipes linking what you sell to what you use." in notes
     assert summary.fact("Stock value at cost").amount == 5 * 400_00  # Masala only: Switch is below zero, oil has no cost
     assert summary.fact("Products with cost unknown (left out of values)").amount == 1
     low = app.assistant.registry.run(c, "inventory.get_low_stock", {})

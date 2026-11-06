@@ -1,4 +1,4 @@
-"""The fonts Forqen's PDFs use: Noto Sans (static/fonts) for Latin and the rupee sign, Noto Sans Devanagari and Gujarati for
+"""The fonts ForQen's PDFs use: Noto Sans (static/fonts) for Latin and the rupee sign, Noto Sans Devanagari and Gujarati for
 Hindi and Gujarati, shaped by HarfBuzz (uharfbuzz) so that vowel signs and joined letters come out right.
 
 A shaped word no longer holds its letters in reading order, so a PDF's usual per-glyph text map cannot give them back. Each

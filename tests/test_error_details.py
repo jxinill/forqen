@@ -12,7 +12,7 @@ from streamlit.testing.v1 import AppTest
 from forqen.config import PROJECT_ROOT
 
 APP = str(PROJECT_ROOT / "app.py")
-SECRET = r"C:\Users\someone\Forqen\forqen\secret_module.py line 42"
+SECRET = r"C:\Users\someone\ForQen\forqen\secret_module.py line 42"
 
 
 def boom(*args, **kwargs):

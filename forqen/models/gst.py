@@ -1,7 +1,7 @@
 """Indian states for GST and GSTIN validation. Pure functions.
 
 A GSTIN is 15 characters: a 2-digit state code, the 10-character PAN, an entity number, the letter Z and a check
-character (base-36 checksum). Forqen checks the format, the checksum and that the state code matches the chosen state;
+character (base-36 checksum). ForQen checks the format, the checksum and that the state code matches the chosen state;
 it cannot check that the GSTIN is registered (only the GST portal can).
 """
 

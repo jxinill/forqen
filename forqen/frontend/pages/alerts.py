@@ -2,7 +2,7 @@
 
 The Alerts page lists every active alert by severity, with snooze and dismiss, filters by module and the alerts that
 resolved in the last 30 days. Home shows the top three in a compact panel; Settings turns rules on or off and edits
-their thresholds. Alerts are shown in the app only: Forqen never sends them anywhere.
+their thresholds. Alerts are shown in the app only: ForQen never sends them anywhere.
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
-# Forqen AI Assistant
+# ForQen AI Assistant
 
 The **Home** page is a chat with an assistant that answers questions from your own verified records.
 
 ## How an answer is produced
 
 1. **You ask** a question, for example "Why did my net profit decrease?"
-2. **Planning.** The AI model chooses from Forqen's **read-only tools** (below). Without AI, a built-in rule-based router chooses instead.
+2. **Planning.** The AI model chooses from ForQen's **read-only tools** (below). Without AI, a built-in rule-based router chooses instead.
 3. **Retrieval and calculation.** Each tool reads only what it needs and calculates with the same Python functions as the dashboard: `FinanceService.overview`, the calculations module, the insights rules, unusual-transaction detection and the Metrics Center engine. A net profit discussed by the AI is therefore the same number the Finance overview shows.
 4. **Explanation.** Only the tools' results go to the model: summarised figures with their period, source and calculation. The model must use only those figures, copy each one exactly as written (never rounding it or converting it to lakh or crore), say what is missing, and separate facts, interpretation and suggestions.
 5. **Grounding check.** Every amount or percentage in the AI's answer is compared with the exact values behind the verified results (the typed amounts and the exact percentages and ratios, never their rounded display text). A figure passes only if the exact value, rounded half up to the precision the figure is written in, equals it: "₹9.86 lakh" and "₹9.9 lakh" pass for ₹9,85,875, "₹9.8 lakh" and "₹9,87,654" do not; "16.3%" passes for 16.25%. If any does not match, the AI's answer is **not shown**: the user sees the verified figures, labelled "AI answer could not be verified · verified figures shown". The rejected AI text appears only in the answer details, in a section marked "Rejected AI answer (not verified, not used)", for checking the problem.
@@ -15,7 +15,7 @@ The model never runs SQL or code, cannot change records and cannot make payments
 
 ## Template answers and tool preselection (Phase 3.2)
 
-- **Template answers.** About 16 common questions (every Home suggested prompt among them) are answered by Forqen itself,
+- **Template answers.** About 16 common questions (every Home suggested prompt among them) are answered by ForQen itself,
   without AI, from fixed tool calls: performance, revenue and expenses, profit, top expenses, why expenses went up,
   receivables, unusual transactions, monthly trend, data coverage, sales summary, best products, top customers, channels,
   busiest days, lapsed customers, and sales booked vs revenue received. Each module declares its own intents in its
@@ -27,7 +27,7 @@ The model never runs SQL or code, cannot change records and cannot make payments
   period covers the reporting period selected on Home (elsewhere the last complete month). Figures are inserted only
   exactly as the tools display them, and the answer still goes through the grounding check; a template that fails it is
   not shown. Real customer names are used, because nothing is sent anywhere. The label is "Verified answer · written by
-  Forqen from your records", never "AI-written". Templates also answer when AI is not configured.
+  ForQen from your records", never "AI-written". Templates also answer when AI is not configured.
 - **Names in the conversation history.** When an earlier answer (a template answer shows real names) is sent to an AI
   provider as history, customer and supplier names in it are replaced with the same labels the tool results of that
   request use, and the leak check scans the history as well as the tool results. History that cannot be checked is
@@ -128,7 +128,7 @@ check; product names are not redacted.
 
 Every result states its limits: no reorder levels set, products never counted, products with unknown cost left out of
 values, expected stock below zero ("check with a count"), and businesses whose sold items do not track stock (usage is
-shown instead; Forqen has no recipes). Days of stock left is the only estimate; nothing forecasts demand or suggests
+shown instead; ForQen has no recipes). Days of stock left is the only estimate; nothing forecasts demand or suggests
 reorder quantities. Templates answer "What is running low?" / "What should I reorder?", "What isn't selling?" / "Do I
 have dead stock?", "What is my stock worth?", "How much did I buy last month?", "What did we use most this week?" and
 "Is any stock missing?". "How much did I spend on stock purchases?" is deliberately not a template: "spend" is Finance's
@@ -206,9 +206,9 @@ months, and `Intent.extra_period_required` keeps "What is due?" from matching "W
 1. Get an API key from Google AI Studio.
 2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY=...`.
 3. Optionally set `FORQEN_AI_MODEL`. The default is `gemini-3.8-flash`, Google's current stable Flash model; pin a specific model in production.
-4. Restart Forqen, then use **Settings → Test connection**.
+4. Restart ForQen, then use **Settings → Test connection**.
 
-Without a key, Forqen shows "AI not configured" and answers with verified figures only, never with simulated AI text. Gemini usage is billed or rate-limited by Google according to your plan. Rate-limit, quota, invalid-key, model-not-found, timeout and empty-answer errors are each shown as a clear message, and the answer falls back to verified figures.
+Without a key, ForQen shows "AI not configured" and answers with verified figures only, never with simulated AI text. Gemini usage is billed or rate-limited by Google according to your plan. Rate-limit, quota, invalid-key, model-not-found, timeout and empty-answer errors are each shown as a clear message, and the answer falls back to verified figures.
 
 The SDK is called through `forqen/ai/providers.py` (`GeminiProvider`). The same interface supports Ollama (runs locally) and OpenAI-compatible servers, so the provider can be changed without touching the assistant.
 

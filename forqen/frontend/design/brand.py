@@ -1,4 +1,4 @@
-"""Brand assets for HTML components (the provided Forqen logo, embedded as data URIs)."""
+"""Brand assets for HTML components (the provided ForQen logo, embedded as data URIs)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def _data_uri(name: str) -> str:
 
 
 def logo_img(height: int = 48) -> str:
-    return f'<img src="{_data_uri("forqen-logo-white.png")}" alt="Forqen" style="height:{height}px;width:auto">'
+    return f'<img src="{_data_uri("forqen-logo-white.png")}" alt="ForQen" style="height:{height}px;width:auto">'
 
 
 def mark_img(height: int = 28) -> str:

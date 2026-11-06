@@ -155,7 +155,7 @@ def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_fi
 def test_document_review_from_the_home_attachment_and_import():
     at = run("documents", "inbox")
     page = text(at)
-    assert r"What Forqen found in stmt\.csv" in page  # the file name is shown as plain text (markdown-escaped)
+    assert r"What ForQen found in stmt\.csv" in page  # the file name is shown as plain text (markdown-escaped)
     assert at.selectbox[0].value.value == "bank_statement"
     assert any(m.label == "Records found" and m.value == "9" for m in at.metric)
     assert "Balances reconcile" in page

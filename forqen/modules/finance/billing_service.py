@@ -1,4 +1,4 @@
-"""Use cases for invoices and quotations made in Forqen. Viewing needs FINANCE_VIEW; creating, issuing, cancelling and
+"""Use cases for invoices and quotations made in ForQen. Viewing needs FINANCE_VIEW; creating, issuing, cancelling and
 converting need FINANCE_EDIT; everything is written to the activity log. Calculations: billing.py; tables:
 billing_repository.py. An issued invoice is also an ordinary Finance invoice, so receivables, Collections and the cash
 forecast include it; like any invoice it is not revenue until a payment is linked."""

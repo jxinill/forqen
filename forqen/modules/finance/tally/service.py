@@ -373,7 +373,7 @@ class TallyImportService:
     # ------------------------------------------------------------------ the reconciliation
 
     def reconciliation(self, ctx: BusinessContext) -> list[ReconRow]:
-        """Per voucher type and month: what the files held next to what Forqen holds now. Differences are shown with their reasons, never hidden."""
+        """Per voucher type and month: what the files held next to what ForQen holds now. Differences are shown with their reasons, never hidden."""
         ctx.require(Permission.FINANCE_EDIT)
         groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
         for row in self._repo(ctx).reconciliation_rows():

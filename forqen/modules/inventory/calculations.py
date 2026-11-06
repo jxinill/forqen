@@ -10,7 +10,7 @@ Expected stock
 Count difference (recorded with each count, against expected stock just before it)
     * products that are both sold and tracked: variance = counted − expected (loss, theft, miscounts, errors);
     * stock items that are not sold (e.g. ingredients): "used between counts" = expected − counted, because
-      Forqen does not know recipes, so the difference is mostly what was used, not lost.
+      ForQen does not know recipes, so the difference is mostly what was used, not lost.
 
 Stock value uses the weighted average cost of all purchases (total cost ÷ total quantity), rounded to the paisa
 per product. Products with stock but no purchase cost are "cost unknown" and left out of totals. Stock below zero

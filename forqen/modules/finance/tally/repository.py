@@ -83,7 +83,7 @@ class TallyRepository(TenantScopedRepository):
                              [(self.business_id, normalise_key(name), name, role.value, category, utc_now()) for name, role, category in rows])  # fmt: skip
 
     def voucher_state(self) -> dict[str, tuple[str, int]]:
-        """Each voucher seen before: (status, the amount Forqen imported, or what the file said)."""
+        """Each voucher seen before: (status, the amount ForQen imported, or what the file said)."""
         with self._db.transaction() as conn:
             rows = conn.execute("SELECT voucher_key, status, amount_paise, imported_paise FROM finance_tally_vouchers WHERE business_id = ?", (self.business_id,)).fetchall()
         return {r["voucher_key"]: (r["status"], r["amount_paise"] if r["imported_paise"] is None else r["imported_paise"]) for r in rows}

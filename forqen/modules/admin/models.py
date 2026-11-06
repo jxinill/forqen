@@ -2,7 +2,7 @@
 
 Staff are the people who work in the business; most never sign in, and a staff record may be linked to an app member.
 Pay is kept apart (forqen/modules/admin/payroll.py), behind its own permissions. Task and reminder titles and notes are free text written by the user: they are
-shown in Forqen (pages and template answers, which run locally) but never sent to an AI provider.
+shown in ForQen (pages and template answers, which run locally) but never sent to an AI provider.
 """
 
 from __future__ import annotations

@@ -33,7 +33,7 @@ TODAY = date(2026, 10, 9)
 
 # ----------------------------------------------------------------- fake AI provider
 
-_DATA_MARKER = "VERIFIED DATA (JSON from Forqen's calculations):\n"
+_DATA_MARKER = "VERIFIED DATA (JSON from ForQen's calculations):\n"
 
 
 class BaselineProvider(AIProvider):
