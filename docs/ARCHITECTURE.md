@@ -108,3 +108,12 @@ model and provider error kinds. Never the answer text. The table `question_log` 
 Money is integer paise; percentages are exact decimals. Migrations live in `forqen/data/database.py` (`MIGRATIONS`), with
 a backup before every update. Records are read once per page run (`read_cache`) and kept between page runs until a
 business record changes (`forqen/data/recent.py`, driven by the `data_revision` triggers).
+
+## Design system (Phase 8.0)
+
+`forqen/frontend/design/tokens.py` holds every colour, glow, radius, spacing and type value (light, dark, and the night
+pages); `theme.py` builds the stylesheet from them for the reader's appearance and language, and puts the same mode's
+values in the theme Streamlit sends each page run, so Streamlit's own tables and menus match. `tools/build_theme.py`
+writes `.streamlit/config.toml` and the brand mark from the tokens. Pages never write a colour (tests/test_design_tokens.py).
+The five designed pages follow docs/design/mockups/; DESIGN.md wins where they differ.
+

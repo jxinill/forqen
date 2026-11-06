@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.0 (2026-11-06) Navy sunset
+
+- The ForQen name everywhere people can see it (code names unchanged); a test keeps the spelling.
+- The Navy sunset design system (docs/design/DESIGN.md): every colour, glow, radius, spacing and type value in one token module for light and dark, a guard test against colours anywhere else, WCAG AA contrast for every text and background pair, coral only in glows, apricot the only accent button, ochre warnings, neon only in dark mode, reduced motion respected.
+- Light is the default; Settings → Account has Appearance (Light, Dark, Follow my device), saved per person and applied on every page, Streamlit's own tables and menus included. Before sign-in the page follows the device.
+- New pages from the approved designs: Welcome at the app's root, Log in, Sign up and join in the same night style, Page not found and Something went wrong, the new Home and Assistant. Every other page uses the new colours, type and cards.
+- Sign in with Google (optional, set up in .env; docs/GOOGLE_SIGN_IN.md): OpenID Connect with PKCE, state, nonce and a browser binding; name and email only; no Google tokens kept; an existing account is linked only after its ForQen password; unverified emails refused.
+- Fixes found while redesigning: alerts are kept per language; a database failure shows Something went wrong; Due today task titles are plain text.
+- Database schema 32 (appearance per person, linked sign-in identities): a backup is made before the update.
+
 ## v1.13.0 (2026-11-05) Polish 1
 
 - Hindi and Gujarati PDFs: payslips follow a new optional language on the staff member (the business language by default), invoices and quotations have an optional document language (English by default), and the CA pack stays English. Vowel signs and joined letters are shaped by uharfbuzz 0.57.0, bold is real bold, amounts in words follow the language, and text copied or extracted from the PDF reads in the original letters.
