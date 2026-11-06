@@ -183,12 +183,12 @@ def test_planted_text_renders_as_plain_text_on_every_page(planted):
     # the payload really is on screen, on the pages that show each kind of text
     assert sum(shown.values()) >= 40 and all(shown[p] for p in ("", "admin-tasks", "admin-reminders", "finance-transactions",
                                                                 "finance-invoices", "inventory-purchases", "settings")), shown
-    # an AI answer and a template answer that quote the planted names, on Home
-    at._page_hash = pages.get("home") or pages[""]
+    # an AI answer and a template answer that quote the planted names, on the Assistant page
+    at._page_hash = pages["assistant"]
     at.run()
     for question in ("Tell me something nice", "Who are my top customers?", "What tasks are due today?"):
         at.chat_input[0].set_value(question).run()
         assert not at.exception, [e.value for e in at.exception]
     assert any("evil" in m.value for m in at.markdown)  # the answers really quote the payload
-    problems.update({f"home chat · {v}": 1 for v in violations(at)})
+    problems.update({f"assistant · {v}": 1 for v in violations(at)})
     assert list(problems) == []

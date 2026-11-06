@@ -30,6 +30,7 @@ from forqen.services.auth import BusinessContext
 
 from ..design.charts import show_chart
 from ..design.components import empty_state
+from ..design.formatting import md
 from ..state import page_link
 from . import appearance
 from .assistant import ask
@@ -313,7 +314,7 @@ def _due_today(services: AppServices, ctx: BusinessContext) -> None:
             line = st.container(horizontal=True, vertical_alignment="center", gap="small", wrap=False, key=f"fq-due-{kind}-{item.id}")
             pill = tr("home.task") if kind == "task" else tr("home.reminder")
             if kind == "task" and can_edit:
-                if line.checkbox(item.title, key=f"fq_due_done_{item.id}", width="stretch"):
+                if line.checkbox(md(item.title), key=f"fq_due_done_{item.id}", width="stretch"):  # plain text, never markdown
                     services.admin.complete_task(ctx, item.id)
                     st.rerun()
             else:

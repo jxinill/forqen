@@ -122,6 +122,11 @@ def open_page(at: AppTest, url_path: str) -> AppTest:
     return run(at)
 
 
+def bubbles(at: AppTest) -> int:
+    """How many questions the Assistant page shows (each is a bubble, then its answer card)."""
+    return sum(getattr(h.proto, "body", "").count('class="fq-user-bubble"') for h in at.get("html"))
+
+
 def text(at: AppTest) -> str:
     parts = [m.value for m in at.markdown] + [c.value for c in at.caption] + [e.value for e in at.error] + [i.value for i in at.info]
     parts += [str(getattr(h, "proto", "")) for h in at.get("html")]
@@ -807,21 +812,22 @@ def test_the_assistant_page_suggests_answers_and_starts_over():
     import_examples(ctx_for(owner.token))
     at = open_page(run(token=owner.token), "assistant")
     page = text(at)
-    assert "Try asking" in page and not at.chat_message
+    assert "How can I help, Ravi?" in page and not bubbles(at)  # the empty state (Assistant.dc.html)
     assert "New conversation" not in [b.label for b in at.button]  # nothing to clear yet
     at.chat_input[0].set_value("How much cash do I have?").run()
-    assert not at.exception and len(at.chat_message) == 2
+    assert not at.exception and bubbles(at) == 1
     assert "Verified answer" in text(at) and "Show the numbers" in [e.label for e in at.expander]
     next(b for b in at.button if b.label == "New conversation").click()
     run(at)
-    assert not at.chat_message and "Try asking" in text(at)
+    assert not bubbles(at) and "How can I help, Ravi?" in text(at)
 
 
 def test_a_question_asked_on_home_is_answered_on_the_assistant_page():
     owner = sign_up()
     import_examples(ctx_for(owner.token))
     at = run(token=owner.token)
-    at.chat_input[0].set_value("Who owes me money?").run()
-    at = run(at) if not at.chat_message else at  # the switch to the Assistant page takes one more run in the test harness
+    at.text_input(key="fq_home_question").input("Who owes me money?")
+    next(b for b in at.button if b.label == "Ask").click().run()  # the Assistant card on Home
+    at = run(at) if not bubbles(at) else at  # the switch to the Assistant page takes one more run here
     assert not at.exception
-    assert len(at.chat_message) == 2 and "Assistant" in text(at)
+    assert bubbles(at) == 1 and "Who owes me money?" in text(at)
