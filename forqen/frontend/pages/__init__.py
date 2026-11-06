@@ -88,10 +88,38 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
         st.error(exc.user_message, icon=":material/error:")
     except Exception as exc:  # Last-resort handler; st.rerun/st.stop use BaseException and pass through.
         logger.exception("Unhandled error while rendering a page")
-        st.error(tr("nav.something_unexpected_went_wrong_on_this"), icon=":material/error:")
+        from ..state import switch_to
+        from .error_page import render as error_page
+
+        error_page("error", on_home=lambda: switch_to("home"), on_retry=st.rerun)  # "Something went wrong", no details
         if services.settings.shows_error_details:  # development only: never a traceback or a file path for users
             with st.expander(tr("nav.developer_details")):
                 st.exception(exc)
+
+
+def requested_path() -> str:
+    """The page address typed or opened in the browser for this run ("" for the app's root, or when the run comes from
+    inside the app: a page link, a button, a rerun, which name their page and never land on "Page not found")."""
+    from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+    ctx = get_script_run_ctx()
+    if ctx is None or ctx.pages_manager.intended_page_script_hash:
+        return ""
+    return (ctx.pages_manager.intended_page_name or "").strip("/")
+
+
+def is_unknown_address(known: set[str]) -> bool:
+    """True when the browser asked for a page the app does not have (shown as "Page not found")."""
+    path = requested_path()
+    return bool(path) and path not in known
+
+
+def not_found(home: str = "home", assistant: str | None = "assistant") -> None:
+    """The "Page not found" page, with Go to Home and (when signed in) Ask the assistant."""
+    from ..state import switch_to
+    from .error_page import render as error_page
+
+    error_page("not_found", on_home=lambda: switch_to(home), on_assistant=(lambda: switch_to(assistant)) if assistant else None)
 
 
 def known_page_paths() -> tuple[str, ...]:

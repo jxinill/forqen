@@ -15,7 +15,11 @@ from forqen.errors import ForqenError
 from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.services.auth import BusinessContext, Principal
 
+from html import escape
+
 from ..design.components import notice, page_header
+from . import night
+from .google_sign_in import google_button
 from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
@@ -40,17 +44,35 @@ def signed_out_language() -> str:
     return browser_language(st.context.headers.get("Accept-Language", ""))
 
 
-def language_picker() -> None:
-    """English, हिन्दी, ગુજરાતી on the sign in and sign up pages."""
-    current = signed_out_language()
-    set_language(current)
-    with st.container(key="fq-language-picker"):  # in the top bar's corner, where a language choice is looked for
-        chosen = st.segmented_control(tr("account.language"), list(LANGUAGES), default=current, format_func=lambda code: str(LANGUAGES[code]),
-                                      key="fq_signed_out_language_picker", label_visibility="collapsed", width="content")  # fmt: skip
-    if chosen and chosen != current:
+def choose_language(chosen: str) -> None:
+    """A language picked before signing in: kept for this tab (and in the address, so a reload keeps it)."""
+    if chosen in LANGUAGES:
         st.session_state[SIGNED_OUT_LANGUAGE] = chosen
         st.query_params["lang"] = chosen
         st.rerun()
+
+
+def language_picker() -> None:
+    """English, हिन्दी, ગુજરાતી in the night header of the sign in and sign up pages."""
+    current = signed_out_language()
+    set_language(current)
+    night.header(current, on_language=choose_language, key="fq-night-header-auth")
+
+
+def _auth_page_link(name: str, label: str, *, query: dict[str, str] | None = None) -> None:
+    pages = st.session_state.get("fq_auth_pages", {})
+    if pages.get(name):
+        st.page_link(pages[name], label=label, query_params=query)
+
+
+def _night_intro(first: str, second: str, sub: str, *, pills: bool = False) -> None:
+    pill_html = ""
+    if pills:  # the questions people ask (decorative: the same questions work on Home and the Assistant)
+        pill_html = ('<div class="fq-pills" aria-hidden="true">'
+                     f'<span class="p1">{escape(tr("login.pill_1"))}</span><span class="p2">{escape(tr("login.pill_2"))}</span>'
+                     f'<span class="p3">{escape(tr("login.pill_3"))}</span></div>')  # fmt: skip
+    st.html(f'<h1 class="fq-headline fq-night-headline login">{escape(first)}<br><span class="two">{escape(second)}</span></h1>'
+            f'<p class="fq-night-sub">{escape(sub)}</p>{pill_html}')  # fmt: skip
 
 
 def _start(services: AppServices, token: str) -> None:
@@ -62,34 +84,61 @@ def _start(services: AppServices, token: str) -> None:
 
 
 def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *, deep_link: bool = False) -> None:
+    """Log in (Login.dc.html): the questions people ask on the left, the cream card on the right."""
+    night.scene("login")
     language_picker()
-    page_header(tr("account.sign_in_to_forqen"), tr("account.your_business_records_protected_by_your"), eyebrow=tr("account.welcome_back"))
-    show_flash()
-    if deep_link:
-        st.info(tr("account.sign_in_to_open_that_page"), icon=":material/login:")
-    with st.form("fq_sign_in", border=True):
-        email = st.text_input(tr("account.email"), autocomplete="email")
-        password = st.text_input(tr("account.password"), type="password", autocomplete="current-password")
-        submitted = st.form_submit_button(tr("account.sign_in"), type="primary", width="stretch")
-    if submitted:
-        try:
-            signed_in = services.accounts.sign_in(email, password)
-        except ForqenError as exc:
-            st.error(exc.user_message, icon=":material/lock:")
-        else:
-            _start(services, signed_in.token)
-    st.caption(str(RESET_HELP))
-    pages = st.session_state.get("fq_auth_pages", {})
-    if pages.get("signup"):
-        st.page_link(pages["signup"], label=tr("account.new_here_create_an_account"), icon=":material/person_add:")
+    left, right = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+    with left:
+        _night_intro(tr("login.headline_1"), tr("login.headline_2"), tr("login.sub"), pills=True)
+    with right, st.container(key="fq-login-card"):
+        st.html(f'<h2 class="fq-login-title">{escape(tr("login.title"))}</h2>')
+        show_flash()
+        if deep_link:
+            st.info(tr("account.sign_in_to_open_that_page"), icon=":material/login:")
+        failed = st.empty()
+        with st.form("fq_sign_in", border=False):
+            email = st.text_input(tr("login.email"), autocomplete="email")
+            password = st.text_input(tr("login.password"), type="password", autocomplete="current-password")
+            submitted = st.form_submit_button(tr("login.submit"), width="stretch")
+        if submitted:
+            try:
+                signed_in = services.accounts.sign_in(email, password)
+            except ForqenError as exc:
+                failed.error(exc.user_message, icon=":material/lock:")  # the same words whether or not the email exists
+            else:
+                _start(services, signed_in.token)
+        google_button(services, mode="login")
+        st.html(f'<p class="fq-login-forgot">{escape(tr("login.forgot"))}</p><div class="fq-login-rule"></div>')
+        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-1"):
+            st.html(f'<span class="fq-login-q">{escape(tr("login.new_here"))}</span>', width="content")
+            _auth_page_link("signup", tr("login.create"))
+        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-2"):
+            st.html(f'<span class="fq-login-q muted">{escape(tr("login.invite"))}</span>', width="content")
+            _auth_page_link("signup", tr("login.join_team"), query={"join": "1"})
 
 
 def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) -> None:
+    """Create an account, or join a team with an invite code, in the same night style as Log in."""
+    night.scene("login")
     language_picker()
-    page_header(tr("account.create_your_forqen_account"), tr("account.start_your_own_business_on_forqen"),
-                eyebrow=tr("account.get_started"))  # fmt: skip
-    choice = st.radio(tr("account.how_are_you_joining"), [tr("account.start_a_new_business"), tr("account.join_with_an_invite_code")], horizontal=True)
-    with st.form("fq_sign_up", border=True):
+    left, right = st.columns([1, 1.15], gap="large", vertical_alignment="top")
+    joining = st.query_params.get("join") == "1"
+    with left:
+        _night_intro(tr("signup.headline_1"), tr("signup.headline_2_join") if joining else tr("signup.headline_2"), tr("signup.sub"))
+    with right, st.container(key="fq-login-card"):
+        st.html(f'<h2 class="fq-login-title">{escape(tr("signup.title_join") if joining else tr("signup.title"))}</h2>')
+        _sign_up_form(services, joining)
+        google_button(services, mode="signup")
+        st.html('<div class="fq-login-rule"></div>')
+        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-1"):
+            st.html(f'<span class="fq-login-q">{escape(tr("signup.have_account"))}</span>', width="content")
+            _auth_page_link("login", tr("signup.log_in"))
+
+
+def _sign_up_form(services: AppServices, joining: bool) -> None:
+    options = [tr("account.start_a_new_business"), tr("account.join_with_an_invite_code")]
+    choice = st.radio(tr("account.how_are_you_joining"), options, index=1 if joining else 0, horizontal=True)
+    with st.form("fq_sign_up", border=False):
         name = st.text_input(tr("account.your_name"), autocomplete="name")
         email = st.text_input(tr("account.email"), autocomplete="email")
         password = st.text_input(tr("account.password"), type="password", autocomplete="new-password",
@@ -104,7 +153,7 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
             business = BusinessProfileInput(business_name, "IN", "INR", business_type, state, city)
         else:
             code = st.text_input(tr("account.invite_code"), placeholder=tr("account.fq_xxxx_xxxx_xxxx"), help=tr("account.the_code_the_business_owner_shared"))
-        submitted = st.form_submit_button(tr("account.create_account"), type="primary", width="stretch")
+        submitted = st.form_submit_button(tr("account.create_account"), width="stretch")
     if submitted:
         if password != confirm:
             st.error(tr("account.the_two_passwords_do_not_match"), icon=":material/error:")
@@ -118,9 +167,6 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
         else:
             flash(tr("account.welcome_to_forqen"))
             _start(services, signed_in.token)
-    pages = st.session_state.get("fq_auth_pages", {})
-    if pages.get("login"):
-        st.page_link(pages["login"], label=tr("account.already_have_an_account_sign_in"), icon=":material/login:")
 
 
 def render_forced_change(services: AppServices, principal: Principal) -> None:

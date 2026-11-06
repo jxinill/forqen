@@ -15,7 +15,7 @@ from forqen.errors import ForqenError
 from forqen.modules.inventory.models import AdjustmentDraft, AdjustmentReason
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
@@ -49,6 +49,7 @@ def _form(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("inventory.adjustments.adjustments"), tr("inventory.adjustments.stock_that_was_damaged_expired_lost"),
                 eyebrow=inventory_eyebrow(ctx))  # fmt: skip
     if ctx is None:

@@ -31,7 +31,7 @@ from forqen.data.database import Database, new_id
 from forqen.data.repositories import AuditLogRepository, BusinessRepository, MembershipRepository
 from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.models.business import BusinessProfileInput
-from forqen.models.identity import Permission, Role, User
+from forqen.models.identity import APPEARANCES, Permission, Role, User
 
 from .auth import BusinessContext, Principal
 from .security.passwords import (
@@ -259,6 +259,12 @@ class AccountService:
             raise ValidationError(tr("services.accounts.choose_a_language"))
         self._repo.set_language(principal.user.id, language)
         self._repo.add_event("language_changed", user_id=principal.user.id)
+
+    def set_appearance(self, principal: Principal, appearance: str) -> None:
+        """Light, dark or "system" (follow the device), saved for this person and applied on every page."""
+        if appearance not in APPEARANCES:
+            raise ValidationError(tr("services.accounts.choose_an_appearance"))
+        self._repo.set_appearance(principal.user.id, appearance)
 
     # ------------------------------------------------------------------ passwords
 

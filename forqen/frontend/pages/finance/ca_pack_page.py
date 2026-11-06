@@ -16,7 +16,7 @@ from forqen.modules.finance.ca_pack import CHECK_SECTIONS, DISCLAIMER, NOT_RECOR
 from forqen.modules.finance.ca_pack_files import SHEETS
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ...design.formatting import md
 from ...state import show_flash
 from .common import finance_eyebrow, money, share_file_button
@@ -39,6 +39,7 @@ def _choose_period(services: AppServices, ctx: BusinessContext) -> PackPeriod:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.ca_pack_page.ca_pack"), tr("finance.ca_pack_page.every_finance_record_of_a_month"),
                 eyebrow=finance_eyebrow(ctx))  # fmt: skip
     if ctx is None:

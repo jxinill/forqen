@@ -1316,6 +1316,23 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "ALTER TABLE finance_billing_docs ADD COLUMN language TEXT NOT NULL DEFAULT 'en'",
         ),
     ),
+    (
+        32,
+        (  # Each person's appearance (light, dark, or follow the device), and Google sign-in identities linked to accounts.
+            "ALTER TABLE users ADD COLUMN appearance TEXT NOT NULL DEFAULT 'light'",
+            """
+            CREATE TABLE user_identities (
+                provider TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                email TEXT NOT NULL,
+                linked_at TEXT NOT NULL,
+                PRIMARY KEY (provider, subject)
+            )
+            """,
+            "CREATE INDEX user_identities_user ON user_identities (user_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

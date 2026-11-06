@@ -1,7 +1,8 @@
-"""The Assistant page: a chat with ForQen about the business's own records.
+"""The Assistant page (Assistant.dc.html): a chat with ForQen about the business's own records.
 
-The conversation sits in a comfortable reading column with the question box pinned to the bottom. With an empty
-conversation the page offers suggested questions. Each answer shows a small label saying how it was written, the answer
+Empty: a centred two tone heading, the big question box (Attach a file, the apricot send button), quick question chips
+and topic tabs (Money, Sales, Stock, Staff and tasks) showing only questions the person may ask. Conversation: the
+question, the answer card, and the follow up box pinned to the bottom. Each answer shows a small label saying how it was written, the answer
 itself, the supporting figures behind "Show the numbers", and thumbs up or down. Questions asked from the Home card or
 another page arrive here through PENDING and are answered on this page. The assistant's logic is unchanged: this module
 only displays it. Each question is recorded in the question log (names hidden; forqen/assistant/question_log.py), and a
@@ -80,10 +81,11 @@ def chip(answer: AssistantAnswer) -> str:
 def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
     st.html(chip(answer))
     st.markdown(safe_markdown(neutral_answer_text(answer.text, answer.error)))  # a rejected AI answer: the verified figures
-    for result in answer.results:
-        if result.link:
-            url_path, label, params = result.link
-            page_link(url_path, label, ":material/arrow_forward:", dict(params))
+    links = [r.link for r in answer.results if r.link]
+    if links:
+        with st.container(horizontal=True, wrap=True, gap="small", key=f"fq-strong-btn-links-{id(answer)}"):
+            for url_path, label, params in links:
+                page_link(url_path, label, ":material/arrow_forward:", dict(params))
     if answer.results:
         with st.expander(tr("assistant.show_the_numbers"), icon=":material/table_chart:"):
             for result in answer.results:
@@ -108,6 +110,8 @@ def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: 
     if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
         st.caption(tr("assistant.sent_to_our_ai_provider_your")
                    + ("" if shared_names else tr("assistant.names_hidden")) + tr("assistant.individual_transactions_were_not_sent"))
+    elif answer.mode in (AnswerMode.TEMPLATE, AnswerMode.OFFLINE):
+        st.caption(tr("assistant.written_from_your_records_nothing_sent"))
 
 
 def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], question: str) -> None:
@@ -145,6 +149,8 @@ def feedback_row(services: AppServices, ctx: BusinessContext, message: dict[str,
         return
     chosen = message.get("feedback")
     row = st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"fq-feedback-{log_id}")
+    row.space("stretch")
+    row.html(f'<span class="fq-helpful">{escape(tr("assistant.was_this_helpful"))}</span>', width="content")
     if row.button("", icon=":material/thumb_up:", key=f"fq_fb_up_{log_id}", help=tr("assistant.helpful"),
                   type="primary" if chosen == "up" else "secondary"):  # fmt: skip
         _save_feedback(services, ctx, message, "up")
@@ -176,58 +182,115 @@ def log_notice(services: AppServices, ctx: BusinessContext) -> None:
             st.rerun()
 
 
-def suggested_prompts(services: AppServices, ctx: BusinessContext) -> tuple[str, ...]:
-    from .home import PROMPT_ORDER, SUGGESTED_PROMPTS, _admin_prompts, _inventory_prompts, _sales_prompts
+def suggested_prompts(services: AppServices, ctx: BusinessContext) -> list[str]:
+    from .home import ordered_prompts
 
-    groups = {"sales": _sales_prompts(services, ctx), "inventory": _inventory_prompts(services, ctx), "admin": _admin_prompts(services, ctx)}
-    order = PROMPT_ORDER.get(ctx.business.business_type, ("sales", "inventory", "admin"))
-    return [str(x) for x in SUGGESTED_PROMPTS] + [p for g in order for p in groups[g]]
+    return ordered_prompts(services, ctx)
+
+
+TOPICS = {"money": lt("assistant.topic_money"), "sales": lt("assistant.topic_sales"), "stock": lt("assistant.topic_stock"),
+          "team": lt("assistant.topic_team")}  # fmt: skip
+QUICK_CHIPS = 5
+
+
+def _hint(prompt: str) -> str:
+    """A short line under a topic card's question (blank for a question without one)."""
+    for key, hint in HINTS.items():
+        if tr(key) == prompt:
+            return tr(hint)
+    return ""
+
+
+HINTS = {
+    "home.analyse_my_financial_performance": "assistant.hint_performance", "home.explain_my_revenue_and_expenses": "assistant.hint_revenue_expenses",
+    "home.review_my_outstanding_invoices": "assistant.hint_outstanding", "home.identify_unusual_transactions": "assistant.hint_unusual",
+    "home.which_products_sold_best_last_month": "assistant.hint_best_products", "home.which_customers_stopped_buying": "assistant.hint_stopped_buying",
+    "home.which_days_are_busiest": "assistant.hint_busiest_days", "home.why_are_my_sales_higher_than": "assistant.hint_sales_vs_revenue",
+    "home.what_is_running_low": "assistant.hint_running_low", "home.do_i_have_dead_stock": "assistant.hint_dead_stock",
+    "home.what_is_my_stock_worth": "assistant.hint_stock_worth", "home.why_did_i_make_a_loss": "assistant.hint_loss",
+    "home.what_is_due_today": "assistant.hint_due_today", "home.what_tasks_are_overdue": "assistant.hint_tasks_overdue",
+    "home.which_reminders_are_coming_up": "assistant.hint_reminders",
+}  # fmt: skip
+
+
+def _question_box(key: str, placeholder: str) -> Any:
+    """The question box with Attach a file and the apricot send button."""
+    return st.chat_input(placeholder, accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000, key=key)
+
+
+def _take(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], submitted: Any) -> None:
+    if submitted is None:
+        return
+    files = list(getattr(submitted, "files", None) or [])
+    if files:
+        attach(files)
+    text = str(getattr(submitted, "text", submitted) or "").strip()
+    if text:
+        _answer(services, ctx, chat, text)
+        st.rerun()
+
+
+def _empty_state(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]]) -> None:
+    from .home import prompts_by_topic
+
+    st.html(f'<h1 class="fq-headline fq-assistant-headline">{escape(tr("assistant.how_can_i_help", name=ctx.principal.user.first_name))}<br>'
+            f'<span class="two">{escape(tr("assistant.answers_come_from_your_records"))}</span></h1>')  # fmt: skip
+    with st.container(key="fq-strong-card-question"):
+        submitted = _question_box("fq_assistant_first", tr("assistant.ask_about_your_money_sales_stock_staff"))
+    _take(services, ctx, chat, submitted)
+    quick = st.container(horizontal=True, wrap=True, gap="small", horizontal_alignment="center", key="fq-assistant-quick")
+    for prompt in suggested_prompts(services, ctx)[:QUICK_CHIPS]:
+        if quick.button(prompt, key=f"fq_assistant_prompt_{prompt}"):
+            _answer(services, ctx, chat, prompt)
+            st.rerun()
+    topics = {name: prompts for name, prompts in prompts_by_topic(services, ctx).items() if prompts}  # only what this person may ask
+    if topics:
+        with st.container(key="fq-assistant-topics"):
+            chosen = st.segmented_control(tr("assistant.question_topics"), list(topics), default=next(iter(topics)), label_visibility="collapsed",
+                                          format_func=lambda t: str(TOPICS[t]), key="fq_assistant_topic")  # fmt: skip
+            cards = st.container(horizontal=True, wrap=True, gap="medium", key="fq-topic-cards")
+            for prompt in topics.get(chosen or next(iter(topics)), []):
+                hint = _hint(prompt)
+                label = f"**{prompt}**" + (f"  \n{hint}" if hint else "")
+                if cards.button(label, key=f"fq_topic_card_{prompt}"):
+                    _answer(services, ctx, chat, prompt)
+                    st.rerun()
+    note = (tr("assistant.ai_explanations_are_on_summarised_figures") if services.ai.available and ctx.business.ai_enabled else
+            tr("assistant.ai_explanations_are_off_answers_come"))  # fmt: skip
+    st.caption(note)
+    page_link("settings", tr("assistant.ai_and_privacy_settings"), ":material/tune:")
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is None:
         empty_state(tr("assistant.no_business_yet"), tr("assistant.you_are_not_a_member_of"))
         return
+    from . import appearance
+
     chat: list[dict[str, Any]] = st.session_state.setdefault(chat_key(ctx), [])
     with st.container(key="fq-assistant"):
-        head, new = st.columns([3, 1], vertical_alignment="bottom")
-        with head:
-            page_header(tr("assistant.assistant"), tr("assistant.ask_about_your_business_answers_come"), eyebrow=tr("assistant.forqen"))
+        top = st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-assistant-top")
+        top.html(f'<div class="fq-assistant-title"><span>{escape(tr("assistant.assistant"))}</span></div>', width="content")
+        top.space("stretch")
+        with top:
+            appearance.switch_button(services, ctx.principal, key="fq_assistant_theme")
+            if chat and st.button(tr("assistant.new_conversation"), icon=":material/add:", key="fq_new_chat"):
+                chat.clear()
+                st.rerun()
         log_notice(services, ctx)
-        if chat and new.button(tr("assistant.new_conversation"), icon=":material/add_comment:", key="fq_new_chat", width="stretch"):
-            chat.clear()
-            st.rerun()
         if pending := st.session_state.pop(PENDING, None):
             _answer(services, ctx, chat, str(pending))
         if not chat:
-            st.markdown(tr("assistant.try_asking"))
-            prompts = st.container(horizontal=True, wrap=True, gap="small", key="fq-assistant-prompts")
-            for prompt in suggested_prompts(services, ctx):
-                if prompts.button(prompt, key=f"fq_assistant_prompt_{prompt}"):
-                    _answer(services, ctx, chat, prompt)
-                    st.rerun()
-            note = (tr("assistant.ai_explanations_are_on_summarised_figures") if services.ai.available and ctx.business.ai_enabled else
-                    tr("assistant.ai_explanations_are_off_answers_come"))  # fmt: skip
-            st.caption(note)
-            page_link("settings", tr("assistant.ai_and_privacy_settings"), ":material/tune:")
-        for message in chat:
+            _empty_state(services, ctx, chat)
+            return
+        for n, message in enumerate(chat):
             if message["role"] == "user":
-                with st.chat_message("user"):
-                    st.markdown(md(message["text"]))  # the question exactly as typed
+                st.html(f'<div class="fq-user-bubble">{escape(message["text"])}</div>')  # the question exactly as typed
             else:
-                with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+                with st.container(key=f"fq-answer-card-{n}"):
                     render_answer(message["answer"], services, message.get("shared_names", False))
                     feedback_row(services, ctx, message)
-    submitted = st.chat_input(tr("assistant.ask_about_your_revenue_expenses_sales"), accept_file=True,
-                              file_type=["csv", "xlsx", "pdf"], max_chars=2000, key="fq_assistant_chat")  # fmt: skip
-    if submitted is not None:
-        files = list(getattr(submitted, "files", None) or [])
-        if files:
-            attach(files)
-        text = str(getattr(submitted, "text", submitted) or "").strip()
-        if text:
-            _answer(services, ctx, chat, text)
-            st.rerun()
+    _take(services, ctx, chat, _question_box("fq_assistant_chat", tr("assistant.ask_a_follow_up")))  # pinned to the bottom
 
 
 __all__ = ["CHIPS", "PENDING", "ask", "attach", "chat_key", "chip", "feedback_row", "log_notice", "notice_text", "render",

@@ -18,7 +18,7 @@ from forqen.models.parties import SupplierDraft
 from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions, RecordStatus, validate_purchase_rows
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
@@ -209,6 +209,7 @@ def _add_supplier_form(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("inventory.purchases.purchases_3"), tr("inventory.purchases.what_you_bought_from_whom_and"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
         st.info(tr("inventory.purchases.you_are_not_a_member_of"), icon=":material/info:")

@@ -94,6 +94,10 @@ class AccountRepository:
         with self._db.transaction() as conn:
             conn.execute("UPDATE users SET language = ? WHERE id = ?", (language, user_id))
 
+    def set_appearance(self, user_id: str, appearance: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE users SET appearance = ? WHERE id = ?", (appearance, user_id))
+
     def set_display_name(self, user_id: str, display_name: str) -> None:
         with self._db.transaction() as conn:
             conn.execute("UPDATE users SET display_name = ? WHERE id = ?", (display_name, user_id))
@@ -253,7 +257,7 @@ _INVITE_SELECT = (
 
 
 def _credentials(row: sqlite3.Row) -> Credentials:
-    return Credentials(User(row["id"], row["email"], row["display_name"], row["language"]), row["password_hash"],
+    return Credentials(User(row["id"], row["email"], row["display_name"], row["language"], row["appearance"]), row["password_hash"],
                        bool(row["must_change_password"]), row["failed_logins"], row["first_failed_at"], row["locked_until"])  # fmt: skip
 
 

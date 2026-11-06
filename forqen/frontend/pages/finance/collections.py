@@ -32,7 +32,8 @@ from forqen.models.identity import Permission
 from forqen.models.money import format_number, format_percent
 from forqen.services.auth import BusinessContext
 
-from ...design.components import badge, empty_state, notice, page_header, section_title
+from ...design.charts import loss_colour
+from ...design.components import badge, empty_state, notice, page_header, plain_page, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, finance_eyebrow
@@ -64,7 +65,7 @@ def _table(rows: list[CollectionRow]) -> pd.DataFrame:
 
 
 def _highlight(frame: pd.DataFrame):
-    return frame.style.apply(lambda col: ["color: #F87171; font-weight: 600" if str(v).startswith(tr("finance.collections.passed")) else "" for v in col],
+    return frame.style.apply(lambda col: [f"color: {loss_colour()}; font-weight: 600" if str(v).startswith(tr("finance.collections.passed")) else "" for v in col],
                              subset=[tr("finance.collections.promised_date")])  # fmt: skip
 
 
@@ -200,6 +201,7 @@ def _behaviour(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.collections.collections"), tr("finance.collections.who_to_call_today_about_overdue"),
                 eyebrow=finance_eyebrow(ctx))  # fmt: skip
     if ctx is None:

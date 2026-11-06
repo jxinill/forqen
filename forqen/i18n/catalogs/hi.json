@@ -2187,6 +2187,38 @@
 "status": "to review",
 "text": "आप अभी किसी बिज़नेस के मेंबर नहीं हैं।"
 },
+"appearance.appearance": {
+"status": "to review",
+"text": "रूप"
+},
+"appearance.dark": {
+"status": "to review",
+"text": "गहरा"
+},
+"appearance.dark_mode": {
+"status": "to review",
+"text": "गहरा रूप"
+},
+"appearance.help": {
+"status": "to review",
+"text": "तेज़ रोशनी वाली दुकान में हल्का रूप साफ़ दिखता है। रात में गहरा रूप आंखों को आराम देता है। हर पेज पर आपके लिए सेव रहता है।"
+},
+"appearance.light": {
+"status": "to review",
+"text": "हल्का"
+},
+"appearance.light_mode": {
+"status": "to review",
+"text": "हल्का रूप"
+},
+"appearance.switch_help": {
+"status": "to review",
+"text": "हल्के और गहरे रूप के बीच बदलें। सेटिंग → अकाउंट में ‘मेरे डिवाइस जैसा’ भी है।"
+},
+"appearance.system": {
+"status": "to review",
+"text": "मेरे डिवाइस जैसा"
+},
 "assistant.ai_and_privacy_settings": {
 "status": "to review",
 "text": "AI और प्राइवेसी सेटिंग"
@@ -2251,9 +2283,21 @@
 "status": "to review",
 "text": "किस पर ध्यान देना है"
 },
+"assistant.answers_come_from_your_records": {
+"status": "to review",
+"text": "जवाब आपके अपने रिकॉर्ड से आते हैं।"
+},
+"assistant.ask_a_follow_up": {
+"status": "to review",
+"text": "आगे पूछिए"
+},
 "assistant.ask_about_your_business_answers_come": {
 "status": "to review",
 "text": "अपने बिज़नेस के बारे में पूछें। जवाब आपके अपने जांचे हुए रिकॉर्ड से आते हैं।"
+},
+"assistant.ask_about_your_money_sales_stock_staff": {
+"status": "to review",
+"text": "अपने पैसे, बिक्री, स्टॉक या स्टाफ़ के बारे में पूछिए"
 },
 "assistant.ask_about_your_revenue_expenses_sales": {
 "status": "to review",
@@ -2402,6 +2446,70 @@
 "assistant.helpful": {
 "status": "to review",
 "text": "काम का"
+},
+"assistant.hint_best_products": {
+"status": "to review",
+"text": "बुक हुई बिक्री के हिसाब से"
+},
+"assistant.hint_busiest_days": {
+"status": "to review",
+"text": "हफ़्ते के दिन के हिसाब से बिक्री"
+},
+"assistant.hint_dead_stock": {
+"status": "to review",
+"text": "हाल में न बिका स्टॉक"
+},
+"assistant.hint_due_today": {
+"status": "to review",
+"text": "काम और रिमाइंडर"
+},
+"assistant.hint_loss": {
+"status": "to review",
+"text": "गिनती के बीच कम हुआ स्टॉक"
+},
+"assistant.hint_outstanding": {
+"status": "to review",
+"text": "बिना पेमेंट के इनवॉइस, सबसे पुराने पहले"
+},
+"assistant.hint_performance": {
+"status": "to review",
+"text": "मुनाफ़ा, मार्जिन और अलग दिखे महीने"
+},
+"assistant.hint_reminders": {
+"status": "to review",
+"text": "आने वाले दिनों के रिमाइंडर"
+},
+"assistant.hint_revenue_expenses": {
+"status": "to review",
+"text": "पैसा कहां से आया और कहां गया"
+},
+"assistant.hint_running_low": {
+"status": "to review",
+"text": "रीऑर्डर लेवल पर या उससे नीचे के सामान"
+},
+"assistant.hint_sales_vs_revenue": {
+"status": "to review",
+"text": "बुक हुई बिक्री बनाम मिला पैसा"
+},
+"assistant.hint_stock_worth": {
+"status": "to review",
+"text": "लागत पर अनुमानित स्टॉक"
+},
+"assistant.hint_stopped_buying": {
+"status": "to review",
+"text": "नियमित ग्राहक जिनका हाल में कोई ऑर्डर नहीं"
+},
+"assistant.hint_tasks_overdue": {
+"status": "to review",
+"text": "तारीख निकल चुके खुले काम"
+},
+"assistant.hint_unusual": {
+"status": "to review",
+"text": "आम से बहुत अलग रकम"
+},
+"assistant.how_can_i_help": {
+"status": "to review",
+"text": "मैं क्या मदद करूं, {name}?"
 },
 "assistant.how_it_is_worked_out": {
 "status": "to review",
@@ -2567,6 +2675,10 @@
 "status": "to review",
 "text": "{value} हफ़्ता ({monday})"
 },
+"assistant.question_topics": {
+"status": "to review",
+"text": "सवालों के विषय"
+},
 "assistant.questions_are_saved_with_names_hidden": {
 "status": "to review",
 "text": "**सवाल सेव होते हैं, नाम छिपाकर**"
@@ -2607,6 +2719,22 @@
 "status": "to review",
 "text": "धन्यवाद, आपकी राय सेव हो गई।"
 },
+"assistant.topic_money": {
+"status": "to review",
+"text": "पैसा"
+},
+"assistant.topic_sales": {
+"status": "to review",
+"text": "बिक्री"
+},
+"assistant.topic_stock": {
+"status": "to review",
+"text": "स्टॉक"
+},
+"assistant.topic_team": {
+"status": "to review",
+"text": "स्टाफ़ और काम"
+},
 "assistant.try_asking": {
 "status": "to review",
 "text": "**यह पूछकर देखें**"
@@ -2631,9 +2759,17 @@
 "status": "to review",
 "text": "जांचे हुए आंकड़े, AI का जवाब जांचा नहीं जा सका"
 },
+"assistant.was_this_helpful": {
+"status": "to review",
+"text": "क्या यह काम आया?"
+},
 "assistant.what_went_wrong": {
 "status": "to review",
 "text": "क्या गड़बड़ हुई?"
+},
+"assistant.written_from_your_records_nothing_sent": {
+"status": "to review",
+"text": "ForQen ने आपके रिकॉर्ड से लिखा। AI को कुछ नहीं भेजा गया।"
 },
 "assistant.you_are_not_a_member_of": {
 "status": "to review",
@@ -3398,6 +3534,50 @@
 "design.formatting.utc": {
 "status": "to review",
 "text": "UTC"
+},
+"error_page.ask_assistant": {
+"status": "to review",
+"text": "असिस्टेंट से पूछिए"
+},
+"error_page.error_code": {
+"status": "to review",
+"text": "गड़बड़"
+},
+"error_page.error_note": {
+"status": "to review",
+"text": "बार बार हो तो समय नोट करके हमें बताइए।"
+},
+"error_page.error_sub": {
+"status": "to review",
+"text": "गलती हमारी तरफ से है, आपकी नहीं। आपके रिकॉर्ड में कुछ नहीं बदला।"
+},
+"error_page.error_title": {
+"status": "to review",
+"text": "कुछ गड़बड़ हो गई।"
+},
+"error_page.go_home": {
+"status": "to review",
+"text": "होम पर जाइए"
+},
+"error_page.not_found_code": {
+"status": "to review",
+"text": "404"
+},
+"error_page.not_found_note": {
+"status": "to review",
+"text": "पता खुद टाइप किया था? एक बार जांच लीजिए।"
+},
+"error_page.not_found_sub": {
+"status": "to review",
+"text": "यह पेज मौजूद नहीं है या कहीं और चला गया है। आपके सारे रिकॉर्ड अपनी जगह सुरक्षित हैं।"
+},
+"error_page.not_found_title": {
+"status": "to review",
+"text": "पेज नहीं मिला।"
+},
+"error_page.try_again": {
+"status": "to review",
+"text": "फिर कोशिश कीजिए"
 },
 "errors.forqen_is_not_configured_correctly": {
 "status": "to review",
@@ -12107,6 +12287,10 @@
 "status": "to review",
 "text": "AI चालू"
 },
+"home.alerts": {
+"status": "to review",
+"text": "अलर्ट"
+},
 "home.all_dates": {
 "status": "to review",
 "text": "सभी तारीखें"
@@ -12123,13 +12307,25 @@
 "status": "to review",
 "text": "मेरा बिज़नेस कैसा चल रहा है?"
 },
+"home.ask": {
+"status": "to review",
+"text": "पूछें"
+},
 "home.ask_anything": {
 "status": "to review",
 "text": "कुछ भी पूछें…"
 },
+"home.ask_anything_about_your_business": {
+"status": "to review",
+"text": "अपने बिज़नेस के बारे में कुछ भी पूछिए।"
+},
 "home.ask_lead": {
 "status": "to review",
 "text": "कमाई, खर्च, इनवॉइस या कैश के बारे में पूछें, या बैंक स्टेटमेंट जोड़ें। जवाब आपके जांचे हुए रिकॉर्ड से बनते हैं।"
+},
+"home.assistant": {
+"status": "to review",
+"text": "असिस्टेंट"
 },
 "home.bank_balance": {
 "status": "to review",
@@ -12138,6 +12334,10 @@
 "home.cash_receivables": {
 "status": "to review",
 "text": "कैश और लेना बाकी"
+},
+"home.customers_owe_you": {
+"status": "to review",
+"text": "ग्राहकों पर बाकी"
 },
 "home.dismiss": {
 "status": "to review",
@@ -12175,6 +12375,10 @@
 "status": "to review",
 "text": "फ़ाइनेंस की पहुंच चाहिए"
 },
+"home.for_example_who_owes_me_money": {
+"status": "to review",
+"text": "जैसे: कौन सा स्टॉक कम है?"
+},
 "home.getting_started": {
 "status": "to review",
 "text": "शुरुआत"
@@ -12190,6 +12394,10 @@
 "home.good_morning": {
 "status": "to review",
 "text": "गुड मॉर्निंग"
+},
+"home.greeting_name": {
+"status": "to review",
+"text": "{greeting}, {name}।"
 },
 "home.hello": {
 "status": "to review",
@@ -12239,9 +12447,29 @@
 "status": "to review",
 "text": "ताज़ा स्टेटमेंट"
 },
+"home.lowest_cash_next_30_days": {
+"status": "to review",
+"text": "अगले 30 दिन में सबसे कम कैश"
+},
+"home.lowest_on": {
+"status": "to review",
+"text": "{day} को · अनुमान"
+},
 "home.margin": {
 "status": "to review",
 "text": "मार्जिन {pct} · "
+},
+"home.margin_note": {
+"status": "to review",
+"text": "{pct} मार्जिन"
+},
+"home.mark_done": {
+"status": "to review",
+"text": "काम पूरा मानने के लिए टिक करें"
+},
+"home.money_in_and_out": {
+"status": "to review",
+"text": "पैसा आया और गया"
 },
 "home.money_in_money_out_this_period": {
 "status": "to review",
@@ -12258,6 +12486,18 @@
 "home.more": {
 "status": "to review",
 "text": " · {value} और"
+},
+"home.more_on_the_pages": {
+"status": "to review",
+"text": "{count} और काम और रिमाइंडर पेज पर"
+},
+"home.needs_a_bank_balance": {
+"status": "to review",
+"text": "कैश फ़ोरकास्ट पर बैंक बैलेंस जोड़ें"
+},
+"home.needs_attention": {
+"status": "to review",
+"text": "ध्यान दें"
 },
 "home.net_cash_flow": {
 "status": "to review",
@@ -12299,6 +12539,10 @@
 "status": "to review",
 "text": "इस अवधि में कोई लेन-देन नहीं।"
 },
+"home.none_overdue": {
+"status": "to review",
+"text": "कुछ लेट नहीं"
+},
 "home.not_ready_to_import_yet_look": {
 "status": "to review",
 "text": "अभी इंपोर्ट को तैयार नहीं? नकली रिकॉर्ड वाला अलग सैंपल बिज़नेस देखें।"
@@ -12306,6 +12550,14 @@
 "home.nothing_is_due_today_or_overdue": {
 "status": "to review",
 "text": "आज कुछ ड्यू या लेट नहीं।"
+},
+"home.nothing_needs_you_today": {
+"status": "to review",
+"text": "आज किसी चीज़ पर तुरंत ध्यान नहीं चाहिए।"
+},
+"home.one_thing_needs_you_today": {
+"status": "to review",
+"text": "आज एक बात पर आपका ध्यान चाहिए।"
 },
 "home.open": {
 "status": "to review",
@@ -12323,6 +12575,10 @@
 "status": "to review",
 "text": "लेट"
 },
+"home.overdue_amount": {
+"status": "to review",
+"text": "{amount} लेट"
+},
 "home.overdue_reminders": {
 "status": "to review",
 "text": "लेट रिमाइंडर"
@@ -12338,6 +12594,14 @@
 "home.per_statement": {
 "status": "to review",
 "text": "स्टेटमेंट से · {when}"
+},
+"home.period": {
+"status": "to review",
+"text": "अवधि"
+},
+"home.reminder": {
+"status": "to review",
+"text": "रिमाइंडर"
 },
 "home.reminders": {
 "status": "to review",
@@ -12355,6 +12619,10 @@
 "status": "to review",
 "text": "कमाई और खर्च"
 },
+"home.revenue_received": {
+"status": "to review",
+"text": "मिली कमाई"
+},
 "home.review_my_outstanding_invoices": {
 "status": "to review",
 "text": "बकाया बिल कौन से हैं?"
@@ -12371,6 +12639,10 @@
 "status": "to review",
 "text": "लेन-देन पेज पर विवरण और ग्राहक/सप्लायर के नाम खोजता है।"
 },
+"home.see_all": {
+"status": "to review",
+"text": "सभी {count} देखें"
+},
 "home.summarised_figures_are_sent_to_the": {
 "status": "to review",
 "text": "आंकड़ों का सार AI को जाता है"
@@ -12379,6 +12651,10 @@
 "status": "to review",
 "text": "सिर्फ़ आंकड़ों का सार AI को जाता है · नाम छिपे"
 },
+"home.task": {
+"status": "to review",
+"text": "काम"
+},
 "home.tasks": {
 "status": "to review",
 "text": "काम"
@@ -12386,6 +12662,10 @@
 "home.tasks_due_today": {
 "status": "to review",
 "text": "आज के ड्यू काम"
+},
+"home.things_need_you_today": {
+"status": "to review",
+"text": "आज {count} बातों पर आपका ध्यान चाहिए।"
 },
 "home.this_fy": {
 "status": "to review",
@@ -12470,6 +12750,10 @@
 "home.you_are_not_a_member_of": {
 "status": "to review",
 "text": "आप किसी बिज़नेस के मेंबर नहीं हैं। Owner से इनवाइट मांगें।"
+},
+"home.your_question": {
+"status": "to review",
+"text": "आपका सवाल"
 },
 "home.your_role_cannot_view_finance_figures": {
 "status": "to review",
@@ -15435,6 +15719,66 @@
 "status": "to review",
 "text": "ForQen के चाहे कॉलम, EXAMPLE लिखी पंक्तियों के साथ जिन्हें अपनी से बदलें।"
 },
+"login.create": {
+"status": "to review",
+"text": "अकाउंट बनाइए"
+},
+"login.email": {
+"status": "to review",
+"text": "ईमेल"
+},
+"login.forgot": {
+"status": "to review",
+"text": "पासवर्ड भूल गए? अपने बिज़नेस मालिक से रीसेट करवाइए।"
+},
+"login.headline_1": {
+"status": "to review",
+"text": "फिर से स्वागत है।"
+},
+"login.headline_2": {
+"status": "to review",
+"text": "आपके आंकड़े तैयार हैं।"
+},
+"login.invite": {
+"status": "to review",
+"text": "इनवाइट कोड है?"
+},
+"login.join_team": {
+"status": "to review",
+"text": "टीम से जुड़िए"
+},
+"login.new_here": {
+"status": "to review",
+"text": "ForQen पर नए हैं?"
+},
+"login.password": {
+"status": "to review",
+"text": "पासवर्ड"
+},
+"login.pill_1": {
+"status": "to review",
+"text": "मेरे पैसे किस पर बाकी हैं?"
+},
+"login.pill_2": {
+"status": "to review",
+"text": "कौन सा स्टॉक कम है?"
+},
+"login.pill_3": {
+"status": "to review",
+"text": "क्या इस महीने पैसे कम पड़ेंगे?"
+},
+"login.sub": {
+"status": "to review",
+"text": "साइन इन करके देखिए आज किस पर ध्यान देना है, बकाया पैसे से लेकर कम होते स्टॉक तक।"
+},
+"login.submit": {
+"status": "to review",
+"text": "लॉग इन करें"
+},
+"login.title": {
+"status": "to review",
+"text": "लॉग इन"
+},
 "main.business": {
 "status": "to review",
 "text": "बिज़नेस"
@@ -18027,6 +18371,10 @@
 "status": "to review",
 "text": "मौजूदा पासवर्ड से अलग पासवर्ड चुनें।"
 },
+"services.accounts.choose_an_appearance": {
+"status": "to review",
+"text": "हल्का, गहरा या ‘मेरे डिवाइस जैसा’ चुनें।"
+},
 "services.accounts.enter_a_valid_email_address": {
 "status": "to review",
 "text": "सही ईमेल पता डालें।"
@@ -18930,6 +19278,38 @@
 "setup.your_business_is_set_up": {
 "status": "to review",
 "text": "आपका बिज़नेस सेट हो गया। "
+},
+"signup.have_account": {
+"status": "to review",
+"text": "पहले से अकाउंट है?"
+},
+"signup.headline_1": {
+"status": "to review",
+"text": "आपका बिज़नेस,"
+},
+"signup.headline_2": {
+"status": "to review",
+"text": "कुछ मिनटों में तैयार।"
+},
+"signup.headline_2_join": {
+"status": "to review",
+"text": "अपनी टीम के साथ।"
+},
+"signup.log_in": {
+"status": "to review",
+"text": "लॉग इन"
+},
+"signup.sub": {
+"status": "to review",
+"text": "ForQen पर अपना बिज़नेस शुरू कीजिए, या मालिक के दिए इनवाइट कोड से अपनी टीम से जुड़िए।"
+},
+"signup.title": {
+"status": "to review",
+"text": "अकाउंट बनाइए"
+},
+"signup.title_join": {
+"status": "to review",
+"text": "टीम से जुड़िए"
 },
 "state.starting_forqen": {
 "status": "to review",
@@ -20758,6 +21138,70 @@
 "units.set": {
 "status": "to review",
 "text": "सेट"
+},
+"welcome.create_account": {
+"status": "to review",
+"text": "अकाउंट बनाइए"
+},
+"welcome.eyebrow": {
+"status": "to review",
+"text": "भारत की दुकानों और छोटे बिज़नेस के लिए"
+},
+"welcome.from_a_sample_business": {
+"status": "to review",
+"text": "एक सैंपल बिज़नेस से"
+},
+"welcome.headline_1": {
+"status": "to review",
+"text": "आपका बिज़नेस,"
+},
+"welcome.headline_2": {
+"status": "to review",
+"text": "आसान शब्दों में।"
+},
+"welcome.log_in": {
+"status": "to review",
+"text": "लॉग इन"
+},
+"welcome.needs_attention": {
+"status": "to review",
+"text": "ध्यान दें"
+},
+"welcome.note": {
+"status": "to review",
+"text": "हर आंकड़ा आपके रिकॉर्ड से आता है, अंदाज़े से नहीं। आप न चाहें तो ग्राहकों के नाम AI से छिपे रहते हैं।"
+},
+"welcome.sample_answer_lead": {
+"status": "to review",
+"text": "हां। पिछले 12 महीनों में आपका नेट प्रॉफ़िट रहा"
+},
+"welcome.sample_bills_overdue": {
+"status": "to review",
+"text": "3 सप्लायर बिल लेट · ₹3,84,224"
+},
+"welcome.sample_cash_short": {
+"status": "to review",
+"text": "10 नवंबर तक पैसे कम पड़ सकते हैं"
+},
+"welcome.sample_margin": {
+"status": "to review",
+"text": "7.0% मार्जिन"
+},
+"welcome.sample_question": {
+"status": "to review",
+"text": "क्या इस साल मुनाफ़ा हुआ?"
+},
+"welcome.sub": {
+"status": "to review",
+"text": "सेल, स्टॉक और पैसे के बारे में सीधे पूछिए। हर जवाब आपके अपने रिकॉर्ड से जांचा जाता है।"
+},
+"welcome.urgent": {
+"status": "to review",
+"text": "तुरंत"
+},
+"welcome.verified_answer": {
+"status": "to review",
+"text": "जांचा हुआ जवाब"
 },
 "whatsapp.invoice.closing": {
 "status": "written earlier",

@@ -48,6 +48,9 @@ def _account(services: AppServices, principal: Principal) -> None:
                 else:
                     _saved(tr("settings.your_name_was_saved"))
     _language(services, principal)
+    from . import appearance
+
+    appearance.setting(services, principal)
     with st.expander(tr("settings.change_password"), icon=":material/key:"):
         st.caption(tr("settings.changing_your_password_signs_you_out"))
         _change_password_form(services, principal)
