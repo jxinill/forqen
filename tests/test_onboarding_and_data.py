@@ -671,7 +671,11 @@ def test_the_privacy_page_matches_the_configuration():
 
     assert AIProviderName.GEMINI.label == "Google Gemini"  # the name the page uses for the Gemini tier statement
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
-    text_on = "\n".join(b for _, b in sections(gemini_on, "Ravi Traders"))
+    from forqen.frontend.pages.privacy import google_section
+
+    every = sections(gemini_on, "Ravi Traders")
+    assert google_section() in every  # the Sign in with Google section, which names Google as the sign-in provider...
+    text_on = "\n".join(b for section in every if section != google_section() for b in section[1:])  # ...and nothing else may
     assert "AI explanations are **on**" in text_on and "free tier" in text_on and "paid tier" in text_on
     from forqen.frontend.pages.privacy import provider_sentence
 

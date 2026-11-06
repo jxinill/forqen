@@ -35,6 +35,31 @@ def shown(at: AppTest) -> str:
     return "\n".join(parts)
 
 
+def allowed_removed(url: str, text: str, sentence: str) -> str:
+    """The page text without the two places that may name Google, both on the Privacy page only: the provider sentence
+    and the "Sign in with Google" section (title and body, exactly). Anything else still counts."""
+    if url != "privacy":
+        return text
+    from forqen.frontend.pages.privacy import google_section
+
+    title, body = google_section()
+    return text.replace(sentence, "", 1).replace(title, "", 1).replace(body, "", 1)
+
+
+def test_the_allowance_is_narrow():
+    """Only the Privacy page's provider sentence and its Sign in with Google section are allowed to name Google."""
+    from forqen.frontend.pages.privacy import google_section
+
+    title, body = google_section()
+    sentence = "Your summarised figures go to Google Gemini, a third-party processor."
+    privacy = "\n".join((title, body, sentence, "Other text."))
+    assert not PROVIDER.search(allowed_removed("privacy", privacy, sentence))
+    assert PROVIDER.search(allowed_removed("privacy", privacy + "\nAnswers by Gemini.", sentence)).group(0) == "Gemini"  # stray
+    assert PROVIDER.search(allowed_removed("settings", "Written with Gemini.", sentence)).group(0) == "Gemini"  # another page
+    assert PROVIDER.search(allowed_removed("settings", "\n".join((title, body)), sentence))  # the section text, not on Privacy
+    assert not PROVIDER.search(allowed_removed("metrics", "Google Ads spend", sentence))  # an advertising channel, not the AI
+
+
 def test_only_the_privacy_sentence_names_the_ai_provider(tmp_path, monkeypatch):
     monkeypatch.setenv("FORQEN_ENV_FILE", "")
     monkeypatch.setenv("FORQEN_ENV", "test")
@@ -65,9 +90,7 @@ def test_only_the_privacy_sentence_names_the_ai_provider(tmp_path, monkeypatch):
             at._page_hash = page_hash
             at.run()
             assert not at.exception, url
-            text = shown(at)
-            if url == "privacy":
-                text = text.replace(sentence, "", 1)  # the one allowed sentence
+            text = allowed_removed(url, shown(at), sentence)
             if PROVIDER.search(text):
                 found[url] = PROVIDER.search(text).group(0)
         assert found == {}
