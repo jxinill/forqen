@@ -20,7 +20,7 @@ from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
 
 from .pages import account, google_sign_in, welcome as welcome_page
-from .pages import build_navigation, is_unknown_address, known_page_paths, not_found, setup
+from .pages import build_navigation, is_unknown_address, known_page_paths, not_found, not_found_page, setup
 from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
@@ -169,9 +169,13 @@ def _run() -> None:
         return
     with financial_year(ctx.business.fy_start_month if ctx else 4):
         sections = build_navigation(services, ctx, principal)
+        known = {p.url_path for pages in sections.values() for p in pages}
+        missing = not_found_page(known, not_found)  # an address the app does not have: "Page not found" at that address
+        if missing is not None:
+            sections = {**sections, "": [*sections[""], missing]}
         current = st.navigation(sections, expanded=True)
-        if is_unknown_address({p.url_path for pages in sections.values() for p in pages}):
-            not_found()  # an address the app does not have
+        if missing is None and is_unknown_address(known):
+            not_found()  # an address that cannot be a page name at all
         else:
             current.run()
 
@@ -198,10 +202,12 @@ def _signed_out_navigation(services: AppServices) -> None:
     st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup}
     deep = [st.Page(lambda: account.render_sign_in(services, deep_link=True), title=tr("main.sign_in"), icon=":material/login:", url_path=path)
             for path in known_page_paths() if path not in ("login", "signup", "welcome")]  # fmt: skip
-    current = st.navigation([welcome, login, signup, *deep], position="hidden")
-    if is_unknown_address({"welcome", "login", "signup", *known_page_paths()}):
-        from .pages.error_page import render as error_page
+    from .pages.error_page import render as error_page
 
+    known = {"welcome", "login", "signup", *known_page_paths()}
+    missing = not_found_page(known, lambda: error_page("not_found", on_home=lambda: st.switch_page(welcome)))
+    current = st.navigation([welcome, login, signup, *deep, *([missing] if missing else [])], position="hidden")
+    if missing is None and is_unknown_address(known):
         error_page("not_found", on_home=lambda: st.switch_page(welcome))
     else:
         current.run()

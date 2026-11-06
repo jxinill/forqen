@@ -16,7 +16,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from forqen.app_factory import AppServices
-from forqen.errors import ForqenError, PermissionDeniedError
+from forqen.errors import DatabaseError, ForqenError, PermissionDeniedError
 from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
@@ -84,6 +84,12 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
             render()
     except PermissionDeniedError as exc:
         st.warning(exc.user_message, icon=":material/lock:")
+    except DatabaseError:  # not something the person can fix: "Something went wrong", the details only in the log
+        logger.exception("The database failed while rendering a page")
+        from ..state import switch_to
+        from .error_page import render as error_page
+
+        error_page("error", on_home=lambda: switch_to("home"), on_retry=st.rerun)
     except ForqenError as exc:
         st.error(exc.user_message, icon=":material/error:")
     except Exception as exc:  # Last-resort handler; st.rerun/st.stop use BaseException and pass through.
@@ -112,6 +118,17 @@ def is_unknown_address(known: set[str]) -> bool:
     """True when the browser asked for a page the app does not have (shown as "Page not found")."""
     path = requested_path()
     return bool(path) and path not in known
+
+
+def not_found_page(known: set[str], render: Callable[[], None]) -> st.Page | None:
+    """A hidden page at the unknown address the browser asked for, showing "Page not found". Registering the address
+    keeps it in the address bar and stops Streamlit from sending its own notice and jumping to the main page."""
+    import re
+
+    path = requested_path()
+    if not path or path in known or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", path):
+        return None
+    return st.Page(render, title=tr("error_page.not_found_title"), icon=":material/explore_off:", url_path=path, visibility="hidden")
 
 
 def not_found(home: str = "home", assistant: str | None = "assistant") -> None:

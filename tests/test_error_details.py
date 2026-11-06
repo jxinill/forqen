@@ -80,3 +80,19 @@ def test_developers_see_the_details_in_development(app_env, monkeypatch):
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert [e.label for e in at.expander if e.label == "Developer details"] == ["Developer details"]
     assert st.get_option("client.showErrorDetails") == "full"
+
+
+def test_a_database_failure_on_a_page_shows_the_error_page(app_env, monkeypatch, caplog):
+    """A database failure is not something the person can fix: "Something went wrong", with the details only in the log."""
+    from forqen.errors import DatabaseError
+
+    def failing(*args, **kwargs):
+        raise DatabaseError("The database could not complete the request.")
+
+    app_env("test")
+    monkeypatch.setattr("forqen.frontend.pages.home.render", failing)
+    with caplog.at_level(logging.ERROR, logger="forqen.frontend"):
+        at = AppTest.from_file(APP, default_timeout=60).run()
+    shown = everything(at)
+    assert not at.exception and "That didn’t work." in shown and "Nothing in your records was changed." in shown
+    assert "The database failed while rendering a page" in caplog.text

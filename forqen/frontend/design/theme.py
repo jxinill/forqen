@@ -108,7 +108,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 [class*="st-key-fq-strong-btn"] button:hover, [class*="st-key-fq-strong-btn"] a:hover { background: var(--fq-strong); color: var(--fq-on-strong); opacity: .92; }
 [class*="st-key-fq-strong-btn"] button p, [class*="st-key-fq-strong-btn"] a p, [class*="st-key-fq-strong-btn"] a span { color: var(--fq-on-strong); }
 [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"], [data-baseweb="select"] > div,
-[data-testid="stNumberInputContainer"] {
+[data-testid="stNumberInputContainer"], [data-testid="stTextInputRootElement"] {
   background: var(--fq-input-bg); border-color: var(--fq-border-strong); border-radius: var(--fq-radius-control); }
 [data-baseweb="input"] input, [data-baseweb="textarea"] textarea, [data-baseweb="select"] div, [data-baseweb="base-input"] input {
   color: var(--fq-input-ink); -webkit-text-fill-color: var(--fq-input-ink); }
@@ -344,12 +344,15 @@ p.fq-night-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fq-
 .st-key-fq-login-card [data-testid="stWidgetLabel"] p { font-size: 14px; font-weight: 600; }
 .st-key-fq-login-card [data-baseweb="input"], .st-key-fq-login-card [data-baseweb="base-input"], .st-key-fq-login-card [data-baseweb="select"] > div {
   background: var(--fq-card-input); border: 1px solid var(--fq-card-line); min-height: 50px; }
+.st-key-fq-login-card [data-baseweb="input"], .st-key-fq-login-card [data-baseweb="select"] > div, .st-key-fq-login-card [data-testid="stTextInputRootElement"] { border: 1px solid var(--fq-card-line) !important; }
 .st-key-fq-login-card [data-baseweb="input"] input, .st-key-fq-login-card [data-baseweb="select"] div {
   color: var(--fq-card-ink); -webkit-text-fill-color: var(--fq-card-ink); font-size: 16px; }
 .st-key-fq-login-card [data-baseweb="input"] button, .st-key-fq-login-card [data-baseweb="input"] > div,
 .st-key-fq-login-card [data-baseweb="select"] > div > div { background: var(--fq-card-input) !important; color: var(--fq-card-ink); }
 .st-key-fq-login-card [data-baseweb="input"] button svg, .st-key-fq-login-card [data-baseweb="select"] svg { color: var(--fq-card-ink); fill: var(--fq-card-ink); }
-.st-key-fq-login-card input, .st-key-fq-login-card textarea { background: var(--fq-card-input) !important; }
+.st-key-fq-login-card input, .st-key-fq-login-card textarea, .st-key-fq-login-card [data-baseweb="base-input"], .st-key-fq-login-card [data-testid="stTextInputRootElement"],
+.st-key-fq-login-card [data-baseweb="input"] button, .st-key-fq-login-card [data-baseweb="select"] > div {
+  background: var(--fq-card-input) !important; background-color: var(--fq-card-input) !important; color: var(--fq-card-ink) !important; }
 .st-key-fq-login-card [data-testid="stPageLink"] [data-testid="stIconMaterial"] { display: none; }
 .st-key-fq-login-card [data-testid="stFormSubmitButton"] button { min-height: 52px; background: var(--fq-card-button); color: var(--fq-card-button-ink);
   border: 0; font-size: 16px; font-weight: 800; box-shadow: var(--fq-card-button-glow); }
@@ -372,6 +375,9 @@ p.fq-login-forgot { margin: 0; font-size: 13px; line-height: 1.5; color: var(--f
 
 /* ================= Error pages (Error.dc.html) ================= */
 .stApp:has(.fq-pixels) { background-image: none; }
+body:has(.fq-pixels) [data-testid="stDialog"] { display: none; }  /* our page says it; Streamlit's own notice would repeat it */
+.stApp:has(.fq-pixels) [data-testid="stHeader"] img { display: none; }
+.stApp:has(.fq-pixels) .fq-header, .stApp:has(.fq-pixels) .fq-demo-banner { display: none; }  /* only the error page, nothing drawn before it */
 .fq-pixels { position: fixed; inset: 0; display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); grid-template-rows: repeat(16, minmax(0, 1fr));
   z-index: 0; pointer-events: none; }
 .fq-px.core { background: var(--fq-pixel-core); box-shadow: var(--fq-pixel-core-glow); }
@@ -400,7 +406,7 @@ p.fq-error-note { margin: 4px 0 0; font-size: 14px; color: var(--fq-muted) !impo
 .fq-hero-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fq-hero-muted); }
 .fq-hero-title { font-size: 26px; font-weight: 800; letter-spacing: var(--fq-headline-tracking-small); line-height: 1.2; color: var(--fq-hero-ink); margin-top: 16px; }
 .st-key-fq-hero [data-testid="stForm"] { background: transparent; border: 0 !important; box-shadow: none; padding: 0; }
-.st-key-fq-hero [data-baseweb="input"], .st-key-fq-hero [data-baseweb="base-input"] { background: var(--fq-hero-input-bg); border: 0; min-height: 50px; }
+.st-key-fq-hero [data-baseweb="input"], .st-key-fq-hero [data-baseweb="base-input"], .st-key-fq-hero [data-testid="stTextInputRootElement"] { background: var(--fq-hero-input-bg); border: 0; min-height: 50px; }
 .st-key-fq-hero [data-baseweb="input"] input { color: var(--fq-hero-input-ink); -webkit-text-fill-color: var(--fq-hero-input-ink); font-size: 15px; }
 .st-key-fq-hero-ask [data-testid="stFormSubmitButton"] button { min-height: 50px; padding: 0 24px; }
 .st-key-fq-hero-chips .stButton button { min-height: 38px; border-radius: var(--fq-radius-pill); border: 1px solid var(--fq-hero-chip-line);
