@@ -363,6 +363,11 @@ h2.fq-login-title { margin: 0 0 4px; font-size: 30px; font-weight: 800; letter-s
 p.fq-login-forgot { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fq-card-muted) !important; text-align: center; }
 .fq-login-rule { height: 1px; background: var(--fq-card-rule); margin: 4px 0; }
 .fq-login-q { font-size: 15px; color: var(--fq-card-ink); }
+.st-key-fq-login-card .stButton button[kind="secondary"] { min-height: 50px; background: var(--fq-card-input); color: var(--fq-card-ink);
+  border: 1px solid var(--fq-card-line); font-size: 15px; }
+.st-key-fq-login-card .stButton button[kind="tertiary"] { color: var(--fq-card-muted); }
+.fq-or { display: flex; align-items: center; gap: 12px; color: var(--fq-card-muted); font-size: 13px; }
+.fq-or::before, .fq-or::after { content: ""; flex: 1; height: 1px; background: var(--fq-card-rule); }
 .fq-login-q.muted { font-size: 14px; color: var(--fq-card-muted); }
 
 /* ================= Error pages (Error.dc.html) ================= */

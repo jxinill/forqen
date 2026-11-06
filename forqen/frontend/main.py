@@ -19,7 +19,7 @@ from .design.theme import apply_theme, remember_appearance
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
 
-from .pages import account, welcome as welcome_page
+from .pages import account, google_sign_in, welcome as welcome_page
 from .pages import build_navigation, is_unknown_address, known_page_paths, not_found, setup
 from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
@@ -182,6 +182,7 @@ def _signed_out_navigation(services: AppServices) -> None:
     language = account.signed_out_language()
     set_language(language)
     apply_theme("system")  # before sign-in: the browser's own preference
+    google_sign_in.handle_return(services, lambda token: account.start_session(services, token))  # back from Google
     welcome = st.Page(lambda: welcome_page.render(services, language=language, on_language=account.choose_language), title=tr("main.forqen"),
                       icon=":material/wb_twilight:", url_path="welcome", default=True)  # fmt: skip
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:", url_path="login")

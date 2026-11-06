@@ -51,6 +51,9 @@ def _account(services: AppServices, principal: Principal) -> None:
     from . import appearance
 
     appearance.setting(services, principal)
+    for provider, email in services.accounts.linked_providers(principal):
+        if provider == "google":
+            st.caption(tr("google.linked_as", email=email))
     with st.expander(tr("settings.change_password"), icon=":material/key:"):
         st.caption(tr("settings.changing_your_password_signs_you_out"))
         _change_password_form(services, principal)

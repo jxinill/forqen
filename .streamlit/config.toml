@@ -31,7 +31,6 @@ weight = "100 900"
 backgroundColor = "#F4EDE0"
 
 [theme.light]
-base = "light"
 primaryColor = "#FFB070"
 backgroundColor = "#F4EDE0"
 secondaryBackgroundColor = "#FFFBF4"
@@ -44,7 +43,6 @@ baseRadius = "14px"
 backgroundColor = "#F4EDE0"
 
 [theme.dark]
-base = "dark"
 primaryColor = "#FFB070"
 backgroundColor = "#0A1226"
 secondaryBackgroundColor = "#151D30"

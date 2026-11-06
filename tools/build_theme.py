@@ -62,7 +62,8 @@ def _section(name: str, mode: str) -> str:
     t = streamlit_theme(mode)
     keys = ("primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor", "linkColor", "borderColor")
     body = "\n".join(f'{k} = "{t[k]}"' for k in keys)
-    return f'[{name}]\nbase = "{mode}"\n{body}\nbaseRadius = "{RADII["control"]}"\n\n[{name}.sidebar]\nbackgroundColor = "{t["sidebarBackground"]}"\n'
+    base = f'base = "{mode}"\n' if name == "theme" else ""  # [theme.light] and [theme.dark] take no base
+    return f'[{name}]\n{base}{body}\nbaseRadius = "{RADII["control"]}"\n\n[{name}.sidebar]\nbackgroundColor = "{t["sidebarBackground"]}"\n'
 
 
 def config_text() -> str:

@@ -19,7 +19,8 @@ from html import escape
 
 from ..design.components import notice, page_header
 from . import night
-from .google_sign_in import google_button
+from .google_sign_in import google_button, render_link
+from .google_sign_in import message as google_message
 from ..design.formatting import md
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
 
@@ -75,6 +76,11 @@ def _night_intro(first: str, second: str, sub: str, *, pills: bool = False) -> N
             f'<p class="fq-night-sub">{escape(sub)}</p>{pill_html}')  # fmt: skip
 
 
+def start_session(services: AppServices, token: str) -> None:
+    """Sign this tab in with a new session token (password, sign-up or Google)."""
+    _start(services, token)
+
+
 def _start(services: AppServices, token: str) -> None:
     for key in (SESSION_TOKEN, SESSION_BUSINESS_ID):
         st.session_state.pop(key, None)
@@ -91,8 +97,11 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *,
     with left:
         _night_intro(tr("login.headline_1"), tr("login.headline_2"), tr("login.sub"), pills=True)
     with right, st.container(key="fq-login-card"):
+        if render_link(services, lambda token: _start(services, token)):  # back from Google with an email that has an account
+            return
         st.html(f'<h2 class="fq-login-title">{escape(tr("login.title"))}</h2>')
         show_flash()
+        google_message()
         if deep_link:
             st.info(tr("account.sign_in_to_open_that_page"), icon=":material/login:")
         failed = st.empty()

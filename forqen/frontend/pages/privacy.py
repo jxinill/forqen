@@ -83,6 +83,7 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
         (tr("privacy.what_else_leaves_this_computer"),
          tr("privacy.nothing_else_the_pages_fonts_and") + (tr("privacy.usage_statistics_are_switched_off") if facts.usage_stats_off else "")
          + tr("privacy.forqen_sends_no_email_and_has")),
+        (tr("privacy.google_title"), tr("privacy.google_body")),
         (tr("privacy.your_control_over_your_data"),
          tr("privacy.the_owner_can_download_everything_your") + facts.backups),
         (tr("privacy.what_forqen_is_not"),

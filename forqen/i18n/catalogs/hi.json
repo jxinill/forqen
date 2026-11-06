@@ -12267,6 +12267,46 @@
 "status": "to review",
 "text": "आपके रिकॉर्ड जैसे इंपोर्ट हुए। हर गणना इन्हीं मूल्यों से होती है।"
 },
+"google.cancel": {
+"status": "to review",
+"text": "रद्द करें"
+},
+"google.cancelled": {
+"status": "to review",
+"text": "Google साइन इन रद्द हुआ। फिर कोशिश कर सकते हैं, या ईमेल और पासवर्ड से लॉग इन कीजिए।"
+},
+"google.continue": {
+"status": "to review",
+"text": "Google से आगे बढ़ें"
+},
+"google.link": {
+"status": "to review",
+"text": "जोड़ें और लॉग इन करें"
+},
+"google.link_body": {
+"status": "to review",
+"text": "{email} का ForQen अकाउंट पहले से है। Google साइन इन जोड़ने के लिए एक बार अपना ForQen पासवर्ड डालिए। उसके बाद ‘Google से आगे बढ़ें’ से सीधे लॉग इन होगा।"
+},
+"google.link_title": {
+"status": "to review",
+"text": "अपना Google अकाउंट जोड़ें"
+},
+"google.linked_as": {
+"status": "to review",
+"text": "Google साइन इन जुड़ा है: {email}"
+},
+"google.opening": {
+"status": "to review",
+"text": "Google खुल रहा है…"
+},
+"google.or": {
+"status": "to review",
+"text": "या"
+},
+"google.password": {
+"status": "to review",
+"text": "आपका ForQen पासवर्ड"
+},
 "home.ai_assistant": {
 "status": "to review",
 "text": "AI असिस्टेंट"
@@ -16891,9 +16931,17 @@
 "status": "to review",
 "text": "ForQen कोई ईमेल नहीं भेजता और इसमें कोई विज्ञापन या ट्रैकिंग नहीं है।"
 },
+"privacy.google_body": {
+"status": "to review",
+"text": "अगर आप ‘Google से आगे बढ़ें’ चुनते हैं, तो ForQen Google से सिर्फ़ आपका नाम और ईमेल पता मांगता है, और यह कि Google ने वह ईमेल वेरिफ़ाई किया है या नहीं। अगली बार पहचानने के लिए ForQen आपके Google अकाउंट की id और ईमेल रखता है। Google के ऐक्सेस या साइन इन टोकन नहीं रखता, आपका Gmail, कॉन्टैक्ट या फ़ाइलें नहीं पढ़ता, और साइन इन के लिए आपके बिज़नेस रिकॉर्ड Google को कभी नहीं भेजता। जिस ईमेल का ForQen अकाउंट पहले से है, वह एक बार ForQen पासवर्ड डालने के बाद ही जुड़ता है।"
+},
 "privacy.google_gemini": {
 "status": "to review",
 "text": "Google Gemini"
+},
+"privacy.google_title": {
+"status": "to review",
+"text": "Google से साइन इन"
 },
 "privacy.if_you_use_add_from_photo": {
 "status": "to review",
@@ -18383,6 +18431,14 @@
 "status": "to review",
 "text": "अपना नाम डालें (80 अक्षर तक)।"
 },
+"services.accounts.google_email_not_verified": {
+"status": "to review",
+"text": "Google ने यह ईमेल पता वेरिफ़ाई नहीं किया है, इसलिए ForQen इसे इस्तेमाल नहीं कर सकता। Google में इसे वेरिफ़ाई कीजिए, या ईमेल और पासवर्ड से अकाउंट बनाइए।"
+},
+"services.accounts.my_business": {
+"status": "to review",
+"text": "मेरा बिज़नेस"
+},
 "services.accounts.name_your_business_or_enter_an": {
 "status": "to review",
 "text": "अपने बिज़नेस का नाम लिखें, या जॉइन करने के लिए इनवाइट कोड डालें।"
@@ -18526,6 +18582,10 @@
 "services.followup_tasks.tasks_are_not_available_in_this": {
 "status": "to review",
 "text": "ForQen की इस कॉपी में काम उपलब्ध नहीं हैं।"
+},
+"services.google_sign_in.google_sign_in_did_not_work": {
+"status": "to review",
+"text": "Google से साइन इन नहीं हो सका। फिर कोशिश कीजिए, या अपने ईमेल और पासवर्ड से लॉग इन कीजिए।"
 },
 "services.importing.amounts.amount_is_missing": {
 "status": "to review",
