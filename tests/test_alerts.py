@@ -324,3 +324,17 @@ def test_names_go_through_the_redactor(app):
     result = tool.handler(ctx, {}, Redactor(share=False))
     text = str(result.payload())
     assert "Patil Construction" not in text and re.search(r"Customer [A-Z]: oldest invoice", text)
+
+
+def test_alerts_are_written_in_each_readers_language_even_when_kept(app):
+    """The kept alerts are per language: a Gujarati reader after an English one gets Gujarati titles, not the English ones."""
+    from forqen.i18n import in_language
+
+    ctx = business(app)
+    bill(app, ctx, "B-LANG", date(2026, 10, 1))
+    with in_language("en"):
+        english = [a.title for a in app.alerts.view(ctx).active if a.key.startswith("finance.bills_overdue")]
+    with in_language("gu"):
+        gujarati = [a.title for a in app.alerts.view(ctx).active if a.key.startswith("finance.bills_overdue")]
+    assert english and gujarati and english != gujarati
+    assert all(any("઀" <= ch <= "૿" for ch in title) for title in gujarati)  # Gujarati letters

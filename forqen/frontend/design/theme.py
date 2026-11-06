@@ -445,9 +445,10 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .stApp:has(.st-key-fq-assistant) [data-testid="stBottom"] [data-testid="stChatInput"] { box-shadow: var(--fq-glow-strong); border-radius: var(--fq-radius-card); }
 .fq-assistant-title span { font-size: 15px; font-weight: 700; color: var(--fq-muted); }
 .fq-headline.fq-assistant-headline { text-align: center; font-size: clamp(34px, 4vw, 48px); line-height: 1.1; margin: 48px 0 6px; }
-.fq-headline.fq-assistant-headline .two { font-size: .6em; letter-spacing: var(--fq-headline-tracking-small); }
+.fq-headline.fq-assistant-headline .two { font-size: .6em; letter-spacing: var(--fq-headline-tracking-small); display: inline-block; line-height: 1.3; }
 .st-key-fq-strong-card-question { max-width: 720px; width: 100%; margin: 0 auto; padding: 12px !important; border-radius: var(--fq-radius-hero) !important; }
 .st-key-fq-strong-card-question [data-testid="stChatInput"] { border: 0; background: transparent; box-shadow: none; }
+.st-key-fq-strong-card-question [data-testid="stChatInput"] > div, .st-key-fq-strong-card-question [data-testid="stChatInput"] textarea { background: transparent !important; }
 .st-key-fq-strong-card-question [data-testid="stChatInput"] textarea { min-height: 72px; font-size: 17px; }
 .st-key-fq-assistant-quick { max-width: 760px; margin: 0 auto; }
 .st-key-fq-assistant-quick .stButton button { min-height: 38px; border-radius: var(--fq-radius-pill); background: var(--fq-chip-bg); font-weight: 600; }
