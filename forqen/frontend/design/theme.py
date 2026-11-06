@@ -321,7 +321,7 @@ p.fq-night-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fq-
 .fq-sample-answer { box-shadow: var(--fq-night-answer-glow); gap: 8px; }
 .fq-sample-row { display: flex; gap: 12px; align-items: center; font-size: 14px; }
 .fq-sample-row .t { flex: 1; }
-.fq-sample-row .lvl { font-size: 12px; font-weight: 700; color: var(--fq-night-danger); }
+.fq-sample-row .lvl, .fq-sample-row .lvl.danger { font-size: 12px; font-weight: 700; color: var(--fq-night-danger); }  /* night colours in both modes */
 .fq-sample .fq-dot.danger { background: var(--fq-night-danger); color: var(--fq-night-danger); box-shadow: 0 0 10px currentColor; }
 .fq-sample-question { align-self: flex-end; max-width: 80%; border-radius: 18px 18px 6px 18px; padding: 12px 16px; background: var(--fq-accent);
   color: var(--fq-on-accent); font-size: 15px; font-weight: 600; }
@@ -349,7 +349,9 @@ p.fq-night-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fq-
   color: var(--fq-card-ink); -webkit-text-fill-color: var(--fq-card-ink); font-size: 16px; }
 .st-key-fq-login-card [data-baseweb="input"] button, .st-key-fq-login-card [data-baseweb="input"] > div,
 .st-key-fq-login-card [data-baseweb="select"] > div > div { background: var(--fq-card-input) !important; color: var(--fq-card-ink); }
-.st-key-fq-login-card [data-baseweb="input"] button svg, .st-key-fq-login-card [data-baseweb="select"] svg { color: var(--fq-card-ink); fill: var(--fq-card-ink); }
+.st-key-fq-login-card [data-baseweb="input"] button svg, .st-key-fq-login-card [data-baseweb="select"] svg,
+.st-key-fq-login-card [data-testid="stTextInputRootElement"] button svg, .st-key-fq-login-card [data-testid="stTextInputRootElement"] button span {
+  color: var(--fq-card-muted) !important; fill: var(--fq-card-muted) !important; }
 .st-key-fq-login-card input, .st-key-fq-login-card textarea, .st-key-fq-login-card [data-baseweb="base-input"], .st-key-fq-login-card [data-testid="stTextInputRootElement"],
 .st-key-fq-login-card [data-baseweb="input"] button, .st-key-fq-login-card [data-baseweb="select"] > div {
   background: var(--fq-card-input) !important; background-color: var(--fq-card-input) !important; color: var(--fq-card-ink) !important; }
@@ -436,7 +438,9 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .fq-due-title { font-size: 15px; color: var(--fq-ink); }
 [class*="st-key-fq-due-task-"] [data-testid="stCheckbox"], [class*="st-key-fq-due-task-"] > [data-testid="stElementContainer"]:first-child,
 [class*="st-key-fq-due-reminder-"] > [data-testid="stElementContainer"]:first-child { flex: 1 1 auto; min-width: 0; }
-[class*="st-key-fq-due-"] [data-testid="stCheckbox"] p { font-size: 15px; }
+[class*="st-key-fq-due-"] [data-testid="stCheckbox"] p { font-size: 15px; white-space: normal !important; overflow-wrap: anywhere; }
+[class*="st-key-fq-due-"] [data-testid="stCheckbox"], [class*="st-key-fq-due-"] [data-testid="stCheckbox"] label,
+[class*="st-key-fq-due-"] [data-testid="stCheckbox"] [data-testid="stMarkdownContainer"] { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 /* ================= Assistant (Assistant.dc.html) ================= */
 .st-key-fq-assistant { max-width: 900px; margin: 0 auto; }
@@ -458,7 +462,8 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 @media (min-width: 900px) { .st-key-fq-topic-cards > [data-testid="stElementContainer"] { max-width: calc((100% - 28px) / 3); } }
 .st-key-fq-topic-cards .stButton button { width: 100%; min-height: 96px; padding: 18px; border-radius: var(--fq-radius-card); background: var(--fq-surface);
   box-shadow: var(--fq-glow-subtle); justify-content: flex-start; align-items: flex-start; text-align: left; }
-.st-key-fq-topic-cards .stButton button p { text-align: left; font-size: 13px; font-weight: 500; color: var(--fq-muted); }
+.st-key-fq-topic-cards .stButton button p { text-align: left !important; font-size: 13px; font-weight: 500; color: var(--fq-muted); }
+.st-key-fq-topic-cards .stButton button [data-testid="stMarkdownContainer"], .st-key-fq-topic-cards .stButton button > div { width: 100%; text-align: left; justify-content: flex-start; }
 .st-key-fq-topic-cards .stButton button p strong { display: block; font-size: 16px; font-weight: 700; color: var(--fq-ink); margin-bottom: 6px; }
 .fq-user-bubble { margin: 18px 0 18px auto; max-width: 80%; width: fit-content; padding: 12px 18px; border-radius: 20px 20px 6px 20px;
   background: var(--fq-user-bubble); color: var(--fq-user-bubble-ink); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }

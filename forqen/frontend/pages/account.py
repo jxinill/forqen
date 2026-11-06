@@ -42,6 +42,7 @@ def signed_out_language() -> str:
     """The language chosen before signing in: this tab's choice, kept in the address so a reload keeps it; else the browser's."""
     chosen = st.session_state.get(SIGNED_OUT_LANGUAGE) or st.query_params.get("lang", "")
     if chosen in LANGUAGES:
+        st.session_state[SIGNED_OUT_LANGUAGE] = chosen  # kept for the tab: moving to Log in or Sign up drops the address's ?lang
         return chosen
     return browser_language(st.context.headers.get("Accept-Language", ""))
 

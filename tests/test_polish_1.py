@@ -361,3 +361,17 @@ def test_the_picker_amount_follows_the_table():
         assert format_money(5310_00) == "₹5,310"
     with money_view([5310_50, 1200_00]):
         assert format_money(5310_50) == "₹5,310.50"
+
+
+def test_a_language_from_the_address_stays_when_moving_to_log_in(normal_app):
+    """Welcome opened with ?lang=gu, then Log in: still Gujarati (moving pages drops the address's ?lang)."""
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["lang"] = "gu"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["fq_signed_out_language"] == "gu"
+    at.query_params.clear()
+    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == "login")
+    at.run()
+    shown = "\n".join(str(getattr(h, "proto", "")) for h in at.get("html"))
+    assert tr("login.headline_1", lang="gu") in shown
