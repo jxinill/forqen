@@ -381,3 +381,27 @@ def test_a_token_signed_by_another_key_is_refused(signed_tokens):
     forged = base64.urlsafe_b64encode(base64.urlsafe_b64decode(body + "==").replace(b"123", b"999")).rstrip(b"=").decode()
     with pytest.raises(GoogleSignInError):
         _real_check(f"{head}.{forged}.{signature}")
+
+
+def test_the_log_in_error_never_reveals_whether_an_account_exists(env):
+    """Unknown email, wrong password, a locked account and a Google-only account (no ForQen password) all get the same
+    words, so the page never says whether an email has an account."""
+    from forqen.services.accounts import SIGN_IN_FAILED
+
+    db, accounts, provider, flow, _ = env
+    accounts.sign_up("ravi@example.com", "Ravi Kumar", PASSWORD, business=BusinessProfileInput("Ravi Hardware", "IN", "INR", BusinessType.RETAIL))
+    _round_trip(flow, provider, _identity("asha@example.com"))  # Asha has only Google
+
+    def message(email: str, password: str) -> str:
+        with pytest.raises(PermissionDeniedError) as caught:
+            accounts.sign_in(email, password)
+        return caught.value.user_message
+
+    unknown = message("nobody@example.com", PASSWORD)
+    wrong = message("ravi@example.com", "wrong-password-123")
+    google_only = message("asha@example.com", PASSWORD)
+    for _ in range(6):  # lock Ravi's account
+        with pytest.raises(PermissionDeniedError):
+            accounts.sign_in("ravi@example.com", "wrong-password-123")
+    locked = message("ravi@example.com", PASSWORD)  # the right password, but locked
+    assert unknown == wrong == google_only == locked == str(SIGN_IN_FAILED)
