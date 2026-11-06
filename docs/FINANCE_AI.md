@@ -2,7 +2,7 @@
 
 Finance AI turns your transaction records into a management overview: revenue, expenses, profit, money owed to you, monthly trends and plain-language insights.
 
-> **Management overview only.** Figures are calculated from the records you import. This is not a formal accounting statement (P&L, balance sheet) and Forqen does **not** check GST or other tax compliance. Confirm important figures with your accountant.
+> **Management overview only.** Figures are calculated from the records you import. This is not a formal accounting statement (P&L, balance sheet) and ForQen does **not** check GST or other tax compliance. Confirm important figures with your accountant.
 
 ## Pages
 
@@ -54,7 +54,7 @@ Every transaction has exactly one **transaction type**, and the type alone decid
 ## Importing
 
 1. **Choose a file.** CSV or Excel `.xlsx`, up to 10 MB / 10,000 rows. Files are read in memory and never stored. Only the rows you import are saved, in the local database (`data/forqen.db`, git-ignored).
-2. **Match columns.** Forqen guesses common names (e.g. *Narration* → Description, *Txn Date* → Date). Required: Date, Transaction type, Amount. Then say what each value in your type column means. Words like *Credit/Debit* are never guessed, because they don't say whether something is revenue.
+2. **Match columns.** ForQen guesses common names (e.g. *Narration* → Description, *Txn Date* → Date). Required: Date, Transaction type, Amount. Then say what each value in your type column means. Words like *Credit/Debit* are never guessed, because they don't say whether something is revenue.
 3. **Review and fix.** Edit any cell or untick rows. Each problem is explained (invalid or future date, text in amount, negative amount, unknown type or status, invoice over-payment…). Missing optional values get safe defaults (category "Uncategorised", status "Not specified").
 4. **Import.** Only rows that are valid and ticked are saved, all in one database transaction.
 

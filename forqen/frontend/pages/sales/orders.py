@@ -14,7 +14,7 @@ from forqen.modules.sales.models import Channel, OrderStatus
 from forqen.models.wording import quantity_noun
 from forqen.services.auth import BusinessContext
 
-from ...design.components import badge, empty_state, page_header
+from ...design.components import badge, empty_state, page_header, plain_page
 from ...state import flash, show_flash
 from .common import can_edit, date_range, demo_banner, empty_sales, money, quantity, sales_eyebrow
 
@@ -68,6 +68,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("sales.orders.orders"), tr("sales.orders.every_order_with_its_items_figures"), eyebrow=sales_eyebrow(ctx))
     if ctx is None:
         empty_state(tr("sales.orders.no_business_selected"), tr("sales.orders.you_are_not_a_member_of"))

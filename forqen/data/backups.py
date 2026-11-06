@@ -4,9 +4,9 @@
   copy is one consistent moment even if someone saves while it runs), then checks the copy's integrity.
 * `rotate` keeps the newest copy of each of the last KEEP_DAILY days that have a backup and the newest copy of each of
   the last KEEP_WEEKLY weeks; it removes the other backup copies. It counts days and weeks that have backups, not
-  calendar days, so a business that stops using Forqen for a while still keeps its last copies. Rotation runs after
+  calendar days, so a business that stops using ForQen for a while still keeps its last copies. Rotation runs after
   every backup (the backup tool, the copy taken before a database update, and the demo reset tool).
-* Only Forqen's own backup copies are rotated: forqen-backup-..., forqen-pre-migration-... and the demo reset tool's
+* Only ForQen's own backup copies are rotated: forqen-backup-..., forqen-pre-migration-... and the demo reset tool's
   forqen-YYYYMMDD-HHMMSS.db. Any other file in the folder (a copy someone made by hand) is never touched.
 * `restore_backup` writes a backup back as a database file, keeping the file it replaces as a backup first.
 """
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 KEEP_DAILY = 7
 KEEP_WEEKLY = 4
 BACKUP_PREFIX = "forqen-backup-"
-# Forqen's own backup copies, with the moment each was taken (from its name).
+# ForQen's own backup copies, with the moment each was taken (from its name).
 _NAMES = re.compile(r"^forqen-(?:backup-|pre-migration-v\d+-to-v\d+-|before-restore-)?(\d{8}-\d{6})\.db$")
 
 
@@ -52,7 +52,7 @@ class Backup:
 
 
 def backups_in(folder: Path) -> list[Backup]:
-    """Forqen's own backup copies in `folder`, newest first. Other files are ignored."""
+    """ForQen's own backup copies in `folder`, newest first. Other files are ignored."""
     found = []
     for path in folder.glob("forqen-*.db") if folder.is_dir() else ():
         if match := _NAMES.match(path.name):

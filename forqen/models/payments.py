@@ -3,7 +3,7 @@
 * A WhatsApp number is an Indian mobile number: 10 digits starting with 6, 7, 8 or 9, optionally written with +91, 91
   or 0 in front and spaces or dashes. It is stored normalised as "+91XXXXXXXXXX".
 * A UPI ID looks like "name@bank" (NPCI's virtual payment address format).
-* Forqen never sends anything: a wa.me link opens WhatsApp on the user's device with the text filled in, and the user
+* ForQen never sends anything: a wa.me link opens WhatsApp on the user's device with the text filled in, and the user
   decides whether to send it.
 """
 

@@ -15,20 +15,19 @@ from forqen.services.auth import BusinessContext, Principal
 
 from .design.components import badge, sidebar_label
 from .design.formatting import md
-from .design.theme import apply_theme
+from .design.theme import apply_theme, choose_native_mode
 from forqen.assistant.core.periods import financial_year
 from forqen.models.identity import Permission
 
-from .pages import account, build_navigation, known_page_paths, setup
+from .pages import account, google_sign_in, welcome as welcome_page
+from .pages import build_navigation, is_unknown_address, known_page_paths, not_found, not_found_page, setup
 from .pages.sample_ui import SAMPLE_BANNER
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
 BRAND = PROJECT_ROOT / "assets" / "brand"
-LOGO = BRAND / "forqen-logo-white.png"  # derived from the provided Forqen logo (tools/make_brand_assets.py)
-MARK = BRAND / "forqen-mark-white.png"
-ICON = BRAND / "forqen-icon.png"
+MARK = BRAND / "forqen-mark.svg"  # the apricot brand mark (tools/build_theme.py); the word "ForQen" beside it comes from the stylesheet
 logger = logging.getLogger("forqen.frontend")
 
 
@@ -95,29 +94,34 @@ def run() -> None:
         _run()
     except Exception:  # st.rerun and st.stop raise BaseException subclasses and pass through
         logger.exception("Unhandled error in the app shell")
-        st.error(str(FRIENDLY_ERROR), icon=":material/error:")
+        from .pages.error_page import render as error_page
+
+        try:
+            apply_theme("system")
+        except Exception:  # noqa: BLE001  (the stylesheet itself must never hide the message)
+            pass
+        error_page("error", on_retry=st.rerun)  # "Something went wrong", never the details
 
 
 def _run() -> None:
     set_language(DEFAULT_LANGUAGE)  # before anyone is known: the sign-in page
     st.set_page_config(
         page_title=tr("main.forqen"),
-        page_icon=str(ICON),
+        page_icon=str(MARK),
         layout="wide",
         initial_sidebar_state="auto",
     )
-    apply_theme()
-
     try:
         services = get_services()
     except ForqenError as exc:
+        apply_theme("system")
         st.error(tr("main.forqen_could_not_start", user_message=exc.user_message), icon=":material/error:")
         st.caption(tr("main.compare_your_env_file_with_env"))
         st.stop()
     # Streamlit's own error display (anything that still escapes): full details in development, nothing elsewhere.
     st.set_option("client.showErrorDetails", "full" if services.settings.shows_error_details else "none")
 
-    st.logo(str(LOGO), size="large", icon_image=str(MARK))
+    st.logo(str(MARK), size="small", icon_image=str(MARK))
 
     if services.settings.demo_mode:
         st.html(f'<div class="fq-demo-banner" role="alert">{DEMO_BANNER}</div>')  # on every page
@@ -130,6 +134,7 @@ def _run() -> None:
             _signed_out_navigation(services)
             return
         set_language(principal.user.language or DEFAULT_LANGUAGE)
+        _appearance(principal)
         if services.accounts.must_change_password(principal):
             st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title=tr("main.choose_a_new_password"),
                                    icon=":material/key:", url_path="change-password", default=True)],
@@ -143,6 +148,7 @@ def _run() -> None:
     try:
         if principal is None:
             principal = _sidebar_identity(identity_box, services)
+            _appearance(principal)
         ctx = _sidebar_business(business_box, services, principal)
         if ctx is not None:
             st.session_state["fq_business_language"] = ctx.business.default_language
@@ -162,20 +168,49 @@ def _run() -> None:
                                url_path="setup", default=True)], position="hidden").run()  # fmt: skip
         return
     with financial_year(ctx.business.fy_start_month if ctx else 4):
-        st.navigation(build_navigation(services, ctx, principal), expanded=True).run()
+        sections = build_navigation(services, ctx, principal)
+        known = {p.url_path for pages in sections.values() for p in pages}
+        missing = not_found_page(known, not_found)  # an address the app does not have: "Page not found" at that address
+        if missing is not None:
+            sections = {**sections, "": [*sections[""], missing]}
+        current = st.navigation(sections, expanded=True)
+        if missing is None and is_unknown_address(known):
+            not_found()  # an address that cannot be a page name at all
+        else:
+            current.run()
+
+
+def _appearance(principal: Principal) -> None:
+    """The person's own appearance on every page, remembered by the browser for Streamlit's own widgets next time."""
+    apply_theme(principal.user.appearance)
+    choose_native_mode(principal.user.appearance)  # Streamlit's own tables and menus in the same mode
 
 
 def _signed_out_navigation(services: AppServices) -> None:
-    """Only Sign in and Sign up exist without a session: any other page address shows Sign in."""
-    set_language(account.signed_out_language())
-    login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:",
-                    url_path="login", default=True)  # fmt: skip
+    """Without a session: Welcome at the root, Log in, Sign up (and join). Any page of the signed-in app shows Log in;
+    an address the app does not have shows "Page not found"."""
+    language = account.signed_out_language()
+    set_language(language)
+    apply_theme("system")  # before sign-in: the browser's own preference
+    choose_native_mode("system")
+    google_sign_in.handle_return(services, lambda token: account.start_session(services, token))  # back from Google
+    welcome = st.Page(lambda: welcome_page.render(services, language=language, on_language=account.choose_language), title=tr("main.forqen"),
+                      icon=":material/wb_twilight:", url_path="welcome", default=True)  # fmt: skip
+    login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:", url_path="login")
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
                      url_path="signup")  # fmt: skip
-    st.session_state["fq_auth_pages"] = {"login": login, "signup": signup}
+    st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup}
     deep = [st.Page(lambda: account.render_sign_in(services, deep_link=True), title=tr("main.sign_in"), icon=":material/login:", url_path=path)
-            for path in known_page_paths() if path not in ("login", "signup")]  # fmt: skip
-    st.navigation([login, signup, *deep], position="hidden").run()
+            for path in known_page_paths() if path not in ("login", "signup", "welcome")]  # fmt: skip
+    from .pages.error_page import render as error_page
+
+    known = {"welcome", "login", "signup", *known_page_paths()}
+    missing = not_found_page(known, lambda: error_page("not_found", on_home=lambda: st.switch_page(welcome)))
+    current = st.navigation([welcome, login, signup, *deep, *([missing] if missing else [])], position="hidden")
+    if missing is None and is_unknown_address(known):
+        error_page("not_found", on_home=lambda: st.switch_page(welcome))
+    else:
+        current.run()
 
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:

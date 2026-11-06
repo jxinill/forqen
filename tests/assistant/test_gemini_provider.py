@@ -33,12 +33,12 @@ def provider(outcome):
 def test_text_reply_and_request_shape():
     gemini, models = provider(SimpleNamespace(function_calls=None, text="Namaste"))
     reply = gemini.chat([ChatMessage("system", "Be brief"), *HELLO, ChatMessage("assistant", "Hi"), ChatMessage("user", "Again")],
-                        system="You are Forqen")  # fmt: skip
+                        system="You are ForQen")  # fmt: skip
     assert reply.text == "Namaste" and reply.tool_calls == ()
     call = models.calls[0]
     assert call["model"] == "gemini-3.8-flash"
     assert [c.role for c in call["contents"]] == ["user", "model", "user"]
-    assert call["config"].system_instruction == "You are Forqen\n\nBe brief"
+    assert call["config"].system_instruction == "You are ForQen\n\nBe brief"
     assert call["config"].tools is None
 
 

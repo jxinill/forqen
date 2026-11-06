@@ -1,6 +1,6 @@
 """The Inventory pages, rendered with the demo data: stock value with its costing method, low and dead stock, count
 variances for products that are sold and tracked, "Used between counts" for stock items such as ingredients (and the
-plain explanation that Forqen does not know recipes), the stock list, product movements, and view-only access."""
+plain explanation that ForQen does not know recipes), the stock list, product movements, and view-only access."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def test_traders_overview_shows_value_with_its_costing_method_low_dead_stock_and
 
 def test_kitchen_overview_shows_used_between_counts_and_explains_recipes(env):
     _, text = render("inventory", KITCHEN)
-    assert "Forqen does not know your recipes" in text and "Used between counts" in text
+    assert "ForQen does not know your recipes" in text and "Used between counts" in text
     assert "No count differences in this period." in text  # ingredients never appear as "variances"
     overview = env.inventory.overview(env.access.open_business(env.auth.sign_in("usr_demo_asha"), KITCHEN))
     assert overview.summary.largest_variances == () and overview.summary.recent_usage

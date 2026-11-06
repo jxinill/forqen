@@ -15,7 +15,7 @@ from forqen.modules.finance.money import parse_amount
 from forqen.modules.finance.models import DEFAULT_CATEGORY, Transaction, TransactionType, normalise_key
 from forqen.services.auth import BusinessContext
 
-from ...design.components import badge, empty_state, page_header, section_title
+from ...design.components import badge, empty_state, page_header, plain_page, section_title
 from ...design.formatting import md, timestamp
 from ...state import flash, page_link, show_flash
 from .common import finance_eyebrow, EFFECT_SHORT, can_edit, demo_banner, filter_bar, money
@@ -157,6 +157,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.transactions.transactions"), tr("finance.transactions.your_records_exactly_as_imported_these"), eyebrow=finance_eyebrow(ctx))
     if ctx is None:
         empty_state(tr("finance.transactions.no_business_selected"), tr("finance.transactions.you_are_not_a_member_of"))

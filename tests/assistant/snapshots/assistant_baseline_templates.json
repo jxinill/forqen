@@ -62,7 +62,7 @@
       "sales_booked": "₹68,280.00"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Top products by Sales booked",
     "tool": "sales.get_top_products"
    }
@@ -133,7 +133,7 @@
       "sales_booked": "₹14,040"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Top products by Sales booked",
     "tool": "sales.get_top_products"
    }
@@ -286,7 +286,7 @@
       "sales_booked": "₹93,150.00"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Sales booked by day of the week",
     "tool": "sales.get_sales_by_weekday"
    }
@@ -341,7 +341,7 @@
       "share": "1.1%"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Sales booked by channel",
     "tool": "sales.get_sales_by_channel"
    }
@@ -386,12 +386,12 @@
     "missing": [],
     "period": "As of 09 Oct 2026",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Data available",
     "tool": "finance.get_data_coverage"
    }
   ],
-  "text": "As of 9 October 2026, Forqen has 485 transactions from 02 Nov 2025 – 09 Oct 2026 and 104 invoices for this business. Some of these records are DEMO DATA.",
+  "text": "As of 9 October 2026, ForQen has 485 transactions from 02 Nov 2025 – 09 Oct 2026 and 104 invoices for this business. Some of these records are DEMO DATA.",
   "unverified": []
  },
  "t-expense-increase": {
@@ -505,7 +505,7 @@
       "change": "+₹0 (+0.0%)"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Month-on-month comparison",
     "tool": "finance.compare_periods"
    }
@@ -624,7 +624,7 @@
       "change": "+₹0 (+0.0%)"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Period comparison",
     "tool": "finance.compare_periods"
    }
@@ -654,7 +654,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Alerts: What needs attention now, found by Forqen's fixed alert rules across the modules the user can view.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of ForQen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only ForQen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Finance AI: Revenue, expenses, profit, cash, invoices and money owed, unusual transactions, advertising spend and business metrics, from the business's own records.\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Sales and Finance together: Explains the difference between Sales booked and revenue received.\n- Inventory AI: Stock: what is on hand and its value at cost, low stock, dead stock, stock counts and their differences, usage of ingredients and supplies, and stock purchases.\n- Finance and Inventory together: Explains how much of a loss is spending still held as stock.\n- Admin AI: Tasks (open, overdue, due this week, by assignee), reminders and the staff directory.\n- Alerts: What needs attention now, found by ForQen's fixed alert rules across the modules the user can view.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- Inventory tools report stock and stock purchases recorded in Inventory; Finance tools report money paid. Use Inventory for stock questions and Finance for spending.\n- To explain a loss in a period where stock was built up, use profitstock.explain_loss_with_stock.\n- Admin tools give counts, dates and assignee labels for tasks and reminders; task and reminder titles are never available to you.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Revenue, expenses, net profit, profit margin and amounts excluded from profit for a period.",
@@ -1002,7 +1002,7 @@
       }
      },
      {
-      "description": "What data Forqen has: date range, number of transactions and invoices, unclassified bank movements.",
+      "description": "What data ForQen has: date range, number of transactions and invoices, unclassified bank movements.",
       "name": "finance__get_data_coverage",
       "parameters": {
        "properties": {},
@@ -1190,7 +1190,7 @@
       }
      },
      {
-      "description": "Invoices dated in a period (made in Forqen or added): how many, the amount invoiced, what is still unpaid, and cancelled invoices (not counted). Invoices are not revenue.",
+      "description": "Invoices dated in a period (made in ForQen or added): how many, the amount invoiced, what is still unpaid, and cancelled invoices (not counted). Invoices are not revenue.",
       "name": "finance__get_invoices_issued",
       "parameters": {
        "properties": {
@@ -2031,7 +2031,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your Forqen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹14,80,302.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹5,86,835.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"19\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"11\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   },\n   {\n    \"invoice\": \"INV-DT-506\",\n    \"customer\": \"Customer D\",\n    \"outstanding\": \"₹1,35,363.00\",\n    \"status\": \"Unpaid\",\n    \"days_overdue\": 0\n   }\n  ]\n }\n]",
+    "system": "You are ForQen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from ForQen's calculations):\n[\n {\n  \"tool\": \"finance.get_receivables\",\n  \"title\": \"Money owed to you\",\n  \"period\": \"As of 09 Oct 2026\",\n  \"source\": \"Your ForQen invoices and recorded payments; customer names replaced with labels\",\n  \"calculation\": \"Outstanding = invoice amount − payments recorded; overdue = past due date. Invoices are not revenue.\",\n  \"facts\": [\n   {\n    \"label\": \"Outstanding\",\n    \"value\": \"₹14,80,302.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue\",\n    \"value\": \"₹5,86,835.00\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Open invoices\",\n    \"value\": \"19\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Overdue invoices\",\n    \"value\": \"11\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"invoice\": \"INV-DT-421\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹55,181.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 275\n   },\n   {\n    \"invoice\": \"INV-DT-439\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹31,603.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 214\n   },\n   {\n    \"invoice\": \"INV-DT-449\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹41,823.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 143\n   },\n   {\n    \"invoice\": \"INV-DT-467\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹27,878.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 95\n   },\n   {\n    \"invoice\": \"INV-DT-469\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹57,120.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 77\n   },\n   {\n    \"invoice\": \"INV-DT-474\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹62,350.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 62\n   },\n   {\n    \"invoice\": \"INV-DT-485\",\n    \"customer\": \"Party A\",\n    \"outstanding\": \"₹26,650.00\",\n    \"status\": \"Overdue · part paid\",\n    \"days_overdue\": 40\n   },\n   {\n    \"invoice\": \"INV-DT-487\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹42,248.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 36\n   },\n   {\n    \"invoice\": \"INV-DT-491\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹57,965.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 26\n   },\n   {\n    \"invoice\": \"INV-DT-504\",\n    \"customer\": \"Customer C\",\n    \"outstanding\": \"₹65,004.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 6\n   },\n   {\n    \"invoice\": \"INV-DT-492\",\n    \"customer\": \"Customer B\",\n    \"outstanding\": \"₹1,19,013.00\",\n    \"status\": \"Overdue\",\n    \"days_overdue\": 1\n   },\n   {\n    \"invoice\": \"INV-DT-506\",\n    \"customer\": \"Customer D\",\n    \"outstanding\": \"₹1,35,363.00\",\n    \"status\": \"Unpaid\",\n    \"days_overdue\": 0\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -2149,7 +2149,7 @@
       "status": "Unpaid"
      }
     ],
-    "source": "Your Forqen invoices and recorded payments; customer names replaced with labels",
+    "source": "Your ForQen invoices and recorded payments; customer names replaced with labels",
     "title": "Money owed to you",
     "tool": "finance.get_receivables"
    }
@@ -2199,7 +2199,7 @@
       "sales_booked_in_earlier_window": "₹4,83,596"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Customers who stopped buying",
     "tool": "sales.get_lapsed_customers"
    }
@@ -2221,7 +2221,7 @@
       "role": "user"
      }
     ],
-    "system": "You are the planning step of Forqen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only Forqen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
+    "system": "You are the planning step of ForQen, a business assistant for small and medium-sized businesses in India.\nDecide which read-only ForQen tools are needed to answer the user's latest question from their own verified records.\nAreas you can look into:\n- Sales AI: Sales booked (orders placed): orders, products sold, customers, channels, busy days and customers who stopped buying.\n- Call every tool needed (at most 6). Prefer specific periods: \"last month\" = previous complete calendar month.\n- Only pass platform figures (attributed revenue, clicks, impressions, conversions) or metric inputs the user actually stated.\n- Sales tools report Sales booked (orders placed); Finance tools report money received. Use both when a question compares them.\n- To explain why Sales booked differs from revenue received, use insights.explain_booked_vs_received.\n- If the question is general knowledge (e.g. \"what is ROAS?\") and needs no business data, answer briefly in text instead.\nToday's date is 2026-10-09. Amounts are in Indian rupees (INR).",
     "tools": [
      {
       "description": "Sales booked (orders placed), number of orders and average order value for a period, with the change against the previous period of the same length when that period has orders.",
@@ -2564,7 +2564,7 @@
       "role": "user"
      }
     ],
-    "system": "You are Forqen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from Forqen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by Sales booked\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your Forqen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"LED panel 12W\",\n    \"quantity\": \"413 pieces\",\n    \"sales_booked\": \"₹1,21,930.00\",\n    \"orders\": 9\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Modular switch 6A\",\n    \"quantity\": \"2241 pieces\",\n    \"sales_booked\": \"₹81,298.00\",\n    \"orders\": 5\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"LED batten 20W\",\n    \"quantity\": \"245 pieces\",\n    \"sales_booked\": \"₹78,190.00\",\n    \"orders\": 3\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"quantity\": \"26 rolls\",\n    \"sales_booked\": \"₹71,018.00\",\n    \"orders\": 2\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Modular plate 8-module\",\n    \"quantity\": \"510 pieces\",\n    \"sales_booked\": \"₹68,280.00\",\n    \"orders\": 3\n   }\n  ]\n }\n]",
+    "system": "You are ForQen's business assistant for a small business owner in India. Write the answer to the user's question.\nRules — these are strict:\n1. Use ONLY the figures in VERIFIED DATA below or figures the user wrote. Never invent, estimate or adjust a number.\n   Copy every figure exactly as it appears in VERIFIED DATA, character for character: the ₹ sign, Indian digit\n   grouping, paise and the decimals of percentages. Never round a figure, never write \"about\" or \"roughly\", never\n   convert to lakh or crore yourself (write ₹5,23,730, not ₹5.2 lakh), and never add up or work out a figure that is\n   not in VERIFIED DATA. An answer with any figure that does not match VERIFIED DATA is rejected and not shown.\n2. Always say which period and data source the figures cover.\n3. If VERIFIED DATA lists something as missing or an error, say clearly what is missing and what the user can provide. Do not guess.\n4. Structure the reply with these short sections when relevant:\n   **What your records show** (verified facts) · **What this suggests** (your interpretation, labelled as such) ·\n   **Suggested next steps** (recommendations, labelled as suggestions) · **What's missing** (only if something is missing).\n5. Values marked \"provided\" came from the user; values marked \"estimate\" are estimates — say so.\n6. Revenue is not cash received; profit is not cash flow; invoices are not revenue; ROAS is not ROI or profit.\n7. Sales booked counts orders placed, not money received; never call Sales booked revenue.\n8. Be concise and plain-English. No tables wider than 4 columns. You cannot change records or make payments.\n\nVERIFIED DATA (JSON from ForQen's calculations):\n[\n {\n  \"tool\": \"sales.get_top_products\",\n  \"title\": \"Top products by Sales booked\",\n  \"period\": \"Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)\",\n  \"source\": \"Your ForQen sales orders (Sales booked: completed orders placed, on their order date)\",\n  \"calculation\": \"From the items of completed orders. Cancelled orders are excluded.\",\n  \"facts\": [\n   {\n    \"label\": \"Sales booked from orders with items\",\n    \"value\": \"₹9,41,093.50\",\n    \"kind\": \"verified\"\n   },\n   {\n    \"label\": \"Products sold\",\n    \"value\": \"21\",\n    \"kind\": \"verified\"\n   }\n  ],\n  \"rows\": [\n   {\n    \"rank\": 1,\n    \"product\": \"LED panel 12W\",\n    \"quantity\": \"413 pieces\",\n    \"sales_booked\": \"₹1,21,930.00\",\n    \"orders\": 9\n   },\n   {\n    \"rank\": 2,\n    \"product\": \"Modular switch 6A\",\n    \"quantity\": \"2241 pieces\",\n    \"sales_booked\": \"₹81,298.00\",\n    \"orders\": 5\n   },\n   {\n    \"rank\": 3,\n    \"product\": \"LED batten 20W\",\n    \"quantity\": \"245 pieces\",\n    \"sales_booked\": \"₹78,190.00\",\n    \"orders\": 3\n   },\n   {\n    \"rank\": 4,\n    \"product\": \"Copper wire 2.5 sq mm (90 m roll)\",\n    \"quantity\": \"26 rolls\",\n    \"sales_booked\": \"₹71,018.00\",\n    \"orders\": 2\n   },\n   {\n    \"rank\": 5,\n    \"product\": \"Modular plate 8-module\",\n    \"quantity\": \"510 pieces\",\n    \"sales_booked\": \"₹68,280.00\",\n    \"orders\": 3\n   }\n  ]\n }\n]",
     "tools": []
    }
   ],
@@ -2623,7 +2623,7 @@
       "sales_booked": "₹68,280.00"
      }
     ],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Top products by Sales booked",
     "tool": "sales.get_top_products"
    }
@@ -2649,7 +2649,7 @@
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    }
@@ -2675,7 +2675,7 @@
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Sales summary",
     "tool": "sales.get_sales_summary"
    }
@@ -2737,7 +2737,7 @@
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    }
@@ -2794,7 +2794,7 @@
     ],
     "period": "Financial year 2026–27 to date (01 Apr 2026 – 09 Oct 2026); year still in progress",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    }
@@ -2856,7 +2856,7 @@
     ],
     "period": "Last 3 complete months (01 Jul 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    }
@@ -2908,7 +2908,7 @@
     ],
     "period": "This month, October 2026 (01 Oct 2026 – 09 Oct 2026); month still in progress",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    }
@@ -3038,7 +3038,7 @@
       "status": "Unpaid"
      }
     ],
-    "source": "Your Forqen invoices and recorded payments",
+    "source": "Your ForQen invoices and recorded payments",
     "title": "Money owed to you",
     "tool": "finance.get_receivables"
    }
@@ -3100,7 +3100,7 @@
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Financial summary",
     "tool": "finance.get_financial_summary"
    },
@@ -3146,7 +3146,7 @@
       "revenue": "₹77,318.00"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Revenue breakdown",
     "tool": "finance.get_revenue_breakdown"
    },
@@ -3204,7 +3204,7 @@
       "share": "0.4%"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Expenses by category",
     "tool": "finance.get_expense_breakdown"
    }
@@ -3279,7 +3279,7 @@
     "missing": [],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Sales summary",
     "tool": "sales.get_sales_summary"
    }
@@ -3331,7 +3331,7 @@
     ],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)",
+    "source": "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)",
     "title": "Top customers",
     "tool": "sales.get_top_customers"
    }
@@ -3402,7 +3402,7 @@
       "share": "0.4%"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Expenses by category",
     "tool": "finance.get_expense_breakdown"
    }
@@ -3469,7 +3469,7 @@
       "revenue": "₹1,32,330.00"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Monthly trend",
     "tool": "finance.get_monthly_trend"
    }
@@ -3504,12 +3504,12 @@
     "missing": [],
     "period": "Last month, September 2026 (01 Sep 2026 – 30 Sep 2026)",
     "rows": [],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Unusual transactions",
     "tool": "finance.find_unusual_transactions"
    }
   ],
-  "text": "In September 2026, Forqen checked 44 transactions and none looks unusual by its rules.",
+  "text": "In September 2026, ForQen checked 44 transactions and none looks unusual by its rules.",
   "unverified": []
  },
  "t-unusual-all-time": {
@@ -3556,12 +3556,12 @@
       "type": "Expense"
      }
     ],
-    "source": "Your Forqen transaction records (imported files, uploaded statements and invoice payments)",
+    "source": "Your ForQen transaction records (imported files, uploaded statements and invoice payments)",
     "title": "Unusual transactions",
     "tool": "finance.find_unusual_transactions"
    }
   ],
-  "text": "Across all your records, Forqen checked 485 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹86,740 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
+  "text": "Across all your records, ForQen checked 485 transactions and flagged 2 as worth a look:\n- 2026-06-06 · Expense · Stock purchases · ₹86,740 (Jyoti Switchgear Industries): Same date, amount, type and counterparty as another transaction (Stock purchase – Jyoti Switchgear invoice 7781).\n- 2026-08-21 · Expense · Repairs & maintenance · ₹85,000 (Bhosari Fabricators): ₹85,000 is 27.5× the typical expense in “Repairs & maintenance” (median ₹3,090, 13 transactions compared).\nFlagged does not mean wrong: check each one against your bills and statements.",
   "unverified": []
  },
  "t-who-owes-kitchen": {
@@ -3616,7 +3616,7 @@
       "status": "Unpaid"
      }
     ],
-    "source": "Your Forqen invoices and recorded payments",
+    "source": "Your ForQen invoices and recorded payments",
     "title": "Money owed to you",
     "tool": "finance.get_receivables"
    }

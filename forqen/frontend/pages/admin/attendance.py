@@ -18,7 +18,7 @@ from forqen.models.wording import count_noun
 from forqen.modules.admin.payroll import NOT_MARKED, Attendance
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, page_header
+from ...design.components import empty_state, page_header, plain_page
 from ...design.formatting import md
 from .common import admin_eyebrow
 
@@ -38,6 +38,7 @@ def _save(services: AppServices, ctx: BusinessContext, staff_id: int, day, key: 
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("admin.attendance.attendance"), tr("admin.attendance.tap_one_status_per_person_a"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
         st.info(tr("admin.attendance.you_are_not_a_member_of"), icon=":material/info:")

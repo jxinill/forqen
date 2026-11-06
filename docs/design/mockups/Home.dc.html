@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forqen Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1120px; box-sizing: border-box; background-color: {{k.bg}}; background-image: {{k.glowTop}}; background-repeat: no-repeat; color: {{k.text}}; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070; box-shadow: {{k.logoGlow}}"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">Forqen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="8">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}<span style="font-size: 12px; font-weight: 700; color: {{n.badgeFg}}">{{n.badge}}</span></a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid {{k.border}}; font-size: 13px; color: {{k.muted}}">Demo Traders<br><span style="color: {{k.text}}; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: {{k.muted}}">Friday, 6 November</div>
+<h1 style="margin: 6px 0 0; font-size: clamp(36px, 4vw, 52px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Good morning, Asha.<br><span style="color: {{k.muted}}">Three things need you today.</span></h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: {{k.surface}}; border: 1px solid {{k.border}}; font-size: 14px; color: {{k.muted}}">Period
+<select style="border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: {{k.text}}"><option>Last 12 months</option><option>This month</option><option>Last month</option></select>
+</label>
+<button onClick="{{toggleTheme}}" aria-label="Switch light or dark mode" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid {{k.border}}; background: {{k.surface}}; color: {{k.text}}; font-family: inherit; font-size: 14px; font-weight: 700">{{k.themeLabel}}</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 460px; min-width: 0; position: relative; overflow: hidden; border-radius: 22px; background: {{k.hero}}; color: {{k.heroText}}; box-shadow: {{k.strong}}">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 18px)"></div>
+<div style="position: relative; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{k.heroMuted}}">Assistant</div>
+<div style="font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2">Ask anything about your business.</div>
+<div style="display: flex; gap: 10px">
+<label style="flex: 1; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Your question</span><input placeholder="For example: who owes me money?" style="flex: 1; min-width: 0; height: 50px; border-radius: 14px; border: 0; padding: 0 16px; font-family: inherit; font-size: 15px; background: {{k.inputBg}}; color: {{k.inputText}}"></label>
+<button style="height: 50px; padding: 0 24px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800; box-shadow: {{k.btnGlow}}">Ask</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{prompts}}" as="p" hint-placeholder-count="3">
+<button style="min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(244,237,224,0.25); background: rgba(244,237,224,0.08); color: {{k.heroText}}; font-family: inherit; font-size: 14px; font-weight: 600">{{p}}</button>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{k.surface}}; border: 1px solid {{k.border}}; box-shadow: {{k.strong}}; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; font-weight: 800">Needs attention</h2><a href="#" style="font-size: 14px; font-weight: 700; color: {{k.link}}">See all 13</a></div>
+<sc-for list="{{alerts}}" as="a" hint-placeholder-count="3">
+<a href="#" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: {{k.rowBg}}; color: {{k.text}}">
+<span style="margin-top: 5px; width: 10px; height: 10px; border-radius: 50%; background: {{a.color}}; box-shadow: {{a.glow}}; flex: none"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 700">{{a.title}}</span><span style="display: block; font-size: 13px; color: {{k.muted}}; margin-top: 2px">{{a.detail}}</span></span>
+<span style="font-size: 12px; font-weight: 800; color: {{a.color}}">{{a.level}}</span>
+</a>
+</sc-for>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px">
+<sc-for list="{{kpis}}" as="m" hint-placeholder-count="4">
+<a href="#" style="display: block; padding: 20px; border-radius: 20px; background: {{k.surface}}; border: 1px solid {{k.border}}; box-shadow: {{k.subtle}}; color: {{k.text}}">
+<span style="display: block; font-size: 13px; font-weight: 600; color: {{k.muted}}">{{m.label}}</span>
+<span style="display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-top: 8px">{{m.value}}</span>
+<span style="display: block; font-size: 13px; font-weight: 700; margin-top: 4px; color: {{m.noteColor}}">{{m.note}}</span>
+</a>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 460px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{k.surface}}; border: 1px solid {{k.border}}; box-shadow: {{k.subtle}}; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">Money in and out</h2>
+<div style="display: flex; gap: 16px; font-size: 13px; color: {{k.muted}}"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: {{k.bar1}}; margin-right: 6px"></span>Revenue received</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: {{k.bar2}}; margin-right: 6px"></span>Expenses</span></div>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 8px; border-bottom: 1px solid {{k.border}}">
+<sc-for list="{{months}}" as="b" hint-placeholder-count="12">
+<div style="flex: 1; min-width: 0; display: flex; gap: 3px; align-items: flex-end; height: 100%">
+<div style="flex: 1; height: {{b.r}}%; border-radius: 6px 6px 2px 2px; background: {{k.bar1}}; box-shadow: {{k.barGlow1}}"></div>
+<div style="flex: 1; height: {{b.e}}%; border-radius: 6px 6px 2px 2px; background: {{k.bar2}}; box-shadow: {{k.barGlow2}}"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{months}}" as="b" hint-placeholder-count="12">
+<span style="flex: 1; min-width: 0; text-align: center; font-size: 12px; color: {{k.muted}}">{{b.m}}</span>
+</sc-for>
+</div>
+</section>
+
+<section style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{k.surface}}; border: 1px solid {{k.border}}; box-shadow: {{k.subtle}}; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; font-weight: 800">Due today</h2><a href="#" style="font-size: 14px; font-weight: 700; color: {{k.link}}">Tasks</a></div>
+<sc-for list="{{due}}" as="d" hint-placeholder-count="3">
+<label style="display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 0 4px; border-bottom: 1px solid {{k.border}}">
+<input type="checkbox" style="width: 20px; height: 20px; accent-color: #14213D">
+<span style="flex: 1; font-size: 15px">{{d.title}}</span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: {{k.rowBg}}; color: {{k.muted}}">{{d.kind}}</span>
+</label>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dark: null }; }
+  renderVals() {
+    var self = this;
+    var dark = this.state.dark === null ? !!this.props.dark : this.state.dark;
+    var LIGHT = { bg: '#F4EDE0', glowTop: 'radial-gradient(900px 340px at 70% -120px, rgba(255,107,91,0.16), transparent 70%), radial-gradient(700px 300px at 10% -120px, rgba(43,74,143,0.12), transparent 70%)', surface: '#FFFBF4', border: '#E6DAC6', text: '#14213D', muted: '#56607A', link: '#14213D', rowBg: '#F4EDE0', hero: 'radial-gradient(460px 270px at 75% 130%, #FF6B5B 0%, transparent 62%), radial-gradient(420px 260px at 0% -20%, #2B4A8F 0%, transparent 62%), #14213D', heroText: '#F4EDE0', heroMuted: '#D9D2C4', inputBg: '#FFFBF4', inputText: '#14213D', btnGlow: '0 8px 24px rgba(255,140,90,0.40)', logoGlow: 'none', strong: '0 14px 40px rgba(255,107,91,0.18)', subtle: '0 10px 30px rgba(20,33,61,0.10)', bar1: '#14213D', bar2: '#8FA8E8', barGlow1: 'none', barGlow2: 'none', danger: '#C42B1C', warn: '#8A5A00', success: '#1E7A46', dotGlow: false, navActiveBg: '#14213D', navActiveFg: '#F4EDE0', themeLabel: 'Dark mode' };
+    var DARK = { bg: '#0A1226', glowTop: 'radial-gradient(900px 380px at 70% -140px, rgba(255,107,91,0.30), transparent 70%), radial-gradient(700px 340px at 10% -140px, rgba(43,74,143,0.55), transparent 70%)', surface: 'rgba(255,255,255,0.05)', border: 'rgba(200,190,170,0.18)', text: '#F4EDE0', muted: '#A9B1C6', link: '#FFB070', rowBg: 'rgba(255,255,255,0.05)', hero: 'radial-gradient(420px 260px at 70% 130%, #FF6B5B 0%, transparent 62%), radial-gradient(500px 300px at 10% -25%, #2B4A8F 0%, transparent 70%), #101C3A', heroText: '#F4EDE0', heroMuted: '#D9D2C4', inputBg: 'rgba(0,0,0,0.35)', inputText: '#F4EDE0', btnGlow: '0 0 26px rgba(255,140,90,0.55)', logoGlow: '0 0 20px rgba(255,140,90,0.55)', strong: '0 0 48px rgba(255,107,91,0.22)', subtle: '0 0 32px rgba(143,168,232,0.12)', bar1: '#F4EDE0', bar2: '#8FA8E8', barGlow1: '0 0 12px rgba(244,237,224,0.35)', barGlow2: '0 0 12px rgba(143,168,232,0.5)', danger: '#FF5C7A', warn: '#FFD166', success: '#4ADE80', dotGlow: true, navActiveBg: 'rgba(255,176,112,0.16)', navActiveFg: '#FFB070', themeLabel: 'Light mode' };
+    var k = dark ? DARK : LIGHT;
+    var glow = function (c) { return k.dotGlow ? '0 0 10px ' + c : 'none'; };
+    var navItems = [['Home', ''], ['Assistant', ''], ['Alerts', '13'], ['Finance', ''], ['Sales', ''], ['Inventory', ''], ['Admin', ''], ['Settings', '']];
+    var nav = navItems.map(function (n, i) {
+      var on = i === 0;
+      return { label: n[0], badge: n[1], current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? k.navActiveBg : 'transparent', fg: on ? k.navActiveFg : k.text, badgeFg: k.danger };
+    });
+    var rev = [70, 64, 72, 68, 74, 78, 66, 70, 62, 48, 92, 80];
+    var exp = [62, 60, 64, 63, 66, 70, 60, 64, 58, 84, 76, 72];
+    var mn = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    return {
+      k: k,
+      nav: nav,
+      toggleTheme: function () { self.setState({ dark: !dark }); },
+      prompts: ['Who owes me money?', 'What is running low?', 'Will I run short this month?'],
+      alerts: [
+        { title: 'Cash may run short by 10 Nov', detail: 'Lowest balance −₹7,875.75 in the next 30 days', level: 'Urgent', color: k.danger, glow: glow(k.danger) },
+        { title: '3 supplier bills overdue', detail: '₹3,84,224 to pay', level: 'Urgent', color: k.danger, glow: glow(k.danger) },
+        { title: 'Patil Construction', detail: 'Oldest invoice 99 days overdue', level: 'Important', color: k.warn, glow: glow(k.warn) }
+      ],
+      kpis: [
+        { label: 'Revenue received', value: '₹1,03,31,451', note: 'Last 12 months', noteColor: k.muted },
+        { label: 'Net profit', value: '₹7,25,776', note: '7.0% margin', noteColor: k.success },
+        { label: 'Customers owe you', value: '₹5,75,191', note: 'Overdue', noteColor: k.warn },
+        { label: 'Lowest cash, next 30 days', value: '−₹7,875.75', note: 'On 10 Nov · estimate', noteColor: k.danger }
+      ],
+      months: mn.map(function (m, i) { return { m: m, r: rev[i], e: exp[i] }; }),
+      due: [
+        { title: 'Call Patil Construction about payment', kind: 'Task' },
+        { title: 'Confirm Diwali stock delivery', kind: 'Task' },
+        { title: 'Pay electricity bill', kind: 'Reminder' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ from forqen.models.parties import name_key
 from forqen.modules.inventory.calculations import SALES_WINDOW_DAYS, StockStatus
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, page_header
+from ...design.components import empty_state, page_header, plain_page
 from ...state import show_flash
 from .common import EXPECTED_HELP, demo_banner, empty_inventory, inventory_eyebrow, money, open_product, qty, status_text
 
@@ -24,6 +24,7 @@ FILTERS = {lt("inventory.stock_list.all"): None, lt("inventory.stock_list.low_st
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("inventory.stock_list.stock_list"), tr("inventory.stock_list.expected_stock_for_every_product_you"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
         st.info(tr("inventory.stock_list.you_are_not_a_member_of"), icon=":material/info:")

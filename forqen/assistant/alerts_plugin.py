@@ -77,7 +77,7 @@ def alerts_manifest(alerts: AlertCenter) -> ModuleManifest:
 
     spec = ToolSpec(TOOL, "The active alerts: what needs attention now (cash shortfall, overdue customers and bills, low stock, lapsed customers, overdue tasks), by severity, with the figures behind each. Snoozed and dismissed alerts are left out.", active, Permission.BUSINESS_VIEW, read_only=True, takes_period=False)  # fmt: skip
     return ModuleManifest(
-        "alerts", "Alerts", "What needs attention now, found by Forqen's fixed alert rules across the modules the user can view.",
+        "alerts", "Alerts", "What needs attention now, found by ForQen's fixed alert rules across the modules the user can view.",
         ModuleStatus.AVAILABLE, (spec,),
         answer_rules=("Alerts come from fixed rules; say what each one is based on and where to act, and do not add advice beyond the alert.",),
         intents=(

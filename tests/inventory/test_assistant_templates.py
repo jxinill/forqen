@@ -142,7 +142,7 @@ def test_the_low_stock_answer_lists_items_with_estimates_and_no_quantities(app):
     text = app.assistant.answer(ctx(app), "What should I reorder?").text
     assert text.startswith("As of 9 October 2026, 4 products are at or below the reorder level you set:")
     assert "days of stock left: about" in text and "(estimate)" in text
-    assert "Forqen does not forecast demand or suggest reorder quantities." in text
+    assert "ForQen does not forecast demand or suggest reorder quantities." in text
 
 
 def test_the_kitchen_answers_explain_dishes_and_ingredients(app):

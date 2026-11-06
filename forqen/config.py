@@ -78,7 +78,7 @@ class AISettings:
     def missing_requirement(self) -> str | None:
         """Why a selected provider cannot run yet (e.g. no API key), or None."""
         if self.provider is AIProviderName.GEMINI and not self.api_key:
-            return "Gemini is selected but GEMINI_API_KEY is not set. Add it to your .env file and restart Forqen."
+            return "Gemini is selected but GEMINI_API_KEY is not set. Add it to your .env file and restart ForQen."
         return None
 
     def safe_summary(self) -> dict[str, str]:
@@ -92,6 +92,39 @@ class AISettings:
             "Fallback model": self.fallback_model or "—",
             "Time budget per question": f"{self.time_budget_seconds:g} s",
         }
+
+
+@dataclass(frozen=True)
+class GoogleSettings:
+    """Sign in with Google (OpenID Connect). Without all three values, the Google button does not appear."""
+
+    client_id: str = ""
+    client_secret: str = field(default="", repr=False)
+    redirect_uri: str = ""
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.client_id and self.client_secret and self.redirect_uri)
+
+
+def _load_google_settings(values: Mapping[str, str], env: Environment) -> GoogleSettings:
+    client_id = values.get("FORQEN_GOOGLE_CLIENT_ID", "").strip()
+    secret = values.get("FORQEN_GOOGLE_CLIENT_SECRET", "").strip()
+    redirect = values.get("FORQEN_GOOGLE_REDIRECT_URI", "").strip()
+    given = [bool(client_id), bool(secret), bool(redirect)]
+    if any(given) and not all(given):
+        raise ConfigurationError("Sign in with Google needs FORQEN_GOOGLE_CLIENT_ID, FORQEN_GOOGLE_CLIENT_SECRET and "
+                                 "FORQEN_GOOGLE_REDIRECT_URI together (see docs/GOOGLE_SIGN_IN.md), or none of them.")  # fmt: skip
+    if redirect:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(redirect)
+        local = parsed.hostname in ("localhost", "127.0.0.1")
+        if parsed.scheme not in ("http", "https") or not parsed.hostname or (parsed.scheme == "http" and not local):
+            raise ConfigurationError("FORQEN_GOOGLE_REDIRECT_URI must be an https address (http only for localhost).")
+        if env is Environment.PRODUCTION and parsed.scheme != "https":
+            raise ConfigurationError("FORQEN_GOOGLE_REDIRECT_URI must use https in production.")
+    return GoogleSettings(client_id, secret, redirect)
 
 
 @dataclass(frozen=True)
@@ -111,6 +144,7 @@ class Settings:
     backup_keep_weekly: int = 4  # ...and of each of the last N weeks
     inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
     question_log_days: int = 180  # assistant question log entries are deleted after this many days
+    google: GoogleSettings = field(default_factory=GoogleSettings)
 
     @property
     def is_production(self) -> bool:
@@ -263,7 +297,7 @@ def load_settings(
         raise ConfigurationError("The demo user switcher cannot run with FORQEN_ENV=production.")
     if not testing and (values.get("FORQEN_DEMO_MODE", "").strip() or values.get("FORQEN_AUTH_MODE", "").strip()):
         logging.getLogger(__name__).warning("FORQEN_DEMO_MODE and FORQEN_AUTH_MODE are no longer used and are ignored: "
-                                            "Forqen always asks users to sign in.")  # fmt: skip
+                                            "ForQen always asks users to sign in.")  # fmt: skip
 
     db_raw = values.get("FORQEN_DATABASE_PATH", "").strip()
     database_path = Path(db_raw) if db_raw else DEFAULT_DATABASE_PATH
@@ -291,4 +325,5 @@ def load_settings(
         backup_keep_weekly=_positive_int(values, "FORQEN_BACKUP_KEEP_WEEKLY", 4),
         inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
         question_log_days=_positive_int(values, "FORQEN_QUESTION_LOG_DAYS", 180),
+        google=_load_google_settings(values, env),
     )

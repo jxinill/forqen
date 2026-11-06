@@ -1,6 +1,6 @@
 """Reset an account's password on the server, for example an Owner who is locked out.
 
-Run it on the machine where Forqen's database lives (it opens the database directly; it cannot be used remotely):
+Run it on the machine where ForQen's database lives (it opens the database directly; it cannot be used remotely):
 
     .\\.venv\\Scripts\\python.exe tools\\reset_password.py --email owner@example.com
 
@@ -23,7 +23,7 @@ CONFIRM_WORD = "RESET"
 
 
 def main(argv: list[str] | None = None, *, ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> int:
-    parser = argparse.ArgumentParser(description="Reset a Forqen account's password (run on the server).")
+    parser = argparse.ArgumentParser(description="Reset a ForQen account's password (run on the server).")
     parser.add_argument("--email", required=True, help="the account's email address")
     args = parser.parse_args(argv)
 

@@ -25,7 +25,7 @@ def md_html(text: object) -> str:
 
 
 def safe_markdown(text: str) -> str:
-    """Markdown written by Forqen or the AI that may contain user text (names in answers): keeps bold and lists,
+    """Markdown written by ForQen or the AI that may contain user text (names in answers): keeps bold and lists,
     but no images, links or HTML, so an answer can never make the browser load anything."""
     return (text or "").replace("<", "&lt;").replace("![", "!\\[").replace("](", "]\\(")
 

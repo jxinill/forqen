@@ -4,7 +4,7 @@ gentle, firm or final tone.
 The wording is what a shop owner would send a customer they want to keep: polite, everyday words (the Hindi uses
 "पेमेंट", "बिल" and "ड्यू डेट" the way people write on WhatsApp, not formal terms), specific (invoice numbers, amounts
 and due dates) and without threats. When the business has a UPI ID, one plain line gives the UPI ID in full and the
-amount; no raw payment link. The owner can edit the text before it opens in WhatsApp; Forqen never sends it.
+amount; no raw payment link. The owner can edit the text before it opens in WhatsApp; ForQen never sends it.
 """
 
 from __future__ import annotations

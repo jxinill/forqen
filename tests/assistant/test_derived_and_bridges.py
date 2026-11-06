@@ -121,7 +121,7 @@ def test_the_model_can_ask_for_a_comparison_and_grounding_accepts_only_real_and_
     answer = Assistant(provider, two_modules, clock=lambda: TODAY).answer(ctx, "How do they relate?")
     assert [r.tool for r in answer.results] == ["alpha.get_total", "beta.get_total", DERIVED_TOOL]
     assert answer.unverified == ("₹5,00,000",)  # the derived ₹20,000 and 20.0% pass; the invented figure does not
-    assert "Figures compared by Forqen" in provider.requests[1]["system"]
+    assert "Figures compared by ForQen" in provider.requests[1]["system"]
 
 
 def test_comparison_questions_compare_headlines_across_modules_automatically(two_modules, ctx):

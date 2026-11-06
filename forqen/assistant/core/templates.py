@@ -1,4 +1,4 @@
-"""Template answers: common questions answered by Forqen itself, from fixed tool calls, without AI.
+"""Template answers: common questions answered by ForQen itself, from fixed tool calls, without AI.
 
 Each module declares its own intents (`Intent` in its manifest): phrasings, the tools to call and how to write the
 answer. This file only decides, conservatively, whether a question is one of them; it never names a module.

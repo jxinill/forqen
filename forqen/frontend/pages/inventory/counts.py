@@ -16,7 +16,7 @@ from forqen.modules.inventory.importer import ImportKind, InventoryParseOptions,
 from forqen.modules.inventory.service import CountEntry
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ..sample_ui import sample_notice
 from ...design.formatting import md
 from ...state import flash, show_flash
@@ -141,6 +141,7 @@ def _recent(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("inventory.counts.stock_counts"), tr("inventory.counts.count_what_is_on_the_shelf"), eyebrow=inventory_eyebrow(ctx))
     if ctx is None:
         st.info(tr("inventory.counts.you_are_not_a_member_of"), icon=":material/info:")

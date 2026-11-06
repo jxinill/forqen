@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.0 (2026-11-06) Navy sunset
+
+- The ForQen name everywhere people can see it (code names unchanged); a test keeps the spelling.
+- The Navy sunset design system (docs/design/DESIGN.md): every colour, glow, radius, spacing and type value in one token module for light and dark, a guard test against colours anywhere else, WCAG AA contrast for every text and background pair, coral only in glows, apricot the only accent button, ochre warnings, neon only in dark mode, reduced motion respected.
+- Light is the default; Settings → Account has Appearance (Light, Dark, Follow my device), saved per person and applied on every page, Streamlit's own tables and menus included. Before sign-in the page follows the device.
+- New pages from the approved designs: Welcome at the app's root, Log in, Sign up and join in the same night style, Page not found and Something went wrong, the new Home and Assistant. Every other page uses the new colours, type and cards.
+- Sign in with Google (optional, set up in .env; docs/GOOGLE_SIGN_IN.md): OpenID Connect with PKCE, state, nonce and a browser binding; name and email only; no Google tokens kept; an existing account is linked only after its ForQen password; unverified emails refused.
+- Fixes found while redesigning: alerts are kept per language; a database failure shows Something went wrong; Due today task titles are plain text.
+- Database schema 32 (appearance per person, linked sign-in identities): a backup is made before the update.
+
 ## v1.13.0 (2026-11-05) Polish 1
 
 - Hindi and Gujarati PDFs: payslips follow a new optional language on the staff member (the business language by default), invoices and quotations have an optional document language (English by default), and the CA pack stays English. Vowel signs and joined letters are shaped by uharfbuzz 0.57.0, bold is real bold, amounts in words follow the language, and text copied or extracted from the PDF reads in the original letters.
@@ -36,8 +46,8 @@
 - Safe reading, with the standard library: any DTD or entity is refused, nothing external is fetched, and there are limits on size (50 MB), elements, depth and value length. UTF-8 and UTF-16 are both read, and the invalid control characters Tally exports often contain are removed.
 - Mapping, shown before anything is saved: debtors and creditors become shared customers and suppliers, bank and cash ledgers are identified, income and expense ledgers become categories. The owner can change any of them, and the choices are remembered. Stock items become products with units and HSN, matched by exact name.
 - Sales become invoices with tax and stock lines (an order through the port), purchases become bills with tax and round off (stock through the port), and receipts and payments become transactions, linked through Tally's bill wise allocations where present. Contra vouchers are transfers, never income or expense. Credit and debit notes reduce the invoice or bill they name, otherwise they are listed for review. Journals are never guessed: each is imported only when the owner chooses what it is.
-- Dry run first, by voucher type: counts and totals in the file, what Forqen would create, what is skipped and why, unknown voucher types. Nothing is saved until the owner confirms. Vouchers keep Tally's identifiers, so a file imported again creates nothing and a later export adds only what is new. A voucher changed in Tally is listed and never overwritten.
-- Reconciliation after import: Tally's totals next to Forqen's by voucher type and month, with differences and their reasons always shown, including a record deleted later.
+- Dry run first, by voucher type: counts and totals in the file, what ForQen would create, what is skipped and why, unknown voucher types. Nothing is saved until the owner confirms. Vouchers keep Tally's identifiers, so a file imported again creates nothing and a later export adds only what is new. A voucher changed in Tally is listed and never overwritten.
+- Reconciliation after import: Tally's totals next to ForQen's by voucher type and month, with differences and their reasons always shown, including a record deleted later.
 - The file is kept with the business's documents on confirming, and deleted with the business. Nothing is sent to an AI provider.
 - Round off: supplier bills gain an optional round off between −₹1 and +₹1 in manual entry, import and photo review. Taxable value plus tax plus round off must equal the total, so a rounded bill keeps its tax. A photo's printed round off line is read. The CA pack's purchase register shows it.
 - Stock cost: a business with a GSTIN values stock before GST, one without values it including GST. The rule is stated on the purchase review and the Inventory Overview. Purchases already saved keep their cost.
@@ -49,7 +59,7 @@
 ## v1.10.0 (2026-11-02) Bill photos
 
 - Add from photo, on Purchases and Bills to pay: upload a photo (JPG, PNG) or a scanned PDF of a supplier bill. AI reads it into a structured result; every field may be empty and the prompt forbids guessing. A notice before each upload says who will see it, and on the free tier (FORQEN_AI_FREE_TIER, on by default) not to use real bills yet. With AI off or unavailable the page says so and points to entering the bill by hand; no image is sent.
-- Forqen's own checks, never the AI: line totals, taxable value plus tax against the bill total, CGST against SGST, GST at the printed rate, GSTIN format, dates and units. Whatever fails is highlighted with the reason and nothing is corrected.
+- ForQen's own checks, never the AI: line totals, taxable value plus tax against the bill total, CGST against SGST, GST at the printed rate, GSTIN format, dates and units. Whatever fails is highlighted with the reason and nothing is corrected.
 - Review: the photo beside an editable form, products and the supplier matched by exact name or offered as new, duplicates found by supplier, bill number and amount. Nothing is saved until the owner confirms. Saving goes through the purchase rules, with a Finance bill for the bill total if bought on credit, and the photo is kept with the business's documents. Activity records counts of fields only, never a value from a bill.
 - A photo's metadata, such as where it was taken, is removed before it is sent or kept. HEIC photos are not supported in this copy: share them as JPG.
 - The AI provider abstraction gains image input, under the same retries and circuit breaker, with its own time limit (FORQEN_AI_IMAGE_BUDGET_SECONDS, 60 seconds) because reading a photo takes longer than answering a question.
@@ -67,7 +77,7 @@
 - Admin → Payroll (Owner and Accountant only, with new payroll permissions): pay setup with history (monthly salary or daily wage, weekly offs, optional bank or UPI details), advances with a recovery plan, and a monthly run: paid days, gross, manual additions and deductions, advance recovery and net, in whole paise. Monthly salary is prorated by calendar days (the default), a fixed 30 or a fixed 26 day month, chosen by the Owner and stated on every payslip.
 - Days not marked block finalising until marked, or until the Owner accepts them as a stated assumption. Finalising locks the figures; reopening is explicit and logged. "Record payment" adds a Salaries expense in Finance whose description never names the person, or links a matching transaction when you accept the suggestion. A salary is never counted twice.
 - Payslip PDF, by download or the phone's share sheet, with a WhatsApp message in English, Hindi, Hinglish and Gujarati.
-- Forqen does not calculate PF, ESI, professional tax or TDS, or check minimum wages; the page and every payslip say so.
+- ForQen does not calculate PF, ESI, professional tax or TDS, or check minimum wages; the page and every payslip say so.
 - Cash forecast: with payroll set up, salaries come from it (finalised, or projected from pay setup) and replace a planned salaries payment; the source is shown. CA pack: a Salary register sheet for those who may see pay, reconciled to Finance salary expenses with any difference shown. Alerts: Salaries due in 3 days, Attendance not marked for yesterday, Advance balance unrecovered for 3 months.
 - Assistant: "What is the salary bill this month?", "Who has advances outstanding?" and "Who was absent this week?" answered locally. The AI path gets totals only, held back when a total would be one person's figure, and the leak check blocks individual pay, advances, reasons and bank details.
 - Supplier price alerts: each product can compare with the last purchase or the 90 day average (by default the average for products that track expiry), set its own threshold or mute the alert, on its stock page or from the alert. Writing off more than the expected stock needs a tick. The Expiry page says "5 pieces".
@@ -126,7 +136,7 @@
   workbook and a one-page PDF cover for the business's accountant. Sheets: Summary, Sales register, Purchase register,
   GST summary, Transactions, Receivables ageing, Payables ageing, Stock summary (weighted average cost), Things to check
   and Reconciliation, where every headline total sits next to the app's own Finance figure with a difference of zero.
-- Tax is shown only where it was recorded (invoices made in Forqen, supplier bills with GST entered); everything else
+- Tax is shown only where it was recorded (invoices made in ForQen, supplier bills with GST entered); everything else
   says "tax not recorded", and the GST summary counts what it leaves out. The pack never works out GST payable. Every
   sheet and the cover say it is prepared for a CA to review and is not a GST return or audited accounts.
 - Money as real numbers in the Indian number format (negative amounts too), real dates, frozen headers, set column
@@ -139,10 +149,10 @@
 
 ## v1.5.0 (2026-10-30) Invoicing
 
-- Finance → Create invoices: invoices and quotations made in Forqen, from scratch or from a sales order. Line items with
+- Finance → Create invoices: invoices and quotations made in ForQen, from scratch or from a sales order. Line items with
   Decimal quantities, rates in paise, discounts, HSN or SAC codes and GST rates; totals in integer paise, rounded half
   up. GST only when the business has a GSTIN: CGST and SGST in the same state, IGST otherwise, with a tax breakdown and a
-  note to confirm with a CA (Forqen never claims compliance).
+  note to confirm with a CA (ForQen never claims compliance).
 - The lines grid sits in a form, so Tab moves from cell to cell without the page reloading between cells (which had lost
   or merged typed values); totals update on Update totals or Save draft. Before a number is given, every line is shown
   column by column and the owner ticks that they checked it; a line without a quantity or rate is refused.
@@ -238,7 +248,7 @@ From a check of the trader and restaurant samples at desktop and phone width:
   A possible duplicate transaction or order is saved only after the person ticks "Save it anyway"; an identical
   purchase is refused, as in the import, with advice to add its bill number.
 
-## v1.0.0 (2026-10-20) Forqen platform v1
+## v1.0.0 (2026-10-20) ForQen platform v1
 
 - No demo mode in the app: real sign-in always; demo users exist only inside the test suite. "Explore a sample
   business" shows synthetic data in a separate business.
@@ -279,7 +289,7 @@ Email and password accounts, server-side sessions, lockout, invite codes, Owner-
 
 ## v0.5.0 (2026-10-15) Smart router
 
-Template answers written by Forqen without AI, module scoring so only relevant tools are offered.
+Template answers written by ForQen without AI, module scoring so only relevant tools are offered.
 
 ## v0.4.0 (2026-10-15) Sales AI
 

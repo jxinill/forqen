@@ -44,6 +44,10 @@ def _render(page: str, business_id: str, user_id: str, drop: str) -> None:
     try:
         ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
         {"tasks": tasks.render, "reminders": reminders.render, "staff": staff.render, "home": home.render}[page](services, ctx)
+        if page == "home":  # every question this person may ask (Home shows the first few, the Assistant page all of them)
+            import streamlit as st
+
+            st.session_state["prompts"] = home.ordered_prompts(services, ctx)
     finally:
         ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | removed
 
@@ -56,7 +60,8 @@ def render(page, business="biz_demo_kitchen", user="usr_demo_asha", drop=""):
 
 
 def text(at) -> str:
-    return "\n".join([m.value for m in at.markdown] + [c.value for c in at.caption] + [str(getattr(h, "proto", "")) for h in at.get("html")])
+    return "\n".join([m.value for m in at.markdown] + [c.value for c in at.caption] + [str(getattr(h, "proto", "")) for h in at.get("html")]
+                     + [c.label for c in at.checkbox])
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -96,7 +101,7 @@ def test_the_tasks_page_lists_overdue_tasks_and_marks_one_done():
 @pytest.mark.slow
 def test_reminders_say_they_stay_in_forqen():
     page = text(render("reminders"))
-    assert "Forqen does not send messages, emails or notifications" in page
+    assert "ForQen does not send messages, emails or notifications" in page
 
 
 @pytest.mark.parametrize(("user", "drop", "shown"), [
@@ -111,8 +116,8 @@ def test_home_shows_due_today_and_admin_prompts_only_with_admin_view(user, drop,
     at = render("home", user=user, drop=drop)
     page = text(at)
     assert ("Due today" in page) is shown
-    labels = [b.label for b in at.button]
-    assert all((p in labels) is shown for p in ADMIN_PROMPTS)
+    labels = at.session_state["prompts"]
+    assert all((str(p) in labels) is shown for p in ADMIN_PROMPTS)
     if shown:
         assert "Deep clean the exhaust hood and chimney" in page  # overdue, with its title (shown here only)
 
@@ -123,4 +128,4 @@ def test_home_shows_the_panel_but_no_admin_prompts_for_a_business_without_admin_
 
     at = render("home", business="biz_demo_newshop")
     assert "Nothing is due today or overdue." in text(at)
-    assert not any(b.label in ADMIN_PROMPTS for b in at.button)
+    assert not any(str(p) in at.session_state["prompts"] for p in ADMIN_PROMPTS)

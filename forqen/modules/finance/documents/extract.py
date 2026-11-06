@@ -481,6 +481,6 @@ def extract_document(
         warnings.append("Sales reports describe sales; bank statements describe cash received. If you also import the "
                         "bank statement, the same sale can appear twice. Import revenue from one source only.")  # fmt: skip
     if kind is DocumentType.OTHER:
-        warnings.append("Forqen could not tell what kind of document this is. Choose the document type to continue.")
+        warnings.append("ForQen could not tell what kind of document this is. Choose the document type to continue.")
     document.warnings = warnings
     return document

@@ -50,7 +50,7 @@ def _to_business(row: sqlite3.Row) -> BusinessProfile:
 
 
 def _to_user(row: sqlite3.Row) -> User:
-    return User(id=row["id"], email=row["email"], display_name=row["display_name"], language=row["language"])
+    return User(id=row["id"], email=row["email"], display_name=row["display_name"], language=row["language"], appearance=row["appearance"])
 
 
 class UserRepository:

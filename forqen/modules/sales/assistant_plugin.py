@@ -30,7 +30,7 @@ from .assistant_templates import INTENTS, TOPICS
 
 MODULE_ID = "sales"
 MAX_ROWS = 12
-SOURCE = "Your Forqen sales orders (Sales booked: completed orders placed, on their order date)"
+SOURCE = "Your ForQen sales orders (Sales booked: completed orders placed, on their order date)"
 EXCLUDED = "Cancelled orders are excluded."
 
 # Fixed rules, decided in code and returned with every result that uses them.

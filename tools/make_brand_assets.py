@@ -1,4 +1,4 @@
-"""Derive transparent, dark-theme versions of the provided Forqen brand files.
+"""Derive transparent, dark-theme versions of the provided ForQen brand files.
 
 Only recolours the supplied artwork (no new artwork is drawn):
     assets/brand/original/forqen-mark-black-on-white.png  -> forqen-mark-white.png (white mark, transparent)

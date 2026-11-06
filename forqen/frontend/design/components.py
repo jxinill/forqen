@@ -44,10 +44,22 @@ def demo_badge() -> str:
     return badge(tr("design.components.demo_data"), "warning")
 
 
+def brand_safe(text: str) -> str:
+    """Escaped text in which the product name keeps its spelling, ForQen, even inside an uppercase label."""
+    return escape(text).replace("ForQen", '<span class="fq-brand-word">ForQen</span>')
+
+
+def headline(first: str, second: str = "", *, level: int = 1, size: str = "") -> str:
+    """The two tone headline (DESIGN.md): first line in the text colour, the follow up in the secondary colour. At most
+    one per screen, only where DESIGN.md lists it."""
+    tail = f'<br><span class="two">{escape(second)}</span>' if second else ""
+    return f'<h{level} class="fq-headline{" " + size if size else ""}">{escape(first)}{tail}</h{level}>'
+
+
 def page_header(title: str, subtitle: str | None = None, *, eyebrow: str | None = None, badge_html: str = "") -> None:
     parts = ['<div class="fq-header">']
     if eyebrow:
-        parts.append(f'<p class="fq-eyebrow">{escape(eyebrow)}</p>')
+        parts.append(f'<p class="fq-eyebrow">{brand_safe(eyebrow)}</p>')
     parts.append(f'<div class="fq-title-row"><h1 class="fq-title">{escape(title)}</h1>{badge_html}</div>')
     if subtitle:
         parts.append(f'<p class="fq-subtitle">{escape(subtitle)}</p>')
@@ -145,6 +157,11 @@ def empty_state(title: str, body: str, *, glyph: str = "◇") -> None:
         f'<div class="fq-empty"><div class="glyph">{escape(glyph)}</div>'
         f"<h3>{escape(title)}</h3><p>{escape(body)}</p></div>"
     )
+
+
+def plain_page() -> None:
+    """Table heavy pages (transactions, registers, the CA pack) keep a calm, plain background: no page glow."""
+    st.html('<span class="fq-plain-page" aria-hidden="true"></span>')
 
 
 def sidebar_label(text: str) -> None:

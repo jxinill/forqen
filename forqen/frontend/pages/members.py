@@ -1,6 +1,6 @@
 """Members (Workspace, Owners only): the team, their roles, pending invites and new invites.
 
-Invite codes are shown once, right after they are created, with a message ready to copy into WhatsApp. Forqen only
+Invite codes are shown once, right after they are created, with a message ready to copy into WhatsApp. ForQen only
 stores a hash of each code, so a lost code cannot be shown again: revoke it and create a new one.
 """
 

@@ -1,5 +1,5 @@
 """A provider that needs no network, for tests: it replays scripted replies and records every request, images included. It cannot be
-chosen by configuration, so it never runs in a real copy of Forqen."""
+chosen by configuration, so it never runs in a real copy of ForQen."""
 
 from __future__ import annotations
 

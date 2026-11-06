@@ -1,4 +1,4 @@
-"""Template answers (common questions answered by Forqen without AI), module scoring and tool preselection.
+"""Template answers (common questions answered by ForQen without AI), module scoring and tool preselection.
 
 Uses the shared read-only demo app (Traders, Kitchen, empty New Shop; today = 9 Oct 2026)."""
 
@@ -124,10 +124,10 @@ NEAR_MISSES = [
     "Why is this alert urgent?",  # a question about one alert
     "What needs my attention in stock only?",  # a condition
     "Turn off the low stock alerts",  # a request to change settings
-    "Send me an SMS when something is urgent",  # Forqen does not send alerts anywhere
+    "Send me an SMS when something is urgent",  # ForQen does not send alerts anywhere
     "Prepare my CA pack for Q2",  # a number
     "Prepare my CA pack for August",  # a month name
-    "Prepare my CA pack and email it to my accountant",  # a second request Forqen does not do
+    "Prepare my CA pack and email it to my accountant",  # a second request ForQen does not do
     "What is a CA pack?",  # a question about the feature, not a request for it
     "Why does my CA pack say tax not recorded?",
     "Prepare my CA pack without the transactions",  # an exclusion
@@ -411,7 +411,7 @@ def test_a_customer_in_the_history_and_in_the_tool_results_gets_exactly_the_same
     Assistant(provider, app.assistant.registry, clock=app.finance.today).answer(c, "Why is that customer so late?", history)
     answer_request = provider.requests[1]
     in_history = re.search(r"INV-DT-421 from ([A-Z][a-z]+ [A-Z]\d*)", answer_request["messages"][1].content).group(1)
-    data = json.loads(answer_request["system"].split("VERIFIED DATA (JSON from Forqen's calculations):\n", 1)[1])
+    data = json.loads(answer_request["system"].split("VERIFIED DATA (JSON from ForQen's calculations):\n", 1)[1])
     in_results = next(row["customer"] for r in data for row in r.get("rows", []) if row.get("invoice") == "INV-DT-421")
     assert in_history == in_results == "Party A"
     assert "Sai Builders" not in str(provider.requests)

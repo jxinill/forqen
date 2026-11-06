@@ -426,7 +426,7 @@ def build_plan(
 
 @in_english
 def template_csv() -> str:
-    """The example file: the columns Forqen recognises, with three clearly marked EXAMPLE rows to replace."""
+    """The example file: the columns ForQen recognises, with three clearly marked EXAMPLE rows to replace."""
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(TEMPLATE_HEADERS)

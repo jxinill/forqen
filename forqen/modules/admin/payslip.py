@@ -1,4 +1,4 @@
-"""Payslip PDF (ReportLab, Noto Sans) and the WhatsApp message that goes with it. Forqen never sends anything: the owner
+"""Payslip PDF (ReportLab, Noto Sans) and the WhatsApp message that goes with it. ForQen never sends anything: the owner
 downloads or shares the file, and a wa.me link opens WhatsApp with the text filled in."""
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _build(line: PayLine, month: str, business: BusinessProfile, proration: Pror
     d = _decimals(line)
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=16 * mm,
-                            title=f"Payslip {line.staff_name} {month_label(month)}", author="Forqen")  # fmt: skip
+                            title=f"Payslip {line.staff_name} {month_label(month)}", author="ForQen")  # fmt: skip
     width = A4[0] - 36 * mm
     month_words = long_month(month_start(month))
     story = [_p(business.name, 15, bold=True), _p(tr("payslip.for_month", month=month_words), 11, color=MUTED), Spacer(1, 6 * mm)]

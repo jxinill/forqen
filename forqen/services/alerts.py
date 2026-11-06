@@ -17,7 +17,7 @@ Rules:
 
 from __future__ import annotations
 
-from forqen.i18n import tr
+from forqen.i18n import current_language, tr
 
 import logging
 import threading
@@ -196,7 +196,9 @@ class AlertCenter:
     def _evaluate(self, ctx: BusinessContext, setting: RuleSetting) -> list[Alert]:
         """One rule's alerts, kept until the business's records change or the day changes."""
         stamp = self._db.change_stamp()
-        key = (self._db.description, ctx.business.id, setting.rule.id, tuple(sorted(setting.values.items())), stamp, self.today())
+        # The language too: an alert's title and figures are written in the reader's language when the rule runs.
+        key = (self._db.description, ctx.business.id, setting.rule.id, tuple(sorted(setting.values.items())), stamp, self.today(),
+               current_language())  # fmt: skip
         if stamp is not None:
             with self._lock:
                 if key in self._kept:

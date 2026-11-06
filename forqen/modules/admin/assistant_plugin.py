@@ -35,8 +35,8 @@ from .service import AdminService
 
 MODULE_ID = "admin"
 MAX_ROWS = 12
-SOURCE = "Your Forqen tasks, reminders and staff directory"
-PRIVATE = "Task and reminder titles and notes are not included (they stay in Forqen)."
+SOURCE = "Your ForQen tasks, reminders and staff directory"
+PRIVATE = "Task and reminder titles and notes are not included (they stay in ForQen)."
 NOT_ASSIGNED = "Not assigned"
 
 
@@ -110,7 +110,7 @@ class AdminTools:
             if view.lines:
                 statuses.add("finalised" if view.finalised else "draft")
             month = next_month(month)
-        source = "Your Forqen payroll"
+        source = "Your ForQen payroll"
         how = "Net payable = gross pay + additions − deductions − advance recovered. A draft month counts days not marked as paid."
         if not lines:
             return ToolResult(tool, title, period.label, source, how, missing=("No pay is set up for this period.",), **dates)
@@ -119,7 +119,7 @@ class AdminTools:
         local = ({"kind": "total", "net": _money(net), "gross": _money(gross), "people": len(people), "status": " and ".join(sorted(statuses))},
                  *({"kind": "person", "name": x.staff_name, "month": m, "net": _money(x.net_paise)} for m, x in lines[:MAX_ROWS]))  # fmt: skip
         notes = (*self._alone(people), STATUTORY_NOTE)
-        if len(people) < 2:  # a total of one person is that person's pay: it stays in Forqen
+        if len(people) < 2:  # a total of one person is that person's pay: it stays in ForQen
             return ToolResult(tool, title, period.label, source, how, missing=notes, local_rows=local, **dates)
         return ToolResult(tool, title, period.label, source, how,
                           (Fact("Salary bill (net payable)", _money(net), amount=net, unit="paise", headline=True), Fact("Gross pay", _money(gross), amount=gross, unit="paise"),
@@ -128,12 +128,12 @@ class AdminTools:
 
     @staticmethod
     def _alone(people: Sequence[str] | set[str]) -> tuple[str, ...]:
-        return ("Only one person is included, so the figure stays in Forqen.",) if len(people) == 1 else ()
+        return ("Only one person is included, so the figure stays in ForQen.",) if len(people) == 1 else ()
 
     def advances_total(self, ctx, args, names: Redactor) -> ToolResult:
         tool, title = _name("get_advances_total"), "Advances outstanding"
         when = f"As of {self._payroll.today():%d %b %Y}"
-        source, how = "Your Forqen payroll", "Balance = advances given − recovered through finalised payroll."
+        source, how = "Your ForQen payroll", "Balance = advances given − recovered through finalised payroll."
         open_ = [b for b in self._payroll.advance_balances(ctx) if b.balance_paise > 0]
         total = sum(b.balance_paise for b in open_)
         local = ({"kind": "total", "total": _money(total), "people": len(open_)},
@@ -149,7 +149,7 @@ class AdminTools:
         period = self._period(args)
         dates = {"period_start": period.start, "period_end": period.end}
         rate, days = self._payroll.attendance_rate(ctx, period.start, period.end)
-        source, how = "Your Forqen attendance", "Days present (a half day counts half) ÷ marked working days. Weekly offs and holidays are not working days."
+        source, how = "Your ForQen attendance", "Days present (a half day counts half) ÷ marked working days. Weekly offs and holidays are not working days."
         if rate is None:
             return ToolResult(tool, title, period.label, source, how, missing=("No attendance is marked for this period.",), **dates)
         return ToolResult(tool, title, period.label, source, how, (Fact("Attendance rate", format_percent(rate), amount=rate, unit="percent", headline=True),
@@ -161,7 +161,7 @@ class AdminTools:
         dates = {"period_start": period.start, "period_end": period.end}
         rows = self._payroll.absences(ctx, period.start, period.end)
         local = tuple({"name": n, "date": d.isoformat(), "status": a.label} for n, d, a in rows)
-        return ToolResult(tool, title, period.label, "Your Forqen attendance", "Absent, half day and unpaid leave, as marked.",
+        return ToolResult(tool, title, period.label, "Your ForQen attendance", "Absent, half day and unpaid leave, as marked.",
                           (Fact("Absences", str(len(rows)), amount=len(rows), unit="count"),), local_rows=local, **dates)  # fmt: skip
 
     def party_names(self, ctx: BusinessContext) -> list[str]:
@@ -264,7 +264,7 @@ class AdminTools:
         notes = [f"Showing {MAX_ROWS} of {len(due)}."] if len(due) > MAX_ROWS else []
         return ToolResult(tool, title, when, SOURCE,
                           f"Open reminders that are overdue or due by {last:%d %b %Y}. A repeating reminder shows its next "
-                          "occurrence only. Reminders are shown only in Forqen: nothing is sent by message or email.",
+                          "occurrence only. Reminders are shown only in ForQen: nothing is sent by message or email.",
                           (Fact("Overdue reminders", f"{overdue}", amount=overdue, unit="count"),
                            Fact("Reminders due today", f"{today_n}", amount=today_n, unit="count"),
                            Fact(f"Reminders due in the next {count_noun(days, 'day')}", f"{len(due) - overdue - today_n}",
@@ -290,7 +290,7 @@ class AdminTools:
         linked = sum(1 for s in active if s.member_user_id)
         notes = [f"Showing {MAX_ROWS * 2} of {len(staff)}."] if len(staff) > MAX_ROWS * 2 else []
         return ToolResult(tool, title, self._when(today), SOURCE,
-                          "Staff are the people who work in the business; most do not use Forqen. No salary or payment data.",
+                          "Staff are the people who work in the business; most do not use ForQen. No salary or payment data.",
                           (Fact("Active staff", f"{len(active)}", amount=len(active), unit="count", headline=True),
                            Fact("Inactive staff", f"{len(staff) - len(active)}", amount=len(staff) - len(active), unit="count"),
                            Fact("Active staff who are app members", f"{linked}", amount=linked, unit="count"),

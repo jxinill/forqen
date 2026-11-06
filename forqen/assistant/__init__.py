@@ -1,4 +1,4 @@
-"""Forqen AI assistant.
+"""ForQen AI assistant.
 
 Workflow for every question:
     1. receive the question

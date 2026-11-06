@@ -1,7 +1,7 @@
 """What a Tally file would become, worked out without writing anything: ledger roles, then one plan per voucher.
 
 The dry run shows this plan and the import carries out the same plan, so the two cannot disagree. Nothing here reads or writes the database:
-what Forqen already holds comes in as `Existing`. Journals are never guessed: one is imported only with the owner's explicit choice.
+what ForQen already holds comes in as `Existing`. Journals are never guessed: one is imported only with the owner's explicit choice.
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ class Due:
 
 @dataclass
 class Existing:
-    """What Forqen already holds, as far as a plan needs to know."""
+    """What ForQen already holds, as far as a plan needs to know."""
 
     vouchers: dict[str, tuple[str, int]] = field(default_factory=dict)  # voucher key -> (status, amount)
     invoices: dict[str, Due] = field(default_factory=dict)  # number or Tally's bill name, as a key
@@ -486,7 +486,7 @@ def _opening_plan(file: TallyFile, ledger_name: str, number: str, key_part: str,
 
 def _openings(file: TallyFile, ledgers: dict[str, LedgerMap], state: Existing, today: date) -> list[Plan]:
     """What customers and suppliers owed at the start of the period, bill by bill where Tally keeps them, and the bank and cash balances.
-    Other ledgers' opening balances, such as capital, stay in Tally: no record in Forqen holds them."""
+    Other ledgers' opening balances, such as capital, stay in Tally: no record in ForQen holds them."""
     out: list[Plan] = []
     start = period_start(file, today)
     for name, master in file.ledgers.items():

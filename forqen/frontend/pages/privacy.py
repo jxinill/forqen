@@ -1,6 +1,6 @@
-"""Privacy: what Forqen does with your data today, in plain words for a small business owner.
+"""Privacy: what ForQen does with your data today, in plain words for a small business owner.
 
-Every statement that depends on how this copy of Forqen is set up (the AI provider, whether AI is on for this business,
+Every statement that depends on how this copy of ForQen is set up (the AI provider, whether AI is on for this business,
 whether names are shared, where data is stored) comes from `privacy_facts`, so the page cannot drift from the
 configuration (tests/test_privacy_and_settings.py checks it).
 """
@@ -23,7 +23,7 @@ from ..design.components import notice, page_header
 
 @dataclass(frozen=True)
 class PrivacyFacts:
-    provider: str  # the AI service configured for this copy of Forqen, or "none"
+    provider: str  # the AI service configured for this copy of ForQen, or "none"
     provider_configured: bool
     ai_on: bool  # AI explanations switched on for this business
     names_shared: bool
@@ -59,6 +59,11 @@ def provider_sentence(facts: PrivacyFacts) -> str:
     return tr("privacy.forqen_s_ai_provider_is_a", provider=facts.provider)
 
 
+def google_section() -> tuple[str, str]:
+    """What ForQen receives from Google when someone chooses Continue with Google (the only other place Google is named)."""
+    return tr("privacy.google_title"), tr("privacy.google_body")
+
+
 def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
     """The page's text, section by section (title, markdown)."""
     if not facts.provider_configured:
@@ -83,6 +88,7 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
         (tr("privacy.what_else_leaves_this_computer"),
          tr("privacy.nothing_else_the_pages_fonts_and") + (tr("privacy.usage_statistics_are_switched_off") if facts.usage_stats_off else "")
          + tr("privacy.forqen_sends_no_email_and_has")),
+        google_section(),
         (tr("privacy.your_control_over_your_data"),
          tr("privacy.the_owner_can_download_everything_your") + facts.backups),
         (tr("privacy.what_forqen_is_not"),
@@ -102,4 +108,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.markdown(text)
 
 
-__all__ = ["PrivacyFacts", "privacy_facts", "provider_sentence", "render", "sections"]
+__all__ = ["PrivacyFacts", "google_section", "privacy_facts", "provider_sentence", "render", "sections"]

@@ -34,17 +34,16 @@ def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     page = html(at)
-    assert "What would you like to understand about your business?" in page
-    assert "AI Assistant" in page and "AI off" in page
-    assert "Hello, Asha" in page
+    assert "Ask anything about your business." in page and "Assistant" in page  # the Assistant card (Home.dc.html)
+    assert "Asha." in page and "fq-headline" in page  # the two tone greeting
+    assert "answers come from your verified records only" in page  # AI is off: said on the card
     labels = [b.label for b in at.button]
-    for prompt in ("Analyse my financial performance.", "Explain my revenue and expenses.", "Identify unusual transactions.",
-                   "Review my outstanding invoices."):  # fmt: skip
-        assert prompt in labels
-    assert len(at.get("chat_input")) == 1
+    for prompt in ("Analyse my financial performance.", "Explain my revenue and expenses.", "Review my outstanding invoices."):
+        assert prompt in labels  # the first three questions as chips; the Assistant page offers every question
+    assert "Ask" in labels and at.text_input(key="fq_home_question") is not None
     # Empty business: no invented numbers anywhere.
     assert "No financial records yet" in page and "No transactions in this period" in page
-    assert page.count('class=\\"v\\">—</span>') == 2  # both KPI cards show "—", not a number
+    assert page.count('class=\\"v\\">—</span>') == 4  # all four headline figures show "—", not a number
 
 
 def _home_with_data(period: str) -> None:
@@ -86,12 +85,13 @@ def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
     sept = services.finance.overview(ctx, TransactionFilter(date(2026, 9, 1), date(2026, 9, 30))).totals
     assert format_inr(sept.revenue_paise) in page and format_inr(sept.net_profit_paise) in page
-    assert "vs previous period of equal length" in page and 'class=\\"fq-delta' in page  # August data exists → real comparison
-    assert "Expense breakdown" in page and "Monthly profit" in page and "Cash &amp; receivables" in page
+    assert "Revenue received" in page and "Customers owe you" in page and "Lowest cash, next 30 days" in page
+    assert "Money in and out" in page and "Last month" in page  # the chosen period, under the revenue figure
+    assert 'class=\\"fq-delta' not in page  # no percentage changes on Home (Home.dc.html shows the figures only)
 
     at = AppTest.from_function(_home_with_data, args=(PeriodName.ALL,), default_timeout=30)
     at.run()
-    assert 'class=\\"fq-delta' not in html(at)  # no previous period for "all dates" → no invented % change
+    assert "All dates" in html(at)
 
 
 def _page(page_name: str, seed: str) -> None:
@@ -140,12 +140,14 @@ def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_
     page = text(at)
     assert "Verified answer" in page
     assert "AI written" not in page and "As of " in page  # the period it covers, first
-    assert len(at.chat_message) == 2
+    assert "fq-user-bubble" in page and "Review my outstanding invoices." in page  # the question, then the answer card
+    assert "Written by ForQen from your records. Nothing was sent to the AI." in page
 
 
 def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_figures():
     at = run("home", "statement")
-    at.chat_input[0].set_value("Tell me everything about my cash and invoices").run()  # asked on Home…
+    at.text_input(key="fq_home_question").input("Tell me everything about my cash and invoices")
+    next(b for b in at.button if b.label == "Ask").click().run()  # asked on Home…
     assert not at.exception
     page = text(at)
     assert "Verified figures" in page and "no AI was used" in page  # …answered on the Assistant page
@@ -155,7 +157,7 @@ def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_fi
 def test_document_review_from_the_home_attachment_and_import():
     at = run("documents", "inbox")
     page = text(at)
-    assert r"What Forqen found in stmt\.csv" in page  # the file name is shown as plain text (markdown-escaped)
+    assert r"What ForQen found in stmt\.csv" in page  # the file name is shown as plain text (markdown-escaped)
     assert at.selectbox[0].value.value == "bank_statement"
     assert any(m.label == "Records found" and m.value == "9" for m in at.metric)
     assert "Balances reconcile" in page
@@ -194,7 +196,11 @@ def _home_sales(business_id: str, user_id: str, drop_sales_view: bool) -> None:
     if drop_sales_view:
         ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] - {Permission.SALES_VIEW}
     try:
-        home.render(services, services.access.open_business(services.auth.sign_in(user_id), business_id))
+        ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
+        home.render(services, ctx)
+        import streamlit as st
+
+        st.session_state["prompts"] = home.ordered_prompts(services, ctx)  # every question this person may ask
     finally:
         ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | {Permission.SALES_VIEW}
 
@@ -216,9 +222,9 @@ def test_sales_prompts_only_with_sales_data_and_permission(business, user, drop,
     at = AppTest.from_function(_home_sales, args=(business, user, drop), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    labels = [b.label for b in at.button]
-    assert all(p in labels for p in SUGGESTED_PROMPTS)  # the Finance prompts are always there
-    assert all((p in labels) is shown for p in SALES_PROMPTS)
+    labels = at.session_state["prompts"]
+    assert all(str(p) in labels for p in SUGGESTED_PROMPTS)  # the Finance prompts, with Finance access
+    assert all((str(p) in labels) is shown for p in SALES_PROMPTS)
 
 
 def _home_inventory(business_id: str, user_id: str, drop: str) -> None:
@@ -239,7 +245,11 @@ def _home_inventory(business_id: str, user_id: str, drop: str) -> None:
     removed = {Permission(drop)} if drop else set()
     ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] - removed
     try:
-        home.render(services, services.access.open_business(services.auth.sign_in(user_id), business_id))
+        ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
+        home.render(services, ctx)
+        import streamlit as st
+
+        st.session_state["prompts"] = home.ordered_prompts(services, ctx)  # every question this person may ask
     finally:
         ROLE_PERMISSIONS[Role.VIEWER] = ROLE_PERMISSIONS[Role.VIEWER] | removed
 
@@ -262,9 +272,9 @@ def test_inventory_prompts_only_with_inventory_data_and_permission(business, use
     at = AppTest.from_function(_home_inventory, args=(business, user, drop), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    labels = [b.label for b in at.button]
-    assert all((p in labels) is inventory for p in INVENTORY_PROMPTS)
-    assert (STOCK_LOSS_PROMPT in labels) is loss
+    labels = at.session_state["prompts"]
+    assert all((str(p) in labels) is inventory for p in INVENTORY_PROMPTS)
+    assert (str(STOCK_LOSS_PROMPT) in labels) is loss
 
 
 def _fallback_answer() -> None:

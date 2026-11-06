@@ -1,4 +1,4 @@
-"""Sales template answers: common Sales questions answered by Forqen from fixed tool calls, without AI.
+"""Sales template answers: common Sales questions answered by ForQen from fixed tool calls, without AI.
 
 Figures are inserted only exactly as the tools display them; the assistant core still runs the grounding check on
 every answer written here (forqen/assistant/core/templates.py). Sales booked is always called Sales booked: it
@@ -169,7 +169,7 @@ TOPICS = (
     (r"\bwhatsapp\b", 3), (r"\bdelivery\b", 3), (r"\bcounter\b", 3), (r"\bweek(?:day|end)s?\b", 3), (r"\bbusiest\b|\bbusy\b", 3),
     (r"\bstopped (?:buying|ordering)\b|\blapsed\b", 3), (r"\baverage order value\b|\baov\b", 3), (r"\bquantit(?:y|ies)\b", 3),
     (r"\bbooked\b", 3), (r"\bbest[- ]?sellers?\b", 3),
-    (r"\bsales\b", 3),  # in Forqen "sales" means Sales booked; for Finance it is only a shared word
+    (r"\bsales\b", 3),  # in ForQen "sales" means Sales booked; for Finance it is only a shared word
     (r"\bcustomers?\b", 1), (r"\bsale\b", 1), (r"\bbuy(?:s|ing)?\b", 1),
 )  # fmt: skip
 

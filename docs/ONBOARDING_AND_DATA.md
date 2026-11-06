@@ -105,4 +105,4 @@ Plain words for a small business owner, built from `privacy_facts`, which reads 
   what is sent; paid tier: not used to improve Google's products);
 - that nothing else leaves the computer (the Inter font is bundled since Phase 4.5);
 - the owner's controls and backups;
-- that Forqen is a management view, not accounting or GST compliance.
+- that ForQen is a management view, not accounting or GST compliance.

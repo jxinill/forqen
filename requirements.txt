@@ -13,3 +13,9 @@ pypdf>=5,<7
 reportlab==4.4.10
 # Text shaping for Hindi and Gujarati PDFs: joined letters and vowel signs. Apache 2.0.
 uharfbuzz==0.57.0
+# Sign in with Google: the token exchange and the ID token check. Already installed with google-genai; listed because
+# ForQen now uses them directly (forqen/services/google_sign_in.py).
+# Pinned to the versions already installed.
+httpx==0.28.1
+google-auth==2.61.0
+requests==2.34.2

@@ -1,4 +1,4 @@
-"""Sample businesses: a separate business, owned by the user, filled with synthetic demo data to explore Forqen.
+"""Sample businesses: a separate business, owned by the user, filled with synthetic demo data to explore ForQen.
 
 A sample business is created on its own (never inside a real business), named "Sample: …", flagged as a sample, and
 shown as one on every page. Sample data can never be added to a real business (forqen/demo/loader.py refuses), and a

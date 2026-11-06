@@ -15,6 +15,9 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
+from ...design.charts import mode
+from ...design.tokens import FONTS, MODES
+
 from forqen.demo.loader import load_demo, remove_demo
 
 from forqen.app_factory import AppServices
@@ -180,11 +183,12 @@ def share_file_button(data: bytes, file_name: str, mime: str, label: str = lt("f
     """A button that opens the phone's share sheet with the file (Web Share API). Where the browser cannot share files
     (most desktop browsers), it says so and the user downloads instead."""
     encoded = base64.b64encode(data).decode()
+    t = MODES[mode()]  # the frame is its own page: it gets the token values, not the page's CSS variables
     name, kind = json.dumps(file_name), json.dumps(mime)
     components.html(f"""
 <style>html, body {{ margin: 0; padding: 0; background: transparent; }}</style>
-<button id="share" style="font:14px 'Inter','Noto Sans Devanagari','Noto Sans Gujarati',sans-serif;height:40px;padding:0 14px;border-radius:8px;border:1px solid #4338CA;background:#1B1D3F;color:#E0E7FF;cursor:pointer">
-{escape(str(label))}</button><span id="msg" style="font:12px sans-serif;color:#9CA3AF;margin-left:8px"></span>
+<button id="share" style="font:700 14px {FONTS['en']};min-height:44px;padding:0 16px;border-radius:14px;border:1px solid {t['border']};background:{t['surface-solid']};color:{t['ink']};cursor:pointer">
+{escape(str(label))}</button><span id="msg" style="font:12px {FONTS['en']};color:{t['muted']};margin-left:8px"></span>
 <script>
 document.getElementById("share").onclick = async () => {{
   const bytes = Uint8Array.from(atob("{encoded}"), c => c.charCodeAt(0));

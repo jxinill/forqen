@@ -786,7 +786,7 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
     (
         19,
         (  # Invoicing (Finance): the business's invoice details and logo, customers' billing details, invoices and
-            # quotations made in Forqen with their lines, and gap-free number series per financial year. An issued invoice
+            # quotations made in ForQen with their lines, and gap-free number series per financial year. An issued invoice
             # also becomes an ordinary Finance invoice (finance_invoices), so receivables work exactly as before.
             "ALTER TABLE businesses ADD COLUMN legal_name TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE businesses ADD COLUMN address TEXT NOT NULL DEFAULT ''",
@@ -1215,7 +1215,7 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
                 status TEXT NOT NULL,
                 reason TEXT NOT NULL DEFAULT '',
                 amount_paise INTEGER NOT NULL,  -- what Tally says now
-                imported_paise INTEGER,  -- what Forqen imported
+                imported_paise INTEGER,  -- what ForQen imported
                 file_sha TEXT NOT NULL DEFAULT '',
                 ref_names TEXT NOT NULL DEFAULT '[]',  -- what Tally's bill wise entries call it
                 taxable_paise INTEGER,
@@ -1314,6 +1314,23 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
         (  # Printed documents in a language: payslips by the staff member's (blank: the business's), invoices and quotations their own.
             "ALTER TABLE admin_staff ADD COLUMN language TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE finance_billing_docs ADD COLUMN language TEXT NOT NULL DEFAULT 'en'",
+        ),
+    ),
+    (
+        32,
+        (  # Each person's appearance (light, dark, or follow the device), and Google sign-in identities linked to accounts.
+            "ALTER TABLE users ADD COLUMN appearance TEXT NOT NULL DEFAULT 'light'",
+            """
+            CREATE TABLE user_identities (
+                provider TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                email TEXT NOT NULL,
+                linked_at TEXT NOT NULL,
+                PRIMARY KEY (provider, subject)
+            )
+            """,
+            "CREATE INDEX user_identities_user ON user_identities (user_id)",
         ),
     ),
 )
@@ -1490,7 +1507,7 @@ class SQLiteDatabase(Database):
         """Copy the database to `backup_dir` if it has data and migrations are pending. Returns the copy's path.
 
         Afterwards the backup folder is rotated (forqen/data/backups.py: the last 7 days and 4 weeks with a backup, or
-        `keep`); files other than Forqen's own backup copies are never touched."""
+        `keep`); files other than ForQen's own backup copies are never touched."""
         current, latest = self.schema_version(), MIGRATIONS[-1][0]
         if current == 0 or current >= latest or not self._has_data():
             return None

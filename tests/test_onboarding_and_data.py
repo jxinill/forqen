@@ -2,7 +2,7 @@
 the Getting started checklist, sample businesses kept apart from real ones, export, complete deletion, leaving a
 business, deleting an account, the Privacy page and Settings.
 
-Everything runs against a temporary database with demo mode off, the way real users run Forqen.
+Everything runs against a temporary database with demo mode off, the way real users run ForQen.
 """
 
 from __future__ import annotations
@@ -122,6 +122,11 @@ def open_page(at: AppTest, url_path: str) -> AppTest:
     return run(at)
 
 
+def bubbles(at: AppTest) -> int:
+    """How many questions the Assistant page shows (each is a bubble, then its answer card)."""
+    return sum(getattr(h.proto, "body", "").count('class="fq-user-bubble"') for h in at.get("html"))
+
+
 def text(at: AppTest) -> str:
     parts = [m.value for m in at.markdown] + [c.value for c in at.caption] + [e.value for e in at.error] + [i.value for i in at.info]
     parts += [str(getattr(h, "proto", "")) for h in at.get("html")]
@@ -129,7 +134,7 @@ def text(at: AppTest) -> str:
 
 
 def import_examples(ctx) -> None:
-    """Import Forqen's own example files (transactions and sales) into a business, as an owner would."""
+    """Import ForQen's own example files (transactions and sales) into a business, as an owner would."""
     from forqen.modules.finance import importer as fin
     from forqen.modules.sales import importer as sal
 
@@ -671,13 +676,17 @@ def test_the_privacy_page_matches_the_configuration():
 
     assert AIProviderName.GEMINI.label == "Google Gemini"  # the name the page uses for the Gemini tier statement
     gemini_on = PrivacyFacts("Google Gemini", True, True, False, "db", "docs", True)
-    text_on = "\n".join(b for _, b in sections(gemini_on, "Ravi Traders"))
+    from forqen.frontend.pages.privacy import google_section
+
+    every = sections(gemini_on, "Ravi Traders")
+    assert google_section() in every  # the Sign in with Google section, which names Google as the sign-in provider...
+    text_on = "\n".join(b for section in every if section != google_section() for b in section[1:])  # ...and nothing else may
     assert "AI explanations are **on**" in text_on and "free tier" in text_on and "paid tier" in text_on
     from forqen.frontend.pages.privacy import provider_sentence
 
     sentence = provider_sentence(gemini_on)
     assert "third-party processor" in sentence and "people at Google may read it" in sentence and "paid tier" in sentence
-    assert "Forqen will use the paid tier before it is used with real customers' data" in sentence
+    assert "ForQen will use the paid tier before it is used with real customers' data" in sentence
     assert sum(text_on.count(w) for w in ("Google", "Gemini")) == sum(sentence.count(w) for w in ("Google", "Gemini"))  # only there
     assert "Google Fonts" not in text_on and "contacts no other website" in text_on  # the font is bundled (Phase 4.5)
     gemini_off = PrivacyFacts("Google Gemini", True, False, True, "db", "docs", True)
@@ -693,7 +702,7 @@ def test_the_privacy_page_follows_the_business_choice_live():
     facts = privacy_facts(services(), ctx_for(owner.token))
     assert facts.ai_on and facts.names_shared
     page = text(open_page(run(token=owner.token), "privacy"))
-    assert "What Forqen stores" in page and "not a legal agreement" in page
+    assert "What ForQen stores" in page and "not a legal agreement" in page
 
 
 def test_streamlit_usage_statistics_are_off_as_the_privacy_page_says():
@@ -803,21 +812,22 @@ def test_the_assistant_page_suggests_answers_and_starts_over():
     import_examples(ctx_for(owner.token))
     at = open_page(run(token=owner.token), "assistant")
     page = text(at)
-    assert "Try asking" in page and not at.chat_message
+    assert "How can I help, Ravi?" in page and not bubbles(at)  # the empty state (Assistant.dc.html)
     assert "New conversation" not in [b.label for b in at.button]  # nothing to clear yet
     at.chat_input[0].set_value("How much cash do I have?").run()
-    assert not at.exception and len(at.chat_message) == 2
+    assert not at.exception and bubbles(at) == 1
     assert "Verified answer" in text(at) and "Show the numbers" in [e.label for e in at.expander]
     next(b for b in at.button if b.label == "New conversation").click()
     run(at)
-    assert not at.chat_message and "Try asking" in text(at)
+    assert not bubbles(at) and "How can I help, Ravi?" in text(at)
 
 
 def test_a_question_asked_on_home_is_answered_on_the_assistant_page():
     owner = sign_up()
     import_examples(ctx_for(owner.token))
     at = run(token=owner.token)
-    at.chat_input[0].set_value("Who owes me money?").run()
-    at = run(at) if not at.chat_message else at  # the switch to the Assistant page takes one more run in the test harness
+    at.text_input(key="fq_home_question").input("Who owes me money?")
+    next(b for b in at.button if b.label == "Ask").click().run()  # the Assistant card on Home
+    at = run(at) if not bubbles(at) else at  # the switch to the Assistant page takes one more run here
     assert not at.exception
-    assert len(at.chat_message) == 2 and "Assistant" in text(at)
+    assert bubbles(at) == 1 and "Who owes me money?" in text(at)

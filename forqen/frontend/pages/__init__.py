@@ -16,7 +16,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from forqen.app_factory import AppServices
-from forqen.errors import ForqenError, PermissionDeniedError
+from forqen.errors import DatabaseError, ForqenError, PermissionDeniedError
 from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
 from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
@@ -84,14 +84,59 @@ def guarded(services: AppServices, render: Callable[[], None]) -> None:
             render()
     except PermissionDeniedError as exc:
         st.warning(exc.user_message, icon=":material/lock:")
+    except DatabaseError:  # not something the person can fix: "Something went wrong", the details only in the log
+        logger.exception("The database failed while rendering a page")
+        from ..state import switch_to
+        from .error_page import render as error_page
+
+        error_page("error", on_home=lambda: switch_to("home"), on_retry=st.rerun)
     except ForqenError as exc:
         st.error(exc.user_message, icon=":material/error:")
     except Exception as exc:  # Last-resort handler; st.rerun/st.stop use BaseException and pass through.
         logger.exception("Unhandled error while rendering a page")
-        st.error(tr("nav.something_unexpected_went_wrong_on_this"), icon=":material/error:")
+        from ..state import switch_to
+        from .error_page import render as error_page
+
+        error_page("error", on_home=lambda: switch_to("home"), on_retry=st.rerun)  # "Something went wrong", no details
         if services.settings.shows_error_details:  # development only: never a traceback or a file path for users
             with st.expander(tr("nav.developer_details")):
                 st.exception(exc)
+
+
+def requested_path() -> str:
+    """The page address typed or opened in the browser for this run ("" for the app's root, or when the run comes from
+    inside the app: a page link, a button, a rerun, which name their page and never land on "Page not found")."""
+    from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+    ctx = get_script_run_ctx()
+    if ctx is None or ctx.pages_manager.intended_page_script_hash:
+        return ""
+    return (ctx.pages_manager.intended_page_name or "").strip("/")
+
+
+def is_unknown_address(known: set[str]) -> bool:
+    """True when the browser asked for a page the app does not have (shown as "Page not found")."""
+    path = requested_path()
+    return bool(path) and path not in known
+
+
+def not_found_page(known: set[str], render: Callable[[], None]) -> st.Page | None:
+    """A hidden page at the unknown address the browser asked for, showing "Page not found". Registering the address
+    keeps it in the address bar and stops Streamlit from sending its own notice and jumping to the main page."""
+    import re
+
+    path = requested_path()
+    if not path or path in known or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", path):
+        return None
+    return st.Page(render, title=tr("error_page.not_found_title"), icon=":material/explore_off:", url_path=path, visibility="hidden")
+
+
+def not_found(home: str = "home", assistant: str | None = "assistant") -> None:
+    """The "Page not found" page, with Go to Home and (when signed in) Ask the assistant."""
+    from ..state import switch_to
+    from .error_page import render as error_page
+
+    error_page("not_found", on_home=lambda: switch_to(home), on_assistant=(lambda: switch_to(assistant)) if assistant else None)
 
 
 def known_page_paths() -> tuple[str, ...]:

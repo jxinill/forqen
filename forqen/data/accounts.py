@@ -94,6 +94,29 @@ class AccountRepository:
         with self._db.transaction() as conn:
             conn.execute("UPDATE users SET language = ? WHERE id = ?", (language, user_id))
 
+    # ------------------------------------------------------------------ identities from other sign-in providers (Google)
+
+    def identity_user(self, provider: str, subject: str) -> str | None:
+        """The ForQen user linked to this provider's account (Google's "sub"), if any."""
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?", (provider, subject)).fetchone()
+        return row["user_id"] if row else None
+
+    def add_identity(self, provider: str, subject: str, user_id: str, email: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("INSERT INTO user_identities (provider, subject, user_id, email, linked_at) VALUES (?, ?, ?, ?, ?)",
+                         (provider, subject, user_id, email.lower(), utc_now()))  # fmt: skip
+
+    def identities_of(self, user_id: str) -> list[tuple[str, str]]:
+        """(provider, email) for every sign-in provider linked to this user."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT provider, email FROM user_identities WHERE user_id = ? ORDER BY provider", (user_id,)).fetchall()
+        return [(r["provider"], r["email"]) for r in rows]
+
+    def set_appearance(self, user_id: str, appearance: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE users SET appearance = ? WHERE id = ?", (appearance, user_id))
+
     def set_display_name(self, user_id: str, display_name: str) -> None:
         with self._db.transaction() as conn:
             conn.execute("UPDATE users SET display_name = ? WHERE id = ?", (display_name, user_id))
@@ -253,7 +276,7 @@ _INVITE_SELECT = (
 
 
 def _credentials(row: sqlite3.Row) -> Credentials:
-    return Credentials(User(row["id"], row["email"], row["display_name"], row["language"]), row["password_hash"],
+    return Credentials(User(row["id"], row["email"], row["display_name"], row["language"], row["appearance"]), row["password_hash"],
                        bool(row["must_change_password"]), row["failed_logins"], row["first_failed_at"], row["locked_until"])  # fmt: skip
 
 

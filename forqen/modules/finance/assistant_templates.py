@@ -1,4 +1,4 @@
-"""Finance template answers: common Finance questions answered by Forqen from fixed tool calls, without AI.
+"""Finance template answers: common Finance questions answered by ForQen from fixed tool calls, without AI.
 
 Each intent names the tools it needs and writes plain sentences that insert figures only exactly as the tools display
 them. The assistant core matches questions to these intents conservatively and still runs the grounding check on

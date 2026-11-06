@@ -184,7 +184,7 @@ def test_prompts_combine_modules_when_several_are_registered(registry, finance):
     assert "- Finance AI:" in planner and "- Stock (test): Stock levels" in planner
     assert "- Stock counts are units, not rupees." in planner
     answer = assistant.answer_prompt((ToolResult("stock.get_stock_levels", "Stock levels"),))
-    assert "Forqen's business assistant" in answer
+    assert "ForQen's business assistant" in answer
     assert "6. Revenue is not cash received" in answer and "7. Stock value is not revenue." in answer and "8. Be concise" in answer
 
 
@@ -201,4 +201,4 @@ def test_a_module_not_in_every_prompt_appears_only_when_its_tools_are_offered_or
 def test_ai_answer_with_a_namespaced_unknown_tool_is_an_error_result(assistant, seeded):
     provider = ScriptedProvider([AIReply(tool_calls=(ToolCall("finance__drop_tables", {}),)), AIReply("ok")])
     answer = assistant(provider).answer(seeded, "Drop my tables")
-    assert answer.mode is AnswerMode.AI and answer.results[0].error == "Forqen has no tool called finance__drop_tables."
+    assert answer.mode is AnswerMode.AI and answer.results[0].error == "ForQen has no tool called finance__drop_tables."

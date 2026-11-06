@@ -49,7 +49,7 @@
 },
 "account.create_your_forqen_account": {
 "status": "to review",
-"text": "તમારું Forqen અકાઉન્ટ બનાવો"
+"text": "તમારું ForQen અકાઉન્ટ બનાવો"
 },
 "account.current_password": {
 "status": "to review",
@@ -137,7 +137,7 @@
 },
 "account.sign_in_to_forqen": {
 "status": "to review",
-"text": "Forqenમાં સાઇન ઇન કરો"
+"text": "ForQenમાં સાઇન ઇન કરો"
 },
 "account.sign_in_to_open_that_page": {
 "status": "to review",
@@ -149,7 +149,7 @@
 },
 "account.start_your_own_business_on_forqen": {
 "status": "to review",
-"text": "Forqen પર તમારો બિઝનેસ શરૂ કરો, અથવા ઇન્વાઇટ કોડથી કોઈ બિઝનેસમાં જોડાઓ."
+"text": "ForQen પર તમારો બિઝનેસ શરૂ કરો, અથવા ઇન્વાઇટ કોડથી કોઈ બિઝનેસમાં જોડાઓ."
 },
 "account.state": {
 "status": "to review",
@@ -173,7 +173,7 @@
 },
 "account.welcome_to_forqen": {
 "status": "to review",
-"text": "Forqenમાં તમારું સ્વાગત છે."
+"text": "ForQenમાં તમારું સ્વાગત છે."
 },
 "account.workspace": {
 "status": "to review",
@@ -433,7 +433,7 @@
 },
 "admin.assistant_templates.reminders_are_shown_only_in_forqen": {
 "status": "to review",
-"text": "રિમાઇન્ડર ફક્ત Forqenમાં દેખાય છે; કોઈ મેસેજ કે ઈમેલ જતો નથી."
+"text": "રિમાઇન્ડર ફક્ત ForQenમાં દેખાય છે; કોઈ મેસેજ કે ઈમેલ જતો નથી."
 },
 "admin.assistant_templates.tasks_due_today": {
 "status": "to review",
@@ -541,7 +541,7 @@
 },
 "admin.common.reminders_appear_only_in_forqen_here": {
 "status": "to review",
-"text": "રિમાઇન્ડર ફક્ત Forqenમાં દેખાય છે (અહીં અને Homeના “આજે ડ્યૂ”માં). Forqen કોઈ મેસેજ, ઈમેલ કે નોટિફિકેશન મોકલતું નથી."
+"text": "રિમાઇન્ડર ફક્ત ForQenમાં દેખાય છે (અહીં અને Homeના “આજે ડ્યૂ”માં). ForQen કોઈ મેસેજ, ઈમેલ કે નોટિફિકેશન મોકલતું નથી."
 },
 "admin.common.the_staff_tasks_and_reminders_here": {
 "status": "to review",
@@ -885,7 +885,7 @@
 },
 "admin.payroll.forqen_does_not_calculate_pf_esi": {
 "status": "to review",
-"text": "Forqen PF, ESI, પ્રોફેશનલ ટેક્સ કે TDS ગણતું નથી, અને લઘુતમ વેતન તપાસતું નથી. કપાત જાતે ઉમેરો અને તમારા CA સાથે નક્કી કરો."
+"text": "ForQen PF, ESI, પ્રોફેશનલ ટેક્સ કે TDS ગણતું નથી, અને લઘુતમ વેતન તપાસતું નથી. કપાત જાતે ઉમેરો અને તમારા CA સાથે નક્કી કરો."
 },
 "admin.payroll.friday": {
 "status": "to review",
@@ -1109,7 +1109,7 @@
 },
 "admin.payroll.reason_stays_in_forqen_never_sent": {
 "status": "to review",
-"text": "કારણ (Forqenમાં જ રહેશે, AI ને ક્યારેય જતું નથી)"
+"text": "કારણ (ForQenમાં જ રહેશે, AI ને ક્યારેય જતું નથી)"
 },
 "admin.payroll.record_an_advance": {
 "status": "to review",
@@ -1221,7 +1221,7 @@
 },
 "admin.payroll.these_salary_transactions_match_what_is": {
 "status": "to review",
-"text": "આ પગારના વ્યવહાર બાકી રકમ સાથે મળે છે. એકને જોડો, અથવા કહો કે આ બીજું કંઈક છે. Forqen જાતે ક્યારેય જોડતું નથી."
+"text": "આ પગારના વ્યવહાર બાકી રકમ સાથે મળે છે. એકને જોડો, અથવા કહો કે આ બીજું કંઈક છે. ForQen જાતે ક્યારેય જોડતું નથી."
 },
 "admin.payroll.this_adds_an_expense_in_finance": {
 "status": "to review",
@@ -1265,7 +1265,7 @@
 },
 "admin.payroll.whatsapp_opens_with_the_message_filled": {
 "status": "to review",
-"text": "WhatsApp મેસેજ ભરેલો ખૂલે છે; કોન્ટેક્ટ તમે પસંદ કરો અને સેલરી સ્લિપ જોડો. Forqen કંઈ મોકલતું નથી."
+"text": "WhatsApp મેસેજ ભરેલો ખૂલે છે; કોન્ટેક્ટ તમે પસંદ કરો અને સેલરી સ્લિપ જોડો. ForQen કંઈ મોકલતું નથી."
 },
 "admin.payroll.who": {
 "status": "to review",
@@ -1749,7 +1749,7 @@
 },
 "admin.staff.link_this_person_to_their_forqen": {
 "status": "to review",
-"text": "આ વ્યક્તિને તેમના Forqen સાઇન ઇન સાથે જોડો, જેથી તેમનાં કામ તેમના નામે દેખાય."
+"text": "આ વ્યક્તિને તેમના ForQen સાઇન ઇન સાથે જોડો, જેથી તેમનાં કામ તેમના નામે દેખાય."
 },
 "admin.staff.name": {
 "status": "to review",
@@ -1821,7 +1821,7 @@
 },
 "admin.staff.the_people_who_work_in_your": {
 "status": "to review",
-"text": "તમારા બિઝનેસમાં કામ કરતા લોકો. એમાંથી મોટા ભાગના Forqenમાં ક્યારેય સાઇન ઇન નહીં કરે."
+"text": "તમારા બિઝનેસમાં કામ કરતા લોકો. એમાંથી મોટા ભાગના ForQenમાં ક્યારેય સાઇન ઇન નહીં કરે."
 },
 "admin.staff.the_staff_directory": {
 "status": "to review",
@@ -2061,7 +2061,7 @@
 },
 "alerts.alerts_are_shown_here_in_forqen": {
 "status": "to review",
-"text": "અલર્ટ ફક્ત અહીં Forqenમાં દેખાય છે. Forqen તેને ઈમેલ, SMS, WhatsApp કે નોટિફિકેશનથી મોકલતું નથી."
+"text": "અલર્ટ ફક્ત અહીં ForQenમાં દેખાય છે. ForQen તેને ઈમેલ, SMS, WhatsApp કે નોટિફિકેશનથી મોકલતું નથી."
 },
 "alerts.blue_badge_for_your_information": {
 "status": "to review",
@@ -2081,11 +2081,11 @@
 },
 "alerts.forqen": {
 "status": "to review",
-"text": "Forqen"
+"text": "ForQen"
 },
 "alerts.forqen_checks_your_records_with_these": {
 "status": "to review",
-"text": "Forqen આ નિયમોથી તમારા રેકોર્ડ તપાસે છે અને Home અને અલર્ટ પેજ પર બતાવે છે કે શેના પર ધ્યાન આપવું."
+"text": "ForQen આ નિયમોથી તમારા રેકોર્ડ તપાસે છે અને Home અને અલર્ટ પેજ પર બતાવે છે કે શેના પર ધ્યાન આપવું."
 },
 "alerts.gray_resolved": {
 "status": "to review",
@@ -2125,7 +2125,7 @@
 },
 "alerts.nothing_needs_your_attention_right_now": {
 "status": "to review",
-"text": "હાલ કોઈ બાબત પર ધ્યાન આપવાની જરૂર નથી. દરેક પેજ ખોલવાથી Forqen તમારા રેકોર્ડ તપાસે છે."
+"text": "હાલ કોઈ બાબત પર ધ્યાન આપવાની જરૂર નથી. દરેક પેજ ખોલવાથી ForQen તમારા રેકોર્ડ તપાસે છે."
 },
 "alerts.orange_badge_important": {
 "status": "to review",
@@ -2187,6 +2187,38 @@
 "status": "to review",
 "text": "તમે હજી કોઈ બિઝનેસના મેમ્બર નથી."
 },
+"appearance.appearance": {
+"status": "to review",
+"text": "દેખાવ"
+},
+"appearance.dark": {
+"status": "to review",
+"text": "ઘેરો"
+},
+"appearance.dark_mode": {
+"status": "to review",
+"text": "ઘેરો દેખાવ"
+},
+"appearance.help": {
+"status": "to review",
+"text": "તેજ પ્રકાશવાળી દુકાનમાં હળવો દેખાવ સાફ દેખાય છે. રાત્રે ઘેરો દેખાવ આંખોને આરામ આપે છે. દરેક પેજ પર તમારા માટે સેવ રહે છે."
+},
+"appearance.light": {
+"status": "to review",
+"text": "હળવો"
+},
+"appearance.light_mode": {
+"status": "to review",
+"text": "હળવો દેખાવ"
+},
+"appearance.switch_help": {
+"status": "to review",
+"text": "હળવા અને ઘેરા દેખાવ વચ્ચે બદલો. સેટિંગ → એકાઉન્ટમાં ‘મારા ડિવાઇસ જેવો’ પણ છે."
+},
+"appearance.system": {
+"status": "to review",
+"text": "મારા ડિવાઇસ જેવો"
+},
 "assistant.ai_and_privacy_settings": {
 "status": "to review",
 "text": "AI અને પ્રાઇવસી સેટિંગ"
@@ -2213,7 +2245,7 @@
 },
 "assistant.alerts_plugin.forqen_s_alert_rules_checked_against": {
 "status": "to review",
-"text": "Forqenના અલર્ટ નિયમો, તમારા રેકોર્ડ પર તપાસેલા"
+"text": "ForQenના અલર્ટ નિયમો, તમારા રેકોર્ડ પર તપાસેલા"
 },
 "assistant.alerts_plugin.names_replaced_with_labels": {
 "status": "to review",
@@ -2225,7 +2257,7 @@
 },
 "assistant.alerts_plugin.nothing_needs_your_attention_none_of": {
 "status": "to review",
-"text": "{when}, ધ્યાન આપવા જેવું કંઈ નથી: Forqenના અલર્ટ નિયમોને તમારા રેકોર્ડમાં કંઈ મળ્યું નથી."
+"text": "{when}, ધ્યાન આપવા જેવું કંઈ નથી: ForQenના અલર્ટ નિયમોને તમારા રેકોર્ડમાં કંઈ મળ્યું નથી."
 },
 "assistant.alerts_plugin.other_alert_on_the_alerts_page": {
 "status": "to review",
@@ -2251,9 +2283,21 @@
 "status": "to review",
 "text": "શેના પર ધ્યાન આપવું"
 },
+"assistant.answers_come_from_your_records": {
+"status": "to review",
+"text": "જવાબ તમારા પોતાના રેકોર્ડમાંથી આવે છે."
+},
+"assistant.ask_a_follow_up": {
+"status": "to review",
+"text": "આગળ પૂછો"
+},
 "assistant.ask_about_your_business_answers_come": {
 "status": "to review",
 "text": "તમારા બિઝનેસ વિશે પૂછો. જવાબ તમારા પોતાના ચકાસેલા રેકોર્ડમાંથી આવે છે."
+},
+"assistant.ask_about_your_money_sales_stock_staff": {
+"status": "to review",
+"text": "તમારા પૈસા, વેચાણ, સ્ટોક કે સ્ટાફ વિશે પૂછો"
 },
 "assistant.ask_about_your_revenue_expenses_sales": {
 "status": "to review",
@@ -2381,11 +2425,11 @@
 },
 "assistant.forqen": {
 "status": "to review",
-"text": "Forqen"
+"text": "ForQen"
 },
 "assistant.forqen_reviews_one_document_at_a": {
 "status": "to review",
-"text": "Forqen એક વારમાં એક દસ્તાવેજ જુએ છે. પહેલી ફાઇલ ખોલી."
+"text": "ForQen એક વારમાં એક દસ્તાવેજ જુએ છે. પહેલી ફાઇલ ખોલી."
 },
 "assistant.from_your_records": {
 "status": "to review",
@@ -2402,6 +2446,70 @@
 "assistant.helpful": {
 "status": "to review",
 "text": "કામનું"
+},
+"assistant.hint_best_products": {
+"status": "to review",
+"text": "બુક થયેલા વેચાણ પ્રમાણે"
+},
+"assistant.hint_busiest_days": {
+"status": "to review",
+"text": "અઠવાડિયાના દિવસ પ્રમાણે વેચાણ"
+},
+"assistant.hint_dead_stock": {
+"status": "to review",
+"text": "હમણાં ન વેચાયેલો સ્ટોક"
+},
+"assistant.hint_due_today": {
+"status": "to review",
+"text": "કામ અને રિમાઇન્ડર"
+},
+"assistant.hint_loss": {
+"status": "to review",
+"text": "ગણતરી વચ્ચે ઘટેલો સ્ટોક"
+},
+"assistant.hint_outstanding": {
+"status": "to review",
+"text": "ચૂકવણી વગરના ઇન્વોઇસ, સૌથી જૂના પહેલા"
+},
+"assistant.hint_performance": {
+"status": "to review",
+"text": "નફો, માર્જિન અને અલગ દેખાતા મહિના"
+},
+"assistant.hint_reminders": {
+"status": "to review",
+"text": "આવતા દિવસોના રિમાઇન્ડર"
+},
+"assistant.hint_revenue_expenses": {
+"status": "to review",
+"text": "પૈસા ક્યાંથી આવ્યા અને ક્યાં ગયા"
+},
+"assistant.hint_running_low": {
+"status": "to review",
+"text": "રીઓર્ડર લેવલ પર કે તેનાથી નીચેનો માલ"
+},
+"assistant.hint_sales_vs_revenue": {
+"status": "to review",
+"text": "બુક થયેલું વેચાણ સામે મળેલા પૈસા"
+},
+"assistant.hint_stock_worth": {
+"status": "to review",
+"text": "ખર્ચ પર અંદાજિત સ્ટોક"
+},
+"assistant.hint_stopped_buying": {
+"status": "to review",
+"text": "નિયમિત ગ્રાહકો જેમનો હમણાં કોઈ ઓર્ડર નથી"
+},
+"assistant.hint_tasks_overdue": {
+"status": "to review",
+"text": "તારીખ વીતી ગયેલાં ખુલ્લાં કામ"
+},
+"assistant.hint_unusual": {
+"status": "to review",
+"text": "સામાન્ય કરતાં ઘણી અલગ રકમ"
+},
+"assistant.how_can_i_help": {
+"status": "to review",
+"text": "હું શું મદદ કરું, {name}?"
 },
 "assistant.how_it_is_worked_out": {
 "status": "to review",
@@ -2567,6 +2675,10 @@
 "status": "to review",
 "text": "{value} અઠવાડિયું ({monday})"
 },
+"assistant.question_topics": {
+"status": "to review",
+"text": "સવાલોના વિષય"
+},
 "assistant.questions_are_saved_with_names_hidden": {
 "status": "to review",
 "text": "**સવાલ સેવ થાય છે, નામ છુપાવીને**"
@@ -2607,6 +2719,22 @@
 "status": "to review",
 "text": "આભાર, તમારો અભિપ્રાય સેવ થઈ ગયો."
 },
+"assistant.topic_money": {
+"status": "to review",
+"text": "પૈસા"
+},
+"assistant.topic_sales": {
+"status": "to review",
+"text": "વેચાણ"
+},
+"assistant.topic_stock": {
+"status": "to review",
+"text": "સ્ટોક"
+},
+"assistant.topic_team": {
+"status": "to review",
+"text": "સ્ટાફ અને કામ"
+},
 "assistant.try_asking": {
 "status": "to review",
 "text": "**આ પૂછી જુઓ**"
@@ -2631,9 +2759,17 @@
 "status": "to review",
 "text": "ચકાસેલા આંકડા, AI નો જવાબ ચકાસી શકાયો નહીં"
 },
+"assistant.was_this_helpful": {
+"status": "to review",
+"text": "આ કામ આવ્યું?"
+},
 "assistant.what_went_wrong": {
 "status": "to review",
 "text": "શું ખોટું થયું?"
+},
+"assistant.written_from_your_records_nothing_sent": {
+"status": "to review",
+"text": "ForQen એ તમારા રેકોર્ડમાંથી લખ્યું. AI ને કંઈ મોકલ્યું નથી."
 },
 "assistant.you_are_not_a_member_of": {
 "status": "to review",
@@ -2901,7 +3037,7 @@
 },
 "data_control.backup_copies_of_the_database_in": {
 "status": "to review",
-"text": "ડેટાબેસની બેકઅપ કોપી (Forqen ચલાવતા કમ્પ્યુટરના data/backups ફોલ્ડરમાં) માં કાઢેલો ડેટા ત્યાં સુધી રહી શકે જ્યાં સુધી તે નીકળે નહીં. દરેક બેકઅપ વખતે જૂની કોપી નીકળે છે, ફક્ત છેલ્લા {keep_daily} દિવસ અને જે છેલ્લા {keep_weekly} અઠવાડિયામાં બેકઅપ છે તેની સૌથી નવી કોપી રહે છે, એટલે જ્યાં સુધી બેકઅપ બનતા રહે, કાઢેલો ડેટા છેલ્લા બેકઅપ પછી આશરે {keep_weekly} અઠવાડિયા સુધી રહે છે. હાથે બનાવેલી કોપી બનાવનાર કાઢે નહીં ત્યાં સુધી રહે છે."
+"text": "ડેટાબેસની બેકઅપ કોપી (ForQen ચલાવતા કમ્પ્યુટરના data/backups ફોલ્ડરમાં) માં કાઢેલો ડેટા ત્યાં સુધી રહી શકે જ્યાં સુધી તે નીકળે નહીં. દરેક બેકઅપ વખતે જૂની કોપી નીકળે છે, ફક્ત છેલ્લા {keep_daily} દિવસ અને જે છેલ્લા {keep_weekly} અઠવાડિયામાં બેકઅપ છે તેની સૌથી નવી કોપી રહે છે, એટલે જ્યાં સુધી બેકઅપ બનતા રહે, કાઢેલો ડેટા છેલ્લા બેકઅપ પછી આશરે {keep_weekly} અઠવાડિયા સુધી રહે છે. હાથે બનાવેલી કોપી બનાવનાર કાઢે નહીં ત્યાં સુધી રહે છે."
 },
 "data_control.bank_lines_you_said_were_not": {
 "status": "to review",
@@ -2989,7 +3125,7 @@
 },
 "data_control.forqen_export_of": {
 "status": "to review",
-"text": "{name} નું Forqen એક્સપોર્ટ"
+"text": "{name} નું ForQen એક્સપોર્ટ"
 },
 "data_control.how_monthly_salary_is_prorated_and": {
 "status": "to review",
@@ -3009,7 +3145,7 @@
 },
 "data_control.invoices_and_quotations_made_in_forqen": {
 "status": "to review",
-"text": "Forqenમાં બનેલાં ઇન્વોઇસ અને ક્વોટેશન (નંબર, ગ્રાહકની માહિતી, ટોટલ, સ્થિતિ)."
+"text": "ForQenમાં બનેલાં ઇન્વોઇસ અને ક્વોટેશન (નંબર, ગ્રાહકની માહિતી, ટોટલ, સ્થિતિ)."
 },
 "data_control.invoices_issued_to_customers": {
 "status": "to review",
@@ -3129,7 +3265,7 @@
 },
 "data_control.the_lines_of_each_invoice_and": {
 "status": "to review",
-"text": "Forqenમાં બનેલાં દરેક ઇન્વોઇસ અને ક્વોટેશનની લાઇનો."
+"text": "ForQenમાં બનેલાં દરેક ઇન્વોઇસ અને ક્વોટેશનની લાઇનો."
 },
 "data_control.type": {
 "status": "to review",
@@ -3149,7 +3285,7 @@
 },
 "data_control.which_forqen_records_each_tally_voucher": {
 "status": "to review",
-"text": "દરેક Tally વાઉચર કયા Forqen રેકોર્ડ બન્યું."
+"text": "દરેક Tally વાઉચર કયા ForQen રેકોર્ડ બન્યું."
 },
 "data_control.who_has_access_by_user_id": {
 "status": "to review",
@@ -3399,9 +3535,53 @@
 "status": "to review",
 "text": "UTC"
 },
+"error_page.ask_assistant": {
+"status": "to review",
+"text": "આસિસ્ટન્ટને પૂછો"
+},
+"error_page.error_code": {
+"status": "to review",
+"text": "ભૂલ"
+},
+"error_page.error_note": {
+"status": "to review",
+"text": "વારંવાર થાય તો સમય નોંધીને અમને જણાવો."
+},
+"error_page.error_sub": {
+"status": "to review",
+"text": "ભૂલ અમારી બાજુથી છે, તમારી નહીં. તમારા રેકોર્ડમાં કંઈ બદલાયું નથી."
+},
+"error_page.error_title": {
+"status": "to review",
+"text": "કંઈક ગરબડ થઈ."
+},
+"error_page.go_home": {
+"status": "to review",
+"text": "હોમ પર જાઓ"
+},
+"error_page.not_found_code": {
+"status": "to review",
+"text": "404"
+},
+"error_page.not_found_note": {
+"status": "to review",
+"text": "સરનામું જાતે ટાઇપ કર્યું હતું? એકવાર તપાસી લો."
+},
+"error_page.not_found_sub": {
+"status": "to review",
+"text": "આ પેજ નથી અથવા બીજે ખસેડાયું છે. તમારા બધા રેકોર્ડ પોતાની જગ્યાએ સુરક્ષિત છે."
+},
+"error_page.not_found_title": {
+"status": "to review",
+"text": "પેજ મળ્યું નહીં."
+},
+"error_page.try_again": {
+"status": "to review",
+"text": "ફરી પ્રયત્ન કરો"
+},
 "errors.forqen_is_not_configured_correctly": {
 "status": "to review",
-"text": "Forqen બરાબર સેટ નથી."
+"text": "ForQen બરાબર સેટ નથી."
 },
 "errors.some_of_the_values_entered_are": {
 "status": "to review",
@@ -3829,23 +4009,23 @@
 },
 "finance.assistant_templates.forqen_checked_transactions_and_flagged_as": {
 "status": "to review",
-"text": "{when}, Forqen એ {checked} વ્યવહાર તપાસ્યા અને {UNUSUAL} જોવા જેવા ચિહ્નિત કર્યા:"
+"text": "{when}, ForQen એ {checked} વ્યવહાર તપાસ્યા અને {UNUSUAL} જોવા જેવા ચિહ્નિત કર્યા:"
 },
 "finance.assistant_templates.forqen_checked_transactions_and_none_looks": {
 "status": "to review",
-"text": "{when}, Forqen એ {checked} વ્યવહાર તપાસ્યા અને તેના નિયમો પ્રમાણે કોઈ અસામાન્ય લાગ્યો નથી."
+"text": "{when}, ForQen એ {checked} વ્યવહાર તપાસ્યા અને તેના નિયમો પ્રમાણે કોઈ અસામાન્ય લાગ્યો નથી."
 },
 "finance.assistant_templates.forqen_doesn_t_know_your_bank": {
 "status": "to review",
-"text": "Forqen ને હજી તમારું બેંક બેલેન્સ ખબર નથી: જોવા માટે બેંક સ્ટેટમેન્ટ અપલોડ કરો (દસ્તાવેજો અને ઇમ્પોર્ટ)."
+"text": "ForQen ને હજી તમારું બેંક બેલેન્સ ખબર નથી: જોવા માટે બેંક સ્ટેટમેન્ટ અપલોડ કરો (દસ્તાવેજો અને ઇમ્પોર્ટ)."
 },
 "finance.assistant_templates.forqen_has_no_transactions_for_this": {
 "status": "to review",
-"text": "{when}, Forqenમાં આ બિઝનેસનો હજી કોઈ વ્યવહાર નથી, અને {invoices} ઇન્વોઇસ છે. શરૂ કરવા તમારા વ્યવહારની ફાઇલ ઇમ્પોર્ટ કરો."
+"text": "{when}, ForQenમાં આ બિઝનેસનો હજી કોઈ વ્યવહાર નથી, અને {invoices} ઇન્વોઇસ છે. શરૂ કરવા તમારા વ્યવહારની ફાઇલ ઇમ્પોર્ટ કરો."
 },
 "finance.assistant_templates.forqen_has_transactions_from_and_invoices": {
 "status": "to review",
-"text": "{when}, Forqenમાં આ બિઝનેસના {span} ના {transactions} વ્યવહાર અને {invoices} ઇન્વોઇસ છે."
+"text": "{when}, ForQenમાં આ બિઝનેસના {span} ના {transactions} વ્યવહાર અને {invoices} ઇન્વોઇસ છે."
 },
 "finance.assistant_templates.from_still_due_days_overdue": {
 "status": "to review",
@@ -3993,15 +4173,15 @@
 },
 "finance.assistant_templates.there_are_no_invoices_in_forqen": {
 "status": "to review",
-"text": "{when}, Forqenમાં હજી કોઈ ઇન્વોઇસ નથી, એટલે કોઈને ફોલો-અપ કરવાનું નથી."
+"text": "{when}, ForQenમાં હજી કોઈ ઇન્વોઇસ નથી, એટલે કોઈને ફોલો-અપ કરવાનું નથી."
 },
 "finance.assistant_templates.there_are_no_invoices_in_forqen_2": {
 "status": "to review",
-"text": "{when}, Forqenમાં હજી કોઈ ઇન્વોઇસ નથી, એટલે પેમેન્ટની હિસ્ટ્રી નથી."
+"text": "{when}, ForQenમાં હજી કોઈ ઇન્વોઇસ નથી, એટલે પેમેન્ટની હિસ્ટ્રી નથી."
 },
 "finance.assistant_templates.there_are_no_supplier_bills_in": {
 "status": "to review",
-"text": "{when}, Forqenમાં હજી કોઈ સપ્લાયર બિલ નથી."
+"text": "{when}, ForQenમાં હજી કોઈ સપ્લાયર બિલ નથી."
 },
 "finance.assistant_templates.there_is_no_cash_forecast_yet": {
 "status": "to review",
@@ -4049,7 +4229,7 @@
 },
 "finance.assistant_templates.you_have_not_made_any_quotations": {
 "status": "to review",
-"text": "{when}, તમે Forqenમાં હજી કોઈ ક્વોટેશન બનાવ્યું નથી."
+"text": "{when}, તમે ForQenમાં હજી કોઈ ક્વોટેશન બનાવ્યું નથી."
 },
 "finance.assistant_templates.you_invoiced_on_invoice_of_it": {
 "status": "to review",
@@ -4097,7 +4277,7 @@
 },
 "finance.assistant_templates.your_latest_uploaded_bank_statement_shows": {
 "status": "to review",
-"text": "તમારા છેલ્લા અપલોડ બેંક સ્ટેટમેન્ટ{value} માં બેલેન્સ {balance} છે. Forqen તમારું બેંક ખાતું સીધું જોતું નથી, એટલે તે સ્ટેટમેન્ટ પછીનાં પેમેન્ટ એમાં નથી."
+"text": "તમારા છેલ્લા અપલોડ બેંક સ્ટેટમેન્ટ{value} માં બેલેન્સ {balance} છે. ForQen તમારું બેંક ખાતું સીધું જોતું નથી, એટલે તે સ્ટેટમેન્ટ પછીનાં પેમેન્ટ એમાં નથી."
 },
 "finance.assistant_templates.your_projected_bank_and_cash_balance": {
 "status": "to review",
@@ -4105,7 +4285,7 @@
 },
 "finance.assistant_templates.your_records_can_go_into_a": {
 "status": "to review",
-"text": "{when}, તમારા રેકોર્ડ CA પેકમાં જઈ શકે છે: નીચેની લિંકથી CA પેક પેજ ખોલીને તમારા અકાઉન્ટન્ટ માટે વર્કબુક અને PDF કવર ડાઉનલોડ કરો. Forqen ફાઇલો ફક્ત ડાઉનલોડ કરતી વખતે બનાવે છે, આ ચેટમાં ક્યારેય નહીં."
+"text": "{when}, તમારા રેકોર્ડ CA પેકમાં જઈ શકે છે: નીચેની લિંકથી CA પેક પેજ ખોલીને તમારા અકાઉન્ટન્ટ માટે વર્કબુક અને PDF કવર ડાઉનલોડ કરો. ForQen ફાઇલો ફક્ત ડાઉનલોડ કરતી વખતે બનાવે છે, આ ચેટમાં ક્યારેય નહીં."
 },
 "finance.assistant_templates.your_records_have_no_transactions_so": {
 "status": "to review",
@@ -4153,7 +4333,7 @@
 },
 "finance.bill_importer.category_is_not_one_of_forqen": {
 "status": "to review",
-"text": "કેટેગરી “{value}” Forqenની નથી: Other માં સેવ થયું."
+"text": "કેટેગરી “{value}” ForQenની નથી: Other માં સેવ થયું."
 },
 "finance.bill_importer.choose_a_column_for": {
 "status": "to review",
@@ -4265,7 +4445,7 @@
 },
 "finance.billing.forqen_calculates_tax_for_your_convenience": {
 "status": "to review",
-"text": "ટેક્સ તમારી સગવડ માટે Forqen ગણે છે. કૃપા કરી તમારા CA સાથે નક્કી કરો. સરકારની ઈ-ઇન્વોઇસ ટર્નઓવર મર્યાદાથી ઉપરના બિઝનેસે ઇન્વોઇસ સરકારી ઈ-ઇન્વોઇસ પોર્ટલથી બનાવવાં પડે છે."
+"text": "ટેક્સ તમારી સગવડ માટે ForQen ગણે છે. કૃપા કરી તમારા CA સાથે નક્કી કરો. સરકારની ઈ-ઇન્વોઇસ ટર્નઓવર મર્યાદાથી ઉપરના બિઝનેસે ઇન્વોઇસ સરકારી ઈ-ઇન્વોઇસ પોર્ટલથી બનાવવાં પડે છે."
 },
 "finance.billing.igst_other_state": {
 "status": "to review",
@@ -5313,7 +5493,7 @@
 },
 "finance.ca_pack.made_in_forqen": {
 "status": "to review",
-"text": "Forqenમાં બનેલું"
+"text": "ForQenમાં બનેલું"
 },
 "finance.ca_pack.may_pay_review_it_on_the": {
 "status": "to review",
@@ -5385,7 +5565,7 @@
 },
 "finance.ca_pack.prepared_by_forqen_from_your_records": {
 "status": "to review",
-"text": "Forqen એ તમારા રેકોર્ડમાંથી તમારા CA ને જોવા માટે બનાવ્યું. આ GST રિટર્ન કે ઑડિટ થયેલો હિસાબ નથી."
+"text": "ForQen એ તમારા રેકોર્ડમાંથી તમારા CA ને જોવા માટે બનાવ્યું. આ GST રિટર્ન કે ઑડિટ થયેલો હિસાબ નથી."
 },
 "finance.ca_pack.purchase_register": {
 "status": "to review",
@@ -5829,7 +6009,7 @@
 },
 "finance.collections.reminder_opened_in_whatsapp_on_forqen": {
 "status": "to review",
-"text": "**રિમાઇન્ડર {followup_date} ના રોજ WhatsAppમાં ખૂલ્યું.** Forqen જોઈ શકતું નથી કે મોકલાયું કે નહીં."
+"text": "**રિમાઇન્ડર {followup_date} ના રોજ WhatsAppમાં ખૂલ્યું.** ForQen જોઈ શકતું નથી કે મોકલાયું કે નહીં."
 },
 "finance.collections.save": {
 "status": "to review",
@@ -5893,7 +6073,7 @@
 },
 "finance.common.a_management_overview_calculated_from_the": {
 "status": "to review",
-"text": "તમારા ઇમ્પોર્ટ રેકોર્ડમાંથી નીકળેલો મેનેજમેન્ટ સાર. આ ઔપચારિક અકાઉન્ટિંગ સ્ટેટમેન્ટ નથી, અને Forqen GST કે બીજા ટેક્સનું પાલન તપાસતું નથી. આંકડા તમારા અકાઉન્ટન્ટ સાથે નક્કી કરો."
+"text": "તમારા ઇમ્પોર્ટ રેકોર્ડમાંથી નીકળેલો મેનેજમેન્ટ સાર. આ ઔપચારિક અકાઉન્ટિંગ સ્ટેટમેન્ટ નથી, અને ForQen GST કે બીજા ટેક્સનું પાલન તપાસતું નથી. આંકડા તમારા અકાઉન્ટન્ટ સાથે નક્કી કરો."
 },
 "finance.common.adds_12_months_of_synthetic_finance": {
 "status": "to review",
@@ -6025,7 +6205,7 @@
 },
 "finance.common.these_transactions_name_one_of_your": {
 "status": "to review",
-"text": "આ વ્યવહારમાં તમારા કોઈ {what} નું નામ છે, બાકી રકમથી વધુ નહીં. Forqen જાતે ક્યારેય જોડતું નથી."
+"text": "આ વ્યવહારમાં તમારા કોઈ {what} નું નામ છે, બાકી રકમથી વધુ નહીં. ForQen જાતે ક્યારેય જોડતું નથી."
 },
 "finance.common.this_deletes_every_demo_data_record": {
 "status": "to review",
@@ -6053,7 +6233,7 @@
 },
 "finance.documents.2_what_forqen_found_in": {
 "status": "to review",
-"text": "**2 · {file_name} માં Forqen ને શું મળ્યું**"
+"text": "**2 · {file_name} માં ForQen ને શું મળ્યું**"
 },
 "finance.documents.3_reported_figures": {
 "status": "to review",
@@ -6065,11 +6245,11 @@
 },
 "finance.documents.ai_help_is_not_available_in": {
 "status": "to review",
-"text": "Forqenની આ કોપીમાં AI મદદ નથી, એટલે Forqenનું પોતાનું રીડર વપરાય છે."
+"text": "ForQenની આ કોપીમાં AI મદદ નથી, એટલે ForQenનું પોતાનું રીડર વપરાય છે."
 },
 "finance.documents.ai_is_switched_off_for_this": {
 "status": "to review",
-"text": "આ બિઝનેસ માટે AI બંધ છે, એટલે દસ્તાવેજો કોઈ AI સેવાને ક્યારેય જતા નથી; Forqenનું પોતાનું પાર્સર ચાલે છે. Owner સેટિંગમાં AI ચાલુ કરી શકે છે."
+"text": "આ બિઝનેસ માટે AI બંધ છે, એટલે દસ્તાવેજો કોઈ AI સેવાને ક્યારેય જતા નથી; ForQenનું પોતાનું પાર્સર ચાલે છે. Owner સેટિંગમાં AI ચાલુ કરી શકે છે."
 },
 "finance.documents.ai_only_suggests_every_ai_value": {
 "status": "to review",
@@ -6229,7 +6409,7 @@
 },
 "finance.documents.csv_excel_xlsx_or_text_based": {
 "status": "to review",
-"text": "CSV, Excel (.xlsx) કે ટેક્સ્ટવાળી PDF, 10 MB સુધી. સ્કેન PDF માટે OCR જોઈએ, જે હજી નથી. ફાઇલ આ જ કમ્પ્યુટર પર વંચાય છે અને ઇમ્પોર્ટ કરવાથી જ (ખાનગી રીતે, Forqenના લોકલ ડેટા ફોલ્ડરમાં) રખાય છે."
+"text": "CSV, Excel (.xlsx) કે ટેક્સ્ટવાળી PDF, 10 MB સુધી. સ્કેન PDF માટે OCR જોઈએ, જે હજી નથી. ફાઇલ આ જ કમ્પ્યુટર પર વંચાય છે અને ઇમ્પોર્ટ કરવાથી જ (ખાનગી રીતે, ForQenના લોકલ ડેટા ફોલ્ડરમાં) રખાય છે."
 },
 "finance.documents.currency": {
 "status": "to review",
@@ -6257,7 +6437,7 @@
 },
 "finance.documents.detected_automatically_change_it_if_forqen": {
 "status": "to review",
-"text": "જાતે ઓળખ્યું. Forqen ખોટું હોય તો બદલો."
+"text": "જાતે ઓળખ્યું. ForQen ખોટું હોય તો બદલો."
 },
 "finance.documents.document": {
 "status": "to review",
@@ -6433,7 +6613,7 @@
 },
 "finance.documents.original_files_are_kept_privately_in": {
 "status": "to review",
-"text": "મૂળ ફાઇલો આ જ કમ્પ્યુટરના Forqen લોકલ ડેટા ફોલ્ડરમાં ખાનગી રીતે રહે છે, કન્ટેન્ટ હેશના નામથી."
+"text": "મૂળ ફાઇલો આ જ કમ્પ્યુટરના ForQen લોકલ ડેટા ફોલ્ડરમાં ખાનગી રીતે રહે છે, કન્ટેન્ટ હેશના નામથી."
 },
 "finance.documents.our_ai_provider": {
 "status": "to review",
@@ -6621,7 +6801,7 @@
 },
 "finance.documents.review.same_date_amount_and_direction_as": {
 "status": "to review",
-"text": "Forqenમાં પહેલેથી રહેલા વ્યવહાર (“{match}”) જેવી તારીખ, રકમ અને દિશા. તે બીજા સ્રોતથી નોંધાયેલા એ જ પૈસા હોઈ શકે."
+"text": "ForQenમાં પહેલેથી રહેલા વ્યવહાર (“{match}”) જેવી તારીખ, રકમ અને દિશા. તે બીજા સ્રોતથી નોંધાયેલા એ જ પૈસા હોઈ શકે."
 },
 "finance.documents.review.several_currencies": {
 "status": "to review",
@@ -6641,11 +6821,11 @@
 },
 "finance.documents.review.this_document_is_in_forqen_records": {
 "status": "to review",
-"text": "આ દસ્તાવેજ {what} માં છે. Forqenના રેકોર્ડ INR માં છે અને Forqen કરન્સી બદલતું નથી, એટલે ઇમ્પોર્ટથી કરન્સી ભળી જશે."
+"text": "આ દસ્તાવેજ {what} માં છે. ForQenના રેકોર્ડ INR માં છે અને ForQen કરન્સી બદલતું નથી, એટલે ઇમ્પોર્ટથી કરન્સી ભળી જશે."
 },
 "finance.documents.review.this_row_is_in_forqen_records": {
 "status": "to review",
-"text": "આ હાર {currency} માં છે. Forqenના રેકોર્ડ INR માં છે અને કરન્સી બદલાતી નથી."
+"text": "આ હાર {currency} માં છે. ForQenના રેકોર્ડ INR માં છે અને કરન્સી બદલાતી નથી."
 },
 "finance.documents.review.type_stated_in_the_document": {
 "status": "to review",
@@ -6717,11 +6897,11 @@
 },
 "finance.documents.service.the_ai_returned_data_forqen_could": {
 "status": "to review",
-"text": "AI નો ડેટા Forqen વાંચી શક્યું નહીં. ફરી પ્રયાસ કરો કે CSV/Excel એક્સપોર્ટ અપલોડ કરો."
+"text": "AI નો ડેટા ForQen વાંચી શક્યું નહીં. ફરી પ્રયાસ કરો કે CSV/Excel એક્સપોર્ટ અપલોડ કરો."
 },
 "finance.documents.service.the_ai_returned_suggestions_forqen_could": {
 "status": "to review",
-"text": "AI નાં સૂચનો Forqen વાંચી શક્યું નહીં. ફરી પ્રયાસ કરો."
+"text": "AI નાં સૂચનો ForQen વાંચી શક્યું નહીં. ફરી પ્રયાસ કરો."
 },
 "finance.documents.service.the_file_changed_after_it_was": {
 "status": "to review",
@@ -6797,7 +6977,7 @@
 },
 "finance.documents.upload_bank_statements_and_financial_reports": {
 "status": "to review",
-"text": "બેંક સ્ટેટમેન્ટ અને ફાઇનાન્સ રિપોર્ટ અપલોડ કરો. Forqen દસ્તાવેજ ઓળખે છે, રેકોર્ડ કાઢે અને તપાસે છે — શું ઉમેરાશે, તે તમે મંજૂર કરો છો."
+"text": "બેંક સ્ટેટમેન્ટ અને ફાઇનાન્સ રિપોર્ટ અપલોડ કરો. ForQen દસ્તાવેજ ઓળખે છે, રેકોર્ડ કાઢે અને તપાસે છે — શું ઉમેરાશે, તે તમે મંજૂર કરો છો."
 },
 "finance.documents.uploaded": {
 "status": "to review",
@@ -6937,7 +7117,7 @@
 },
 "finance.forecast.anything_not_yet_recorded_in_forqen": {
 "status": "to review",
-"text": "જે હજી Forqenમાં નોંધાયું નથી"
+"text": "જે હજી ForQenમાં નોંધાયું નથી"
 },
 "finance.forecast.as_of": {
 "status": "to review",
@@ -7101,7 +7281,7 @@
 },
 "finance.forecast.forqen_does_not_know_how_much": {
 "status": "to review",
-"text": "Forqen ને ખબર નથી કે આજે તમારી પાસે કેટલા પૈસા છે, અને તે શૂન્ય માનતું નથી. આજનું બેંક અને કેશ બેલેન્સ નાખો, અથવા એવું બેંક સ્ટેટમેન્ટ ઇમ્પોર્ટ કરો જેનાં બેલેન્સ મળતાં હોય."
+"text": "ForQen ને ખબર નથી કે આજે તમારી પાસે કેટલા પૈસા છે, અને તે શૂન્ય માનતું નથી. આજનું બેંક અને કેશ બેલેન્સ નાખો, અથવા એવું બેંક સ્ટેટમેન્ટ ઇમ્પોર્ટ કરો જેનાં બેલેન્સ મળતાં હોય."
 },
 "finance.forecast.give_the_payment_a_name_for": {
 "status": "to review",
@@ -7581,7 +7761,7 @@
 },
 "finance.import_page.each_value_needs_a_forqen_transaction": {
 "status": "to review",
-"text": "દરેક મૂલ્ય માટે Forqenનો વ્યવહાર પ્રકાર જોઈએ, કારણ કે તેનાથી નક્કી થાય છે કે હાર આવક, ખર્ચ કે કંઈ નહીં ગણાય. Credit કે Debit જેવા શબ્દો ફક્ત પૈસાની દિશા બતાવે છે, એટલે તેના માટે જાતે પસંદ કરો."
+"text": "દરેક મૂલ્ય માટે ForQenનો વ્યવહાર પ્રકાર જોઈએ, કારણ કે તેનાથી નક્કી થાય છે કે હાર આવક, ખર્ચ કે કંઈ નહીં ગણાય. Credit કે Debit જેવા શબ્દો ફક્ત પૈસાની દિશા બતાવે છે, એટલે તેના માટે જાતે પસંદ કરો."
 },
 "finance.import_page.edit_any_cell_to_correct_it": {
 "status": "to review",
@@ -7597,7 +7777,7 @@
 },
 "finance.import_page.files_are_read_in_memory_and": {
 "status": "to review",
-"text": "ફાઇલો મેમરીમાં વંચાય છે, રખાતી નથી. ફક્ત ઇમ્પોર્ટ કરેલી હાર આ કમ્પ્યુટરના Forqen ડેટાબેસમાં સેવ થાય છે."
+"text": "ફાઇલો મેમરીમાં વંચાય છે, રખાતી નથી. ફક્ત ઇમ્પોર્ટ કરેલી હાર આ કમ્પ્યુટરના ForQen ડેટાબેસમાં સેવ થાય છે."
 },
 "finance.import_page.import": {
 "status": "to review",
@@ -7709,11 +7889,11 @@
 },
 "finance.import_page.tell_forqen_which_column_holds_each": {
 "status": "to review",
-"text": "Forqen ને જણાવો કે કઈ માહિતી કઈ કૉલમમાં છે. * વાળાં ફીલ્ડ જરૂરી છે."
+"text": "ForQen ને જણાવો કે કઈ માહિતી કઈ કૉલમમાં છે. * વાળાં ફીલ્ડ જરૂરી છે."
 },
 "finance.import_page.the_column_headings_forqen_recognises_with": {
 "status": "to review",
-"text": "Forqen ઓળખે એવાં કૉલમ નામ, EXAMPLE લખેલી ત્રણ હાર સાથે જેને તમારી સાથે બદલો."
+"text": "ForQen ઓળખે એવાં કૉલમ નામ, EXAMPLE લખેલી ત્રણ હાર સાથે જેને તમારી સાથે બદલો."
 },
 "finance.import_page.tick_this_if_your_file_shows": {
 "status": "to review",
@@ -7861,7 +8041,7 @@
 },
 "finance.importer.optional_links_an_income_row_to": {
 "status": "to review",
-"text": "ઇચ્છો તો. Income હારને તમારા કોઈ Forqen ઇન્વોઇસ સાથે પેમેન્ટ તરીકે જોડે છે."
+"text": "ઇચ્છો તો. Income હારને તમારા કોઈ ForQen ઇન્વોઇસ સાથે પેમેન્ટ તરીકે જોડે છે."
 },
 "finance.importer.paid_or_pending_blank_means_not": {
 "status": "to review",
@@ -7945,7 +8125,7 @@
 },
 "finance.insights.discuss_these_insights_with_forqen_ai": {
 "status": "to review",
-"text": "આ ઇનસાઇટ પર Forqen AI સાથે વાત કરો"
+"text": "આ ઇનસાઇટ પર ForQen AI સાથે વાત કરો"
 },
 "finance.insights.each_observation_shows_the_comparison_behind": {
 "status": "to review",
@@ -9853,7 +10033,7 @@
 },
 "finance.metrics.catalog.uses_figures_you_enter_when_forqen": {
 "status": "to review",
-"text": "તમે નાખેલા આંકડા લે છે. Forqenનું Inventory AI મોડ્યુલ બને ત્યારે આ કેલ્ક્યુલેટર આઇટમ પ્રમાણે સ્ટોક રેકોર્ડ લઈ શકશે."
+"text": "તમે નાખેલા આંકડા લે છે. ForQenનું Inventory AI મોડ્યુલ બને ત્યારે આ કેલ્ક્યુલેટર આઇટમ પ્રમાણે સ્ટોક રેકોર્ડ લઈ શકશે."
 },
 "finance.metrics.catalog.value_of_slow_moving_stock_at": {
 "status": "to review",
@@ -10273,7 +10453,7 @@
 },
 "finance.metrics.sources.your_imported_records_are_in_but": {
 "status": "to review",
-"text": "તમારા ઇમ્પોર્ટ રેકોર્ડ {RECORDS_CURRENCY} માં છે, પણ કેલ્ક્યુલેટરની કરન્સી {currency} છે. ઇમ્પોર્ટ રેકોર્ડ માટે કરન્સી {RECORDS_CURRENCY} કરો, અથવા મૂલ્ય હાથે નાખો. Forqen કરન્સી બદલતું નથી."
+"text": "તમારા ઇમ્પોર્ટ રેકોર્ડ {RECORDS_CURRENCY} માં છે, પણ કેલ્ક્યુલેટરની કરન્સી {currency} છે. ઇમ્પોર્ટ રેકોર્ડ માટે કરન્સી {RECORDS_CURRENCY} કરો, અથવા મૂલ્ય હાથે નાખો. ForQen કરન્સી બદલતું નથી."
 },
 "finance.metrics_center": {
 "status": "to review",
@@ -10481,7 +10661,7 @@
 },
 "finance.metrics_center.payables_across_expense_s_marked_pending": {
 "status": "to review",
-"text": "ચૂકવણી: {period_label} માં Pending માર્ક {pending_count} ખર્ચ પર {pending_expenses}. Forqen હજી સપ્લાયર બિલ ટ્રેક કરતું નથી, એટલે આ ફક્ત Pending ઇમ્પોર્ટ ખર્ચ છે."
+"text": "ચૂકવણી: {period_label} માં Pending માર્ક {pending_count} ખર્ચ પર {pending_expenses}. ForQen હજી સપ્લાયર બિલ ટ્રેક કરતું નથી, એટલે આ ફક્ત Pending ઇમ્પોર્ટ ખર્ચ છે."
 },
 "finance.metrics_center.period": {
 "status": "to review",
@@ -10597,7 +10777,7 @@
 },
 "finance.metrics_center.used_to_label_money_values_forqen": {
 "status": "to review",
-"text": "રકમ પર લેબલ માટે. Forqen કરન્સી બદલતું નથી."
+"text": "રકમ પર લેબલ માટે. ForQen કરન્સી બદલતું નથી."
 },
 "finance.metrics_center.value": {
 "status": "to review",
@@ -10645,7 +10825,7 @@
 },
 "finance.metrics_center.your_imported_records_are_in_inr": {
 "status": "to review",
-"text": "તમારા ઇમ્પોર્ટ રેકોર્ડ INR માં છે, પણ કેલ્ક્યુલેટરની કરન્સી {currency} છે. Forqen કરન્સી બદલતું નથી, એટલે ઇમ્પોર્ટ મૂલ્ય લીધાં નથી. વાપરવા INR કરો."
+"text": "તમારા ઇમ્પોર્ટ રેકોર્ડ INR માં છે, પણ કેલ્ક્યુલેટરની કરન્સી {currency} છે. ForQen કરન્સી બદલતું નથી, એટલે ઇમ્પોર્ટ મૂલ્ય લીધાં નથી. વાપરવા INR કરો."
 },
 "finance.models.adds_to_expenses": {
 "status": "to review",
@@ -11301,7 +11481,7 @@
 },
 "finance.service.this_invoice_was_made_in_forqen": {
 "status": "to review",
-"text": "આ ઇન્વોઇસ Forqenમાં બન્યું છે: અહીં બદલી કે કાઢી ન શકાય. ઇન્વોઇસ બનાવો પેજ પર કેન્સલ કરો (નંબર રહેશે)."
+"text": "આ ઇન્વોઇસ ForQenમાં બન્યું છે: અહીં બદલી કે કાઢી ન શકાય. ઇન્વોઇસ બનાવો પેજ પર કેન્સલ કરો (નંબર રહેશે)."
 },
 "finance.service.tick_save_it_anyway_if_this": {
 "status": "to review",
@@ -11341,7 +11521,7 @@
 },
 "finance.tally.parser.this_file_has_more_elements_or": {
 "status": "to review",
-"text": "આ ફાઇલમાં Forqenની મર્યાદાથી વધુ એલિમેન્ટ કે ઊંડાણ છે. ટૂંકી તારીખ મર્યાદા એક્સપોર્ટ કરો."
+"text": "આ ફાઇલમાં ForQenની મર્યાદાથી વધુ એલિમેન્ટ કે ઊંડાણ છે. ટૂંકી તારીખ મર્યાદા એક્સપોર્ટ કરો."
 },
 "finance.tally.parser.this_file_is_empty": {
 "status": "to review",
@@ -11365,15 +11545,15 @@
 },
 "finance.tally.plan.an_advance_or_a_bill_with": {
 "status": "to review",
-"text": "એડવાન્સ કે નામ વગરનું બિલ બનતું નથી: Forqenમાં પતાવવા યાદીમાં છે."
+"text": "એડવાન્સ કે નામ વગરનું બિલ બનતું નથી: ForQenમાં પતાવવા યાદીમાં છે."
 },
 "finance.tally.plan.bill_from_is_already_in_forqen": {
 "status": "to review",
-"text": "{party} નું બિલ {number} પહેલેથી Forqenમાં છે, અને આ વાઉચરમાંથી આવ્યું નથી."
+"text": "{party} નું બિલ {number} પહેલેથી ForQenમાં છે, અને આ વાઉચરમાંથી આવ્યું નથી."
 },
 "finance.tally.plan.bill_from_is_already_in_forqen_2": {
 "status": "to review",
-"text": "{ledger_name} નું બિલ {number} પહેલેથી Forqenમાં છે, અને આ બેલેન્સમાંથી આવ્યું નથી."
+"text": "{ledger_name} નું બિલ {number} પહેલેથી ForQenમાં છે, અને આ બેલેન્સમાંથી આવ્યું નથી."
 },
 "finance.tally.plan.cancelled_or_optional_in_tally": {
 "status": "to review",
@@ -11385,15 +11565,15 @@
 },
 "finance.tally.plan.forqen_does_not_know_the_voucher": {
 "status": "to review",
-"text": "Forqen વાઉચર પ્રકાર “{type_name}” જાણતું નથી."
+"text": "ForQen વાઉચર પ્રકાર “{type_name}” જાણતું નથી."
 },
 "finance.tally.plan.invoice_number_is_already_in_forqen": {
 "status": "to review",
-"text": "ઇન્વોઇસ નંબર {number} પહેલેથી Forqenમાં છે, અને આ વાઉચરમાંથી આવ્યો નથી."
+"text": "ઇન્વોઇસ નંબર {number} પહેલેથી ForQenમાં છે, અને આ વાઉચરમાંથી આવ્યો નથી."
 },
 "finance.tally.plan.invoice_number_is_already_in_forqen_2": {
 "status": "to review",
-"text": "ઇન્વોઇસ નંબર {number} પહેલેથી Forqenમાં છે, અને આ બેલેન્સમાંથી આવ્યો નથી."
+"text": "ઇન્વોઇસ નંબર {number} પહેલેથી ForQenમાં છે, અને આ બેલેન્સમાંથી આવ્યો નથી."
 },
 "finance.tally.plan.is_mapped_as_not_as_a": {
 "status": "to review",
@@ -11433,11 +11613,11 @@
 },
 "finance.tally.plan.it_was_imported_before_and_has": {
 "status": "to review",
-"text": "આ પહેલાં ઇમ્પોર્ટ થયું હતું અને Tallyમાં બદલાઈ ગયું છે. Forqen ઇમ્પોર્ટ થયેલું જ રાખે છે."
+"text": "આ પહેલાં ઇમ્પોર્ટ થયું હતું અને Tallyમાં બદલાઈ ગયું છે. ForQen ઇમ્પોર્ટ થયેલું જ રાખે છે."
 },
 "finance.tally.plan.it_was_imported_before_and_its": {
 "status": "to review",
-"text": "આ પહેલાં ઇમ્પોર્ટ થયું હતું અને તેની રકમ Tallyમાં બદલાઈ ગઈ છે. Forqen ઇમ્પોર્ટ થયેલું જ રાખે છે."
+"text": "આ પહેલાં ઇમ્પોર્ટ થયું હતું અને તેની રકમ Tallyમાં બદલાઈ ગઈ છે. ForQen ઇમ્પોર્ટ થયેલું જ રાખે છે."
 },
 "finance.tally.plan.its_amount_is_zero": {
 "status": "to review",
@@ -11517,7 +11697,7 @@
 },
 "finance.tally.service.invoice_made_in_forqen": {
 "status": "to review",
-"text": "Forqenમાં બનેલું ઇન્વોઇસ"
+"text": "ForQenમાં બનેલું ઇન્વોઇસ"
 },
 "finance.tally.service.is_used_by_other_records": {
 "status": "to review",
@@ -11617,7 +11797,7 @@
 },
 "finance.tally_page.everything_runs_inside_forqen_the_file": {
 "status": "to review",
-"text": "બધું Forqenની અંદર ચાલે છે. ઇમ્પોર્ટ કરવાથી ફાઇલ આ બિઝનેસના દસ્તાવેજોમાં રહે છે, અને બિઝનેસ સાથે નીકળે છે. AI સેવાને કંઈ જતું નથી."
+"text": "બધું ForQenની અંદર ચાલે છે. ઇમ્પોર્ટ કરવાથી ફાઇલ આ બિઝનેસના દસ્તાવેજોમાં રહે છે, અને બિઝનેસ સાથે નીકળે છે. AI સેવાને કંઈ જતું નથી."
 },
 "finance.tally_page.export_your_masters_and_your_vouchers": {
 "status": "to review",
@@ -11637,11 +11817,11 @@
 },
 "finance.tally_page.forqen": {
 "status": "to review",
-"text": "Forqen"
+"text": "ForQen"
 },
 "finance.tally_page.forqen_would_create": {
 "status": "to review",
-"text": "Forqen બનાવશે"
+"text": "ForQen બનાવશે"
 },
 "finance.tally_page.how_each_ledger_is_read_change": {
 "status": "to review",
@@ -11737,7 +11917,7 @@
 },
 "finance.tally_page.nothing_imported_from_tally_yet_after": {
 "status": "to review",
-"text": "Tallyમાંથી હજી કંઈ ઇમ્પોર્ટ નથી. ઇમ્પોર્ટ પછી અહીં Tallyના ટોટલ અને Forqenના ટોટલ સાથે દેખાશે."
+"text": "Tallyમાંથી હજી કંઈ ઇમ્પોર્ટ નથી. ઇમ્પોર્ટ પછી અહીં Tallyના ટોટલ અને ForQenના ટોટલ સાથે દેખાશે."
 },
 "finance.tally_page.number": {
 "status": "to review",
@@ -11781,11 +11961,11 @@
 },
 "finance.tally_page.tally_s_totals_and_forqen_s": {
 "status": "to review",
-"text": "Tallyના ટોટલ અને Forqenના ટોટલ દરેક લાઇન પર સરખા છે."
+"text": "Tallyના ટોટલ અને ForQenના ટોટલ દરેક લાઇન પર સરખા છે."
 },
 "finance.tally_page.tally_s_totals_from_the_files": {
 "status": "to review",
-"text": "ફાઇલોમાંથી Tallyના ટોટલ, Forqenમાં હાલ જે છે તેની સાથે, વાઉચર પ્રકાર અને મહિના પ્રમાણે. ફરક હંમેશાં દેખાય છે."
+"text": "ફાઇલોમાંથી Tallyના ટોટલ, ForQenમાં હાલ જે છે તેની સાથે, વાઉચર પ્રકાર અને મહિના પ્રમાણે. ફરક હંમેશાં દેખાય છે."
 },
 "finance.tally_page.tally_xml_export": {
 "status": "to review",
@@ -11837,7 +12017,7 @@
 },
 "finance.tally_page.what_the_file_holds_next_to": {
 "status": "to review",
-"text": "ફાઇલમાં શું છે અને Forqen શું બનાવશે. હજી કંઈ સેવ થયું નથી."
+"text": "ફાઇલમાં શું છે અને ForQen શું બનાવશે. હજી કંઈ સેવ થયું નથી."
 },
 "finance.tally_page.when": {
 "status": "to review",
@@ -12087,6 +12267,46 @@
 "status": "to review",
 "text": "તમારા રેકોર્ડ જેમ ઇમ્પોર્ટ થયા. દરેક ગણતરી આ જ મૂલ્યોથી થાય છે."
 },
+"google.cancel": {
+"status": "to review",
+"text": "રદ કરો"
+},
+"google.cancelled": {
+"status": "to review",
+"text": "Google સાઇન ઇન રદ થયું. ફરી પ્રયત્ન કરી શકો છો, અથવા ઇમેઇલ અને પાસવર્ડથી લૉગ ઇન કરો."
+},
+"google.continue": {
+"status": "to review",
+"text": "Google થી આગળ વધો"
+},
+"google.link": {
+"status": "to review",
+"text": "જોડો અને લૉગ ઇન કરો"
+},
+"google.link_body": {
+"status": "to review",
+"text": "{email} નું ForQen એકાઉન્ટ પહેલેથી છે. Google સાઇન ઇન જોડવા માટે એકવાર તમારો ForQen પાસવર્ડ નાખો. પછી ‘Google થી આગળ વધો’ થી સીધું લૉગ ઇન થશે."
+},
+"google.link_title": {
+"status": "to review",
+"text": "તમારું Google એકાઉન્ટ જોડો"
+},
+"google.linked_as": {
+"status": "to review",
+"text": "Google સાઇન ઇન જોડાયેલું છે: {email}"
+},
+"google.opening": {
+"status": "to review",
+"text": "Google ખૂલી રહ્યું છે…"
+},
+"google.or": {
+"status": "to review",
+"text": "અથવા"
+},
+"google.password": {
+"status": "to review",
+"text": "તમારો ForQen પાસવર્ડ"
+},
 "home.ai_assistant": {
 "status": "to review",
 "text": "AI આસિસ્ટન્ટ"
@@ -12107,6 +12327,10 @@
 "status": "to review",
 "text": "AI ચાલુ"
 },
+"home.alerts": {
+"status": "to review",
+"text": "અલર્ટ"
+},
 "home.all_dates": {
 "status": "to review",
 "text": "બધી તારીખો"
@@ -12123,13 +12347,25 @@
 "status": "to review",
 "text": "મારો ધંધો કેવો ચાલે છે?"
 },
+"home.ask": {
+"status": "to review",
+"text": "પૂછો"
+},
 "home.ask_anything": {
 "status": "to review",
 "text": "કંઈ પણ પૂછો…"
 },
+"home.ask_anything_about_your_business": {
+"status": "to review",
+"text": "તમારા બિઝનેસ વિશે કંઈ પણ પૂછો."
+},
 "home.ask_lead": {
 "status": "to review",
 "text": "આવક, ખર્ચ, ઇન્વોઇસ કે કેશ વિશે પૂછો, કે બેંક સ્ટેટમેન્ટ જોડો. જવાબ તમારા તપાસેલા રેકોર્ડમાંથી બને છે."
+},
+"home.assistant": {
+"status": "to review",
+"text": "આસિસ્ટન્ટ"
 },
 "home.bank_balance": {
 "status": "to review",
@@ -12138,6 +12374,10 @@
 "home.cash_receivables": {
 "status": "to review",
 "text": "કેશ અને લેવાનું બાકી"
+},
+"home.customers_owe_you": {
+"status": "to review",
+"text": "ગ્રાહકો પાસે બાકી"
 },
 "home.dismiss": {
 "status": "to review",
@@ -12175,6 +12415,10 @@
 "status": "to review",
 "text": "ફાઇનાન્સની ઍક્સેસ જોઈએ"
 },
+"home.for_example_who_owes_me_money": {
+"status": "to review",
+"text": "જેમ કે: કયો સ્ટોક ઓછો છે?"
+},
 "home.getting_started": {
 "status": "to review",
 "text": "શરૂઆત"
@@ -12190,6 +12434,10 @@
 "home.good_morning": {
 "status": "to review",
 "text": "ગુડ મોર્નિંગ"
+},
+"home.greeting_name": {
+"status": "to review",
+"text": "{greeting}, {name}."
 },
 "home.hello": {
 "status": "to review",
@@ -12239,9 +12487,29 @@
 "status": "to review",
 "text": "તાજું સ્ટેટમેન્ટ"
 },
+"home.lowest_cash_next_30_days": {
+"status": "to review",
+"text": "આગામી 30 દિવસમાં સૌથી ઓછી રોકડ"
+},
+"home.lowest_on": {
+"status": "to review",
+"text": "{day} ના રોજ · અંદાજ"
+},
 "home.margin": {
 "status": "to review",
 "text": "માર્જિન {pct} · "
+},
+"home.margin_note": {
+"status": "to review",
+"text": "{pct} માર્જિન"
+},
+"home.mark_done": {
+"status": "to review",
+"text": "કામ પૂરું ગણવા ટિક કરો"
+},
+"home.money_in_and_out": {
+"status": "to review",
+"text": "પૈસા આવ્યા અને ગયા"
 },
 "home.money_in_money_out_this_period": {
 "status": "to review",
@@ -12258,6 +12526,18 @@
 "home.more": {
 "status": "to review",
 "text": " · {value} વધુ"
+},
+"home.more_on_the_pages": {
+"status": "to review",
+"text": "{count} વધુ કામ અને રિમાઇન્ડર પેજ પર"
+},
+"home.needs_a_bank_balance": {
+"status": "to review",
+"text": "કેશ ફોરકાસ્ટ પર બેંક બેલેન્સ ઉમેરો"
+},
+"home.needs_attention": {
+"status": "to review",
+"text": "ધ્યાન આપો"
 },
 "home.net_cash_flow": {
 "status": "to review",
@@ -12299,6 +12579,10 @@
 "status": "to review",
 "text": "આ સમયગાળામાં કોઈ વ્યવહાર નથી."
 },
+"home.none_overdue": {
+"status": "to review",
+"text": "કંઈ મોડું નથી"
+},
 "home.not_ready_to_import_yet_look": {
 "status": "to review",
 "text": "હજી ઇમ્પોર્ટ માટે તૈયાર નથી? નકલી રેકોર્ડવાળો અલગ સેમ્પલ બિઝનેસ જુઓ."
@@ -12306,6 +12590,14 @@
 "home.nothing_is_due_today_or_overdue": {
 "status": "to review",
 "text": "આજે કંઈ ડ્યૂ કે મોડું નથી."
+},
+"home.nothing_needs_you_today": {
+"status": "to review",
+"text": "આજે કશા પર તાત્કાલિક ધ્યાન જોઈતું નથી."
+},
+"home.one_thing_needs_you_today": {
+"status": "to review",
+"text": "આજે એક વાત પર તમારું ધ્યાન જોઈએ."
 },
 "home.open": {
 "status": "to review",
@@ -12323,6 +12615,10 @@
 "status": "to review",
 "text": "મોડું"
 },
+"home.overdue_amount": {
+"status": "to review",
+"text": "{amount} મોડું"
+},
 "home.overdue_reminders": {
 "status": "to review",
 "text": "મોડાં રિમાઇન્ડર"
@@ -12338,6 +12634,14 @@
 "home.per_statement": {
 "status": "to review",
 "text": "સ્ટેટમેન્ટમાંથી · {when}"
+},
+"home.period": {
+"status": "to review",
+"text": "સમયગાળો"
+},
+"home.reminder": {
+"status": "to review",
+"text": "રિમાઇન્ડર"
 },
 "home.reminders": {
 "status": "to review",
@@ -12355,6 +12659,10 @@
 "status": "to review",
 "text": "આવક અને ખર્ચ"
 },
+"home.revenue_received": {
+"status": "to review",
+"text": "મળેલી આવક"
+},
 "home.review_my_outstanding_invoices": {
 "status": "to review",
 "text": "બાકી બિલ કયા છે?"
@@ -12371,6 +12679,10 @@
 "status": "to review",
 "text": "વ્યવહાર પેજ પર વર્ણન અને ગ્રાહક/સપ્લાયરનાં નામ શોધે છે."
 },
+"home.see_all": {
+"status": "to review",
+"text": "બધા {count} જુઓ"
+},
 "home.summarised_figures_are_sent_to_the": {
 "status": "to review",
 "text": "આંકડાનો સાર AI ને જાય છે"
@@ -12379,6 +12691,10 @@
 "status": "to review",
 "text": "ફક્ત આંકડાનો સાર AI ને જાય છે · નામ છુપાયેલાં"
 },
+"home.task": {
+"status": "to review",
+"text": "કામ"
+},
 "home.tasks": {
 "status": "to review",
 "text": "કામ"
@@ -12386,6 +12702,10 @@
 "home.tasks_due_today": {
 "status": "to review",
 "text": "આજનાં ડ્યૂ કામ"
+},
+"home.things_need_you_today": {
+"status": "to review",
+"text": "આજે {count} વાતો પર તમારું ધ્યાન જોઈએ."
 },
 "home.this_fy": {
 "status": "to review",
@@ -12470,6 +12790,10 @@
 "home.you_are_not_a_member_of": {
 "status": "to review",
 "text": "તમે કોઈ બિઝનેસના મેમ્બર નથી. Owner પાસે ઇન્વાઇટ માગો."
+},
+"home.your_question": {
+"status": "to review",
+"text": "તમારો સવાલ"
 },
 "home.your_role_cannot_view_finance_figures": {
 "status": "to review",
@@ -13005,7 +13329,7 @@
 },
 "inventory.bill_photo.everything_below_was_read_by_ai": {
 "status": "to review",
-"text": "નીચેનું બધું AI એ વાંચ્યું છે અને ખોટું હોઈ શકે. Forqenની તપાસ બતાવે છે કે શું મળતું નથી, અને કંઈ બદલતી નથી. નક્કી કરો નહીં ત્યાં સુધી કંઈ સેવ થતું નથી."
+"text": "નીચેનું બધું AI એ વાંચ્યું છે અને ખોટું હોઈ શકે. ForQenની તપાસ બતાવે છે કે શું મળતું નથી, અને કંઈ બદલતી નથી. નક્કી કરો નહીં ત્યાં સુધી કંઈ સેવ થતું નથી."
 },
 "inventory.bill_photo.existing_product": {
 "status": "to review",
@@ -13017,7 +13341,7 @@
 },
 "inventory.bill_photo.forqen_s_checks_found_nothing_wrong": {
 "status": "to review",
-"text": "Forqenની તપાસમાં કંઈ ખોટું મળ્યું નહીં: લાઇન ટોટલ, બિલ ટોટલ, CGST અને SGST, GSTIN અને તારીખો."
+"text": "ForQenની તપાસમાં કંઈ ખોટું મળ્યું નહીં: લાઇન ટોટલ, બિલ ટોટલ, CGST અને SGST, GSTIN અને તારીખો."
 },
 "inventory.bill_photo.gst": {
 "status": "to review",
@@ -13261,7 +13585,7 @@
 },
 "inventory.bill_photo.the_unit_is_not_one_forqen": {
 "status": "to review",
-"text": "યુનિટ “{unit}” Forqenમાં નથી. આમાંથી એક પસંદ કરો: {value}."
+"text": "યુનિટ “{unit}” ForQenમાં નથી. આમાંથી એક પસંદ કરો: {value}."
 },
 "inventory.bill_photo.this_is_a_separate_bill": {
 "status": "to review",
@@ -13413,7 +13737,7 @@
 },
 "inventory.common.forqen_does_not_know_your_recipes": {
 "status": "to review",
-"text": "Forqen તમારી રેસિપી જાણતું નથી, એટલે ડિશ વેચાવાથી સામગ્રીનો સ્ટોક ઘટતો નથી. સામગ્રીનો સ્ટોક ફક્ત ખરીદી, ગણતરી અને એડજસ્ટમેન્ટથી બદલાય છે. દરેક ગણતરીનો ફરક “ગણતરીઓ વચ્ચે વપરાયું” દેખાય છે: મોટે ભાગે રસોઈમાં ગયું, નુકસાન નહીં."
+"text": "ForQen તમારી રેસિપી જાણતું નથી, એટલે ડિશ વેચાવાથી સામગ્રીનો સ્ટોક ઘટતો નથી. સામગ્રીનો સ્ટોક ફક્ત ખરીદી, ગણતરી અને એડજસ્ટમેન્ટથી બદલાય છે. દરેક ગણતરીનો ફરક “ગણતરીઓ વચ્ચે વપરાયું” દેખાય છે: મોટે ભાગે રસોઈમાં ગયું, નુકસાન નહીં."
 },
 "inventory.common.import_purchases": {
 "status": "to review",
@@ -15433,7 +15757,67 @@
 },
 "inventory.upload.the_columns_forqen_expects_with_rows": {
 "status": "to review",
-"text": "Forqen ની કૉલમ, EXAMPLE લખેલી હાર સાથે જેને તમારી સાથે બદલો."
+"text": "ForQen ની કૉલમ, EXAMPLE લખેલી હાર સાથે જેને તમારી સાથે બદલો."
+},
+"login.create": {
+"status": "to review",
+"text": "એકાઉન્ટ બનાવો"
+},
+"login.email": {
+"status": "to review",
+"text": "ઇમેઇલ"
+},
+"login.forgot": {
+"status": "to review",
+"text": "પાસવર્ડ ભૂલી ગયા? તમારા બિઝનેસ માલિકને રીસેટ કરવા કહો."
+},
+"login.headline_1": {
+"status": "to review",
+"text": "ફરી સ્વાગત છે."
+},
+"login.headline_2": {
+"status": "to review",
+"text": "તમારા આંકડા તૈયાર છે."
+},
+"login.invite": {
+"status": "to review",
+"text": "ઇન્વાઇટ કોડ છે?"
+},
+"login.join_team": {
+"status": "to review",
+"text": "ટીમમાં જોડાઓ"
+},
+"login.new_here": {
+"status": "to review",
+"text": "ForQen પર નવા છો?"
+},
+"login.password": {
+"status": "to review",
+"text": "પાસવર્ડ"
+},
+"login.pill_1": {
+"status": "to review",
+"text": "મારા પૈસા કોની પાસે બાકી છે?"
+},
+"login.pill_2": {
+"status": "to review",
+"text": "કયો સ્ટોક ઓછો છે?"
+},
+"login.pill_3": {
+"status": "to review",
+"text": "આ મહિને પૈસા ઓછા પડશે?"
+},
+"login.sub": {
+"status": "to review",
+"text": "સાઇન ઇન કરીને જુઓ આજે શેના પર ધ્યાન આપવાનું છે, બાકી પૈસાથી લઈને ઓછા થતા સ્ટોક સુધી."
+},
+"login.submit": {
+"status": "to review",
+"text": "લૉગ ઇન કરો"
+},
+"login.title": {
+"status": "to review",
+"text": "લૉગ ઇન"
 },
 "main.business": {
 "status": "to review",
@@ -15461,11 +15845,11 @@
 },
 "main.forqen": {
 "status": "to review",
-"text": "Forqen"
+"text": "ForQen"
 },
 "main.forqen_could_not_start": {
 "status": "to review",
-"text": "**Forqen શરૂ થઈ શક્યું નહીં.** {user_message}"
+"text": "**ForQen શરૂ થઈ શક્યું નહીં.** {user_message}"
 },
 "main.in_this_business": {
 "status": "to review",
@@ -15517,7 +15901,7 @@
 },
 "members.invite_created_copy_it_now_forqen": {
 "status": "to review",
-"text": "ઇન્વાઇટ બની ગયું. હમણાં કોપી કરો: Forqen ફક્ત બદલાયેલું રૂપ રાખે છે અને આ કોડ ફરી બતાવી શકતું નથી."
+"text": "ઇન્વાઇટ બની ગયું. હમણાં કોપી કરો: ForQen ફક્ત બદલાયેલું રૂપ રાખે છે અને આ કોડ ફરી બતાવી શકતું નથી."
 },
 "members.invite_revoked_its_code_no_longer": {
 "status": "to review",
@@ -16341,7 +16725,7 @@
 },
 "payslip.prepared_by": {
 "status": "to review",
-"text": "Forqen એ બિઝનેસના પોતાના રેકોર્ડમાંથી બનાવ્યું."
+"text": "ForQen એ બિઝનેસના પોતાના રેકોર્ડમાંથી બનાવ્યું."
 },
 "payslip.rule_daily": {
 "status": "to review",
@@ -16517,11 +16901,11 @@
 },
 "privacy.customer_supplier_and_staff_names_are_2": {
 "status": "to review",
-"text": "ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામ **છુપાયેલાં રહે છે**: કંઈ પણ મોકલતાં પહેલાં તેમની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે, અને Forqen દરેક રિક્વેસ્ટ મોકલતાં પહેલાં તપાસે છે કે તેમાં કોઈ અસલી નામ ન હોય."
+"text": "ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામ **છુપાયેલાં રહે છે**: કંઈ પણ મોકલતાં પહેલાં તેમની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે, અને ForQen દરેક રિક્વેસ્ટ મોકલતાં પહેલાં તપાસે છે કે તેમાં કોઈ અસલી નામ ન હોય."
 },
 "privacy.each_question_is_saved_in_this": {
 "status": "to review",
-"text": "દરેક સવાલ આ બિઝનેસના રેકોર્ડમાં સેવ થાય છે જેથી Owner જોઈ શકે કે આસિસ્ટન્ટ કયા સવાલના જવાબ બરાબર આપે છે અને કયાના ખોટા, સાથે જવાબ કેવી રીતે આપ્યો, કયા રેકોર્ડ અને કઈ તારીખો વપરાઈ, અને તમારો થમ્બ્સ અપ કે ડાઉન. **સવાલ સેવ થતાં પહેલાં ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે**, અને જો Forqen કોઈ સવાલમાં નામ તપાસી ન શકે તો તેની જગ્યાએ એક ખાલી નિશાની સેવ કરે છે. કામ અને રિમાઇન્ડરનું લખાણ ક્યારેય સેવ થતું નથી, અને જવાબ પોતે પણ સેવ થતા નથી. **સેવ કરેલા સવાલ ફક્ત બિઝનેસના Owner જોઈ શકે છે.** તે {question_log_days} દિવસ પછી આપોઆપ નીકળી જાય છે, Owner બિઝનેસનો ડેટા એક્સપોર્ટ કરે ત્યારે તેમાં આવે છે, અને બિઝનેસ સાથે નીકળી જાય છે. જો તમે તમારું એકાઉન્ટ કાઢો, તો તમારા સેવ કરેલા સવાલ બિઝનેસમાં રહે છે પણ તમારી સાથે જોડાયેલા રહેતા નથી. સવાલ સેવ કરવાથી કોઈ AI સેવાને કંઈ જતું નથી."
+"text": "દરેક સવાલ આ બિઝનેસના રેકોર્ડમાં સેવ થાય છે જેથી Owner જોઈ શકે કે આસિસ્ટન્ટ કયા સવાલના જવાબ બરાબર આપે છે અને કયાના ખોટા, સાથે જવાબ કેવી રીતે આપ્યો, કયા રેકોર્ડ અને કઈ તારીખો વપરાઈ, અને તમારો થમ્બ્સ અપ કે ડાઉન. **સવાલ સેવ થતાં પહેલાં ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે**, અને જો ForQen કોઈ સવાલમાં નામ તપાસી ન શકે તો તેની જગ્યાએ એક ખાલી નિશાની સેવ કરે છે. કામ અને રિમાઇન્ડરનું લખાણ ક્યારેય સેવ થતું નથી, અને જવાબ પોતે પણ સેવ થતા નથી. **સેવ કરેલા સવાલ ફક્ત બિઝનેસના Owner જોઈ શકે છે.** તે {question_log_days} દિવસ પછી આપોઆપ નીકળી જાય છે, Owner બિઝનેસનો ડેટા એક્સપોર્ટ કરે ત્યારે તેમાં આવે છે, અને બિઝનેસ સાથે નીકળી જાય છે. જો તમે તમારું એકાઉન્ટ કાઢો, તો તમારા સેવ કરેલા સવાલ બિઝનેસમાં રહે છે પણ તમારી સાથે જોડાયેલા રહેતા નથી. સવાલ સેવ કરવાથી કોઈ AI સેવાને કંઈ જતું નથી."
 },
 "privacy.english_is_the_reference": {
 "status": "to review",
@@ -16529,43 +16913,51 @@
 },
 "privacy.everything_you_import_or_type_transactions": {
 "status": "to review",
-"text": "તમે જે કંઈ ઇમ્પોર્ટ કરો કે લખો (વ્યવહાર, ઇન્વોઇસ, ઓર્ડર, સ્ટોક, સ્ટાફ, કામ અને રિમાઇન્ડર) તે Forqen ચલાવતા કમ્પ્યુટર કે સર્વર પર એક ડેટાબેઝમાં રહે છે, અને અપલોડ કરેલી ફાઇલો તેની પાસે જ રહે છે. ડેટાબેઝ હજી એન્ક્રિપ્ટેડ નથી. દરેક બિઝનેસના રેકોર્ડ અલગ રહે છે અને ફક્ત તેના મેમ્બર પોતાની ભૂમિકા પ્રમાણે જોઈ શકે છે. પાસવર્ડ ફક્ત સુરક્ષિત હેશ તરીકે રખાય છે."
+"text": "તમે જે કંઈ ઇમ્પોર્ટ કરો કે લખો (વ્યવહાર, ઇન્વોઇસ, ઓર્ડર, સ્ટોક, સ્ટાફ, કામ અને રિમાઇન્ડર) તે ForQen ચલાવતા કમ્પ્યુટર કે સર્વર પર એક ડેટાબેઝમાં રહે છે, અને અપલોડ કરેલી ફાઇલો તેની પાસે જ રહે છે. ડેટાબેઝ હજી એન્ક્રિપ્ટેડ નથી. દરેક બિઝનેસના રેકોર્ડ અલગ રહે છે અને ફક્ત તેના મેમ્બર પોતાની ભૂમિકા પ્રમાણે જોઈ શકે છે. પાસવર્ડ ફક્ત સુરક્ષિત હેશ તરીકે રખાય છે."
 },
 "privacy.forqen_gives_you_a_management_view": {
 "status": "to review",
-"text": "Forqen તમને બિઝનેસનો મેનેજમેન્ટવાળો નજરિયો આપે છે. તે એકાઉન્ટિંગ સોફ્ટવેર નથી, તે GST ફાઇલ કે તપાસ કરતું નથી, અને તેના આંકડા તમારા એકાઉન્ટન્ટના ચોપડાની જગ્યા લઈ શકતા નથી."
+"text": "ForQen તમને બિઝનેસનો મેનેજમેન્ટવાળો નજરિયો આપે છે. તે એકાઉન્ટિંગ સોફ્ટવેર નથી, તે GST ફાઇલ કે તપાસ કરતું નથી, અને તેના આંકડા તમારા એકાઉન્ટન્ટના ચોપડાની જગ્યા લઈ શકતા નથી."
 },
 "privacy.forqen_s_ai_provider_is_a": {
 "status": "to review",
-"text": "Forqen ની AI સેવા {provider} છે, જે એક બહારની કંપની છે અને ડેટા પ્રોસેસ કરે છે."
+"text": "ForQen ની AI સેવા {provider} છે, જે એક બહારની કંપની છે અને ડેટા પ્રોસેસ કરે છે."
 },
 "privacy.forqen_s_ai_provider_is_google": {
 "status": "to review",
-"text": "Forqen ની AI સેવા Google (Gemini API) છે, જે એક બહારની કંપની છે અને ડેટા પ્રોસેસ કરે છે: Google ના ફ્રી ટિયર પર Google મોકલેલી વસ્તુઓથી પોતાની પ્રોડક્ટ સુધારી શકે છે અને Google ના લોકો તે વાંચી શકે છે, પેઇડ ટિયર પર એવું થતું નથી, અને અસલી ગ્રાહકોના ડેટા સાથે વાપરતાં પહેલાં Forqen પેઇડ ટિયર વાપરશે."
+"text": "ForQen ની AI સેવા Google (Gemini API) છે, જે એક બહારની કંપની છે અને ડેટા પ્રોસેસ કરે છે: Google ના ફ્રી ટિયર પર Google મોકલેલી વસ્તુઓથી પોતાની પ્રોડક્ટ સુધારી શકે છે અને Google ના લોકો તે વાંચી શકે છે, પેઇડ ટિયર પર એવું થતું નથી, અને અસલી ગ્રાહકોના ડેટા સાથે વાપરતાં પહેલાં ForQen પેઇડ ટિયર વાપરશે."
 },
 "privacy.forqen_sends_no_email_and_has": {
 "status": "to review",
-"text": "Forqen કોઈ ઈમેલ મોકલતું નથી અને તેમાં કોઈ જાહેરાત કે ટ્રેકિંગ નથી."
+"text": "ForQen કોઈ ઈમેલ મોકલતું નથી અને તેમાં કોઈ જાહેરાત કે ટ્રેકિંગ નથી."
+},
+"privacy.google_body": {
+"status": "to review",
+"text": "જો તમે ‘Google થી આગળ વધો’ પસંદ કરો, તો ForQen Google પાસેથી ફક્ત તમારું નામ અને ઇમેઇલ સરનામું માગે છે, અને Google એ તે ઇમેઇલ વેરિફાય કર્યું છે કે નહીં. આગલી વખતે ઓળખવા ForQen તમારા Google એકાઉન્ટની id અને ઇમેઇલ રાખે છે. તે Google ના ઍક્સેસ કે સાઇન ઇન ટોકન રાખતું નથી, તમારું Gmail, સંપર્કો કે ફાઇલો વાંચતું નથી, અને સાઇન ઇન માટે તમારા બિઝનેસ રેકોર્ડ Google ને ક્યારેય મોકલતું નથી. જે ઇમેઇલનું ForQen એકાઉન્ટ પહેલેથી છે, તે એકવાર ForQen પાસવર્ડ નાખ્યા પછી જ જોડાય છે."
 },
 "privacy.google_gemini": {
 "status": "to review",
 "text": "Google Gemini"
 },
+"privacy.google_title": {
+"status": "to review",
+"text": "Google થી સાઇન ઇન"
+},
 "privacy.if_you_use_add_from_photo": {
 "status": "to review",
-"text": "જો AI ચાલુ હોય ત્યારે તમે ફોટામાંથી ઉમેરો વાપરો, તો તમે પસંદ કરેલો ફોટો બિલ વાંચવા AI સેવાને જાય છે, તેના પર છપાયેલાં ગ્રાહક અને સપ્લાયરનાં નામ સાથે; દરેક અપલોડ પહેલાં Forqen તમને આ જણાવે છે. ફોટાની મેટાડેટા, જેમ કે ક્યાં પાડ્યો, પહેલાં કાઢી નખાય છે. તેમાંથી વાંચેલું કંઈ પણ તમે તપાસો નહીં ત્યાં સુધી સેવ થતું નથી, અને ફોટો તમારા દસ્તાવેજોમાં ત્યારે જ રહે છે જ્યારે તમે ખરીદી સેવ કરો. AI બંધ હોય ત્યારે કોઈ ફોટો ક્યારેય જતો નથી."
+"text": "જો AI ચાલુ હોય ત્યારે તમે ફોટામાંથી ઉમેરો વાપરો, તો તમે પસંદ કરેલો ફોટો બિલ વાંચવા AI સેવાને જાય છે, તેના પર છપાયેલાં ગ્રાહક અને સપ્લાયરનાં નામ સાથે; દરેક અપલોડ પહેલાં ForQen તમને આ જણાવે છે. ફોટાની મેટાડેટા, જેમ કે ક્યાં પાડ્યો, પહેલાં કાઢી નખાય છે. તેમાંથી વાંચેલું કંઈ પણ તમે તપાસો નહીં ત્યાં સુધી સેવ થતું નથી, અને ફોટો તમારા દસ્તાવેજોમાં ત્યારે જ રહે છે જ્યારે તમે ખરીદી સેવ કરો. AI બંધ હોય ત્યારે કોઈ ફોટો ક્યારેય જતો નથી."
 },
 "privacy.import_from_tally_runs_entirely_inside": {
 "status": "to review",
-"text": "Tally માંથી ઇમ્પોર્ટ આખું Forqen ની અંદર ચાલે છે, અને ફાઇલનું કંઈ પણ AI સેવાને જતું નથી. ફાઇલ તમારા દસ્તાવેજોમાં ત્યારે જ રહે છે જ્યારે તમે ઇમ્પોર્ટ કન્ફર્મ કરો, અને બિઝનેસ સાથે નીકળી જાય છે."
+"text": "Tally માંથી ઇમ્પોર્ટ આખું ForQen ની અંદર ચાલે છે, અને ફાઇલનું કંઈ પણ AI સેવાને જતું નથી. ફાઇલ તમારા દસ્તાવેજોમાં ત્યારે જ રહે છે જ્યારે તમે ઇમ્પોર્ટ કન્ફર્મ કરો, અને બિઝનેસ સાથે નીકળી જાય છે."
 },
 "privacy.no_ai_service_is_set_up": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં કોઈ AI સેવા સેટ નથી, એટલે કંઈ પણ ક્યારેય જતું નથી."
+"text": "ForQen ની આ કોપીમાં કોઈ AI સેવા સેટ નથી, એટલે કંઈ પણ ક્યારેય જતું નથી."
 },
 "privacy.nothing_else_the_pages_fonts_and": {
 "status": "to review",
-"text": "બીજું કંઈ નહીં. પેજ, ફોન્ટ અને આઇકન બધું Forqen ચલાવતા કમ્પ્યુટરમાંથી આવે છે; Forqen વાપરતી વખતે તમારું બ્રાઉઝર બીજી કોઈ વેબસાઇટ સાથે જોડાતું નથી."
+"text": "બીજું કંઈ નહીં. પેજ, ફોન્ટ અને આઇકન બધું ForQen ચલાવતા કમ્પ્યુટરમાંથી આવે છે; ForQen વાપરતી વખતે તમારું બ્રાઉઝર બીજી કોઈ વેબસાઇટ સાથે જોડાતું નથી."
 },
 "privacy.privacy": {
 "status": "to review",
@@ -16593,7 +16985,7 @@
 },
 "privacy.this_describes_this_copy_of_forqen": {
 "status": "to review",
-"text": "આ Forqen ની આ કોપી વિશે છે, જેવી તે હમણાં સેટ છે. આ કોઈ કાનૂની કરાર નથી."
+"text": "આ ForQen ની આ કોપી વિશે છે, જેવી તે હમણાં સેટ છે. આ કોઈ કાનૂની કરાર નથી."
 },
 "privacy.usage_statistics_are_switched_off": {
 "status": "to review",
@@ -16605,19 +16997,19 @@
 },
 "privacy.what_forqen_does_with_your_data": {
 "status": "to review",
-"text": "Forqen આજે તમારા ડેટા સાથે શું કરે છે, સાદા શબ્દોમાં."
+"text": "ForQen આજે તમારા ડેટા સાથે શું કરે છે, સાદા શબ્દોમાં."
 },
 "privacy.what_forqen_is_not": {
 "status": "to review",
-"text": "Forqen શું નથી"
+"text": "ForQen શું નથી"
 },
 "privacy.what_forqen_stores_and_where": {
 "status": "to review",
-"text": "Forqen શું રાખે છે, અને ક્યાં"
+"text": "ForQen શું રાખે છે, અને ક્યાં"
 },
 "privacy.when_ai_is_on_forqen_first": {
 "status": "to review",
-"text": "\n\nAI ચાલુ હોય ત્યારે Forqen પહેલાં તમારા રેકોર્ડમાંથી જાતે જવાબ કાઢે છે. પછી AI સેવાને તમારો સવાલ અને જવાબ માટે જરૂરી, તપાસેલા કુલ આંકડા (ટોટલ, ગણતરી, તારીખો) મોકલે છે, અલગ અલગ વ્યવહાર ક્યારેય નહીં."
+"text": "\n\nAI ચાલુ હોય ત્યારે ForQen પહેલાં તમારા રેકોર્ડમાંથી જાતે જવાબ કાઢે છે. પછી AI સેવાને તમારો સવાલ અને જવાબ માટે જરૂરી, તપાસેલા કુલ આંકડા (ટોટલ, ગણતરી, તારીખો) મોકલે છે, અલગ અલગ વ્યવહાર ક્યારેય નહીં."
 },
 "privacy.when_anything_is_sent_to_the": {
 "status": "to review",
@@ -17085,7 +17477,7 @@
 },
 "sales.customers.these_customer_names_differ_only_by": {
 "status": "to review",
-"text": "આ ગ્રાહકનાં નામોમાં ફક્ત મોટા અક્ષર કે સ્પેસનો ફરક છે. Forqen અંદાજ લગાવવાને બદલે તેમને અલગ રાખે છે:"
+"text": "આ ગ્રાહકનાં નામોમાં ફક્ત મોટા અક્ષર કે સ્પેસનો ફરક છે. ForQen અંદાજ લગાવવાને બદલે તેમને અલગ રાખે છે:"
 },
 "sales.customers.total_bought_sales_booked": {
 "status": "to review",
@@ -17281,7 +17673,7 @@
 },
 "sales.import_page.the_columns_forqen_expects_with_rows": {
 "status": "to review",
-"text": "Forqen ની કૉલમ, EXAMPLE લખેલી હાર સાથે જેને તમારી સાથે બદલો."
+"text": "ForQen ની કૉલમ, EXAMPLE લખેલી હાર સાથે જેને તમારી સાથે બદલો."
 },
 "sales.import_page.these_names_are_not_in_your": {
 "status": "to review",
@@ -17305,7 +17697,7 @@
 },
 "sales.import_page.two_kinds_of_file_work_one": {
 "status": "to review",
-"text": "બે પ્રકારની ફાઇલ ચાલે છે: **દરેક વેચાયેલી આઇટમની એક લાઇન** (ઓર્ડર રેફરન્સ, તારીખ, ગ્રાહક, પ્રોડક્ટ, જથ્થો, ભાવ) કે **દરેક ઓર્ડર કે દિવસના ટોટલની એક લાઇન** (એવી સિસ્ટમ માટે જે ફક્ત ટોટલ કાઢે છે; તે આઇટમ વગર સેવ થાય છે, અને Forqen આઇટમ જાતે બનાવતું નથી)."
+"text": "બે પ્રકારની ફાઇલ ચાલે છે: **દરેક વેચાયેલી આઇટમની એક લાઇન** (ઓર્ડર રેફરન્સ, તારીખ, ગ્રાહક, પ્રોડક્ટ, જથ્થો, ભાવ) કે **દરેક ઓર્ડર કે દિવસના ટોટલની એક લાઇન** (એવી સિસ્ટમ માટે જે ફક્ત ટોટલ કાઢે છે; તે આઇટમ વગર સેવ થાય છે, અને ForQen આઇટમ જાતે બનાવતું નથી)."
 },
 "sales.import_page.unit": {
 "status": "to review",
@@ -17685,7 +18077,7 @@
 },
 "sales.orders.totals_only_this_order_was_imported": {
 "status": "to review",
-"text": "ફક્ત ટોટલ: આ ઓર્ડર {total_paise} ના ટોટલ તરીકે આઇટમ વગર ઇમ્પોર્ટ થયો. Forqen આઇટમ જાતે બનાવતું નથી."
+"text": "ફક્ત ટોટલ: આ ઓર્ડર {total_paise} ના ટોટલ તરીકે આઇટમ વગર ઇમ્પોર્ટ થયો. ForQen આઇટમ જાતે બનાવતું નથી."
 },
 "sales.orders.unit_price": {
 "status": "to review",
@@ -17977,7 +18369,7 @@
 },
 "sample_ui.sample_business_synthetic_data_for_exploring": {
 "status": "to review",
-"text": "નમૂનાનો બિઝનેસ · Forqen જોવા માટે નકલી ડેટા, તમારા અસલી બિઝનેસથી અલગ. સેટિંગ → તમારો ડેટા માંથી ગમે ત્યારે કાઢો."
+"text": "નમૂનાનો બિઝનેસ · ForQen જોવા માટે નકલી ડેટા, તમારા અસલી બિઝનેસથી અલગ. સેટિંગ → તમારો ડેટા માંથી ગમે ત્યારે કાઢો."
 },
 "sample_ui.this_is_a_sample_business_its": {
 "status": "to review",
@@ -18027,6 +18419,10 @@
 "status": "to review",
 "text": "હાલના પાસવર્ડથી અલગ પાસવર્ડ પસંદ કરો."
 },
+"services.accounts.choose_an_appearance": {
+"status": "to review",
+"text": "હળવો, ઘેરો અથવા ‘મારા ડિવાઇસ જેવો’ પસંદ કરો."
+},
 "services.accounts.enter_a_valid_email_address": {
 "status": "to review",
 "text": "સાચું ઈમેલ સરનામું નાખો."
@@ -18034,6 +18430,14 @@
 "services.accounts.enter_your_name_up_to_80": {
 "status": "to review",
 "text": "તમારું નામ નાખો (80 અક્ષર સુધી)."
+},
+"services.accounts.google_email_not_verified": {
+"status": "to review",
+"text": "Google એ આ ઇમેઇલ સરનામું વેરિફાય કર્યું નથી, તેથી ForQen તેનો ઉપયોગ કરી શકતું નથી. Google માં તેને વેરિફાય કરો, અથવા ઇમેઇલ અને પાસવર્ડથી એકાઉન્ટ બનાવો."
+},
+"services.accounts.my_business": {
+"status": "to review",
+"text": "મારો બિઝનેસ"
 },
 "services.accounts.name_your_business_or_enter_an": {
 "status": "to review",
@@ -18061,11 +18465,11 @@
 },
 "services.accounts.too_many_new_accounts_were_created": {
 "status": "to review",
-"text": "આ Forqen પર છેલ્લા એક કલાકમાં બહુ નવાં એકાઉન્ટ બન્યાં. પછી પ્રયત્ન કરો."
+"text": "આ ForQen પર છેલ્લા એક કલાકમાં બહુ નવાં એકાઉન્ટ બન્યાં. પછી પ્રયત્ન કરો."
 },
 "services.accounts.too_many_sign_in_attempts_on": {
 "status": "to review",
-"text": "આ Forqen પર હમણાં બહુ સાઇન ઇનના પ્રયત્નો છે. એક મિનિટ રાહ જોઈને ફરી પ્રયત્ન કરો."
+"text": "આ ForQen પર હમણાં બહુ સાઇન ઇનના પ્રયત્નો છે. એક મિનિટ રાહ જોઈને ફરી પ્રયત્ન કરો."
 },
 "services.accounts.you_are_already_a_member_of": {
 "status": "to review",
@@ -18073,7 +18477,7 @@
 },
 "services.accounts.you_re_invited_to_join_on": {
 "status": "to review",
-"text": "તમને Forqen પર {business_name} માં {label} તરીકે જોડાવાનું ઇન્વાઇટ છે. સાઇન અપ (કે સાઇન ઇન) કરો અને આ ઇન્વાઇટ કોડ નાખો: {code}. તે એક વાર ચાલે છે અને {expires_at:%d %b %Y} ના રોજ એક્સપાયર થશે."
+"text": "તમને ForQen પર {business_name} માં {label} તરીકે જોડાવાનું ઇન્વાઇટ છે. સાઇન અપ (કે સાઇન ઇન) કરો અને આ ઇન્વાઇટ કોડ નાખો: {code}. તે એક વાર ચાલે છે અને {expires_at:%d %b %Y} ના રોજ એક્સપાયર થશે."
 },
 "services.accounts.your_current_password_is_not_correct": {
 "status": "to review",
@@ -18173,11 +18577,15 @@
 },
 "services.document_archive.documents_are_not_available_in_this": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં દસ્તાવેજ ઉપલબ્ધ નથી."
+"text": "ForQen ની આ કોપીમાં દસ્તાવેજ ઉપલબ્ધ નથી."
 },
 "services.followup_tasks.tasks_are_not_available_in_this": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં કામ ઉપલબ્ધ નથી."
+"text": "ForQen ની આ કોપીમાં કામ ઉપલબ્ધ નથી."
+},
+"services.google_sign_in.google_sign_in_did_not_work": {
+"status": "to review",
+"text": "Google થી સાઇન ઇન થઈ શક્યું નહીં. ફરી પ્રયત્ન કરો, અથવા તમારા ઇમેઇલ અને પાસવર્ડથી લૉગ ઇન કરો."
 },
 "services.importing.amounts.amount_is_missing": {
 "status": "to review",
@@ -18249,7 +18657,7 @@
 },
 "services.importing.uploads.heic_photos_cannot_be_read_in": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં HEIC ફોટો વાંચી શકાતો નથી. ફોનમાંથી ફોટો JPG માં શેર કરો, કે કેમેરા Most Compatible પર કરો."
+"text": "ForQen ની આ કોપીમાં HEIC ફોટો વાંચી શકાતો નથી. ફોનમાંથી ફોટો JPG માં શેર કરો, કે કેમેરા Most Compatible પર કરો."
 },
 "services.importing.uploads.pdf_support_is_not_installed_run": {
 "status": "to review",
@@ -18273,7 +18681,7 @@
 },
 "services.importing.uploads.this_excel_file_unpacks_to_far": {
 "status": "to review",
-"text": "આ Excel ફાઇલ ખૂલતાં સામાન્ય વર્કબુક કરતાં ઘણો વધુ ડેટા બનાવે છે, એટલે Forqen એ તેને ખોલી નથી. શીટને CSV માં કાઢો, કે નાની ફાઇલોમાં વહેંચો."
+"text": "આ Excel ફાઇલ ખૂલતાં સામાન્ય વર્કબુક કરતાં ઘણો વધુ ડેટા બનાવે છે, એટલે ForQen એ તેને ખોલી નથી. શીટને CSV માં કાઢો, કે નાની ફાઇલોમાં વહેંચો."
 },
 "services.importing.uploads.this_file_is_named_but_is": {
 "status": "to review",
@@ -18309,7 +18717,7 @@
 },
 "services.importing.uploads.this_pdf_has_no_text_layer": {
 "status": "to review",
-"text": "આ PDF માં લખાણ નથી (સ્કેન કે ફોટો લાગે છે). સ્કેન દસ્તાવેજો માટે OCR જોઈએ, જે Forqen માં હજી નથી. બેંકમાંથી ડિજિટલ સ્ટેટમેન્ટ ડાઉનલોડ કરો, કે CSV/Excel ફાઇલ અપલોડ કરો."
+"text": "આ PDF માં લખાણ નથી (સ્કેન કે ફોટો લાગે છે). સ્કેન દસ્તાવેજો માટે OCR જોઈએ, જે ForQen માં હજી નથી. બેંકમાંથી ડિજિટલ સ્ટેટમેન્ટ ડાઉનલોડ કરો, કે CSV/Excel ફાઇલ અપલોડ કરો."
 },
 "services.importing.uploads.this_pdf_is_password_protected_remove": {
 "status": "to review",
@@ -18337,7 +18745,7 @@
 },
 "services.order_entry.sales_orders_are_not_available_in": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં સેલ્સ ઓર્ડર ઉપલબ્ધ નથી."
+"text": "ForQen ની આ કોપીમાં સેલ્સ ઓર્ડર ઉપલબ્ધ નથી."
 },
 "services.parties.a_customer_called_already_exists": {
 "status": "to review",
@@ -18397,7 +18805,7 @@
 },
 "services.salary_payments.finance_is_not_available_in_this": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં Finance નથી, એટલે પેમેન્ટ નોંધાઈ શકતું નથી."
+"text": "ForQen ની આ કોપીમાં Finance નથી, એટલે પેમેન્ટ નોંધાઈ શકતું નથી."
 },
 "services.security.passwords.that_password_is_too_common_and": {
 "status": "to review",
@@ -18417,15 +18825,15 @@
 },
 "services.stock_import.inventory_is_not_available_in_this": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં Inventory નથી, એટલે સ્ટોક ઉમેરાયો નથી."
+"text": "ForQen ની આ કોપીમાં Inventory નથી, એટલે સ્ટોક ઉમેરાયો નથી."
 },
 "services.supplier_bills.finance_is_not_available_in_this": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં Finance નથી, એટલે ખર્ચ નોંધાઈ શકતો નથી."
+"text": "ForQen ની આ કોપીમાં Finance નથી, એટલે ખર્ચ નોંધાઈ શકતો નથી."
 },
 "services.supplier_bills.supplier_bills_are_not_available_in": {
 "status": "to review",
-"text": "Forqen ની આ કોપીમાં સપ્લાયર બિલ નથી, એટલે ખરીદી ઉધાર પર થઈ શકતી નથી."
+"text": "ForQen ની આ કોપીમાં સપ્લાયર બિલ નથી, એટલે ખરીદી ઉધાર પર થઈ શકતી નથી."
 },
 "settings.account": {
 "status": "to review",
@@ -18609,7 +19017,7 @@
 },
 "settings.language_help": {
 "status": "to review",
-"text": "Forqen નાં પેજ, મેસેજ અને આસિસ્ટન્ટના જવાબ. WhatsApp મેસેજની પોતાની ભાષા હોય છે, જે મોકલતી વખતે પસંદ થાય છે."
+"text": "ForQen નાં પેજ, મેસેજ અને આસિસ્ટન્ટના જવાબ. WhatsApp મેસેજની પોતાની ભાષા હોય છે, જે મોકલતી વખતે પસંદ થાય છે."
 },
 "settings.language_saved": {
 "status": "to review",
@@ -18829,7 +19237,7 @@
 },
 "settings.when_on_forqen_asks_an_ai": {
 "status": "to review",
-"text": "ચાલુ હોય ત્યારે, Forqen એક AI સેવા પાસે તપાસેલા કુલ આંકડામાંથી જવાબ લખાવે છે. બંધ હોય ત્યારે, કોઈ AI સેવાને ક્યારેય કંઈ જતું નથી, અને દરેક પેજ, આંકડો અને તપાસેલો જવાબ તો પણ કામ કરે છે."
+"text": "ચાલુ હોય ત્યારે, ForQen એક AI સેવા પાસે તપાસેલા કુલ આંકડામાંથી જવાબ લખાવે છે. બંધ હોય ત્યારે, કોઈ AI સેવાને ક્યારેય કંઈ જતું નથી, અને દરેક પેજ, આંકડો અને તપાસેલો જવાબ તો પણ કામ કરે છે."
 },
 "settings.workspace": {
 "status": "to review",
@@ -18845,7 +19253,7 @@
 },
 "settings.your_account_your_business_and_how": {
 "status": "to review",
-"text": "તમારું એકાઉન્ટ, તમારો બિઝનેસ અને Forqen AI કેવી રીતે વાપરે છે."
+"text": "તમારું એકાઉન્ટ, તમારો બિઝનેસ અને ForQen AI કેવી રીતે વાપરે છે."
 },
 "settings.your_data_export_leave_the_business": {
 "status": "to review",
@@ -18865,7 +19273,7 @@
 },
 "setup.a_few_details_so_forqen_fits": {
 "status": "to review",
-"text": "થોડી માહિતી જેથી Forqen તમારા બિઝનેસ પ્રમાણે ચાલે. રકમ હંમેશાં ₹ માં રહે છે."
+"text": "થોડી માહિતી જેથી ForQen તમારા બિઝનેસ પ્રમાણે ચાલે. રકમ હંમેશાં ₹ માં રહે છે."
 },
 "setup.ai_explanations_are_off_nothing_is": {
 "status": "to review",
@@ -18897,11 +19305,11 @@
 },
 "setup.no_ai_service_is_set_up": {
 "status": "to review",
-"text": " Forqen ની આ કોપીમાં હજી કોઈ AI સેવા સેટ નથી, એટલે કંઈ જઈ શકતું નથી."
+"text": " ForQen ની આ કોપીમાં હજી કોઈ AI સેવા સેટ નથી, એટલે કંઈ જઈ શકતું નથી."
 },
 "setup.only_changes_which_suggestions_and_getting": {
 "status": "to review",
-"text": "આનાથી ફક્ત એ બદલાય છે કે કયાં સૂચન અને શરૂઆતનાં પગલાં પહેલાં દેખાય. Forqen નો દરેક ભાગ ઉપલબ્ધ રહે છે."
+"text": "આનાથી ફક્ત એ બદલાય છે કે કયાં સૂચન અને શરૂઆતનાં પગલાં પહેલાં દેખાય. ForQen નો દરેક ભાગ ઉપલબ્ધ રહે છે."
 },
 "setup.save_and_start": {
 "status": "to review",
@@ -18925,15 +19333,47 @@
 },
 "setup.what_ai_explanations_do_when_you": {
 "status": "to review",
-"text": "**AI જવાબ શું કરે છે.** જ્યારે તમે સવાલ પૂછો, Forqen તમારા રેકોર્ડમાંથી જાતે જવાબ કાઢે છે. AI ચાલુ હોય ત્યારે તે AI સેવાને સાદા શબ્દોમાં સમજાવવાનું પણ કહે છે.{provider}\n\n**શું જાય છે, ફક્ત AI ચાલુ હોય ત્યારે:** તમારો સવાલ અને જવાબ માટે જરૂરી, તપાસેલા કુલ આંકડા (ટોટલ, ગણતરી, તારીખો). ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે, સિવાય કે તમે તેમને શેર કરવાનું પસંદ કરો. કામ અને રિમાઇન્ડરનું લખાણ ક્યારેય જતું નથી. અલગ અલગ વ્યવહાર અને અપલોડ કરેલી ફાઇલો જતી નથી.\n\n**AI વગર** પણ બધું ચાલે છે: દરેક પેજ, દરેક આંકડો, અને સામાન્ય સવાલોના Forqen ના જાતે લખેલા તપાસેલા જવાબ. કોઈ AI સેવાને ક્યારેય કંઈ જતું નથી. આ પછીથી સેટિંગમાં બદલી શકો છો."
+"text": "**AI જવાબ શું કરે છે.** જ્યારે તમે સવાલ પૂછો, ForQen તમારા રેકોર્ડમાંથી જાતે જવાબ કાઢે છે. AI ચાલુ હોય ત્યારે તે AI સેવાને સાદા શબ્દોમાં સમજાવવાનું પણ કહે છે.{provider}\n\n**શું જાય છે, ફક્ત AI ચાલુ હોય ત્યારે:** તમારો સવાલ અને જવાબ માટે જરૂરી, તપાસેલા કુલ આંકડા (ટોટલ, ગણતરી, તારીખો). ગ્રાહક, સપ્લાયર અને સ્ટાફનાં નામની જગ્યાએ “Customer A” જેવાં લેબલ લાગે છે, સિવાય કે તમે તેમને શેર કરવાનું પસંદ કરો. કામ અને રિમાઇન્ડરનું લખાણ ક્યારેય જતું નથી. અલગ અલગ વ્યવહાર અને અપલોડ કરેલી ફાઇલો જતી નથી.\n\n**AI વગર** પણ બધું ચાલે છે: દરેક પેજ, દરેક આંકડો, અને સામાન્ય સવાલોના ForQen ના જાતે લખેલા તપાસેલા જવાબ. કોઈ AI સેવાને ક્યારેય કંઈ જતું નથી. આ પછીથી સેટિંગમાં બદલી શકો છો."
 },
 "setup.your_business_is_set_up": {
 "status": "to review",
 "text": "તમારો બિઝનેસ સેટ થઈ ગયો."
 },
+"signup.have_account": {
+"status": "to review",
+"text": "પહેલેથી એકાઉન્ટ છે?"
+},
+"signup.headline_1": {
+"status": "to review",
+"text": "તમારો બિઝનેસ,"
+},
+"signup.headline_2": {
+"status": "to review",
+"text": "થોડી મિનિટોમાં તૈયાર."
+},
+"signup.headline_2_join": {
+"status": "to review",
+"text": "તમારી ટીમ સાથે."
+},
+"signup.log_in": {
+"status": "to review",
+"text": "લૉગ ઇન"
+},
+"signup.sub": {
+"status": "to review",
+"text": "ForQen પર તમારો બિઝનેસ શરૂ કરો, અથવા માલિકે આપેલા ઇન્વાઇટ કોડથી તમારી ટીમમાં જોડાઓ."
+},
+"signup.title": {
+"status": "to review",
+"text": "એકાઉન્ટ બનાવો"
+},
+"signup.title_join": {
+"status": "to review",
+"text": "ટીમમાં જોડાઓ"
+},
 "state.starting_forqen": {
 "status": "to review",
-"text": "Forqen શરૂ થઈ રહ્યું છે…"
+"text": "ForQen શરૂ થઈ રહ્યું છે…"
 },
 "tool.admin.get_absences": {
 "status": "to review",
@@ -19173,11 +19613,11 @@
 },
 "tool_note.06": {
 "status": "to review",
-"text": "Forqen માંગનો અંદાજ લગાવતું નથી અને રીઓર્ડરનો જથ્થો સૂચવતું નથી."
+"text": "ForQen માંગનો અંદાજ લગાવતું નથી અને રીઓર્ડરનો જથ્થો સૂચવતું નથી."
 },
 "tool_note.07": {
 "status": "to review",
-"text": "તમે જે વેચો છો (જેમ કે ડિશ) તેનો સ્ટોક ટ્રેક થતો નથી. કાચો માલ ખરીદી અને ગણતરીથી જોવાય છે; ગણતરીઓનો ફરક વપરાશ તરીકે દેખાય છે. Forqen માં વેચાણ અને વપરાશને જોડતી રેસિપી નથી."
+"text": "તમે જે વેચો છો (જેમ કે ડિશ) તેનો સ્ટોક ટ્રેક થતો નથી. કાચો માલ ખરીદી અને ગણતરીથી જોવાય છે; ગણતરીઓનો ફરક વપરાશ તરીકે દેખાય છે. ForQen માં વેચાણ અને વપરાશને જોડતી રેસિપી નથી."
 },
 "tool_note.08": {
 "status": "to review",
@@ -19201,11 +19641,11 @@
 },
 "tool_note.13": {
 "status": "to review",
-"text": "Forqen માં કોઈ ઇન્વોઇસ ઉમેરાયું નથી."
+"text": "ForQen માં કોઈ ઇન્વોઇસ ઉમેરાયું નથી."
 },
 "tool_note.14": {
 "status": "to review",
-"text": "Forqen ને હાલનું બેંક અને કેશ બેલેન્સ ખબર નથી, એટલે ફોરકાસ્ટ નથી. કેશ ફોરકાસ્ટ પેજ પર આજનું બેલેન્સ નાખો, કે એવું બેંક સ્ટેટમેન્ટ ઇમ્પોર્ટ કરો જેનું બેલેન્સ મળતું હોય."
+"text": "ForQen ને હાલનું બેંક અને કેશ બેલેન્સ ખબર નથી, એટલે ફોરકાસ્ટ નથી. કેશ ફોરકાસ્ટ પેજ પર આજનું બેલેન્સ નાખો, કે એવું બેંક સ્ટેટમેન્ટ ઇમ્પોર્ટ કરો જેનું બેલેન્સ મળતું હોય."
 },
 "tool_note.15": {
 "status": "to review",
@@ -19405,7 +19845,7 @@
 },
 "tool_text.047": {
 "status": "to review",
-"text": "Forqen ના અલર્ટ નિયમ, તમારા રેકોર્ડ સાથે તપાસેલા"
+"text": "ForQen ના અલર્ટ નિયમ, તમારા રેકોર્ડ સાથે તપાસેલા"
 },
 "tool_text.048": {
 "status": "to review",
@@ -19413,51 +19853,51 @@
 },
 "tool_text.049": {
 "status": "to review",
-"text": "તમારા Forqen ના ખરીદી રેકોર્ડ"
+"text": "તમારા ForQen ના ખરીદી રેકોર્ડ"
 },
 "tool_text.050": {
 "status": "to review",
-"text": "તમારા Forqen ના સ્ટોક રેકોર્ડ (ખરીદી, ગણતરી અને એડજસ્ટમેન્ટ) અને પૂરા ઓર્ડરમાં વેચાયેલો જથ્થો"
+"text": "તમારા ForQen ના સ્ટોક રેકોર્ડ (ખરીદી, ગણતરી અને એડજસ્ટમેન્ટ) અને પૂરા ઓર્ડરમાં વેચાયેલો જથ્થો"
 },
 "tool_text.051": {
 "status": "to review",
-"text": "તમારા Forqen નાં ઇન્વોઇસ અને નોંધાયેલાં પેમેન્ટ"
+"text": "તમારા ForQen નાં ઇન્વોઇસ અને નોંધાયેલાં પેમેન્ટ"
 },
 "tool_text.052": {
 "status": "to review",
-"text": "તમારા Forqen નાં ઇન્વોઇસ, પેમેન્ટ અને ફોલો અપ"
+"text": "તમારા ForQen નાં ઇન્વોઇસ, પેમેન્ટ અને ફોલો અપ"
 },
 "tool_text.053": {
 "status": "to review",
-"text": "તમારા Forqen નાં ઇન્વોઇસ"
+"text": "તમારા ForQen નાં ઇન્વોઇસ"
 },
 "tool_text.054": {
 "status": "to review",
-"text": "તમારું Forqen પેરોલ"
+"text": "તમારું ForQen પેરોલ"
 },
 "tool_text.055": {
 "status": "to review",
-"text": "તમારા Forqen નાં ક્વોટેશન"
+"text": "તમારા ForQen નાં ક્વોટેશન"
 },
 "tool_text.056": {
 "status": "to review",
-"text": "તમારા Forqen ના સેલ્સ ઓર્ડર (બુક વેચાણ: પૂરા ઓર્ડર, ઓર્ડરની તારીખે)"
+"text": "તમારા ForQen ના સેલ્સ ઓર્ડર (બુક વેચાણ: પૂરા ઓર્ડર, ઓર્ડરની તારીખે)"
 },
 "tool_text.057": {
 "status": "to review",
-"text": "તમારા Forqen નાં સપ્લાયર બિલ અને તેનાં પેમેન્ટ"
+"text": "તમારા ForQen નાં સપ્લાયર બિલ અને તેનાં પેમેન્ટ"
 },
 "tool_text.058": {
 "status": "to review",
-"text": "તમારા Forqen નાં કામ, રિમાઇન્ડર અને સ્ટાફ લિસ્ટ"
+"text": "તમારા ForQen નાં કામ, રિમાઇન્ડર અને સ્ટાફ લિસ્ટ"
 },
 "tool_text.059": {
 "status": "to review",
-"text": "તમારા Forqen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ) અને તમારાં અપલોડ બેંક સ્ટેટમેન્ટ"
+"text": "તમારા ForQen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ) અને તમારાં અપલોડ બેંક સ્ટેટમેન્ટ"
 },
 "tool_text.060": {
 "status": "to review",
-"text": "તમારા Forqen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ)"
+"text": "તમારા ForQen ના વ્યવહાર રેકોર્ડ (ઇમ્પોર્ટ ફાઇલો, અપલોડ સ્ટેટમેન્ટ અને ઇન્વોઇસ પેમેન્ટ)"
 },
 "tool_text.061": {
 "status": "to review",
@@ -19593,7 +20033,7 @@
 },
 "tool_text.094": {
 "status": "to review",
-"text": "છેલ્લા બેલેન્સવાળું કોઈ બેંક સ્ટેટમેન્ટ અપલોડ નથી, એટલે Forqen ને બેંક બેલેન્સ ખબર નથી."
+"text": "છેલ્લા બેલેન્સવાળું કોઈ બેંક સ્ટેટમેન્ટ અપલોડ નથી, એટલે ForQen ને બેંક બેલેન્સ ખબર નથી."
 },
 "tool_text.095": {
 "status": "to review",
@@ -19601,7 +20041,7 @@
 },
 "tool_text.096": {
 "status": "to review",
-"text": "Forqen માં કોઈ ક્વોટેશન બન્યું નથી."
+"text": "ForQen માં કોઈ ક્વોટેશન બન્યું નથી."
 },
 "tool_text.097": {
 "status": "to review",
@@ -19621,7 +20061,7 @@
 },
 "tool_text.101": {
 "status": "to review",
-"text": "Forqen માં કોઈ સપ્લાયર બિલ ઉમેરાયું નથી."
+"text": "ForQen માં કોઈ સપ્લાયર બિલ ઉમેરાયું નથી."
 },
 "tool_text.102": {
 "status": "to review",
@@ -19649,7 +20089,7 @@
 },
 "tool_text.108": {
 "status": "to review",
-"text": "કામ અને રિમાઇન્ડરનાં નામ અને નોંધ સામેલ નથી (તે Forqen માં જ રહે છે)."
+"text": "કામ અને રિમાઇન્ડરનાં નામ અને નોંધ સામેલ નથી (તે ForQen માં જ રહે છે)."
 },
 "tool_text.109": {
 "status": "to review",
@@ -20593,7 +21033,7 @@
 },
 "tool_text.a04": {
 "status": "to review",
-"text": "ખુલ્લાં રિમાઇન્ડર જે મોડાં છે કે {day} સુધી ડ્યૂ. ફરી આવતું રિમાઇન્ડર ફક્ત આવતી વાર દેખાય છે. રિમાઇન્ડર ફક્ત Forqen માં દેખાય છે: મેસેજ કે ઈમેલથી કંઈ જતું નથી."
+"text": "ખુલ્લાં રિમાઇન્ડર જે મોડાં છે કે {day} સુધી ડ્યૂ. ફરી આવતું રિમાઇન્ડર ફક્ત આવતી વાર દેખાય છે. રિમાઇન્ડર ફક્ત ForQen માં દેખાય છે: મેસેજ કે ઈમેલથી કંઈ જતું નથી."
 },
 "tool_text.a05": {
 "status": "to review",
@@ -20758,6 +21198,70 @@
 "units.set": {
 "status": "to review",
 "text": "સેટ"
+},
+"welcome.create_account": {
+"status": "to review",
+"text": "એકાઉન્ટ બનાવો"
+},
+"welcome.eyebrow": {
+"status": "to review",
+"text": "ભારતની દુકાનો અને નાના બિઝનેસ માટે"
+},
+"welcome.from_a_sample_business": {
+"status": "to review",
+"text": "એક સેમ્પલ બિઝનેસમાંથી"
+},
+"welcome.headline_1": {
+"status": "to review",
+"text": "તમારો બિઝનેસ,"
+},
+"welcome.headline_2": {
+"status": "to review",
+"text": "સરળ શબ્દોમાં."
+},
+"welcome.log_in": {
+"status": "to review",
+"text": "લૉગ ઇન"
+},
+"welcome.needs_attention": {
+"status": "to review",
+"text": "ધ્યાન આપો"
+},
+"welcome.note": {
+"status": "to review",
+"text": "દરેક આંકડો તમારા રેકોર્ડમાંથી આવે છે, અંદાજથી નહીં. તમે ન ઇચ્છો તો ગ્રાહકોના નામ AI થી છુપા રહે છે."
+},
+"welcome.sample_answer_lead": {
+"status": "to review",
+"text": "હા. છેલ્લા 12 મહિનામાં તમારો નેટ પ્રોફિટ રહ્યો"
+},
+"welcome.sample_bills_overdue": {
+"status": "to review",
+"text": "3 સપ્લાયર બિલ મોડાં · ₹3,84,224"
+},
+"welcome.sample_cash_short": {
+"status": "to review",
+"text": "10 નવેમ્બર સુધીમાં પૈસા ઓછા પડી શકે"
+},
+"welcome.sample_margin": {
+"status": "to review",
+"text": "7.0% માર્જિન"
+},
+"welcome.sample_question": {
+"status": "to review",
+"text": "આ વર્ષે નફો થયો?"
+},
+"welcome.sub": {
+"status": "to review",
+"text": "વેચાણ, સ્ટોક અને પૈસા વિશે સીધું પૂછો. દરેક જવાબ તમારા પોતાના રેકોર્ડ સાથે ચકાસાય છે."
+},
+"welcome.urgent": {
+"status": "to review",
+"text": "તાત્કાલિક"
+},
+"welcome.verified_answer": {
+"status": "to review",
+"text": "ચકાસાયેલો જવાબ"
 },
 "whatsapp.invoice.closing": {
 "status": "written earlier",

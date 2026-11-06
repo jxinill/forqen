@@ -12,9 +12,8 @@ import pandas as pd
 from forqen.models.money import as_one_view, format_money, round_half_up
 from forqen.modules.sales.calculations import ChannelSales, MonthlySales
 
-from ...design.charts import VALUE_LABEL
-from ...design.theme import CATEGORY_COLOURS, CHART_PROFIT
-from ..finance.charts import _AXIS, money_unit
+from ...design.charts import palette, series, value_colour
+from ..finance.charts import _axis, money_unit
 
 
 @as_one_view
@@ -24,10 +23,10 @@ def sales_trend_chart(monthly: Sequence[MonthlySales], *, height: int = 260) -> 
                            "Orders": m.orders} for m in monthly])  # fmt: skip
     return (
         alt.Chart(frame)
-        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=CHART_PROFIT)
+        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=series(0))
         .encode(
-            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_AXIS, "labelOverlap": "greedy"})),
-            y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_AXIS)),
+            x=alt.X("Month:N", sort=[m.label for m in monthly], title=None, axis=alt.Axis(labelAngle=0, **{**_axis(), "labelOverlap": "greedy"})),
+            y=alt.Y("Sales booked:Q", title=unit, axis=alt.Axis(**_axis())),
             tooltip=[alt.Tooltip("Month:N", title=tr("sales.charts.month")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
         .properties(height=height)
@@ -42,13 +41,13 @@ def channel_chart(channels: Sequence[ChannelSales], *, height: int = 220) -> alt
         alt.Chart(frame)
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
         .encode(
-            y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_AXIS)),
-            x=alt.X("Share:Q", title=tr("sales.charts.share_of_sales_booked"), axis=alt.Axis(**_AXIS), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
-            color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(CATEGORY_COLOURS))),
+            y=alt.Y("Channel:N", sort="-x", title=None, axis=alt.Axis(**_axis())),
+            x=alt.X("Share:Q", title=tr("sales.charts.share_of_sales_booked"), axis=alt.Axis(**_axis()), scale=alt.Scale(domain=[0, max(frame["Share"], default=0) * 1.3 or 1])),
+            color=alt.Color("Channel:N", legend=None, scale=alt.Scale(range=list(palette()))),
             tooltip=[alt.Tooltip("Channel:N", title=tr("sales.charts.channel")), alt.Tooltip("Label:N", title=tr("sales.charts.sales_booked")), alt.Tooltip("Share:Q", title=tr("sales.charts.share_2")),
                      alt.Tooltip("Orders:Q", title=tr("sales.charts.orders"))],
         )
     )
     labels = bars.mark_text(align="left", dx=4, fontSize=11).encode(text=alt.Text("Share:Q", format=".1f"),
-                                                                     color=alt.value(VALUE_LABEL))  # not the bar's colour
+                                                                     color=alt.value(value_colour()))  # not the bar's colour
     return (bars + labels).properties(height=height)

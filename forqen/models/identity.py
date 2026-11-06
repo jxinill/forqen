@@ -120,12 +120,16 @@ def role_has_permission(role: Role, permission: Permission) -> bool:
     return permission in ROLE_PERMISSIONS.get(role, frozenset())
 
 
+APPEARANCES = ("light", "dark", "system")
+
+
 @dataclass(frozen=True)
 class User:
     id: str
     email: str
     display_name: str
     language: str = ""  # "" means the business's default
+    appearance: str = "light"  # light, dark or system (follow the device); DESIGN.md: light is the default
 
     @property
     def first_name(self) -> str:

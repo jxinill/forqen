@@ -108,7 +108,7 @@ def _summary(s: _Sheet, pack: CAPack) -> None:
     s.header(["Item", "Value", "Notes"])
     lines: list[tuple[str, object, str]] = [
         ("Business", b.invoice_name, ""), ("Address", ", ".join(" ".join(line.split()) for line in (b.address or "").splitlines() if line.strip()) or "Not entered", ""),
-        ("State", b.state or "Not entered", ""), ("GSTIN", b.gstin or "Not entered in Forqen", ""),
+        ("State", b.state or "Not entered", ""), ("GSTIN", b.gstin or "Not entered in ForQen", ""),
         ("Period", pack.period.label, ""), ("From", pack.period.start, ""), ("To", pack.period.end, ""),
         ("Figures at period end are as of", pack.as_of, "Today: the period is not over yet." if pack.is_partial else ""),
         ("Prepared on", pack.prepared_on, ""), ("", "", ""),
@@ -193,7 +193,7 @@ def _gst(s: _Sheet, pack: CAPack) -> None:
                                  ("Input tax (supplier bills)", pack.input_tax, "bills")):  # fmt: skip
         _gst_row(s, label, summary, f"{NOT_RECORDED}: {summary.excluded} {what} (see Things to check)")
     s.next()
-    for note in ("Output tax comes only from invoices made in Forqen, which record their tax. Added or imported invoices do not "
+    for note in ("Output tax comes only from invoices made in ForQen, which record their tax. Added or imported invoices do not "
                  "record tax, so they are left out and counted.",
                  "Input tax comes only from supplier bills with GST entered. Bills without GST entered are left out and counted.",
                  "This sheet does not work out what GST is due or set input tax against output tax: your CA does that from your "
@@ -276,7 +276,7 @@ def _ageing(s: _Sheet, pack: CAPack, rows: tuple[AgeingRow, ...], party: str, nu
 
 def _stock(s: _Sheet, pack: CAPack) -> None:
     if pack.stock is None:
-        s.text(1, "This business does not track stock in Forqen.")
+        s.text(1, "This business does not track stock in ForQen.")
         return
     s.text(1, f"Stock at the end of {pack.as_of:%d %b %Y}. Costing method: weighted average purchase cost. {pack.stock.costing_method}")
     s.next(2)
@@ -335,7 +335,7 @@ def _activity(s: _Sheet, pack: CAPack) -> None:
 
 
 def _salary_register(s: _Sheet, pack: CAPack) -> None:
-    s.text(1, "Finalised payroll of the months in this period. Forqen does not calculate PF, ESI, professional tax or TDS.")
+    s.text(1, "Finalised payroll of the months in this period. ForQen does not calculate PF, ESI, professional tax or TDS.")
     s.next(2)
     s.text(1, "An advance is paid early: gross pay + additions − deductions = advance recovered + net paid, so advances given and net paid together are what Finance shows.")
     s.next(2)
@@ -384,7 +384,7 @@ def _reconciliation(s: _Sheet, pack: CAPack) -> None:
             s.money(5, r.difference)
         s.next()
     s.next()
-    s.text(1, "Every difference must be zero. The app's figure is worked out separately by Forqen's Finance calculations.")
+    s.text(1, "Every difference must be zero. The app's figure is worked out separately by ForQen's Finance calculations.")
     if pack.salary_register is not None:
         s.next()
         s.text(1, "Net salaries and advances can differ from Finance salary expenses when a month has no finalised payroll, or a salary was paid in "
@@ -420,7 +420,7 @@ def workbook_bytes(pack: CAPack) -> bytes:
         write, widths = writers[name]
         write(_Sheet(wb.create_sheet(name), pack, name, widths))
     wb.properties.title = f"CA pack {pack.period.label}"
-    wb.properties.creator = "Forqen"
+    wb.properties.creator = "ForQen"
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()

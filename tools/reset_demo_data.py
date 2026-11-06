@@ -5,7 +5,7 @@ inserted, and changes nothing. Add --apply to make the change; a timestamped bac
 data/backups/ first. Only seeded demo businesses (Demo Traders, Demo Spice Kitchen, Demo New Shop)
 are touched; if any of them cannot be positively identified as a demo business, it refuses.
 
-Stop the Forqen app before applying.
+Stop the ForQen app before applying.
 
     .\\.venv\\Scripts\\python.exe tools\\reset_demo_data.py            # dry run
     .\\.venv\\Scripts\\python.exe tools\\reset_demo_data.py --apply    # back up, then reset

@@ -46,6 +46,8 @@ from forqen.modules.inventory.service import InventoryService
 from forqen.modules.sales.service import SalesService
 from forqen.modules.sales.sold_quantities import SalesSoldQuantities
 from forqen.services.accounts import AccountService
+from forqen.services.google_sign_in import GoogleSignIn
+from forqen.services.google_sign_in import build as build_google_sign_in
 from forqen.services.auth import AccessControl, DemoAuthProvider, create_auth_provider
 from forqen.services.business_service import BusinessService
 from forqen.services.parties import PartiesService
@@ -76,6 +78,7 @@ class AppServices:
     ca_pack: CAPackService
     tally: TallyImportService
     alerts: AlertCenter
+    google: GoogleSignIn | None = None  # Sign in with Google, only when it is configured in .env
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -99,7 +102,7 @@ def migration_backup_dir(settings: Settings) -> Path | None:
 
 def build_services(settings: Settings | None = None) -> AppServices:
     settings = settings or load_settings()
-    configure_logging(settings.log_level, (settings.ai.api_key,))
+    configure_logging(settings.log_level, (settings.ai.api_key, settings.google.client_secret))  # never in the log
 
     db = SQLiteDatabase(settings.database_path)
     db.migrate(backup_dir=migration_backup_dir(settings), keep=(settings.backup_keep_daily, settings.backup_keep_weekly))
@@ -110,7 +113,8 @@ def build_services(settings: Settings | None = None) -> AppServices:
         settings=settings,
         db=db,
         auth=create_auth_provider(settings, db),
-        accounts=AccountService(db, settings),
+        accounts=(accounts := AccountService(db, settings)),
+        google=build_google_sign_in(settings.google, accounts),  # None unless configured
         access=AccessControl(db),
         businesses=BusinessService(db),
         finance=(finance := FinanceService()),

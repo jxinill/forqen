@@ -1,4 +1,4 @@
-"""Inventory's template answers: common stock questions answered by Forqen itself from fixed tool calls, without AI.
+"""Inventory's template answers: common stock questions answered by ForQen itself from fixed tool calls, without AI.
 
 Each answer names its period (or "As of" date) first, inserts figures exactly as the tools display them, repeats the
 tools' own notes (what was left out and why), and never forecasts: days of stock left is the tools' estimate, and no

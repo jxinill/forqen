@@ -31,7 +31,7 @@ from forqen.data.database import Database, new_id
 from forqen.data.repositories import AuditLogRepository, BusinessRepository, MembershipRepository
 from forqen.errors import PermissionDeniedError, ValidationError
 from forqen.models.business import BusinessProfileInput
-from forqen.models.identity import Permission, Role, User
+from forqen.models.identity import APPEARANCES, Permission, Role, User
 
 from .auth import BusinessContext, Principal
 from .security.passwords import (
@@ -62,6 +62,25 @@ class SignedIn:
     token: str  # give this to the browser tab only; it is never stored or logged
     principal: Principal
     must_change_password: bool
+    new_account: bool = False  # created just now (Sign in with Google: the Owner goes to business setup)
+
+
+@dataclass(frozen=True)
+class ExternalIdentity:
+    """Who another sign-in provider says the person is: only what ForQen asks for (name and email), never a token."""
+
+    provider: str  # "google"
+    subject: str  # the provider's stable id for the account ("sub")
+    email: str
+    email_verified: bool
+    name: str = ""
+
+
+@dataclass(frozen=True)
+class LinkNeeded:
+    """The verified email already has a ForQen account: the person confirms with their ForQen password once."""
+
+    identity: ExternalIdentity
 
 
 @dataclass(frozen=True)
@@ -158,6 +177,58 @@ class AccountService:
             self._join(user, invite)
         self._repo.add_event("login_success", user_id=user.id, details="signed in at signup")  # signup starts a session
         return self._start_session(user, must_change=False)
+
+    # ------------------------------------------------------------------ Sign in with Google
+
+    def external_sign_in(self, identity: ExternalIdentity) -> SignedIn | LinkNeeded:
+        """A sign-in from Google. A linked account signs in; a verified email that already has an account must be linked
+        with the ForQen password first; a new email gets a new account and a new business to set up. Unverified emails
+        are refused. Security events record each outcome, never a token."""
+        email = normalise_email(identity.email)
+        if not identity.email_verified or not EMAIL.match(email):
+            self._repo.add_event(f"{identity.provider}_failure", email=email, details="email not verified by the provider")
+            raise PermissionDeniedError(tr("services.accounts.google_email_not_verified"))
+        linked = self._repo.identity_user(identity.provider, identity.subject)
+        if linked is not None:
+            found = self._repo.credentials_by_id(linked)
+            if found is None:
+                raise PermissionDeniedError(SIGN_IN_FAILED)
+            self._repo.add_event(f"{identity.provider}_sign_in", user_id=found.user.id)
+            return self._start_session(found.user, must_change=False)
+        if self._repo.email_exists(email):
+            self._repo.add_event(f"{identity.provider}_link_requested", email=email)
+            return LinkNeeded(identity)
+        self._limit(self._sign_ups, "sign-up", TOO_MANY_SIGN_UPS)
+        name = " ".join((identity.name or "").split())[:80] or email.split("@")[0]
+        user = User(new_id("usr"), email, name)
+        self._repo.create_user(user, "")  # no ForQen password: this account signs in with Google
+        self._repo.add_identity(identity.provider, identity.subject, user.id, email)
+        business_id = new_id("biz")
+        profile = BusinessProfileInput(tr("services.accounts.my_business"), "IN", "INR", "other").validated()
+        self._businesses.create(business_id, profile, setup_done=False)  # the Owner sets it up first
+        self._memberships.add(user.id, business_id, Role.OWNER)
+        AuditLogRepository(self._db, business_id).record("business.created", user_id=user.id,
+                                                         details=f"{name} signed up with {identity.provider} and created a business.")  # fmt: skip
+        self._repo.add_event("signup", user_id=user.id, details=f"with {identity.provider}")
+        self._repo.add_event(f"{identity.provider}_sign_in", user_id=user.id, details="new account")
+        signed_in = self._start_session(user, must_change=False)
+        return SignedIn(signed_in.token, signed_in.principal, False, new_account=True)
+
+    def link_external(self, identity: ExternalIdentity, password: str) -> SignedIn:
+        """Link a provider account to the ForQen account with the same verified email, after the ForQen password is
+        confirmed (with the usual lockout and the same generic message on failure)."""
+        signed_in = self.sign_in(identity.email, password)
+        if self._repo.identity_user(identity.provider, identity.subject) is None:
+            self._repo.add_identity(identity.provider, identity.subject, signed_in.principal.user.id, identity.email)
+        self._repo.add_event(f"{identity.provider}_link", user_id=signed_in.principal.user.id)
+        return signed_in
+
+    def record_event(self, event: str, *, details: str = "") -> None:
+        """A security event without a user (a Google sign-in that failed before anyone was known). Never a token."""
+        self._repo.add_event(event, details=details)
+
+    def linked_providers(self, principal: Principal) -> list[tuple[str, str]]:
+        return self._repo.identities_of(principal.user.id)
 
     def sign_in(self, email: str, password: str) -> SignedIn:
         self._limit(self._sign_ins, "sign-in", TOO_MANY_SIGN_INS)  # before any password work
@@ -259,6 +330,12 @@ class AccountService:
             raise ValidationError(tr("services.accounts.choose_a_language"))
         self._repo.set_language(principal.user.id, language)
         self._repo.add_event("language_changed", user_id=principal.user.id)
+
+    def set_appearance(self, principal: Principal, appearance: str) -> None:
+        """Light, dark or "system" (follow the device), saved for this person and applied on every page."""
+        if appearance not in APPEARANCES:
+            raise ValidationError(tr("services.accounts.choose_an_appearance"))
+        self._repo.set_appearance(principal.user.id, appearance)
 
     # ------------------------------------------------------------------ passwords
 

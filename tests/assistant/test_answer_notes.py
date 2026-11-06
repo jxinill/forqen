@@ -80,7 +80,7 @@ def test_the_fixed_notes_no_longer_reach_an_answer_in_english(demo_services, lan
     with in_language(language):
         answers = [demo_services.assistant.answer(ctx, q).text for q in ("What is running low?", "how much did i buy", "How did my business perform last month?")]
     text = "\n".join(answers)
-    for english in ("Records include DEMO DATA", "Forqen does not forecast demand", "Days of stock left is an estimate", "Purchases recorded in Inventory", " pieces"):
+    for english in ("Records include DEMO DATA", "ForQen does not forecast demand", "Days of stock left is an estimate", "Purchases recorded in Inventory", " pieces"):
         assert english not in text, english
 
 

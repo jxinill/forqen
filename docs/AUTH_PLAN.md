@@ -12,7 +12,7 @@
 
 ## Accounts and passwords
 
-- Accounts are identified by email (stored lowercase) and have a display name. Forqen never sends email.
+- Accounts are identified by email (stored lowercase) and have a display name. ForQen never sends email.
 - Passwords are hashed with `hashlib.scrypt` (n = 2¹⁵, r = 8, p = 1, 64-byte key, 16-byte random salt per user, explicit `maxmem` of 64 MB). The parameters are stored with the hash (`scrypt$n$r$p$salt$hash`), so they can be raised later: a weaker stored hash is re-hashed at the next sign-in. Comparison uses `hmac.compare_digest`.
 - Rules: at least 10 characters, not in the bundled common-password list (`forqen/services/security/common_passwords.txt`), not equal to the email.
 - **Lockout:** 5 failed sign-ins within 15 minutes lock the account for 15 minutes. The message is the same for a wrong password, an unknown email and a locked account, and an unknown email or a locked account still costs one scrypt hash, so neither the text nor the timing reveals whether an account exists.
@@ -22,7 +22,7 @@
 - At each sign-in a new random token is created with `secrets`. The database stores only its SHA-256 hash.
 - Every page run validates the session server-side. It ends after **2 hours idle** (`FORQEN_SESSION_IDLE_MINUTES`) and after **7 days** in any case (`FORQEN_SESSION_MAX_DAYS`). Expired sessions are deleted.
 - **Log out** deletes the session on the server. **Changing the password** ends the user's other sessions. A password reset ends all of that user's sessions.
-- **Tab-scoped for now.** Streamlit (1.65) can read cookies but cannot set them, so the token lives only in the tab's Streamlit session state, never in the URL: a reload or a new tab needs a new sign-in. When Forqen is hosted, a reverse proxy should set it as an `HttpOnly`, `Secure`, `SameSite` cookie ([BACKLOG.md](../BACKLOG.md), Hosting, priority high).
+- **Tab-scoped for now.** Streamlit (1.65) can read cookies but cannot set them, so the token lives only in the tab's Streamlit session state, never in the URL: a reload or a new tab needs a new sign-in. When ForQen is hosted, a reverse proxy should set it as an `HttpOnly`, `Secure`, `SameSite` cookie ([BACKLOG.md](../BACKLOG.md), Hosting, priority high).
 
 ## Businesses, members and invites
 
@@ -30,7 +30,7 @@
 - **Invite codes** (`FQ-XXXX-XXXX-XXXX`, about 60 random bits) are single use, expire after 7 days and are stored only as a hash. The code is shown once, with a WhatsApp-ready message. Pending invites can be listed and revoked. Using one is a single atomic update, so a code cannot be used twice.
 - One account can belong to several businesses. The switcher lists only those, and "remember last business" is checked against membership.
 - **Only Owners manage members** (invites, role changes, removal, password resets). Admins lost this in Phase 4.0. A business always keeps at least one Owner.
-- **Password resets:** an Owner can reset any non-Owner member from **Members**. Forqen shows a one-time password once, and the member must choose a new password at the next sign-in. A locked-out Owner is reset on the server with `tools/reset_password.py --email ...`, which asks for confirmation (type `RESET`).
+- **Password resets:** an Owner can reset any non-Owner member from **Members**. ForQen shows a one-time password once, and the member must choose a new password at the next sign-in. A locked-out Owner is reset on the server with `tools/reset_password.py --email ...`, which asks for confirmation (type `RESET`).
 
 ## Audit
 

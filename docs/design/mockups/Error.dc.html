@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forqen error pages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Noto+Sans+Devanagari:wght@400;600;800&amp;family=Noto+Sans+Gujarati:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0;background:#F4EDE0}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 100%; min-height: 900px; box-sizing: border-box; background: #F4EDE0; color: #14213D; font-family: Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', system-ui, sans-serif; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); grid-template-rows: repeat(16, minmax(0, 1fr)); pointer-events: none">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="416">
+<div style="background: {{c.bg}}; box-shadow: {{c.glow}}"></div>
+</sc-for>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(rgba(20,33,61,0.10) 0.8px, transparent 1.2px) 0 0 / 4px 4px; pointer-events: none"></div>
+
+<header style="position: relative; padding: 28px clamp(20px, 5vw, 72px) 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; background: rgba(244,237,224,0.92)"><div style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Forqen</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<div role="group" aria-label="Language" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(10,18,38,0.55); backdrop-filter: blur(12px)">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+<button aria-pressed="{{l.on}}" onClick="{{l.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; font-family: inherit; font-size: 14px; font-weight: 600; background: {{l.bg}}; color: {{l.fg}}">{{l.label}}</button>
+</sc-for>
+</div>
+</div>
+</header>
+
+<main style="position: relative; flex: 1; display: flex; align-items: center; padding: 40px clamp(20px, 5vw, 72px) 80px; box-sizing: border-box">
+<div style="max-width: 640px; display: flex; flex-direction: column; gap: 16px; padding: 28px 32px 32px; margin-left: -32px; border-radius: 28px; background: rgba(244,237,224,0.88); backdrop-filter: blur(6px)">
+<div style="font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 18px; color: #56607A">{{t.code}}</div>
+<h1 style="margin: 0; font-size: clamp(64px, 9vw, 132px); line-height: 0.95; font-weight: 800; letter-spacing: {{t.track}}">{{t.h1}}</h1>
+<p style="margin: 0; font-size: 20px; line-height: 1.45; color: #56607A; max-width: 520px">{{t.sub}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px">
+<button onClick="{{primary}}" style="min-height: 52px; padding: 0 24px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 10px 26px rgba(20,33,61,0.28)">{{t.btn1}}</button>
+<button style="min-height: 52px; padding: 0 24px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">{{t.btn2}}</button>
+</div>
+<p style="margin: 4px 0 0; font-size: 14px; color: #56607A">{{t.note}}</p>
+</div>
+</main>
+
+<div style="position: absolute; right: 24px; bottom: 24px; display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(10,18,38,0.70); backdrop-filter: blur(12px)">
+<span style="align-self: center; padding: 0 8px; font-size: 12px; font-weight: 600; color: #C9D2E6">Preview</span>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="2">
+<button aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; background: {{k.bg}}; color: {{k.fg}}">{{k.label}}</button>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["notFound","error"],"default":"notFound"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'en', kind: null }; }
+  renderVals() {
+    var self = this;
+    var kind = this.state.kind || this.props.kind || 'notFound';
+    var T = {
+      en: {
+        notFound: { code: '404', h1: 'Lost the page.', sub: 'This page doesn’t exist or has moved. Your records are all where you left them.', btn1: 'Go to Home', btn2: 'Ask the assistant', note: 'Typed the address yourself? Check it for a small mistake.' },
+        error: { code: 'Error', h1: 'That didn’t work.', sub: 'Something went wrong on our side, not yours. Nothing in your records was changed.', btn1: 'Try again', btn2: 'Go to Home', note: 'If it keeps happening, note the time and tell us.' },
+        track: '-0.045em'
+      },
+      hi: {
+        notFound: { code: '404', h1: 'पेज नहीं मिला।', sub: 'यह पेज मौजूद नहीं है या कहीं और चला गया है। आपके सारे रिकॉर्ड अपनी जगह सुरक्षित हैं।', btn1: 'होम पर जाइए', btn2: 'असिस्टेंट से पूछिए', note: 'पता खुद टाइप किया था? एक बार जांच लीजिए।' },
+        error: { code: 'Error', h1: 'कुछ गड़बड़ हो गई।', sub: 'गलती हमारी तरफ से है, आपकी नहीं। आपके रिकॉर्ड में कुछ नहीं बदला।', btn1: 'फिर कोशिश कीजिए', btn2: 'होम पर जाइए', note: 'बार बार हो तो समय नोट करके हमें बताइए।' },
+        track: 'normal'
+      },
+      gu: {
+        notFound: { code: '404', h1: 'પેજ મળ્યું નહીં.', sub: 'આ પેજ નથી અથવા બીજે ખસેડાયું છે. તમારા બધા રેકોર્ડ પોતાની જગ્યાએ સુરક્ષિત છે.', btn1: 'હોમ પર જાઓ', btn2: 'આસિસ્ટન્ટને પૂછો', note: 'સરનામું જાતે ટાઇપ કર્યું હતું? એકવાર તપાસી લો.' },
+        error: { code: 'Error', h1: 'કંઈક ગરબડ થઈ.', sub: 'ભૂલ અમારી બાજુથી છે, તમારી નહીં. તમારા રેકોર્ડમાં કંઈ બદલાયું નથી.', btn1: 'ફરી પ્રયત્ન કરો', btn2: 'હોમ પર જાઓ', note: 'વારંવાર થાય તો સમય નોંધીને અમને જણાવો.' },
+        track: 'normal'
+      }
+    };
+    var L = T[this.state.lang];
+    var t = Object.assign({ track: L.track }, L[kind]);
+    var frac = function (x) { return x - Math.floor(x); };
+    var cells = [];
+    for (var r = 0; r < 16; r++) {
+      for (var c = 0; c < 26; c++) {
+        var h = frac(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453);
+        var textZone = c < 13 && r >= 3 && r <= 12;
+        var edge = c + (15 - r) * 0.55;
+        var filled = !textZone && (edge > 17 ? h > 0.18 : edge > 12 ? h > 0.62 : h > 0.93);
+        var bg = 'transparent', glow = 'none';
+        if (filled) {
+          var dx = c - 19, dy = r - 8, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 2.6) { bg = '#FFB070'; glow = '0 0 30px rgba(255,140,90,0.55)'; }
+          else if (d < 4.6) { bg = h > 0.5 ? '#FF6B5B' : '#FF8A6A'; glow = '0 0 24px rgba(255,107,91,0.35)'; }
+          else if (r < 6) { bg = h > 0.5 ? '#2B4A8F' : '#3A5BA6'; }
+          else if (r > 12 && c < 16) { bg = h > 0.5 ? '#FF6B5B' : '#14213D'; }
+          else { bg = h > 0.45 ? '#14213D' : '#1D2F57'; }
+        }
+        cells.push({ bg: bg, glow: glow });
+      }
+    }
+    var langs = [{ id: 'en', label: 'English' }, { id: 'hi', label: 'हिन्दी' }, { id: 'gu', label: 'ગુજરાતી' }].map(function (l) {
+      var on = l.id === self.state.lang;
+      return { label: l.label, on: on, bg: on ? '#F4EDE0' : 'transparent', fg: on ? '#14213D' : '#F4EDE0', pick: function () { self.setState({ lang: l.id }); } };
+    });
+    var kinds = [{ id: 'notFound', label: 'Page not found' }, { id: 'error', label: 'Something went wrong' }].map(function (k) {
+      var on = k.id === kind;
+      return { label: k.label, on: on, bg: on ? '#FFB070' : 'transparent', fg: on ? '#14213D' : '#F4EDE0', pick: function () { self.setState({ kind: k.id }); } };
+    });
+    return { t: t, cells: cells, langs: langs, kinds: kinds, primary: function () {} };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 """Reminders: upcoming, overdue and repeating; add, edit, mark done (a repeating reminder then gets its next date) and
-delete. Reminders appear only in Forqen."""
+delete. Reminders appear only in ForQen."""
 
 from __future__ import annotations
 

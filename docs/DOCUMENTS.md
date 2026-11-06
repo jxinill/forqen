@@ -36,7 +36,7 @@ If none of these exist, the row is marked "Unclear" for you to decide. Missing v
 - Rows with both a debit and a credit are flagged.
 - **Balance reconciliation:** opening balance + money in − money out = closing balance, with any difference shown.
 - **Swapped columns:** if the running balance moves the opposite way on most rows, you're warned, and "Swap money in and money out" fixes it.
-- **Currency** is detected from a column, codes or symbols. Non-INR or mixed-currency documents are blocked, because Forqen does not convert. If no currency is stated, you must confirm it is INR.
+- **Currency** is detected from a column, codes or symbols. Non-INR or mixed-currency documents are blocked, because ForQen does not convert. If no currency is stated, you must confirm it is INR.
 - **Period:** a stated period is preferred; rows outside it are flagged.
 - **Classification proposals:**
   - loans, transfers, owner money, tax and refunds are never proposed as revenue or expenses;

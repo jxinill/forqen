@@ -1,6 +1,7 @@
 from forqen.frontend.design.components import _module_card, badge
 from forqen.frontend.design.formatting import timestamp
-from forqen.frontend.design.theme import TOKENS, stylesheet
+from forqen.frontend.design.theme import stylesheet
+from forqen.frontend.design.tokens import DARK, LIGHT
 from forqen.modules.registry import ModuleSpec, ModuleStatus
 
 
@@ -19,9 +20,26 @@ def test_module_card_escapes_text_and_marks_featured():
 
 
 def test_stylesheet_defines_every_token():
-    css = stylesheet()
-    assert all(f"--fq-{name}: {value};" in css for name, value in TOKENS.items())
-    assert "%(" not in css
+    for appearance, tokens in (("light", LIGHT), ("dark", DARK), ("system", LIGHT), ("system", DARK)):
+        css = stylesheet(appearance)
+        assert all(f"--fq-{name}: {value};" in css for name, value in tokens.items()), appearance
+    assert "prefers-color-scheme: dark" in stylesheet("system") and "prefers-color-scheme" not in stylesheet("dark")
+
+
+def test_every_variable_the_stylesheet_uses_is_defined():
+    import re
+
+    for appearance in ("light", "dark"):
+        css = stylesheet(appearance)
+        used = set(re.findall(r"var\(--fq-([\w-]+)\)", css))
+        defined = set(re.findall(r"--fq-([\w-]+):", css))
+        assert used <= defined, used - defined
+
+
+def test_headlines_keep_normal_letter_spacing_in_hindi_and_gujarati():
+    assert "--fq-headline-tracking: normal" in stylesheet(language="hi")
+    assert "--fq-headline-tracking: normal" in stylesheet(language="gu")
+    assert "--fq-headline-tracking: normal" not in stylesheet(language="en")
 
 
 def test_formatting_helpers():

@@ -76,7 +76,7 @@ class ExtractedRecord:
     category: str = ""
     counterparty: str = ""
     reference: str = ""
-    stated_type: TransactionType | None = None  # explicit type column in the document (e.g. a Forqen export)
+    stated_type: TransactionType | None = None  # explicit type column in the document (e.g. a ForQen export)
     flags: list[str] = field(default_factory=list)
     is_balance_row: bool = False
     ai_extracted: bool = False

@@ -133,7 +133,7 @@ def derive(results: Sequence[ToolResult], pairs: Sequence[tuple[FigureRef, Figur
     if not facts and not refused:
         return None
     return ToolResult(
-        DERIVED_TOOL, "Figures compared by Forqen", period, "Computed by Forqen from the figures returned above",
+        DERIVED_TOOL, "Figures compared by ForQen", period, "Computed by ForQen from the figures returned above",
         "Each comparison shows A, B and Difference = A − B at one precision (with paise when either has paise). "
         "Difference % = (A − B) ÷ B × 100. Ratio = A ÷ B. Only figures with the same unit, the same "
         "period dates and the same business are compared; each line names its two source figures.",

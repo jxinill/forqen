@@ -62,6 +62,29 @@ def open_page(at: AppTest, url_path: str) -> AppTest:
     return run(at)
 
 
+def ask(at: AppTest, question: str) -> AppTest:
+    """Ask on the Assistant page (its question box: the big box when empty, the follow up box after)."""
+    open_page(at, "assistant")
+    at.chat_input[0].set_value(question)
+    return run(at)
+
+
+def answered(at: AppTest) -> int:
+    """How many questions the Assistant page shows (each is a bubble, then its answer card)."""
+    return sum(getattr(h.proto, "body", "").count('class="fq-user-bubble"') for h in at.get("html"))
+
+
+def topic_questions(at: AppTest, topic: str) -> list[str]:
+    """The question cards under one topic tab on the Assistant page (only questions this person may ask)."""
+    open_page(at, "assistant")
+    try:
+        at.segmented_control(key="fq_assistant_topic").set_value(topic)
+    except (KeyError, ValueError):  # no such tab: this person may ask nothing on that topic
+        return []
+    run(at)
+    return [b.label for b in at.button if str(b.key or "").startswith("fq_topic_card_")]
+
+
 def text(at: AppTest) -> str:
     parts = [m.value for m in at.markdown] + [c.value for c in at.caption] + [e.value for e in at.error]
     parts += [str(getattr(h, "proto", "")) for h in at.get("html")]
@@ -97,7 +120,7 @@ def test_settings_are_normal_mode_with_development_seeding():
 
 def test_the_app_starts_cleanly_with_an_empty_database():
     at = run()
-    assert "Sign in to Forqen" in text(at) and not at.error
+    assert "Your business," in text(at) and not at.error  # Welcome
     assert services().auth is None  # no demo switcher outside demo mode
 
 
@@ -105,7 +128,7 @@ def test_the_app_starts_cleanly_with_an_existing_database():
     run()  # first start creates and seeds the database
     token = sign_up_owner()
     st.cache_resource.clear()  # restart: the services are rebuilt from the existing file
-    assert "Sign in to Forqen" in text(run())
+    assert "Your business," in text(run())
     st.cache_resource.clear()
     assert services().accounts.principal_for(token) is not None  # sessions survive a restart
     assert "Ravi Kumar" in text(run(token=token))
@@ -132,17 +155,18 @@ def test_sign_up_then_log_out_then_sign_in_through_the_pages():
     next(b for b in at.button if b.label == "Log out").click()
     run(at)
     assert TOKEN not in at.session_state and not [b for b in at.button if b.label == "Log out"]
-    open_page(at, "")  # Sign in is the default page, registered with an empty url path
-    assert "Sign in to Forqen" in text(at)
+    assert "Your business," in text(at)  # back on Welcome
+    open_page(at, "login")
+    assert "Welcome back." in text(at)
 
-    field(at, "Email").input("asha@example.com")
+    field(at, "Email address").input("asha@example.com")
     field(at, "Password").input("not-the-password")
-    next(b for b in at.button if b.label == "Sign in").click()
+    next(b for b in at.button if b.label == "Log in").click()
     run(at)
     assert SIGN_IN_FAILED in text(at) and TOKEN not in at.session_state
 
     field(at, "Password").input(PASSWORD)
-    next(b for b in at.button if b.label == "Sign in").click()
+    next(b for b in at.button if b.label == "Log in").click()
     run(at)
     assert "Asha Patel" in text(at) and at.session_state[TOKEN]
     user_id = services().accounts.principal_for(at.session_state[TOKEN]).user.id
@@ -161,7 +185,7 @@ def test_every_page_loads_for_a_signed_in_owner():
     for url_path in pages:
         open_page(at, url_path)
         assert not [e.value for e in at.error if not e.value.startswith("Not production-ready")], url_path
-        assert "<h1" in text(at) and "Sign in to Forqen" not in text(at), url_path  # the page itself rendered
+        assert "<h1" in text(at) and "Welcome back." not in text(at), url_path  # the page itself rendered
 
 
 def test_viewer_permissions_hold():
@@ -214,10 +238,8 @@ def test_the_assistant_answers_on_a_signed_up_business_with_imported_data():
     report = validate_rows(rows, ParseOptions(today=today), finance.existing_records(ctx))
     finance.import_transactions(ctx, build_plan(report, [2, 3], source_name="statement.csv"))
 
-    at = run(token=token)
-    at.chat_input[0].set_value("What was my revenue and profit last month?")
-    run(at)
-    assert len(at.chat_message) == 2
+    at = ask(run(token=token), "What was my revenue and profit last month?")
+    assert answered(at) == 1
     answer = text(at)
     assert "84,000" in answer and ("Verified" in answer or "verified" in answer)
 
@@ -276,10 +298,8 @@ def test_the_assistant_answers_inventory_questions_on_a_signed_up_business():
     inventory.import_purchases(ctx, report, source_name="bills.csv", confirmed=True)
 
     at = run(token=token)
-    assert "What is my stock worth?" in [b.label for b in at.button]  # Inventory prompts: inventory records, INVENTORY_VIEW
-    at.chat_input[0].set_value("What is my stock worth?")
-    run(at)
-    answer = text(at)
+    assert any("What is my stock worth?" in q for q in topic_questions(at, "stock"))  # inventory records, INVENTORY_VIEW
+    answer = text(ask(run(token=token), "What is my stock worth?"))
     assert "your stock is worth ₹30,800 at cost" in answer and "Verified answer" in answer  # 20 rolls × ₹1,540
     assert "DEMO DATA" not in answer
 
@@ -303,11 +323,9 @@ def test_admin_pages_empty_states_and_the_due_today_panel_on_a_signed_up_busines
     cook = admin.add_staff(ctx, StaffDraft("Mahesh Gowda", "Head cook"))
     admin.add_task(ctx, TaskDraft("Book gas cylinders", assignee_staff_id=cook, due_date=admin.today(), priority=Priority.HIGH))
     home = run(token=token)
-    assert "Book gas cylinders" in text(home)  # the Home panel, with its title (shown here only)
-    assert all(p in [b.label for b in home.button] for p in ADMIN_PROMPTS)
+    assert "Book gas cylinders" in [c.label for c in home.checkbox]  # the Home panel, with its title (shown here only)
+    assert all(any(str(p) in q for q in topic_questions(run(token=token), "team")) for p in ADMIN_PROMPTS)
     tasks = open_page(home, "admin-tasks")
     assert "Book gas cylinders" in text(tasks) and "DEMO DATA" not in text(tasks)
-    again = run(token=token)
-    again.chat_input[0].set_value("What is due today?")
-    answer = text(run(again))
+    answer = text(ask(run(token=token), "What is due today?"))
     assert "Book gas cylinders (Mahesh Gowda)" in answer and "Verified answer" in answer

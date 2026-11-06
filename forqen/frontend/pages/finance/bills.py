@@ -27,7 +27,7 @@ from forqen.modules.finance.money import parse_amount
 from forqen.services.auth import BusinessContext
 from forqen.services.importing.tables import read_table
 
-from ...design.components import empty_state, page_header, section_title
+from ...design.components import empty_state, page_header, plain_page, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
 from ..inventory.bill_photo import add_from_photo
@@ -206,6 +206,7 @@ def _credit_days(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.bills.bills_to_pay"), tr("finance.bills.what_you_owe_your_suppliers_oldest"), eyebrow=finance_eyebrow(ctx))
     if ctx is None:
         empty_state(tr("finance.bills.no_business_selected"), tr("finance.bills.you_are_not_a_member_of"))

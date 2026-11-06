@@ -1,4 +1,4 @@
-"""Back up Forqen's database, safely, even while the app is running.
+"""Back up ForQen's database, safely, even while the app is running.
 
     python tools/backup_db.py                    # a timestamped copy in data/backups, then rotation
     python tools/backup_db.py --dry-run          # show what the rotation would remove; copy and remove nothing
@@ -9,7 +9,7 @@
 The copy uses SQLite's online backup API, so it is one consistent moment even if someone saves while it runs, and it is
 checked with SQLite's integrity check before it is kept. Rotation keeps the newest copy of each of the last 7 days and of
 each of the last 4 weeks that have a backup (FORQEN_BACKUP_KEEP_DAILY / FORQEN_BACKUP_KEEP_WEEKLY in .env); it removes
-only Forqen's own backup copies, never a file someone put in the folder by hand.
+only ForQen's own backup copies, never a file someone put in the folder by hand.
 
 To back up every day, schedule this command with Windows Task Scheduler (or cron), for example at 02:00.
 """

@@ -15,7 +15,7 @@ from forqen.models.money import format_percent, money_view, round_half_up
 from forqen.modules.inventory.prices import COMPARISON_DAYS, DEFAULT_RISE_PERCENT, MARGIN_ASSUMPTION, CostPoint, SupplierComparison
 from forqen.services.auth import BusinessContext
 
-from ...design.charts import AXIS, show_chart
+from ...design.charts import axis, show_chart
 from ...design.components import empty_state, page_header, section_title
 from ...design.formatting import md
 from ...state import show_flash
@@ -56,8 +56,8 @@ def history_chart(points: list[CostPoint]) -> alt.Chart:
     frame = pd.DataFrame([{"Date": p.day.isoformat(), "Supplier": p.supplier or tr("inventory.supplier_prices.no_supplier_recorded"), "Unit cost (₹)": p.unit_cost_paise / 100}
                           for p in points])  # fmt: skip
     return (alt.Chart(frame).mark_line(point=True, strokeWidth=2)
-            .encode(x=alt.X("Date:T", title=None, axis=alt.Axis(**AXIS, format="%b %Y")),
-                    y=alt.Y("Unit cost (₹):Q", title=tr("inventory.supplier_prices.unit_cost_title"), scale=alt.Scale(zero=False), axis=alt.Axis(**AXIS)),
+            .encode(x=alt.X("Date:T", title=None, axis=alt.Axis(**axis(), format="%b %Y")),
+                    y=alt.Y("Unit cost (₹):Q", title=tr("inventory.supplier_prices.unit_cost_title"), scale=alt.Scale(zero=False), axis=alt.Axis(**axis())),
                     color=alt.Color("Supplier:N", title=None),
                     tooltip=[alt.Tooltip("Date:T", title=tr("chart.date")), alt.Tooltip("Supplier:N", title=tr("chart.supplier")), alt.Tooltip("Unit cost (₹):Q", title=tr("inventory.supplier_prices.unit_cost_title"), format=",.2f")])
             .properties(height=280))  # fmt: skip

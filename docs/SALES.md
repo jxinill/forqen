@@ -15,7 +15,7 @@ Both are correct; they answer different questions.
 ## Orders and items
 
 - An order has a date, a channel (Counter, Phone, WhatsApp, Delivery platform, B2B, Other), a status (Completed or Cancelled), an optional reference and an optional customer. Walk-in and counter sales often have no customer.
-- Items (order lines) have a product, a quantity (decimals allowed, e.g. 2.5 kg), a unit price and a line total. **An order's total must equal the sum of its items, and each line total must equal quantity × unit price.** Forqen checks both before saving.
+- Items (order lines) have a product, a quantity (decimals allowed, e.g. 2.5 kg), a unit price and a line total. **An order's total must equal the sum of its items, and each line total must equal quantity × unit price.** ForQen checks both before saving.
 - Amounts are stored in whole paise, quantities as exact decimals.
 
 ## Importing sales (CSV or Excel)
@@ -25,7 +25,7 @@ Two kinds of file are supported:
 | File | Each row | Saved as |
 |---|---|---|
 | Items | one item sold: order reference, date, customer, product, quantity, unit price (optional line total, unit, channel, status) | orders with items; rows with the same reference form one order |
-| Totals | one order or one day: reference, date, total (optional customer, channel, status) | orders **without items**, labelled "Totals only". Forqen never invents items |
+| Totals | one order or one day: reference, date, total (optional customer, channel, status) | orders **without items**, labelled "Totals only". ForQen never invents items |
 
 Steps: upload → match columns → review → confirm.
 
@@ -36,4 +36,4 @@ Steps: upload → match columns → review → confirm.
 
 ## Customers shared with Finance
 
-When an invoice is created, Forqen links it to the customer with the same name (ignoring capitals and extra spaces), creating the customer if needed. Existing invoices were linked when the database was upgraded, by exact name only; names that differ only by capitals or spaces are kept separate and shown on the Customers page as possible duplicates. A tool to merge duplicate customers is planned.
+When an invoice is created, ForQen links it to the customer with the same name (ignoring capitals and extra spaces), creating the customer if needed. Existing invoices were linked when the database was upgraded, by exact name only; names that differ only by capitals or spaces are kept separate and shown on the Customers page as possible duplicates. A tool to merge duplicate customers is planned.

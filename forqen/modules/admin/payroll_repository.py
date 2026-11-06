@@ -210,7 +210,7 @@ class PayrollRepository(TenantScopedRepository):
     # ---------------------------------------------------------------- payments
 
     def add_payments(self, rows: Sequence[tuple[int, int, int, date, str, bool]], *, is_demo: bool = False) -> None:
-        """(line id, transaction id, amount, date, method, whether Forqen created the transaction)."""
+        """(line id, transaction id, amount, date, method, whether ForQen created the transaction)."""
         now = utc_now()
         with self._db.transaction() as conn:
             conn.executemany("INSERT INTO admin_payroll_payments (business_id, line_id, txn_id, amount_paise, paid_on, method, created_txn, is_demo, created_at) "

@@ -43,7 +43,7 @@ from forqen.modules.admin.payroll_service import METHODS
 from forqen.modules.admin.payslip import file_name, payslip_message, payslip_pdf
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
 from ..finance.common import money, share_file_button
@@ -313,6 +313,7 @@ def _settings(services: AppServices, ctx: BusinessContext) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    plain_page()  # a table heavy page: calm, plain background
     page_header(tr("admin.payroll.payroll"), tr("admin.payroll.a_month_s_pay_per_person"), eyebrow=admin_eyebrow(ctx))
     if ctx is None:
         st.info(tr("admin.payroll.you_are_not_a_member_of"), icon=":material/info:")
