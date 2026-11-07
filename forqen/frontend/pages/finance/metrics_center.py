@@ -34,7 +34,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header
 from ...design.formatting import md, timestamp
-from ...state import flash, show_flash
+from ...state import flash, scoped_key, show_flash
 from .common import can_edit, finance_eyebrow
 
 MANUAL = lt("finance.metrics_center.enter_values_manually")
@@ -496,7 +496,19 @@ def _summary_section() -> None:
         st.rerun()
 
 
+def keep_to(ctx: BusinessContext | None) -> None:
+    """The calculator's values and loaded calculations belong to one business, person and role: after a switch of any of
+    them in the same browser tab, they start empty instead of showing what the other one entered or loaded."""
+    owner = scoped_key("mc", ctx)
+    if st.session_state.get("mc_owner") == owner:
+        return
+    for key in [k for k in st.session_state if str(k) == "mc" or str(k).startswith("mc_")]:
+        del st.session_state[key]
+    st.session_state["mc_owner"] = owner
+
+
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
+    keep_to(ctx)
     _apply_pending()
     page_header(
         tr("finance.metrics_center.metrics_center"),

@@ -22,7 +22,7 @@ from forqen.i18n import current_language, tr
 import logging
 import threading
 from collections import OrderedDict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import IntEnum
@@ -37,7 +37,7 @@ log = logging.getLogger(__name__)
 MATERIAL_GROWTH = 0.10  # a dismissed alert comes back when its amount grows by more than this share
 SNOOZE_DAYS = {"1 day": 1, "1 week": 7}
 HISTORY_DAYS = 30
-MAX_KEPT = 64  # rule results kept at once (business, rule, revision, day)
+MAX_KEPT = 256  # rule results kept at once (business, reader, rule, revision, day, language)
 
 
 class Severity(IntEnum):
@@ -193,12 +193,17 @@ class AlertCenter:
 
     # ------------------------------------------------------------------ evaluating
 
+    def cache_key(self, ctx: BusinessContext, setting: RuleSetting, stamp: Hashable) -> tuple:
+        """What a kept result depends on: the business, the reader (their user and role: a rule reads records through the
+        module services, which check the reader's permissions), the rule and its thresholds, the records' revision, the
+        day, and the language (an alert's title and figures are written in the reader's language when the rule runs)."""
+        return (self._db.description, ctx.business.id, ctx.principal.user.id, ctx.role.value, setting.rule.id,
+                tuple(sorted(setting.values.items())), stamp, self.today(), current_language())  # fmt: skip
+
     def _evaluate(self, ctx: BusinessContext, setting: RuleSetting) -> list[Alert]:
         """One rule's alerts, kept until the business's records change or the day changes."""
         stamp = self._db.change_stamp()
-        # The language too: an alert's title and figures are written in the reader's language when the rule runs.
-        key = (self._db.description, ctx.business.id, setting.rule.id, tuple(sorted(setting.values.items())), stamp, self.today(),
-               current_language())  # fmt: skip
+        key = self.cache_key(ctx, setting, stamp)
         if stamp is not None:
             with self._lock:
                 if key in self._kept:

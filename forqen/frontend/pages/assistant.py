@@ -34,7 +34,7 @@ from forqen.services.auth import BusinessContext
 
 from ..design.components import empty_state, page_header
 from ..design.formatting import md, neutral_answer_text, safe_markdown
-from ..state import page_link, switch_to
+from ..state import page_link, scoped_key, switch_to
 
 PENDING = "fq_pending_prompt"  # a question asked elsewhere (Home, Financial insights), answered on this page
 INBOX = "fq_doc_inbox"  # an attached document, reviewed on Documents & Imports
@@ -56,7 +56,7 @@ def notice_text(days: int) -> str:
 
 
 def chat_key(ctx: BusinessContext) -> str:
-    return f"fq_chat_{ctx.business.id}"
+    return scoped_key("fq_chat", ctx)  # per business, person and role: a chat never follows a switch of demo user
 
 
 def ask(question: str) -> None:

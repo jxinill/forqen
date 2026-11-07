@@ -27,7 +27,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import badge, empty_state, notice, page_header, section_title
 from ...design.formatting import md, neutral_ai_text, timestamp
-from ...state import page_link, show_flash
+from ...state import page_link, scoped_key, show_flash
 from . import import_page
 from .common import can_edit, demo_block_notice, finance_eyebrow, read_only_notice
 
@@ -41,7 +41,7 @@ NOT_MAPPED = lt("finance.documents.none")
 
 
 def _state(ctx: BusinessContext) -> dict[str, Any]:
-    return st.session_state.setdefault(f"fq_docs_{ctx.business.id}", {"nonce": 0})
+    return st.session_state.setdefault(scoped_key("fq_docs", ctx), {"nonce": 0})
 
 
 def _reset(state: dict[str, Any]) -> None:

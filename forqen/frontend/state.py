@@ -59,3 +59,11 @@ def show_flash() -> None:
     message = st.session_state.pop(SESSION_FLASH, None)
     if message:
         st.toast(message, icon=":material/check_circle:")
+
+
+def scoped_key(prefix: str, ctx) -> str:
+    """A session key for something kept between page runs that holds records or answers: one per business, person and
+    role, so switching business, demo user or role in the same browser tab never shows what another one saw."""
+    if ctx is None:
+        return prefix
+    return f"{prefix}_{ctx.business.id}_{ctx.principal.user.id}_{ctx.role.value}"
