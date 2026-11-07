@@ -93,7 +93,7 @@ def test_attendance_is_open_to_admin_view(role):
 
 
 def test_payroll_is_left_out_of_the_navigation_without_the_permission():
-    from forqen.frontend.pages.admin import ADMIN_PAGES
+    from forqen.frontend.pages.sections import TEAM
 
-    pages = {p.url_path: p.permission for p in ADMIN_PAGES}
-    assert pages["admin-payroll"] is Permission.PAYROLL_VIEW and pages["admin-attendance"] is None
+    pages = {t.url_path: t.permission for t in TEAM.tabs}  # Team → Payroll (Phase 8.1)
+    assert pages["team-payroll"] is Permission.PAYROLL_VIEW and pages["team-attendance"] is Permission.ADMIN_VIEW

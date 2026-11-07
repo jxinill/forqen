@@ -75,7 +75,7 @@ def _summary(fc: Forecast) -> None:
         row.metric(tr("finance.forecast.overdue_not_counted"), money(fc.overdue_not_counted_paise), border=True,
                    help=tr("finance.forecast.overdue_invoices_with_no_promised_payment"))  # fmt: skip
         if fc.overdue_not_counted_paise > 0:
-            page_link("finance-collections", tr("finance.forecast.chase_overdue_not_counted", overdue_not_counted_paise=money(fc.overdue_not_counted_paise)), ":material/payments:")
+            page_link("payments", tr("finance.forecast.chase_overdue_not_counted", overdue_not_counted_paise=money(fc.overdue_not_counted_paise)), ":material/payments:")
 
 
 def _forecast(services: AppServices, ctx: BusinessContext, fc: Forecast) -> None:
@@ -124,7 +124,7 @@ def _forecast(services: AppServices, ctx: BusinessContext, fc: Forecast) -> None
         if fc.not_counted:
             st.dataframe(pd.DataFrame([{tr("finance.forecast.customer"): n.customer, tr("finance.forecast.overdue"): money(n.amount_paise, 0), tr("finance.forecast.why"): n.reason}
                                        for n in fc.not_counted]), hide_index=True, width="stretch")  # fmt: skip
-            page_link("finance-collections", tr("finance.forecast.record_a_promised_date_in_collections"), ":material/payments:")
+            page_link("payments", tr("finance.forecast.record_a_promised_date_in_collections"), ":material/payments:")
         else:
             st.caption(tr("finance.forecast.no_overdue_invoices"))
     with st.expander(tr("finance.forecast.every_item_in_the_forecast"), icon=":material/list_alt:"):

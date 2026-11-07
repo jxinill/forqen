@@ -108,4 +108,4 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                 st.dataframe(pd.DataFrame([{tr("inventory.overview.ingredient_or_item"): p.name, tr("inventory.overview.used"): qty(used, p),
                                             tr("inventory.overview.at_cost"): money(value) if value is not None else tr("common.cost_unknown")}
                                            for p, used, value in s.recent_usage]), hide_index=True, width="stretch")  # fmt: skip
-    page_link("inventory-stock", tr("inventory.overview.open_the_stock_list"), ":material/inventory:")
+    page_link("stock", tr("inventory.overview.open_the_stock_list"), ":material/inventory:")

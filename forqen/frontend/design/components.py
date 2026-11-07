@@ -10,6 +10,7 @@ from __future__ import annotations
 from forqen.i18n import lt, tr
 
 from collections.abc import Iterable, Sequence
+from contextvars import ContextVar
 from html import escape
 from typing import Literal
 
@@ -56,7 +57,13 @@ def headline(first: str, second: str = "", *, level: int = 1, size: str = "") ->
     return f'<h{level} class="fq-headline{" " + size if size else ""}">{escape(first)}{tail}</h{level}>'
 
 
+SECTION_HEADING: ContextVar[bool] = ContextVar("fq_section_heading", default=False)
+
+
 def page_header(title: str, subtitle: str | None = None, *, eyebrow: str | None = None, badge_html: str = "") -> None:
+    """A page's own heading. Inside a section (Phase 8.1) the section's heading and tabs stand in for it."""
+    if SECTION_HEADING.get():
+        return
     parts = ['<div class="fq-header">']
     if eyebrow:
         parts.append(f'<p class="fq-eyebrow">{brand_safe(eyebrow)}</p>')

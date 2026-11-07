@@ -335,7 +335,7 @@ def render_body(services: AppServices, ctx: BusinessContext | None) -> None:
     wizard = _wizard(ctx)
     if wizard.get("result"):
         st.success(md(wizard.pop("result")), icon=":material/check_circle:")
-        page_link("finance", tr("finance.import_page.see_your_finance_overview"), ":material/monitoring:")
+        page_link("money", tr("finance.import_page.see_your_finance_overview"), ":material/monitoring:")
 
     _downloads(services.finance.today())
     table = _step_upload(wizard)

@@ -276,7 +276,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 }
 
 /* ---------- The app's own small controls ---------- */
-.st-key-fq-open-at-top { position: absolute; height: 0; overflow: hidden; }
+.st-key-fq-open-at-top, .st-key-fq-scroll-to-form { position: absolute; height: 0; overflow: hidden; }
 .st-key-fq-language-picker { position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto; }
 [class*="st-key-fq_alerts_actions"] button p, .st-key-fq_new_chat button p { white-space: nowrap; }
 
@@ -485,6 +485,110 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 }
 """
 
+_SECTIONS_CSS = """
+/* ================= Phase 8.1: the sidebar, a section's heading and tabs, "+ New", the bell and its panel ================= */
+/* The sidebar (Home mockup): labelled links, the open section in navy, Settings apart at the bottom. */
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px;
+  margin: 0 4px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; background: transparent; }
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; text-align: left; }
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); }
+[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-surface-2); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-active-bg); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a span {
+  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
+.st-key-fq-nav { gap: 2px; }
+.st-key-fq-nav [data-testid="stElementContainer"]:has(.fq-nav-gap) { margin-top: 10px; }
+.fq-nav-gap { border-top: 1px solid var(--fq-border); margin: 0 12px; }
+
+/* The bell beside the logo, with the unread count as a red pill. */
+.st-key-fq-side-bell, .st-key-fq-side-bell-unread { position: absolute; top: 8px; right: 50px; z-index: 1000; width: auto !important; }
+[class*="st-key-fq-bell"] button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 14px;
+  background: var(--fq-surface); border: 1px solid var(--fq-border); position: relative; }
+[class*="st-key-fq-bell"] button [data-testid="stMarkdownContainer"] { position: absolute; top: -7px; right: -7px; }
+[class*="st-key-fq-bell"] button p { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--fq-danger);
+  color: var(--fq-on-strong); font-size: 11px; font-weight: 800; line-height: 20px; }
+.st-key-fq-bell button [data-testid="stMarkdownContainer"], .st-key-fq-bell-head button [data-testid="stMarkdownContainer"] { display: none; }
+.st-key-fq-bell-head, .st-key-fq-bell-head-unread { display: none; }
+
+/* A section's heading: the section and a line about the open tab, the actions on the right. */
+.st-key-fq-section-head { justify-content: space-between; flex-wrap: wrap; row-gap: 12px; margin-bottom: 4px; }
+.st-key-fq-section-head .fq-headline { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; }
+.st-key-fq-section-actions { margin-left: auto; }
+
+/* The tabs, as pills; the open one navy. */
+.st-key-fq-tabs { gap: 6px; margin: 4px 0 8px; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--fq-border);
+  background: var(--fq-surface); display: flex; align-items: center; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
+[class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a { background: var(--fq-tab-on-bg); border-color: var(--fq-tab-on-bg); }
+[class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a p { color: var(--fq-tab-on-ink) !important; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { display: none; }
+
+/* "+ New": the apricot button and its dark menu of things to create (Money mockup). */
+.st-key-fq-new [data-testid="stPopover"] > div > button { background: var(--fq-accent); border: 0; border-radius: 14px; box-shadow: var(--fq-glow-accent); }
+.st-key-fq-new [data-testid="stPopover"] > div > button p, .st-key-fq-new [data-testid="stPopover"] > div > button span {
+  font-weight: 800; color: var(--fq-on-accent); }
+[data-testid="stPopoverBody"]:has(.st-key-fq-new-grid) { background: var(--fq-hero-solid); border-radius: 20px; width: min(420px, 92vw); }
+.fq-new-title { color: var(--fq-hero-muted); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+.st-key-fq-new-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+[class*="st-key-fq-new-item-"] { width: auto !important; }
+[class*="st-key-fq-new-item-"] button { width: 100%; min-height: 76px; flex-direction: column; gap: 6px; border-radius: 14px; border: 0;
+  background: transparent; padding: 8px 4px; }
+[class*="st-key-fq-new-item-"] button:hover { background: var(--fq-hero-hover); }
+[class*="st-key-fq-new-item-"] button p { color: var(--fq-hero-ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
+[class*="st-key-fq-new-item-"] button [data-testid="stIconMaterial"] { color: var(--fq-accent); font-size: 22px; }
+
+/* The alerts panel: slides out from the left (Notifications mockup). */
+div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(--fq-glow-strong); }
+.fq-alerts-group { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fq-muted); }
+[class*="st-key-fq-alert-urgent-"], [class*="st-key-fq-alert-important-"], [class*="st-key-fq-alert-info-"] {
+  padding: 12px 0; border-bottom: 1px solid var(--fq-border); gap: 10px; }
+.fq-alert-row { display: flex; gap: 12px; align-items: flex-start; }
+.fq-alert-tile { position: relative; flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.fq-alert-tile.urgent { background: var(--fq-danger-soft); }
+.fq-alert-tile.important { background: var(--fq-warning-soft); }
+.fq-alert-tile.info { background: var(--fq-info-soft); }
+.fq-alert-dot { width: 10px; height: 10px; border-radius: 50%; }
+.urgent .fq-alert-dot { background: var(--fq-danger); }
+.important .fq-alert-dot { background: var(--fq-warning); }
+.info .fq-alert-dot { background: var(--fq-info-soft-ink); }
+.fq-alert-unread { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--fq-accent);
+  border: 2px solid var(--fq-surface-solid); }
+.fq-alert-text { min-width: 0; }
+.fq-alert-text p { margin: 0; }
+.fq-alert-title { font-size: 15px; font-weight: 600; color: var(--fq-ink); line-height: 1.35; }
+[class*="-unread-"] .fq-alert-title { font-weight: 800; }
+.fq-alert-meta { font-size: 13px; color: var(--fq-muted); margin-top: 2px !important; }
+.fq-alert-level { font-weight: 800; }
+.fq-alert-level.urgent { color: var(--fq-danger); }
+.fq-alert-level.important { color: var(--fq-warning); }
+.fq-alert-level.info { color: var(--fq-info-soft-ink); }
+.fq-alert-detail { font-size: 14px; color: var(--fq-ink); margin-top: 4px !important; line-height: 1.45; }
+[class*="st-key-fq-alert-actions-"] { padding-left: 52px; }
+[class*="st-key-fq-alert-main-"] [data-testid="stPageLink"] a { background: var(--fq-strong); border-radius: 12px; padding: 0 14px; min-height: 40px; }
+[class*="st-key-fq-alert-main-"] [data-testid="stPageLink"] a p { color: var(--fq-on-strong) !important; font-weight: 700; font-size: 14px; }
+.fq-alerts-empty { text-align: center; padding: 28px 8px; display: flex; flex-direction: column; gap: 4px; color: var(--fq-muted); }
+.fq-alerts-empty strong { color: var(--fq-ink); font-size: 18px; }
+.st-key-fq-alerts-foot { border-top: 1px solid var(--fq-border); padding-top: 12px; margin-top: 6px; }
+
+/* Phones: a bottom bar (Home, To do, Assistant, More); the bell moves into each page's heading. */
+.st-key-fq-bottom-bar { display: none; }
+@media (max-width: 767px) {
+  .st-key-fq-bell-head, .st-key-fq-bell-head-unread { display: block; }
+  .st-key-fq-bottom-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999990; background: var(--fq-surface-solid);
+    border-top: 1px solid var(--fq-border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around;
+    box-shadow: var(--fq-glow-subtle); }
+  .st-key-fq-bottom-bar > div { flex: 1 1 0; min-width: 0; }
+  .st-key-fq-bottom-bar [data-testid="stPageLink"] a, .st-key-fq-bottom-more [data-testid="stPopover"] > div > button {
+    flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; background: transparent; justify-content: center; width: 100%; }
+  .st-key-fq-bottom-bar [data-testid="stPageLink"] a p, .st-key-fq-bottom-more button p { font-size: 12px; font-weight: 700; color: var(--fq-muted); }
+  [class*="st-key-fq-bottom-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-bottom-on-"] [data-testid="stPageLink"] a span {
+    color: var(--fq-ink) !important; font-weight: 800; }
+  [data-testid="stMain"] .block-container { padding-bottom: 96px; }
+  .st-key-fq-section-actions { margin-left: 0; }
+}
+"""
+
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
 # at the start of every page run. NATIVE_MODE holds the mode this session chose; `native_theme` puts that mode's token
 # values in the message (see _session_theme below), so tables match the page in either mode and meaning colours keep
@@ -513,7 +617,7 @@ def _language_rules(language: str) -> str:
 
 def stylesheet(appearance: str = DEFAULT_APPEARANCE, *, language: str = "en") -> str:
     """The whole stylesheet for an appearance ("light", "dark" or "system") and a language."""
-    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS))
+    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS, _SECTIONS_CSS))
 
 
 def native_mode() -> str | None:

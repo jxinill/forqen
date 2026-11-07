@@ -318,7 +318,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     result = st.session_state.pop("fq_docs_result", None)
     if result:
         st.success(md(result), icon=":material/check_circle:")
-        page_link("finance-transactions", tr("finance.documents.see_the_imported_transactions"), ":material/receipt:")
+        page_link("money-bank", tr("finance.documents.see_the_imported_transactions"), ":material/receipt:")
 
     tab_doc, tab_csv, tab_history = st.tabs([tr("finance.documents.statement_or_report"), tr("finance.documents.transactions_file_column_mapping"), tr("finance.documents.uploaded_documents")])
     with tab_doc:

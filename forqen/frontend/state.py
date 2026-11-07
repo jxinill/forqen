@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from forqen.i18n import lt
 
+from contextvars import ContextVar
+
 import streamlit as st
 
 from forqen.app_factory import AppServices, build_services
@@ -29,6 +31,8 @@ def get_services() -> AppServices:
 
 
 SESSION_PAGES = "fq_pages"
+# The signed-in person of this page run (set while the navigation is built), for pages that show their own choices.
+CURRENT_PRINCIPAL: ContextVar = ContextVar("fq_current_principal", default=None)
 
 
 def register_pages(pages: dict[str, st.Page]) -> None:

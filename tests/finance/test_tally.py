@@ -540,13 +540,12 @@ def test_the_accountant_may_import(app):
 
 
 def test_the_page_is_for_owner_and_accountant():
-    from forqen.frontend.pages.finance import FINANCE_PAGES
+    from forqen.frontend.pages.sections import ADD_DATA, old_addresses
     from forqen.models.identity import Permission
 
-    [page] = [p for p in FINANCE_PAGES if p.url_path == "finance-tally"]
-    assert page.permission is Permission.FINANCE_EDIT and page.title == "Import from Tally"
-    titles = [p.title for p in FINANCE_PAGES]
-    assert titles.index("Import from Tally") == titles.index("Documents & Imports") + 1
+    [page] = [t for t in ADD_DATA.hidden if t.url_path == "add-data-tally"]  # Add data → Tally (Phase 8.1)
+    assert page.permission is Permission.FINANCE_EDIT and page.title == "Tally"
+    assert old_addresses()["finance-tally"] == "add-data"
 
 
 def test_tenants_are_kept_apart(app):

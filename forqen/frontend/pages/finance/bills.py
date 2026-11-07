@@ -32,6 +32,7 @@ from ...design.formatting import md
 from ...state import flash, show_flash
 from ..inventory.bill_photo import add_from_photo
 from .common import link_suggestions_panel, can_edit, finance_eyebrow, money
+from ..shell import wants_create
 
 KEY = "fin_bills"
 
@@ -67,7 +68,7 @@ def _summary(services: AppServices, ctx: BusinessContext) -> None:
 
 def _add_bill(services: AppServices, ctx: BusinessContext) -> None:
     today = services.finance.today()
-    with st.expander(tr("finance.bills.add_bill"), icon=":material/add:"):
+    with st.expander(tr("finance.bills.add_bill"), icon=":material/add:", expanded=wants_create("bill")):
         names = sorted({s.name for s in services.parties.suppliers(ctx)}, key=str.lower)
         left, right = st.columns(2)
         supplier = left.selectbox(tr("finance.bills.supplier"), names, index=None, accept_new_options=True, placeholder=tr("finance.bills.choose_or_type_a_new_supplier"),

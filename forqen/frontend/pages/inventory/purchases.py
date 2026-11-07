@@ -25,6 +25,7 @@ from ...state import flash, show_flash
 from .bill_photo import add_from_photo, paid_now_choice
 from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
 from .upload import upload_and_map
+from ..shell import wants_create
 
 KEY = "inv_purchases"
 
@@ -158,7 +159,7 @@ def _settle(action, message: str) -> None:
 def _add_form(services: AppServices, ctx: BusinessContext) -> None:
     """Add one purchase by hand. The purchase import's checks, duplicate check and activity log apply; new products
     and suppliers typed here are added to the lists."""
-    with st.expander(tr("inventory.purchases.add_purchase"), icon=":material/add:"):
+    with st.expander(tr("inventory.purchases.add_purchase"), icon=":material/add:", expanded=wants_create("purchase")):
         st.caption(tr("inventory.purchases.enter_the_unit_cost_on_that", ctx=services.inventory.stock_cost_rule(ctx)))
         credit = st.radio(tr("inventory.purchases.payment"), [tr("inventory.purchases.paid_now"), tr("inventory.purchases.on_credit")], horizontal=True, key="inv_add_payment",
                           help=tr("inventory.purchases.on_credit_finance_gets_a_supplier")) == tr("inventory.purchases.on_credit")  # fmt: skip

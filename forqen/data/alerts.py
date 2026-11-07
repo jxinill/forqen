@@ -80,6 +80,30 @@ class AlertRepository(TenantScopedRepository):
                                 (self.business_id,)).fetchall()  # fmt: skip
         return {r["alert_key"]: r["id"] for r in rows}
 
+    def open_since(self) -> dict[str, tuple[int, str]]:
+        """Alert key → (history row id, when it was first seen), for alerts not yet resolved."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT id, alert_key, first_seen FROM alert_history WHERE business_id = ? AND resolved_at IS NULL",
+                                (self.business_id,)).fetchall()  # fmt: skip
+        return {r["alert_key"]: (r["id"], r["first_seen"]) for r in rows}
+
+    def read_ids(self, user_id: str) -> set[int]:
+        """The alert occurrences (history rows) this person has marked as read, in this business."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT history_id FROM alert_reads WHERE business_id = ? AND user_id = ?",
+                                (self.business_id, user_id)).fetchall()  # fmt: skip
+        return {r["history_id"] for r in rows}
+
+    def mark_read(self, user_id: str, history_ids: list[int]) -> None:
+        """Mark alert occurrences read for one person. Only this business's rows: an id from another business is ignored."""
+        if not history_ids:
+            return
+        now = utc_now()
+        with self._db.transaction() as conn:
+            conn.executemany("INSERT OR IGNORE INTO alert_reads (business_id, user_id, history_id, read_at) "
+                             "SELECT ?, ?, id, ? FROM alert_history WHERE business_id = ? AND id = ?",
+                             [(self.business_id, user_id, now, self.business_id, i) for i in history_ids])  # fmt: skip
+
     def record(self, *, opened: list[tuple[str, str, str, str]], seen: list[int], resolved: list[int]) -> None:
         """New alerts (key, module, severity, title), still-open rows seen again, and rows whose condition cleared."""
         if not (opened or seen or resolved):

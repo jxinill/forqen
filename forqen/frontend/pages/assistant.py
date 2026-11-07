@@ -70,7 +70,7 @@ def attach(files: list[Any]) -> None:
     st.session_state[INBOX] = [(f.name, f.getvalue()) for f in files[:1]]
     if len(files) > 1:
         st.toast(tr("assistant.forqen_reviews_one_document_at_a"))
-    switch_to("finance-import")
+    switch_to("add-data")
 
 
 def chip(answer: AssistantAnswer) -> str:

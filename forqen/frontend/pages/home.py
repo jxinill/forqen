@@ -69,8 +69,8 @@ ATTENTION_ROWS = 3
 DUE_TODAY_ROWS = 5
 # Which module's suggestions come first after Finance's, by business type (every group still appears).
 PROMPT_ORDER = {
-    BusinessType.FOOD_AND_HOSPITALITY: ("inventory", "admin", "sales"),
-    BusinessType.MANUFACTURING: ("inventory", "sales", "admin"),
+    BusinessType.FOOD_AND_HOSPITALITY: ("stock", "admin", "sales"),
+    BusinessType.MANUFACTURING: ("stock", "sales", "admin"),
     BusinessType.SERVICES: ("admin", "sales", "inventory"),
 }
 PERIOD_CHOICES = (
@@ -207,8 +207,11 @@ def _needs_attention(services: AppServices, ctx: BusinessContext) -> None:
         head = st.container(horizontal=True, vertical_alignment="center", key="fq-attention-head")
         head.html(f'<h2 class="fq-panel-title">{escape(tr("home.needs_attention"))}</h2>', width="content")
         head.space("stretch")
-        with head:
-            page_link("alerts", tr("home.see_all", count=len(view.active)) if view.active else tr("home.alerts"))
+        with head:  # the bell's panel (Phase 8.1) holds every alert
+            if st.button(tr("home.see_all", count=len(view.active)) if view.active else tr("home.alerts"), key="fq_attention_all", type="tertiary"):
+                from .alerts_panel import open_panel
+
+                open_panel(services, ctx)
         if not view.active:
             st.html(f'<p class="fq-panel-empty">{escape(tr("alerts.nothing_needs_your_attention_right_now"))}</p>')
             return
@@ -305,7 +308,7 @@ def _due_today(services: AppServices, ctx: BusinessContext) -> None:
         head.html(f'<h2 class="fq-panel-title">{escape(tr("home.due_today"))}</h2>', width="content")
         head.space("stretch")
         with head:
-            page_link("admin-tasks", tr("home.tasks"))
+            page_link("todo", tr("home.tasks"))
         if due.is_empty:
             st.html(f'<p class="fq-panel-empty">{escape(tr("home.nothing_is_due_today_or_overdue"))}</p>')
             return
@@ -362,7 +365,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if overview is not None:
         if overview.state.is_empty:
             empty_state(tr("home.no_financial_records_yet"), tr("home.upload_a_bank_statement_or_import"), glyph="₹")  # fmt: skip
-            page_link("finance-import", tr("home.upload_documents"), ":material/upload_file:")
+            page_link("add-data", tr("home.upload_documents"), ":material/upload_file:")
         if overview.state.has_demo:
             st.caption(tr("home.figures_include_demo_data"))
         st.caption(tr("home.all_figures_same_calculations_as_the", period=_period_label(period, bounds)))

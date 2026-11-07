@@ -71,7 +71,7 @@ def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
                 warn = (tr("finance.overview.it_may_go_below_zero") if fc.below_zero else
                         tr("finance.overview.it_may_go_below_your_safety") if fc.below_buffer else "")  # fmt: skip
                 st.caption(" ".join(x for x in (warn, tr("finance.overview.overdue_invoices_not_counted", overdue_not_counted_paise=money(fc.overdue_not_counted_paise))) if x))
-        page_link("finance-forecast", tr("finance.overview.cash_forecast"), ":material/query_stats:")
+        page_link("money-forecast", tr("finance.overview.cash_forecast"), ":material/query_stats:")
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -96,9 +96,9 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         )
         c1, c2, c3 = st.columns(3)
         with c1:
-            page_link("finance-import", tr("finance.overview.import_records"), ":material/upload_file:")
+            page_link("add-data", tr("finance.overview.import_records"), ":material/upload_file:")
         with c2:
-            page_link("finance-invoices", tr("finance.overview.add_invoices"), ":material/receipt_long:")
+            page_link("payments-documents", tr("finance.overview.add_invoices"), ":material/receipt_long:")
         with c3:
             if can_edit(ctx):
                 load_demo_button(services, ctx, key="fin_overview_load_demo")
@@ -136,8 +136,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
                   delta_color="inverse", delta_arrow="off",
                   help=tr("finance.overview.unpaid_supplier_bills_open_bills_to", open_bills=payables.open_bills))  # fmt: skip
     if not receivables.has_invoices:
-        page_link("finance-invoices", tr("finance.overview.add_invoices_to_track_receivables"), ":material/receipt_long:")
-    page_link("finance-bills", tr("finance.overview.bills_to_pay"), ":material/request_quote:")
+        page_link("payments-documents", tr("finance.overview.add_invoices_to_track_receivables"), ":material/receipt_long:")
+    page_link("payments-pay", tr("finance.overview.bills_to_pay"), ":material/request_quote:")
     _cash_outlook(services, ctx)
 
     if totals.transaction_count == 0:

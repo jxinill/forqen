@@ -43,14 +43,14 @@ def steps(services: AppServices, ctx: BusinessContext) -> list[Step]:
     members = len(team.members(ctx.business.id))
     invited = bool(team.pending_invites(ctx.business.id, iso(datetime.now(UTC))))
     items = {
-        "money": Step("money", tr("onboarding.import_a_bank_statement_or_transactions"), tr("onboarding.upload_a_statement_pdf_or_a"), "finance-import", finance.real_transactions > 0),
-        "sales": Step("sales", tr("onboarding.import_your_sales"), tr("onboarding.a_file_of_orders_one_row"), "sales-import",
+        "money": Step("money", tr("onboarding.import_a_bank_statement_or_transactions"), tr("onboarding.upload_a_statement_pdf_or_a"), "add-data", finance.real_transactions > 0),
+        "sales": Step("sales", tr("onboarding.import_your_sales"), tr("onboarding.a_file_of_orders_one_row"), "add-data-sales",
                       sales.real_orders > 0),
-        "stock": Step("stock", tr("onboarding.add_products_and_stock"), tr("onboarding.import_your_purchases_or_count_your"), "inventory-purchases",
+        "stock": Step("stock", tr("onboarding.add_products_and_stock"), tr("onboarding.import_your_purchases_or_count_your"), "stock-purchases",
                       inventory.real_records > 0 or any(p.tracks_stock for p in real_products)),
-        "admin": Step("admin", tr("onboarding.add_staff_or_tasks"), tr("onboarding.list_the_people_who_work_with"), "admin-staff",
+        "admin": Step("admin", tr("onboarding.add_staff_or_tasks"), tr("onboarding.list_the_people_who_work_with"), "team",
                       admin.real_records > 0),
-        "team": Step("team", tr("onboarding.invite_your_team"), tr("onboarding.give_an_accountant_or_a_manager"), "members",
+        "team": Step("team", tr("onboarding.invite_your_team"), tr("onboarding.give_an_accountant_or_a_manager"), "settings-members",
                      members > 1 or invited),
     }  # fmt: skip
     order = {

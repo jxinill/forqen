@@ -93,7 +93,7 @@ def test_a_customer_alert_starts_at_30_days_overdue_and_steps_at_60_and_90(app):
     assert set(alerts) == {"Asha Traders", "Chetan & Co"}  # 30 days: yes; 29 days: not yet
     assert dict(alerts["Asha Traders"].figures)["Threshold crossed"] == "30 days"
     assert dict(alerts["Chetan & Co"].figures)["Threshold crossed"] == "90 days"
-    assert alerts["Asha Traders"].severity is Severity.IMPORTANT and alerts["Asha Traders"].link[0] == "finance-collections"
+    assert alerts["Asha Traders"].severity is Severity.IMPORTANT and alerts["Asha Traders"].link[0] == "payments"
 
 
 def test_bills_overdue_are_urgent_and_due_soon_means_within_3_days(app):
@@ -146,7 +146,7 @@ def test_cash_shortfall_below_zero_is_urgent_and_exactly_zero_is_not(app):
     bill(app, ctx, "ONE-PAISA", TODAY + timedelta(days=12), amount=1)
     [alert] = [a for a in app.alerts.view(ctx).active if a.rule_id == "finance.cash_shortfall"]
     assert alert.severity is Severity.URGENT and dict(alert.figures)["Lowest balance"] == "−₹0.01"
-    assert alert.link == ("finance-forecast", "Open the cash forecast")
+    assert alert.link == ("money-forecast", "Open the cash forecast")
 
 
 def test_unusual_transactions_from_the_last_14_days_only(app):

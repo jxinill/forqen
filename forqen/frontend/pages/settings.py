@@ -18,9 +18,8 @@ from forqen.models.identity import Permission
 from forqen.services.auth import BusinessContext, Principal
 
 from ..design.components import key_value_list, page_header, section_title
-from ..state import SESSION_TOKEN, flash, page_link, show_flash, switch_business
+from ..state import CURRENT_PRINCIPAL, SESSION_TOKEN, flash, page_link, show_flash, switch_business
 from .account import _change_password_form
-from .alerts import settings_section as alerts_settings
 
 AI_SENTENCE = (lt("settings.when_on_forqen_asks_an_ai"))  # fmt: skip
 NAMES_SENTENCE = (lt("settings.when_off_customer_supplier_and_staff"))  # fmt: skip
@@ -221,7 +220,7 @@ def _ai_and_privacy(services: AppServices, ctx: BusinessContext) -> None:
                         st.error(exc.user_message, icon=":material/error:")
                     else:
                         _saved(tr("settings.ai_choices_saved_the_change_is"))
-        page_link("privacy", tr("settings.what_is_sent_and_when_privacy"), ":material/shield:")
+        page_link("settings-privacy", tr("settings.what_is_sent_and_when_privacy"), ":material/shield:")
 
 
 PATH_LABELS = {"template": lt("settings.verified_answer"), "verified_figures": lt("settings.verified_figures_ai_off"), "ai": lt("settings.ai_written_checked"),
@@ -273,28 +272,18 @@ def _assistant_activity(services: AppServices, ctx: BusinessContext) -> None:
                          hide_index=True, width="stretch")  # fmt: skip
 
 
-def _links(ctx: BusinessContext | None) -> None:
-    section_title(tr("settings.team_and_your_data"))
-    with st.container(border=True):
-        if ctx is not None and ctx.can(Permission.MEMBERS_MANAGE):
-            page_link("members", tr("settings.team_invite_people_and_manage_their"), ":material/group:")
-        page_link("data", tr("settings.your_data_export_leave_the_business"), ":material/folder_zip:")
-
-
 def render(services: AppServices, ctx: BusinessContext | None, principal: Principal | None = None) -> None:
     page_header(tr("settings.settings"), tr("settings.your_account_your_business_and_how"), eyebrow=tr("settings.workspace"))
     show_flash()
-    principal = principal or (ctx.principal if ctx else None)
+    principal = principal or CURRENT_PRINCIPAL.get() or (ctx.principal if ctx else None)
     if principal is not None and principal.authenticated:
         _account(services, principal)
     if ctx is not None:
         _business(services, ctx)
         _payments(services, ctx)
         _invoice_details(services, ctx)
-        alerts_settings(services, ctx)
         _ai_and_privacy(services, ctx)
         _assistant_activity(services, ctx)
-    _links(ctx)
 
 
 __all__ = ["AI_SENTENCE", "NAMES_SENTENCE", "render"]

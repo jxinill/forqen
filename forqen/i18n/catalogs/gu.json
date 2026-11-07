@@ -199,6 +199,38 @@
 "status": "to review",
 "text": "તમારી સાઇન ઇન માહિતી અને તમારા બિઝનેસ."
 },
+"add_data.bank_statement": {
+"status": "to review",
+"text": "બેંક સ્ટેટમેન્ટ"
+},
+"add_data.bill_photo": {
+"status": "to review",
+"text": "સપ્લાયર બિલનો ફોટો"
+},
+"add_data.purchases": {
+"status": "to review",
+"text": "ખરીદી"
+},
+"add_data.sales": {
+"status": "to review",
+"text": "વેચાણ"
+},
+"add_data.stock_counts": {
+"status": "to review",
+"text": "સ્ટોકની ગણતરી"
+},
+"add_data.supplier_bills": {
+"status": "to review",
+"text": "સપ્લાયર બિલ"
+},
+"add_data.tally": {
+"status": "to review",
+"text": "Tally"
+},
+"add_data.transactions": {
+"status": "to review",
+"text": "ટ્રાન્ઝેક્શન"
+},
 "admin.alert_rules.admin": {
 "status": "to review",
 "text": "એડમિન"
@@ -2186,6 +2218,82 @@
 "alerts.you_are_not_a_member_of": {
 "status": "to review",
 "text": "તમે હજી કોઈ બિઝનેસના મેમ્બર નથી."
+},
+"alerts_panel.alert_settings": {
+"status": "to review",
+"text": "અલર્ટ સેટિંગ્સ"
+},
+"alerts_panel.alerts": {
+"status": "to review",
+"text": "અલર્ટ"
+},
+"alerts_panel.all": {
+"status": "to review",
+"text": "બધા ({count})"
+},
+"alerts_panel.all_caught_up": {
+"status": "to review",
+"text": "બધું જોઈ લીધું."
+},
+"alerts_panel.bell": {
+"status": "to review",
+"text": "અલર્ટ"
+},
+"alerts_panel.bell_unread": {
+"status": "to review",
+"text": "અલર્ટ, {count} વાંચ્યા વગરના"
+},
+"alerts_panel.could_not_load": {
+"status": "to review",
+"text": "હમણાં અલર્ટ લોડ ન થઈ શક્યા."
+},
+"alerts_panel.earlier": {
+"status": "to review",
+"text": "પહેલાં"
+},
+"alerts_panel.earlier_this_week": {
+"status": "to review",
+"text": "આ અઠવાડિયે પહેલાં"
+},
+"alerts_panel.mark_all_read": {
+"status": "to review",
+"text": "બધું વાંચેલું કરો"
+},
+"alerts_panel.mark_read": {
+"status": "to review",
+"text": "વાંચેલું કરો"
+},
+"alerts_panel.nothing_new": {
+"status": "to review",
+"text": "છેલ્લે જોયું ત્યારથી કંઈ નવું નથી."
+},
+"alerts_panel.resolved_30_days": {
+"status": "to review",
+"text": "છેલ્લા 30 દિવસમાં ઠીક થયેલા"
+},
+"alerts_panel.show": {
+"status": "to review",
+"text": "બતાવો"
+},
+"alerts_panel.since": {
+"status": "to review",
+"text": "{day} થી"
+},
+"alerts_panel.snooze": {
+"status": "to review",
+"text": "પછી યાદ કરાવો"
+},
+"alerts_panel.today": {
+"status": "to review",
+"text": "આજે"
+},
+"alerts_panel.unread": {
+"status": "to review",
+"text": "વાંચ્યા વગરના ({count})"
+},
+"alerts_panel.unread_label": {
+"status": "to review",
+"text": "વાંચ્યા વગરનું"
 },
 "appearance.appearance": {
 "status": "to review",
@@ -18399,6 +18507,238 @@
 "status": "to review",
 "text": "ટ્રેડર"
 },
+"sections.add_data": {
+"status": "to review",
+"text": "ડેટા ઉમેરો"
+},
+"sections.add_data_sub": {
+"status": "to review",
+"text": "તમારા રેકોર્ડ લાવો. સેવ થાય તે પહેલાં તમે બધું તપાસો છો."
+},
+"sections.alert_settings": {
+"status": "to review",
+"text": "અલર્ટ સેટિંગ્સ"
+},
+"sections.alerts_sub": {
+"status": "to review",
+"text": "ForQen કયા અલર્ટ બતાવે, અને શું ઠીક થયું."
+},
+"sections.all_items": {
+"status": "to review",
+"text": "બધી આઇટમ"
+},
+"sections.attendance": {
+"status": "to review",
+"text": "હાજરી"
+},
+"sections.bank_and_cash": {
+"status": "to review",
+"text": "બેંક અને રોકડ"
+},
+"sections.cash_forecast": {
+"status": "to review",
+"text": "રોકડનો અંદાજ"
+},
+"sections.counts_and_adjustments": {
+"status": "to review",
+"text": "ગણતરી અને ફેરફાર"
+},
+"sections.customers": {
+"status": "to review",
+"text": "ગ્રાહકો"
+},
+"sections.data_sub": {
+"status": "to review",
+"text": "બધું ડાઉનલોડ કરો, અથવા કાઢી નાખો."
+},
+"sections.expiry": {
+"status": "to review",
+"text": "એક્સપાયરી"
+},
+"sections.for_your_ca": {
+"status": "to review",
+"text": "તમારા CA માટે"
+},
+"sections.insights": {
+"status": "to review",
+"text": "જાણકારી"
+},
+"sections.invoices_and_quotations": {
+"status": "to review",
+"text": "ઇન્વૉઇસ અને ક્વોટેશન"
+},
+"sections.item": {
+"status": "to review",
+"text": "આઇટમ"
+},
+"sections.members": {
+"status": "to review",
+"text": "સભ્યો"
+},
+"sections.members_sub": {
+"status": "to review",
+"text": "આ બિઝનેસ કોણ ખોલી શકે, અને શું જુએ છે."
+},
+"sections.metrics": {
+"status": "to review",
+"text": "મેટ્રિક્સ"
+},
+"sections.money": {
+"status": "to review",
+"text": "પૈસા"
+},
+"sections.money_bank_sub": {
+"status": "to review",
+"text": "આવેલો અને ગયેલો દરેક રૂપિયો."
+},
+"sections.money_ca_sub": {
+"status": "to review",
+"text": "તમારા CA ને જોઈએ તે બધું."
+},
+"sections.money_forecast_sub": {
+"status": "to review",
+"text": "શું પૈસા પૂરતા હશે?"
+},
+"sections.money_insights_sub": {
+"status": "to review",
+"text": "શું બદલાયું, અને શું અલગ દેખાય છે."
+},
+"sections.money_metrics_sub": {
+"status": "to review",
+"text": "તમારો બિઝનેસ, આંકડામાં."
+},
+"sections.money_overview_sub": {
+"status": "to review",
+"text": "તમારા પૈસા ક્યાં ઊભા છે."
+},
+"sections.orders": {
+"status": "to review",
+"text": "ઓર્ડર"
+},
+"sections.overview": {
+"status": "to review",
+"text": "સારાંશ"
+},
+"sections.payments": {
+"status": "to review",
+"text": "પેમેન્ટ"
+},
+"sections.payments_documents_sub": {
+"status": "to review",
+"text": "તમારા ડોક્યુમેન્ટ બનાવો, મોકલો અને જુઓ."
+},
+"sections.payroll": {
+"status": "to review",
+"text": "પગારપત્રક"
+},
+"sections.people": {
+"status": "to review",
+"text": "લોકો"
+},
+"sections.privacy": {
+"status": "to review",
+"text": "પ્રાઇવસી"
+},
+"sections.privacy_sub": {
+"status": "to review",
+"text": "ForQen શું રાખે છે, અને કોણ જુએ છે."
+},
+"sections.products_and_stock": {
+"status": "to review",
+"text": "પ્રોડક્ટ અને સ્ટોક"
+},
+"sections.purchases": {
+"status": "to review",
+"text": "ખરીદી"
+},
+"sections.reminders": {
+"status": "to review",
+"text": "રિમાઇન્ડર"
+},
+"sections.reminders_sub": {
+"status": "to review",
+"text": "જે તારીખો ચૂકવી ન જોઈએ."
+},
+"sections.sales": {
+"status": "to review",
+"text": "વેચાણ"
+},
+"sections.sales_customers_sub": {
+"status": "to review",
+"text": "કોણ તમારી પાસેથી ખરીદે છે, અને કેટલી વાર."
+},
+"sections.sales_orders_sub": {
+"status": "to review",
+"text": "દરેક ઓર્ડર, સૌથી નવો પહેલાં."
+},
+"sections.settings": {
+"status": "to review",
+"text": "સેટિંગ્સ"
+},
+"sections.settings_sub": {
+"status": "to review",
+"text": "તમારું એકાઉન્ટ, તમારો બિઝનેસ અને ForQen તમારા માટે કેવી રીતે કામ કરે."
+},
+"sections.stock_counts_sub": {
+"status": "to review",
+"text": "આંકડા શેલ્ફ સાથે મેળ ખાતા રહે."
+},
+"sections.stock_expiry_sub": {
+"status": "to review",
+"text": "એક્સપાયરી તારીખવાળો સ્ટોક."
+},
+"sections.stock_prices_sub": {
+"status": "to review",
+"text": "કોણે ભાવ વધાર્યા, અને તમને કેટલું પડ્યું."
+},
+"sections.stock_purchases_sub": {
+"status": "to review",
+"text": "તમે શું ખરીદ્યું, અને કોની પાસેથી."
+},
+"sections.supplier_prices": {
+"status": "to review",
+"text": "સપ્લાયરના ભાવ"
+},
+"sections.tasks": {
+"status": "to review",
+"text": "કામ"
+},
+"sections.tasks_sub": {
+"status": "to review",
+"text": "શું કરવાનું છે, અને કોણ કરશે."
+},
+"sections.team": {
+"status": "to review",
+"text": "ટીમ"
+},
+"sections.team_attendance_sub": {
+"status": "to review",
+"text": "દરેક વ્યક્તિ માટે એક ટૅપ."
+},
+"sections.team_payroll_sub": {
+"status": "to review",
+"text": "ફક્ત માલિક અને એકાઉન્ટન્ટ."
+},
+"sections.to_collect": {
+"status": "to review",
+"text": "લેવાના"
+},
+"sections.to_pay": {
+"status": "to review",
+"text": "આપવાના"
+},
+"sections.todo": {
+"status": "to review",
+"text": "કરવાનું"
+},
+"sections.your_data": {
+"status": "to review",
+"text": "તમારો ડેટા"
+},
+"sections.your_team": {
+"status": "to review",
+"text": "તમારી ટીમ."
+},
 "services.accounts.a_business_must_keep_at_least": {
 "status": "to review",
 "text": "બિઝનેસમાં ઓછામાં ઓછા એક Owner રહેવા જોઈએ. પહેલાં બીજા કોઈને Owner બનાવો."
@@ -19338,6 +19678,50 @@
 "setup.your_business_is_set_up": {
 "status": "to review",
 "text": "તમારો બિઝનેસ સેટ થઈ ગયો."
+},
+"shell.create_something": {
+"status": "to review",
+"text": "બનાવો"
+},
+"shell.more": {
+"status": "to review",
+"text": "વધુ"
+},
+"shell.new": {
+"status": "to review",
+"text": "નવું"
+},
+"shell.new_bill": {
+"status": "to review",
+"text": "ચૂકવવાનું બિલ"
+},
+"shell.new_customer": {
+"status": "to review",
+"text": "ગ્રાહક"
+},
+"shell.new_expense": {
+"status": "to review",
+"text": "ખર્ચ"
+},
+"shell.new_invoice": {
+"status": "to review",
+"text": "ઇન્વૉઇસ"
+},
+"shell.new_payment_received": {
+"status": "to review",
+"text": "મળેલું પેમેન્ટ"
+},
+"shell.new_product": {
+"status": "to review",
+"text": "પ્રોડક્ટ"
+},
+"shell.new_purchase": {
+"status": "to review",
+"text": "ખરીદી"
+},
+"shell.new_quotation": {
+"status": "to review",
+"text": "ક્વોટેશન"
 },
 "signup.have_account": {
 "status": "to review",

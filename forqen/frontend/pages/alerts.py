@@ -1,8 +1,8 @@
 """Alerts: what needs attention, worked out from the business's own records by fixed rules (forqen/services/alerts.py).
 
-The Alerts page lists every active alert by severity, with snooze and dismiss, filters by module and the alerts that
-resolved in the last 30 days. Home shows the top three in a compact panel; Settings turns rules on or off and edits
-their thresholds. Alerts are shown in the app only: ForQen never sends them anywhere.
+The bell's panel (alerts_panel.py, Phase 8.1) lists every active alert, with snooze, dismiss and read state. Home
+shows the top three in its Needs attention card; Settings → Alert settings turns rules on or off, edits their
+thresholds and lists the alerts resolved in the last 30 days. Alerts are shown in the app only: ForQen never sends them anywhere.
 """
 
 from __future__ import annotations
@@ -89,7 +89,10 @@ def needs_attention_panel(services: AppServices, ctx: BusinessContext) -> None:
         head, more = st.columns([3, 1], vertical_alignment="center")
         head.markdown(tr("alerts.needs_attention") + (f" · {len(view.active)}" if view.active else ""))
         with more:
-            page_link("alerts", tr("alerts.see_all"), ":material/notifications:")
+            if st.button(tr("alerts.see_all"), icon=":material/notifications:", key="fq_needs_attention_all", type="tertiary"):
+                from .alerts_panel import open_panel
+
+                open_panel(services, ctx)
         if not view.active:
             st.caption(tr("alerts.nothing_needs_your_attention_right_now"))
             return
@@ -98,39 +101,31 @@ def needs_attention_panel(services: AppServices, ctx: BusinessContext) -> None:
             _card(services, ctx, alert, compact=True, names=names)
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header(tr("alerts.alerts"), tr("alerts.what_needs_attention_found_by_fixed"),
-                eyebrow=tr("alerts.forqen"))  # fmt: skip
-    if ctx is None:
-        empty_state(tr("alerts.no_business_selected"), tr("alerts.you_are_not_a_member_of"))
-        return
-    show_flash()
-    names = _names(services)
-    visible = sorted({s.rule.module for s in services.alerts.settings(ctx) if ctx.can(s.rule.view_permission)},
-                     key=lambda m: list(names).index(m))  # fmt: skip
-    chosen = st.pills(tr("alerts.modules"), visible, selection_mode="multi", default=visible, format_func=lambda m: str(names.get(m, m)),
-                      key=f"{KEY}_modules")  # fmt: skip
-    view = services.alerts.view(ctx, set(chosen or visible))
-    hidden = [f"{view.snoozed} snoozed" if view.snoozed else "", f"{view.dismissed} dismissed" if view.dismissed else ""]
-    st.caption(f"{len(view.active)} active" + "".join(f" · {h}" for h in hidden if h) + f". {IN_APP_ONLY}")
-    if not view.active:
-        empty_state(tr("alerts.nothing_needs_attention"), tr("alerts.when_something_in_your_records_needs"), glyph="✓")
-    for severity in Severity:
-        alerts = [a for a in view.active if a.severity is severity]
-        if alerts:
-            section_title(f"{severity.label} ({len(alerts)})")
-            for alert in alerts:
-                _card(services, ctx, alert, compact=False, names=names)
-
+def _resolved(services: AppServices, ctx: BusinessContext) -> None:
     section_title(tr("alerts.resolved_in_the_last_30_days"))
+    names = _names(services)
     history = services.alerts.history(ctx)
     if not history:
         st.caption(tr("alerts.no_alert_has_resolved_in_the"))
     for h in history[:50]:
         title = h.title if h.module != "admin" else tr("alerts.admin_item")  # task and reminder titles are not kept in the history view
         st.markdown(tr("alerts.gray_resolved", title=md(title), module=md(names.get(h.module, h.module)), resolved_at=h.resolved_at[:10]))
-    if ctx.can(Permission.BUSINESS_EDIT):
-        page_link("settings", tr("alerts.turn_alerts_on_or_off_and"), ":material/tune:")
+
+
+def settings_page(services: AppServices, ctx: BusinessContext | None) -> None:
+    """Settings → Alert settings: the rules (Owner and Admin) and the alerts resolved in the last 30 days (everyone, for
+    the modules they may see). The bell's panel links here for both."""
+    if ctx is None:
+        empty_state(tr("alerts.no_business_selected"), tr("alerts.you_are_not_a_member_of"))
+        return
+    show_flash()
+    if st.query_params.get("show") == "resolved" or not ctx.can(Permission.BUSINESS_EDIT):
+        _resolved(services, ctx)
+        settings_section(services, ctx)
+    else:
+        settings_section(services, ctx)
+        _resolved(services, ctx)
+    st.caption(str(IN_APP_ONLY))
 
 
 def settings_section(services: AppServices, ctx: BusinessContext) -> None:
@@ -167,4 +162,4 @@ def settings_section(services: AppServices, ctx: BusinessContext) -> None:
                 st.divider()
 
 
-__all__ = ["needs_attention_panel", "render", "settings_section"]
+__all__ = ["needs_attention_panel", "settings_page", "settings_section"]

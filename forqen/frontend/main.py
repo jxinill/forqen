@@ -21,7 +21,9 @@ from forqen.models.identity import Permission
 
 from .pages import account, google_sign_in, welcome as welcome_page
 from .pages import build_navigation, is_unknown_address, known_page_paths, not_found, not_found_page, setup
+from .pages.alerts_panel import bell, open_if_asked
 from .pages.sample_ui import SAMPLE_BANNER
+from .pages.shell import bottom_bar, draw_sidebar
 from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
@@ -141,6 +143,8 @@ def _run() -> None:
                           position="hidden").run()  # fmt: skip
             return
 
+    bell_box = st.sidebar.container(key="fq-side-bell")  # beside the logo (placed by the stylesheet)
+    nav_box = st.sidebar.container(key="fq-nav")
     side_card = st.sidebar.container(key="fq-side-card")
     business_box = side_card.container()
     identity_box = side_card.container()
@@ -168,12 +172,16 @@ def _run() -> None:
                                url_path="setup", default=True)], position="hidden").run()  # fmt: skip
         return
     with financial_year(ctx.business.fy_start_month if ctx else 4):
-        sections = build_navigation(services, ctx, principal)
-        known = {p.url_path for pages in sections.values() for p in pages}
+        nav = build_navigation(services, ctx, principal)
+        known = set(nav.pages)
         missing = not_found_page(known, not_found)  # an address the app does not have: "Page not found" at that address
-        if missing is not None:
-            sections = {**sections, "": [*sections[""], missing]}
-        current = st.navigation(sections, expanded=True)
+        current = st.navigation([*nav.pages.values(), *([missing] if missing else [])], position="hidden")
+        draw_sidebar(nav_box, nav, current.url_path)
+        bottom_bar(nav, current.url_path)
+        if ctx is not None:
+            with bell_box:
+                bell(services, ctx)
+            open_if_asked(services, ctx)
         if missing is None and is_unknown_address(known):
             not_found()  # an address that cannot be a page name at all
         else:

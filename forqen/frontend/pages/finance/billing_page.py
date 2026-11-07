@@ -40,6 +40,7 @@ from ...design.components import empty_state, notice, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, finance_eyebrow, money, share_file_button
+from ..shell import wants_create
 
 KEY = "fin_billing"
 COLUMNS = [lt("finance.billing_page.description"), lt("finance.billing_page.hsn_sac"), lt("finance.billing_page.qty"), lt("finance.billing_page.unit"), lt("finance.billing_page.rate_rupees"), lt("finance.billing_page.discount_rupees"), lt("finance.billing_page.gst")]
@@ -256,7 +257,7 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
     docs = services.billing.docs(ctx, kind)
     today = services.billing.today()
     if can_edit(ctx):
-        with st.expander(tr("finance.billing_page.new", lower=kind.label.lower()), icon=":material/add:"):
+        with st.expander(tr("finance.billing_page.new", lower=kind.label.lower()), icon=":material/add:", expanded=wants_create(str(kind.value))):
             _editor(services, ctx, kind)
         if kind is DocKind.INVOICE:
             orders = [o for o in services.sales.orders(ctx, None, None)][:200] if ctx.can(Permission.SALES_VIEW) else []

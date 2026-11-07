@@ -117,6 +117,24 @@ class RuleSetting:
 
 
 @dataclass(frozen=True)
+class InboxEntry:
+    """One active alert in the bell panel: since when its condition has held, and whether this person has read it."""
+
+    alert: Alert
+    since: date
+    read: bool
+
+
+@dataclass(frozen=True)
+class Inbox:
+    entries: tuple[InboxEntry, ...]  # newest first, then most severe
+
+    @property
+    def unread(self) -> int:
+        return sum(1 for e in self.entries if not e.read)
+
+
+@dataclass(frozen=True)
 class AlertView:
     """What a user sees: the active alerts (snoozed and dismissed left out) and how many are hidden."""
 
@@ -262,6 +280,32 @@ class AlertCenter:
         ctx.repository(AlertRepository).clear_states(stale)
         return AlertView(tuple(active), snoozed, dismissed)
 
+    # ------------------------------------------------------------------ read state (the bell's dot and badge)
+
+    def inbox(self, ctx: BusinessContext, view: AlertView | None = None) -> Inbox:
+        """The active alerts with since when each has held and whether this person has read it. Reading only clears the
+        dot and the badge: an alert stays until its condition clears, or it is snoozed or dismissed."""
+        view = view or self.view(ctx)
+        repo = ctx.repository(AlertRepository)
+        since = repo.open_since()
+        read = repo.read_ids(ctx.principal.user.id)
+        entries = []
+        for alert in view.active:
+            row, first = since.get(alert.key, (None, ""))
+            day = date.fromisoformat(first[:10]) if first else self.today()
+            entries.append(InboxEntry(alert, day, row is not None and row in read))
+        entries.sort(key=lambda e: (-e.since.toordinal(), e.alert.severity, e.alert.title))
+        return Inbox(tuple(entries))
+
+    def mark_read(self, ctx: BusinessContext, keys: Sequence[str]) -> None:
+        """Mark these active alerts read for this person (other people keep their own read state)."""
+        self.current(ctx)  # every active alert has its history row (the occurrence that is read)
+        since = ctx.repository(AlertRepository).open_since()
+        ctx.repository(AlertRepository).mark_read(ctx.principal.user.id, [since[k][0] for k in keys if k in since])
+
+    def mark_all_read(self, ctx: BusinessContext) -> None:
+        self.mark_read(ctx, [e.alert.key for e in self.inbox(ctx).entries])
+
     def history(self, ctx: BusinessContext, days: int = HISTORY_DAYS) -> list[HistoryEntry]:
         """Alerts resolved in the last `days` days, of modules this user may see."""
         modules = {s.rule.module for s in self.settings(ctx) if ctx.can(s.rule.view_permission)}
@@ -295,5 +339,5 @@ class AlertCenter:
             self._kept.clear()
 
 
-__all__ = ["HISTORY_DAYS", "MATERIAL_GROWTH", "SNOOZE_DAYS", "Alert", "AlertCenter", "AlertManifest", "AlertRule", "AlertView",
+__all__ = ["HISTORY_DAYS", "MATERIAL_GROWTH", "SNOOZE_DAYS", "Alert", "AlertCenter", "AlertManifest", "AlertRule", "AlertView", "Inbox", "InboxEntry",
            "RuleSetting", "Severity", "Threshold"]  # fmt: skip

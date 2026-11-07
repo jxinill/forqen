@@ -62,7 +62,7 @@ def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title:
     empty_state(title, tr("sales.common.import_your_orders_from_a_csv"), glyph="↗")  # fmt: skip
     c1, c2 = st.columns(2)
     with c1:
-        page_link("sales-import", tr("sales.common.import_sales"), ":material/upload_file:")
+        page_link("add-data", tr("sales.common.import_sales"), ":material/upload_file:")
     with c2:
         def demo_button() -> None:
             if not (can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and services.finance.data_state(ctx).is_empty):

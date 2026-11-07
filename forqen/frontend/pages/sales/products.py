@@ -16,10 +16,11 @@ from forqen.services.auth import BusinessContext
 from ...design.components import empty_state, page_header
 from ...state import flash, show_flash
 from .common import can_edit, demo_banner, empty_sales, money, quantity, sales_eyebrow
+from ..shell import wants_create
 
 
 def _add_form(services: AppServices, ctx: BusinessContext) -> None:
-    with st.expander(tr("sales.products.add_product"), icon=":material/add_box:"):
+    with st.expander(tr("sales.products.add_product"), icon=":material/add_box:", expanded=wants_create("product")):
         with st.form("sales_add_product", border=False, clear_on_submit=True):
             left, right = st.columns(2)
             name = left.text_input(tr("sales.products.name"), max_chars=120)
