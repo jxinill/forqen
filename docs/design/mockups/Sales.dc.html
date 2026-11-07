@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Sales</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #EFE5D3;vertical-align:middle}
+th{font-size:13px;font-weight:600;color:#56607A}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 1100px; box-sizing: border-box; background-color: #F4EDE0; background-image: {{pageGlow}}; background-repeat: no-repeat; color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6DAC6; font-size: 13px; color: #56607A">Demo Traders<br><span style="color: #14213D; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h1 style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">{{title}}<br><span style="color: #56607A">{{sub}}</span></h1>
+<div style="position: relative; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button onClick="{{toggleDates}}" aria-expanded="{{datesOpen}}" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFBF4; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"></path></svg>{{range}}</button>
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="1">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 14px; background: #FFB070; color: #14213D; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">{{a}}</a>
+</sc-for>
+<sc-if value="{{datesOpen}}" hint-placeholder-val="{{false}}">
+<div role="dialog" aria-label="Choose dates" style="position: absolute; right: 0; top: 54px; z-index: 5; width: 260px; padding: 10px; box-sizing: border-box; border-radius: 18px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 24px 60px rgba(20,33,61,0.18); display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="7">
+<button onClick="{{r.pick}}" style="min-height: 42px; padding: 0 12px; border-radius: 12px; border: 0; background: {{r.bg}}; color: #14213D; font-family: inherit; font-size: 14px; font-weight: {{r.weight}}; text-align: left">{{r.label}}</button>
+</sc-for>
+<div style="height: 1px; background: #E6DAC6; margin: 6px 0"></div>
+<button style="min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left">Pick exact dates</button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div role="tablist" aria-label="Sales sections" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="m" hint-placeholder-count="6">
+<a href="#" style="display: flex; flex-direction: column; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); color: #14213D; overflow: hidden">
+<span style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #EFE5D3; font-size: 14px; font-weight: 700; color: #56607A">{{m.label}}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></svg></span>
+<span style="padding: 14px 18px 18px"><span style="display: block; font-size: 30px; font-weight: 800; letter-spacing: -0.035em">{{m.value}}</span><span style="display: block; font-size: 13px; font-weight: 600; color: {{m.noteColor}}; margin-top: 2px">{{m.note}}</span></span>
+</a>
+</sc-for>
+</div>
+
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+<div style="font-size: 16px; font-weight: 800">Sales booked by month</div>
+<div role="group" aria-label="Group by" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #F4EDE0"><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">Daily</button><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">Weekly</button><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: #FFFBF4; font-family: inherit; font-weight: 700; color: #14213D">Monthly</button></div>
+</div>
+<div style="position: relative; display: flex; align-items: flex-end; gap: 10px; height: 220px; border-bottom: 1px solid #E6DAC6">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="12">
+<button onClick="{{b.pick}}" aria-label="{{b.aria}}" style="position: relative; flex: 1; min-width: 0; height: {{b.h}}%; border: 0; padding: 0; border-radius: 8px 8px 2px 2px; background: {{b.color}}">
+<sc-if value="{{b.sel}}" hint-placeholder-val="{{false}}"><span style="position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 10px 12px; border-radius: 12px; background: #14213D; color: #F4EDE0; font-size: 13px; line-height: 1.5; text-align: left; box-shadow: 0 10px 24px rgba(20,33,61,0.3)"><strong style="display: block; font-size: 15px">{{b.value}}</strong>{{b.orders}} orders · {{b.month}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="12"><span style="flex: 1; min-width: 0; text-align: center; font-size: 12px; color: #56607A">{{b.m}}</span></sc-for>
+</div>
+<div style="font-size: 13px; color: #56607A">Bar heights are illustrative. Tap a bar to see the month.</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="font-size: 16px; font-weight: 800; margin-bottom: 4px">By channel</div>
+<table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Channel</th><th style="text-align: right">Orders</th><th style="text-align: right">Share</th><th style="text-align: right">Sales booked</th></tr></thead>
+<tbody>
+<sc-for list="{{channels}}" as="c" hint-placeholder-count="4">
+<tr><td style="font-weight: 600">{{c.name}}</td><td style="text-align: right">{{c.orders}}</td><td style="text-align: right; color: #56607A">{{c.share}}</td><td style="text-align: right; font-weight: 700">{{c.value}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<section style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px"><div style="font-size: 16px; font-weight: 800">Recent orders</div><button onClick="{{goOrders}}" style="border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #14213D; text-decoration: underline">See all orders</button></div>
+<table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Customer</th><th>When</th><th style="text-align: right">Total</th></tr></thead>
+<tbody>
+<sc-for list="{{recent}}" as="o" hint-placeholder-count="5">
+<tr><td style="font-weight: 600">{{o.customer}}</td><td style="color: #56607A">{{o.when}}</td><td style="text-align: right; font-weight: 700">{{o.total}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</div>
+<div style="font-size: 13px; color: #56607A">Sales booked counts orders placed. Revenue received in Money counts payments that arrived, so the two can differ.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isOrders}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px 20px; border-bottom: 1px solid #E6DAC6">
+<label style="flex: 1 1 260px; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search orders</span><input placeholder="Search customer, product or reference" style="flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{orderFilters}}" as="f" hint-placeholder-count="4"><button style="min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{f.label}}</button></sc-for></div>
+</div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; padding: 12px 20px; background: #F4EDE0; font-size: 14px; font-weight: 700; color: #56607A"><span>{{d.date}}</span><span>{{d.total}}</span></div>
+<sc-for list="{{d.orders}}" as="o" hint-placeholder-count="2">
+<a href="#" style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #EFE5D3; color: #14213D">
+<span style="flex: none; width: 36px; height: 36px; border-radius: 12px; background: #E6ECF8; color: #2B4A8F; display: flex; align-items: center; justify-content: center; font-weight: 800">{{o.initial}}</span>
+<span style="flex: 1 1 200px; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 700">{{o.customer}}</span><span style="display: block; font-size: 13px; color: #56607A">{{o.items}}</span></span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #F4EDE0; color: #14213D">{{o.channel}}</span>
+<span style="flex: 0 0 120px; text-align: right; font-size: 16px; font-weight: 800">{{o.total}}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#56607A" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</sc-for>
+</sc-for>
+<div style="padding: 12px 20px; font-size: 13px; color: #56607A">Orders here are illustrative examples.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isCustomers}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 0">
+<label style="flex: 1 1 260px; max-width: 380px; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search customers</span><input placeholder="Search customers" style="flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{custFilters}}" as="f" hint-placeholder-count="4"><button style="min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{f.label}}</button></sc-for></div>
+</div>
+<table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Customer</th><th>Status</th><th style="text-align: right">Orders</th><th style="text-align: right">Total bought</th><th>Last order</th><th>Pays</th></tr></thead>
+<tbody>
+<sc-for list="{{customers}}" as="c" hint-placeholder-count="6">
+<tr><td><span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 34px; height: 34px; border-radius: 50%; background: #E6ECF8; color: #2B4A8F; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">{{c.initial}}</span><span style="font-weight: 700">{{c.name}}</span></span></td><td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{c.sBg}}; color: {{c.sFg}}">{{c.status}}</span></td><td style="text-align: right">{{c.orders}}</td><td style="text-align: right; font-weight: 700">{{c.total}}</td><td style="color: #56607A">{{c.last}}</td><td style="color: #56607A">{{c.pays}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding-top: 12px; font-size: 13px; color: #56607A">Customers and figures here are illustrative examples.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isProducts}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #14213D">Select all</label>
+<span style="flex: 1"></span>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #56607A">Category<select style="min-height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 10px; font-family: inherit; font-size: 14px; font-weight: 700; color: #14213D"><option>All products</option><option>Wires and cables</option><option>Lighting</option><option>Switchgear</option></select></label>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #56607A">Stock<select style="min-height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 10px; font-family: inherit; font-size: 14px; font-weight: 700; color: #14213D"><option>All</option><option>Low stock</option><option>Not selling</option></select></label>
+<label style="display: flex; flex: 0 1 240px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search products</span><input placeholder="Search" style="flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+</div>
+<table style="width: 100%; min-width: 780px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th style="width: 32px"></th><th>Product</th><th>Unit</th><th style="text-align: right">Price</th><th style="text-align: right">Sold, 12 months</th><th>Stock</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{products}}" as="p" hint-placeholder-count="6">
+<tr><td><input type="checkbox" aria-label="Select {{p.name}}" style="width: 20px; height: 20px; accent-color: #14213D"></td><td><span style="display: flex; align-items: center; gap: 12px"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: {{p.tile}}; color: #14213D; display: flex; align-items: center; justify-content: center; font-weight: 800">{{p.initial}}</span><span><span style="display: block; font-weight: 700">{{p.name}}</span><span style="display: block; font-size: 13px; color: #56607A">{{p.sku}}</span></span></span></td><td style="color: #56607A">{{p.unit}}</td><td style="text-align: right; font-weight: 700">{{p.price}}</td><td style="text-align: right">{{p.sold}}</td><td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{p.sBg}}; color: {{p.sFg}}">{{p.stock}}</span></td><td style="text-align: right"><button aria-label="More actions for {{p.name}}" style="width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: #14213D; font-size: 20px; font-weight: 800">⋯</button></td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding-top: 12px; font-size: 13px; color: #56607A">Prices and quantities here are illustrative examples.</div>
+</section>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, sel: 10, datesOpen: false, range: 'Last 12 months' }; }
+  renderVals() {
+    var self = this;
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Products and stock', 'Team', 'Add data', 'Settings'];
+    var nav = navLabels.map(function (n, i) { var on = i === 5; return { label: n, current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var t = this.state.tab;
+    var names = ['Overview', 'Orders', 'Customers'];
+    var titles = ['Sales', 'Orders', 'Customers', 'Products'];
+    var subs = ['₹1,02,48,900 booked in 12 months.', 'Every order, newest first.', 'Who buys from you, and how often.', 'What you sell, and how it moves.'];
+    var actionSets = [['New order'], ['New order'], ['New customer'], ['New product']];
+    var tabs = names.map(function (n, i) { var on = i === t; return { label: n, on: on, bg: on ? '#14213D' : '#FFFBF4', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ tab: i, datesOpen: false }); } }; });
+    var chip = function (labels) { return labels.map(function (l, i) { var on = i === 0; return { label: l, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6' }; }); };
+    var rangeLabels = ['Last 7 days', 'Last 30 days', 'This month', 'Last month', 'This financial year', 'Last 12 months', 'Last financial year'];
+    var ranges = rangeLabels.map(function (r) { var on = r === self.state.range; return { label: r, bg: on ? '#F4EDE0' : 'transparent', weight: on ? 800 : 600, pick: function () { self.setState({ range: r, datesOpen: false }); } }; });
+    var months = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    var full = ['December 2025', 'January 2026', 'February 2026', 'March 2026', 'April 2026', 'May 2026', 'June 2026', 'July 2026', 'August 2026', 'September 2026', 'October 2026', 'November 2026 (so far)'];
+    var hs = [62, 58, 64, 70, 66, 72, 60, 64, 70, 88, 100, 22];
+    var bars = months.map(function (m, i) {
+      var sel = i === self.state.sel;
+      return { m: m, h: hs[i], sel: sel, month: full[i], value: 'Example month', orders: '–', aria: 'Sales booked in ' + full[i], color: sel ? '#FFB070' : '#14213D', pick: function () { self.setState({ sel: i }); } };
+    });
+    bars[10].value = 'Diwali peak'; bars[10].orders = 'Most';
+    var st = function (s) { var m = { 'Regular': ['#E3F1E8', '#1E7A46'], 'Stopped buying': ['#F6ECD9', '#8A5A00'], 'New': ['#E6ECF8', '#2B4A8F'], 'Occasional': ['#F4EDE0', '#14213D'], 'In stock': ['#E3F1E8', '#1E7A46'], 'Low': ['#FBE9E6', '#C42B1C'], 'Not selling': ['#F6ECD9', '#8A5A00'], 'Not counted yet': ['#F4EDE0', '#56607A'] }[s]; return { sBg: m[0], sFg: m[1] }; };
+    return {
+      nav: nav, tabs: tabs, title: titles[t], sub: subs[t], actions: actionSets[t],
+      pageGlow: t === 0 ? 'radial-gradient(900px 320px at 75% -120px, rgba(255,107,91,0.14), transparent 70%)' : 'none',
+      isOverview: t === 0, isOrders: t === 1, isCustomers: t === 2, isProducts: t === 3,
+      datesOpen: this.state.datesOpen, range: this.state.range, ranges: ranges,
+      toggleDates: function () { self.setState({ datesOpen: !self.state.datesOpen }); },
+      goOrders: function () { self.setState({ tab: 1 }); },
+      kpis: [
+        { label: 'Sales booked', value: '₹1,02,48,900', note: 'Last 12 months', noteColor: '#56607A' },
+        { label: 'Orders', value: '197', note: 'Completed orders', noteColor: '#56607A' },
+        { label: 'Average order', value: '₹52,024.87', note: 'Sales booked ÷ orders', noteColor: '#56607A' },
+        { label: 'Top product', value: 'Copper wire', note: '2.5 sq mm, by sales booked', noteColor: '#56607A' },
+        { label: 'Repeat customers', value: '31 of 38', note: 'Bought more than once', noteColor: '#1E7A46' },
+        { label: 'Stopped buying', value: '2 customers', note: 'No orders in 60 days', noteColor: '#8A5A00' }
+      ],
+      bars: bars,
+      channels: [
+        { name: 'B2B (credit)', orders: '142', share: '78%', value: '₹79,94,142' },
+        { name: 'Phone', orders: '31', share: '13%', value: '₹13,32,357' },
+        { name: 'WhatsApp', orders: '18', share: '7%', value: '₹7,17,423' },
+        { name: 'Counter', orders: '6', share: '2%', value: '₹2,04,978' }
+      ],
+      recent: [
+        { customer: 'Om Contractors', when: 'Today', total: '₹38,940' },
+        { customer: 'Sai Builders', when: '2 Nov', total: '₹97,000' },
+        { customer: 'Kiran Stores', when: '1 Nov', total: '₹5,310' },
+        { customer: 'Shree Hardware', when: '30 Oct', total: '₹64,000' },
+        { customer: 'Counter sale', when: '29 Oct', total: '₹3,480' }
+      ],
+      orderFilters: chip(['All', 'B2B', 'Counter', 'Cancelled']),
+      days: [
+        { date: 'Today, 7 November', total: '₹42,420', orders: [
+          { initial: 'O', customer: 'Om Contractors', items: 'Copper wire 2.5 sq mm × 20 coils, MCB 32A × 12', channel: 'B2B', total: '₹38,940' },
+          { initial: 'C', customer: 'Counter sale', items: 'LED bulb 9W × 24', channel: 'Counter', total: '₹3,480' } ] },
+        { date: '2 November', total: '₹97,000', orders: [
+          { initial: 'S', customer: 'Sai Builders', items: 'PVC conduit × 200, switches × 60, fans × 10', channel: 'Phone', total: '₹97,000' } ] },
+        { date: '1 November', total: '₹5,310', orders: [
+          { initial: 'K', customer: 'Kiran Stores', items: 'LED panel 18W × 10', channel: 'WhatsApp', total: '₹5,310' } ] }
+      ],
+      custFilters: chip(['All', 'Regular', 'Stopped buying', 'New']),
+      customers: [
+        Object.assign({ initial: 'S', name: 'Sai Builders', status: 'Regular', orders: '24', total: '₹14,82,600', last: '2 Nov', pays: 'Usually very late' }, st('Regular')),
+        Object.assign({ initial: 'P', name: 'Patil Construction', status: 'Regular', orders: '19', total: '₹11,06,300', last: '28 Oct', pays: 'About 40 days late' }, st('Regular')),
+        Object.assign({ initial: 'O', name: 'Om Contractors', status: 'Regular', orders: '16', total: '₹8,21,450', last: 'Today', pays: 'About 15 days late' }, st('Regular')),
+        Object.assign({ initial: 'M', name: 'Mehta Electricals', status: 'Stopped buying', orders: '9', total: '₹3,94,000', last: '18 Aug', pays: 'On time' }, st('Stopped buying')),
+        Object.assign({ initial: 'R', name: 'Rajkot Interiors', status: 'Stopped buying', orders: '6', total: '₹2,12,800', last: '2 Sep', pays: 'Not enough history' }, st('Stopped buying')),
+        Object.assign({ initial: 'K', name: 'Kiran Stores', status: 'New', orders: '1', total: '₹5,310', last: '1 Nov', pays: 'Not enough history' }, st('New'))
+      ],
+      products: [
+        Object.assign({ initial: 'Cu', tile: '#F6ECD9', name: 'Copper wire 2.5 sq mm', sku: 'WIR-25', unit: 'Coil (90 m)', price: '₹2,180', sold: '1,240 coils', stock: 'In stock' }, st('In stock')),
+        Object.assign({ initial: 'Cu', tile: '#F6ECD9', name: 'Copper wire 1.5 sq mm', sku: 'WIR-15', unit: 'Coil (90 m)', price: '₹1,420', sold: '980 coils', stock: 'Low' }, st('Low')),
+        Object.assign({ initial: 'LP', tile: '#E6ECF8', name: 'LED panel 18W', sku: 'LED-18', unit: 'Piece', price: '₹450', sold: '2,310 pieces', stock: 'In stock' }, st('In stock')),
+        Object.assign({ initial: 'MC', tile: '#E3F1E8', name: 'MCB 32A double pole', sku: 'MCB-32D', unit: 'Piece', price: '₹640', sold: '760 pieces', stock: 'Low' }, st('Low')),
+        Object.assign({ initial: 'PV', tile: '#F4EDE0', name: 'PVC conduit 25 mm', sku: 'PVC-25', unit: 'Length (3 m)', price: '₹96', sold: '8,400 lengths', stock: 'In stock' }, st('In stock')),
+        Object.assign({ initial: 'CF', tile: '#FBE9E6', name: 'Ceiling fan 1200 mm', sku: 'FAN-12', unit: 'Piece', price: '₹2,650', sold: '0 in 60 days', stock: 'Not selling' }, st('Not selling'))
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

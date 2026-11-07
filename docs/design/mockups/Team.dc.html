@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #EFE5D3;vertical-align:middle}
+th{font-size:13px;font-weight:600;color:#56607A}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 1040px; box-sizing: border-box; background-color: #F4EDE0; background-image: {{pageGlow}}; background-repeat: no-repeat; color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6DAC6; font-size: 13px; color: #56607A">Demo Traders<br><span style="color: #14213D; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h1 style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">{{title}}<br><span style="color: #56607A">{{sub}}</span></h1>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="2">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid {{a.border}}; background: {{a.bg}}; color: #14213D; font-size: 14px; font-weight: 800; box-shadow: {{a.shadow}}">{{a.label}}</a>
+</sc-for>
+</div>
+</div>
+
+<div role="tablist" aria-label="Team sections" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isPeople}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 3 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px">
+<sc-for list="{{staff}}" as="s" hint-placeholder-count="6">
+<a href="#" style="display: flex; flex-direction: column; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); color: #14213D; overflow: hidden">
+<span style="display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 8px; background: {{s.roleBg}}; color: {{s.roleFg}}">{{s.role}}</span>
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{s.todayBg}}; color: {{s.todayFg}}">{{s.today}}</span>
+</span>
+<span style="display: flex; align-items: center; gap: 12px; margin-top: 4px">
+<span style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: {{s.avatar}}; color: #14213D; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px">{{s.initials}}</span>
+<span style="min-width: 0"><span style="display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em">{{s.name}}</span><span style="display: block; font-size: 13px; color: #56607A">{{s.note}}</span></span>
+</span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 18px; background: #F8F2E7; border-top: 1px solid #EFE5D3">
+<span style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #56607A"><span>November attendance</span><span>{{s.att}}</span></span>
+<span style="height: 8px; border-radius: 999px; background: #E6DAC6; overflow: hidden"><span style="display: block; width: {{s.pct}}%; height: 100%; border-radius: 999px; background: #14213D"></span></span>
+</span>
+</a>
+</sc-for>
+</div>
+
+<aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<section style="position: relative; overflow: hidden; box-sizing: border-box; padding: 24px; border-radius: 24px; background: radial-gradient(380px 240px at 90% 130%, #FF6B5B 0%, transparent 62%), #14213D; color: #F4EDE0; box-shadow: 0 14px 40px rgba(255,107,91,0.18); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600; color: #D9D2C4">Today, 7 November</span>
+<span style="font-size: 34px; font-weight: 800; letter-spacing: -0.035em">4 of 6 here</span>
+<span style="font-size: 14px; color: #D9D2C4">1 on leave. 1 not marked yet.</span>
+<button onClick="{{goAttendance}}" style="align-self: flex-start; margin-top: 6px; min-height: 46px; padding: 0 18px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Mark attendance</button>
+</section>
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #56607A">Next salary day</span>
+<span style="font-size: 28px; font-weight: 800; letter-spacing: -0.035em">30 November</span>
+<span style="font-size: 14px; color: #56607A">₹72,000 gross for 5 people. Only you and your accountant can see pay.</span>
+<button onClick="{{goPayroll}}" style="align-self: flex-start; margin-top: 6px; min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid #14213D; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Open payroll</button>
+</section>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{isAttendance}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #E6DAC6">
+<div style="display: flex; align-items: center; gap: 8px"><button aria-label="Previous day" style="width: 42px; height: 42px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-size: 18px">‹</button><span style="font-size: 17px; font-weight: 800; padding: 0 6px">Saturday, 7 November</span><button aria-label="Next day" style="width: 42px; height: 42px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-size: 18px">›</button></div>
+<button onClick="{{allPresent}}" style="min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid #14213D; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Mark everyone not marked as present</button>
+</div>
+<sc-for list="{{attRows}}" as="r" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #EFE5D3">
+<span style="flex: none; width: 40px; height: 40px; border-radius: 50%; background: {{r.avatar}}; display: flex; align-items: center; justify-content: center; font-weight: 800">{{r.initials}}</span>
+<span style="flex: 1 1 160px; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">{{r.name}}</span><span style="display: block; font-size: 13px; color: #56607A">{{r.role}}</span></span>
+<div role="radiogroup" aria-label="Attendance for {{r.name}}" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{r.options}}" as="o" hint-placeholder-count="5">
+<button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="padding: 14px 20px; font-size: 13px; color: #56607A">Days nobody marks stay "not marked", never assumed present.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isPayroll}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{payKpis}}" as="m" hint-placeholder-count="4">
+<div style="padding: 18px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08)"><div style="font-size: 14px; font-weight: 600; color: #56607A">{{m.label}}</div><div style="font-size: 28px; font-weight: 800; letter-spacing: -0.035em; margin-top: 6px">{{m.value}}</div><div style="font-size: 13px; color: #56607A; margin-top: 2px">{{m.note}}</div></div>
+</sc-for>
+</div>
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; padding: 14px 0 6px"><div><div style="font-size: 18px; font-weight: 800">November 2026 · draft</div><div style="font-size: 13px; color: #56607A">Monthly salary counted on calendar days. 23 days not marked yet.</div></div><button style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Finalise month</button></div>
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Name</th><th style="text-align: right">Paid days</th><th style="text-align: right">Gross</th><th style="text-align: right">Advance recovered</th><th style="text-align: right">Net pay</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{payRows}}" as="p" hint-placeholder-count="5">
+<tr><td style="font-weight: 700">{{p.name}}</td><td style="text-align: right">{{p.days}}</td><td style="text-align: right">{{p.gross}}</td><td style="text-align: right; color: #56607A">{{p.adv}}</td><td style="text-align: right; font-weight: 800">{{p.net}}</td><td style="text-align: right"><a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Payslip</a></td></tr>
+</sc-for>
+<tr><td style="font-weight: 800">Total</td><td></td><td style="text-align: right; font-weight: 800">₹72,000</td><td style="text-align: right; font-weight: 800">₹1,500</td><td style="text-align: right; font-weight: 800">₹70,500</td><td></td></tr>
+</tbody>
+</table>
+<p style="margin: 12px 0 0; font-size: 13px; color: #56607A">ForQen does not calculate PF, ESI, professional tax or TDS, or check minimum wages. Add any deductions yourself and confirm with your CA. Individual pay amounts here are illustrative; the totals come from the trader sample.</p>
+</section>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, att: { vikram: 'Present', sunil: 'Present', imran: 'Present', pooja: 'Paid leave', dinesh: null, ramesh: 'Present' } }; }
+  renderVals() {
+    var self = this;
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Products and stock', 'Team', 'Add data', 'Settings'];
+    var nav = navLabels.map(function (n, i) { var on = i === 7; return { label: n, current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var t = this.state.tab;
+    var names = ['People', 'Attendance', 'Payroll'];
+    var titles = ['Your team.', 'Attendance', 'Payroll'];
+    var subs = ['6 people, 4 here today.', 'One tap per person.', 'Owners and accountants only.'];
+    var P = { bg: '#FFB070', border: '#FFB070', shadow: '0 8px 24px rgba(255,140,90,0.40)' };
+    var G = { bg: '#FFFBF4', border: '#E6DAC6', shadow: 'none' };
+    var actionSets = [[['Invite to ForQen', G], ['Add staff', P]], [['See the month', G]], [['Record an advance', G]]];
+    var actions = actionSets[t].map(function (a) { return Object.assign({ label: a[0] }, a[1]); });
+    var tabs = names.map(function (n, i) { var on = i === t; return { label: n, on: on, bg: on ? '#14213D' : '#FFFBF4', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ tab: i }); } }; });
+    var people = [
+      ['vikram', 'Vikram Shah', 'VS', 'Warehouse', '#E6ECF8', '#2B4A8F', '#F6ECD9', 'Warehouse in charge', 7, 7],
+      ['sunil', 'Sunil Patel', 'SP', 'Sales', '#E3F1E8', '#1E7A46', '#E3F1E8', 'Handles B2B orders', 6, 7],
+      ['imran', 'Imran Shaikh', 'IS', 'Delivery', '#F6ECD9', '#8A5A00', '#E6ECF8', 'Delivery driver', 7, 7],
+      ['pooja', 'Pooja Desai', 'PD', 'Billing', '#F4EDE0', '#14213D', '#FBE9E6', 'Invoices and payments', 5, 7],
+      ['dinesh', 'Dinesh Rathod', 'DR', 'Helper', '#F4EDE0', '#14213D', '#E3F1E8', 'Loading and godown', 6, 7],
+      ['ramesh', 'Ramesh Kulkarni', 'RK', 'Accounts', '#E6ECF8', '#2B4A8F', '#F6ECD9', 'Family, not on payroll', 7, 7]
+    ];
+    var todayStyle = function (s) {
+      var m = { 'Present': ['#E3F1E8', '#1E7A46', 'Here today'], 'Absent': ['#FBE9E6', '#C42B1C', 'Absent'], 'Half day': ['#F6ECD9', '#8A5A00', 'Half day'], 'Paid leave': ['#E6ECF8', '#2B4A8F', 'On leave'], 'Weekly off': ['#F4EDE0', '#56607A', 'Weekly off'] };
+      var x = s ? m[s] : ['#F4EDE0', '#56607A', 'Not marked'];
+      return { todayBg: x[0], todayFg: x[1], today: x[2] };
+    };
+    var att = this.state.att;
+    var staff = people.map(function (p) { return Object.assign({ name: p[1], initials: p[2], role: p[3], roleBg: p[4], roleFg: p[5], avatar: p[6], note: p[7], att: p[8] + ' of ' + p[9] + ' days', pct: Math.round(p[8] / p[9] * 100) }, todayStyle(att[p[0]])); });
+    var opts = ['Present', 'Half day', 'Absent', 'Paid leave', 'Weekly off'];
+    var attRows = people.map(function (p) {
+      return { name: p[1], initials: p[2], role: p[3], avatar: p[6], options: opts.map(function (o) {
+        var on = att[p[0]] === o;
+        var col = { 'Present': '#1E7A46', 'Half day': '#8A5A00', 'Absent': '#C42B1C', 'Paid leave': '#2B4A8F', 'Weekly off': '#56607A' }[o];
+        return { label: o, on: on, bg: on ? col : 'transparent', fg: on ? '#FFFFFF' : '#14213D', border: on ? col : '#E6DAC6', pick: function () { var a = Object.assign({}, self.state.att); a[p[0]] = o; self.setState({ att: a }); } };
+      }) };
+    });
+    return {
+      nav: nav, tabs: tabs, title: titles[t], sub: subs[t], actions: actions,
+      pageGlow: t === 0 ? 'radial-gradient(900px 320px at 75% -120px, rgba(255,107,91,0.14), transparent 70%)' : 'none',
+      isPeople: t === 0, isAttendance: t === 1, isPayroll: t === 2,
+      staff: staff, attRows: attRows,
+      goAttendance: function () { self.setState({ tab: 1 }); },
+      goPayroll: function () { self.setState({ tab: 2 }); },
+      allPresent: function () { var a = Object.assign({}, self.state.att); Object.keys(a).forEach(function (k) { if (!a[k]) a[k] = 'Present'; }); self.setState({ att: a }); },
+      payKpis: [
+        { label: 'Gross pay', value: '₹72,000', note: '5 people on payroll' },
+        { label: 'Advances recovered', value: '₹1,500', note: 'From 2 people' },
+        { label: 'Net to pay', value: '₹70,500', note: 'On 30 November' },
+        { label: 'Advances still owed', value: '₹4,500', note: 'Being recovered monthly' }
+      ],
+      payRows: [
+        { name: 'Vikram Shah', days: '30 of 30', gross: '₹18,000', adv: '–', net: '₹18,000' },
+        { name: 'Sunil Patel', days: '30 of 30', gross: '₹16,000', adv: '–', net: '₹16,000' },
+        { name: 'Imran Shaikh', days: '30 of 30', gross: '₹14,000', adv: '₹1,000', net: '₹13,000' },
+        { name: 'Pooja Desai', days: '30 of 30', gross: '₹13,000', adv: '–', net: '₹13,000' },
+        { name: 'Dinesh Rathod', days: '30 of 30', gross: '₹11,000', adv: '₹500', net: '₹10,500' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

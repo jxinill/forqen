@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen alerts panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 900px; overflow: hidden; box-sizing: border-box; background-color: #F4EDE0; background-image: radial-gradient(900px 340px at 70% -120px, rgba(255,107,91,0.16), transparent 70%); color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px 20px 10px">
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<button onClick="{{togglePanel}}" aria-label="Alerts, {{unreadCount}} unread" aria-expanded="{{open}}" style="position: relative; width: 44px; height: 44px; border-radius: 14px; border: 1px solid {{bellBorder}}; background: {{bellBg}}; color: #14213D; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+<sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #C42B1C; color: #FFFFFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #F4EDE0">{{unreadCount}}</span></sc-if>
+</button>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="9">
+<a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main aria-hidden="{{open}}" style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px; display: flex; flex-direction: column; gap: 24px; opacity: {{pageOpacity}}">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #56607A">Saturday, 7 November</div>
+<h1 style="margin: 6px 0 0; font-size: clamp(36px, 4vw, 52px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Good afternoon, Asha.<br><span style="color: #56607A">Three things need you today.</span></h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 3 1 420px; height: 220px; border-radius: 22px; background: radial-gradient(460px 270px at 75% 130%, #FF6B5B 0%, transparent 62%), #14213D; box-shadow: 0 14px 40px rgba(255,107,91,0.18)"></div>
+<div style="flex: 2 1 300px; height: 220px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px">
+<div style="height: 110px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6"></div>
+<div style="height: 110px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6"></div>
+<div style="height: 110px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6"></div>
+<div style="height: 110px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6"></div>
+</div>
+</main>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+<div onClick="{{togglePanel}}" aria-hidden="true" style="position: absolute; inset: 0; background: rgba(20,33,61,0.18)"></div>
+<section role="dialog" aria-label="Alerts" style="position: absolute; top: 16px; bottom: 16px; left: clamp(8px, 17vw, 236px); width: min(440px, calc(100% - 16px)); box-sizing: border-box; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 14px 40px rgba(255,107,91,0.18), 0 24px 60px rgba(20,33,61,0.18); display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #E6DAC6">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Alerts</h2>
+<button onClick="{{togglePanel}}" aria-label="Close alerts" style="width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: #14213D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="M6 6l12 12"></path></svg></button>
+</div>
+<div role="tablist" aria-label="Filter alerts" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #F4EDE0">
+<button role="tab" aria-selected="{{allOn}}" onClick="{{showAll}}" style="min-height: 38px; border-radius: 10px; border: 0; background: {{allBg}}; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700; box-shadow: {{allShadow}}">All ({{totalCount}})</button>
+<button role="tab" aria-selected="{{unreadOn}}" onClick="{{showUnread}}" style="min-height: 38px; border-radius: 10px; border: 0; background: {{unreadBg}}; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700; box-shadow: {{unreadShadow}}">Unread ({{unreadCount}})</button>
+</div>
+</div>
+
+<div style="flex: 1; overflow-y: auto; padding: 8px 20px 16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="padding: 14px 0 6px; font-size: 13px; font-weight: 700; color: #56607A">{{g.label}}</div>
+<sc-for list="{{g.items}}" as="a" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #EFE5D3">
+<div style="position: relative; flex: none; width: 40px; height: 40px; border-radius: 12px; background: {{a.tint}}; display: flex; align-items: center; justify-content: center">
+<span style="width: 10px; height: 10px; border-radius: 50%; background: {{a.color}}"></span>
+<sc-if value="{{a.unread}}" hint-placeholder-val="{{true}}"><span aria-label="Unread" style="position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #FFB070; border: 2px solid #FFFBF4"></span></sc-if>
+</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline"><span style="font-size: 15px; font-weight: {{a.weight}}">{{a.title}}</span><span style="flex: none; font-size: 12px; font-weight: 800; color: {{a.color}}">{{a.level}}</span></div>
+<div style="font-size: 14px; line-height: 1.45; color: #56607A">{{a.detail}}</div>
+<div style="font-size: 12px; color: #6B7390">{{a.since}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px">
+<a href="#" style="min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; background: #14213D; color: #F4EDE0; font-size: 13px; font-weight: 700">{{a.action}}</a>
+<button style="min-height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 13px; font-weight: 600">Snooze</button>
+<sc-if value="{{a.unread}}" hint-placeholder-val="{{true}}"><button onClick="{{a.markRead}}" style="min-height: 36px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: #14213D; font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: underline">Mark as read</button></sc-if>
+</div>
+</div>
+</div>
+</sc-for>
+</sc-for>
+<sc-if value="{{nothing}}" hint-placeholder-val="{{false}}">
+<div style="padding: 48px 8px; text-align: center"><div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">All caught up.</div><div style="font-size: 14px; color: #56607A; margin-top: 6px">Nothing new since you last looked.</div></div>
+</sc-if>
+</div>
+
+<div style="padding: 14px 20px; border-top: 1px solid #E6DAC6; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+<a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Alert settings</a>
+<a href="#" style="font-size: 14px; font-weight: 600; color: #56607A">Resolved in the last 30 days</a>
+<button onClick="{{markAll}}" style="min-height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid #14213D; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Mark all as read</button>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: true, filter: 'all', read: {} }; }
+  renderVals() {
+    var self = this;
+    var U = { color: '#C42B1C', tint: '#FBE9E6', level: 'Urgent' };
+    var I = { color: '#8A5A00', tint: '#F6ECD9', level: 'Important' };
+    var F = { color: '#2B4A8F', tint: '#E6ECF8', level: 'For your info' };
+    var data = [
+      { id: 'cash', g: 'Today', s: U, title: 'Cash may run short by 10 Nov', detail: 'Lowest balance −₹7,875.75 in the next 30 days. ₹5,75,191 overdue from customers is not counted.', since: 'Since this morning', action: 'See forecast' },
+      { id: 'bills', g: 'Today', s: U, title: '3 supplier bills overdue', detail: '₹3,84,224 to pay.', since: 'Since 4 Nov', action: 'Pay bills' },
+      { id: 'patil', g: 'Today', s: I, title: 'Patil Construction', detail: 'Oldest invoice is 99 days overdue.', since: 'Since 31 Oct', action: 'Send reminder' },
+      { id: 'due', g: 'Today', s: I, title: '1 bill due within 3 days', detail: 'Due on 9 Nov.', since: 'Since today', action: 'View bill' },
+      { id: 'copper', g: 'Earlier this week', s: I, title: 'Supplier price up: copper wire 2.5 sq mm', detail: 'Up 9.1%. Your margin on it falls if your selling price stays the same.', since: 'Since 3 Nov', action: 'See prices' },
+      { id: 'stock', g: 'Earlier this week', s: I, title: '5 products at or below reorder level', detail: 'Based on the reorder levels you set.', since: 'Since 2 Nov', action: 'See stock' },
+      { id: 'tasks', g: 'Earlier this week', s: I, title: '3 overdue tasks', detail: 'Assigned across your team.', since: 'Since 2 Nov', action: 'Open tasks' },
+      { id: 'lapsed', g: 'Earlier this week', s: F, title: '2 customers stopped buying', detail: 'Regular buyers with no orders in the last 60 days.', since: 'Since 1 Nov', action: 'See customers' }
+    ];
+    var read = this.state.read;
+    var unread = data.filter(function (d) { return !read[d.id]; });
+    var shown = this.state.filter === 'unread' ? unread : data;
+    var labels = ['Today', 'Earlier this week'];
+    var groups = labels.map(function (l) {
+      return { label: l, items: shown.filter(function (d) { return d.g === l; }).map(function (d) {
+        var u = !read[d.id];
+        return { title: d.title, detail: d.detail, since: d.since, action: d.action, color: d.s.color, tint: d.s.tint, level: d.s.level, unread: u, weight: u ? 800 : 600, markRead: function () { var r = Object.assign({}, self.state.read); r[d.id] = true; self.setState({ read: r }); } };
+      }) };
+    }).filter(function (g) { return g.items.length > 0; });
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Stock', 'Team', 'Add data'];
+    var nav = navLabels.map(function (n, i) { var on = i === 0; return { label: n, weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var onAll = this.state.filter === 'all';
+    var open = this.state.open;
+    return {
+      nav: nav, groups: groups, open: open,
+      nothing: groups.length === 0,
+      pageOpacity: open ? 0.55 : 1,
+      bellBg: open ? '#14213D' : '#FFFBF4', bellBorder: open ? '#14213D' : '#E6DAC6',
+      totalCount: data.length, unreadCount: unread.length, hasUnread: unread.length > 0,
+      allOn: onAll, unreadOn: !onAll,
+      allBg: onAll ? '#FFFBF4' : 'transparent', unreadBg: onAll ? 'transparent' : '#FFFBF4',
+      allShadow: onAll ? '0 2px 8px rgba(20,33,61,0.10)' : 'none', unreadShadow: onAll ? 'none' : '0 2px 8px rgba(20,33,61,0.10)',
+      showAll: function () { self.setState({ filter: 'all' }); },
+      showUnread: function () { self.setState({ filter: 'unread' }); },
+      togglePanel: function () { self.setState({ open: !self.state.open }); },
+      markAll: function () { var r = {}; data.forEach(function (d) { r[d.id] = true; }); self.setState({ read: r }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
