@@ -680,6 +680,16 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
 .fq-empty-big h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--fq-ink); margin: 0 0 10px; }
 .fq-empty-big p { max-width: 520px; margin: 0 auto; color: var(--fq-muted); line-height: 1.55; }
 @media (max-width: 640px) {
+  /* Phase 8.0 leftovers: Welcome's header on one line (Log in and Create account are in the hero just below), and
+     Home's period and theme switch side by side. */
+  .st-key-fq-night-header-welcome { flex-wrap: nowrap; padding: 10px 12px; }
+  .st-key-fq-night-header-welcome .st-key-fq_welcome_login_top, .st-key-fq-night-header-welcome .st-key-fq_welcome_create_top { display: none; }
+  .st-key-fq-night-header-welcome [data-testid="stButtonGroup"] button { padding: 0 8px; min-height: 34px; }
+  .st-key-fq-home-tools { flex-wrap: nowrap !important; width: 100% !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:first-child { flex: 1 1 auto; min-width: 0; width: auto !important; }
+  .st-key-fq-home-tools [data-testid="stSelectbox"] { width: 100% !important; min-width: 0; }
+  .st-key-fq-home-tools [data-testid="stDateInput"], .st-key-fq-home-tools [data-baseweb="select"] { min-width: 0; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:last-child { flex: none; }
   .fq-call-amount { text-align: left; }
   .fq-hero-figure { font-size: 30px; }
 }

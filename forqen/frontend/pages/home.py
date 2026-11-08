@@ -168,6 +168,9 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period
         choice = st.selectbox(tr("home.period"), list(periods), key="fq_home_period", label_visibility="collapsed", width=260,
                               format_func=lambda n: str(_period_label(periods[n], bounds, n)))  # fmt: skip
         appearance.switch_button(services, ctx.principal, key="fq_home_theme")
+        from .alerts_panel import bell
+
+        bell(services, ctx, key="fq-bell-head")  # phones: the sidebar's bell is hidden there (shown by the stylesheet only on phones)
     return periods[choice]
 
 
