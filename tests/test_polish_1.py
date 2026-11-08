@@ -264,11 +264,14 @@ def test_an_alert_cleared_on_another_page_is_in_the_history_at_once(tmp_path, mo
 def test_every_page_of_the_app_has_an_address_without_a_session(demo_services, monkeypatch):
     from forqen.frontend import pages
 
-    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon, url_path, default=False: SimpleNamespace(url_path=url_path))
-    monkeypatch.setattr(pages, "register_pages", lambda found: None)
+    from forqen.frontend.pages import shell
+
+    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(url_path=url_path))
+    monkeypatch.setattr(shell.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(url_path=url_path))
+    monkeypatch.setattr(shell, "register_pages", lambda found: None)
     principal = demo_services.auth.sign_in("usr_demo_asha")
     ctx = demo_services.access.open_business(principal, "biz_demo_traders")
-    addresses = {p.url_path for found in pages.build_navigation(demo_services, ctx, principal).values() for p in found}
+    addresses = set(pages.build_navigation(demo_services, ctx, principal).pages)
     assert addresses - set(pages.known_page_paths()) == set()
 
 

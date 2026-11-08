@@ -27,7 +27,8 @@ def _delta(pct: float | None, days: int) -> str | None:
     return None if pct is None else tr("sales.overview.vs_previous_days", pct=format_percent(pct, signed=True), days=days)
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, period=None) -> None:
+    """The sales overview; `period` (start, end) comes from Sales' own date range picker when shown in the section."""
     page_header(tr("sales.overview.sales_overview"), tr("sales.overview.orders_placed_what_sold_and_who"), eyebrow=sales_eyebrow(ctx),
                 badge_html=badge(tr("sales.overview.available"), "primary", dot=True))  # fmt: skip
     if ctx is None:
@@ -41,7 +42,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         empty_sales(services, ctx, key="sales_overview")
         return
 
-    start, end = date_range(services.sales.date_bounds(ctx), key="sales_overview_dates")
+    start, end = period if period is not None else date_range(services.sales.date_bounds(ctx), key="sales_overview_dates")
     with st.spinner(tr("sales.overview.calculating")):
         overview = services.sales.overview(ctx, start, end)
     totals = overview.totals

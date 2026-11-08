@@ -121,14 +121,18 @@ def test_the_menu_is_in_the_language(demo_services, monkeypatch, language):
     from forqen.frontend import pages
     from forqen.i18n import in_language
 
-    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon, url_path, default=False: SimpleNamespace(title=title, url_path=url_path))
-    monkeypatch.setattr(pages, "register_pages", lambda found: None)
+    from forqen.frontend.pages import shell
+
+    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(title=title, url_path=url_path))
+    monkeypatch.setattr(shell.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(title=title, url_path=url_path))
+    monkeypatch.setattr(shell, "register_pages", lambda found: None)
     principal = demo_services.auth.sign_in("usr_demo_asha")
     ctx = demo_services.access.open_business(principal, "biz_demo_traders")
     with in_language(language):
-        sections = pages.build_navigation(demo_services, ctx, principal)
-    titles = {p.url_path: p.title for found in sections.values() for p in found}
-    assert all(type(t) is str for t in titles.values())
+        nav = pages.build_navigation(demo_services, ctx, principal)
+    titles = {p.url_path: p.title for p in nav.pages.values()}
+    assert all(type(t) is str for t in titles.values()) and all(type(label) is str for _, label, _, _ in nav.entries)
     english = review.read_catalog("en")
-    assert titles["finance"] != english["finance.finance_overview"]
+    assert titles["money"] != english["sections.overview"]
     assert titles["home"] != english["nav.home"]
+    assert dict((k, label) for k, label, _, _ in nav.entries)["money"] != english["sections.money"]  # the sidebar

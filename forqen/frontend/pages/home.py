@@ -69,8 +69,8 @@ ATTENTION_ROWS = 3
 DUE_TODAY_ROWS = 5
 # Which module's suggestions come first after Finance's, by business type (every group still appears).
 PROMPT_ORDER = {
-    BusinessType.FOOD_AND_HOSPITALITY: ("stock", "admin", "sales"),
-    BusinessType.MANUFACTURING: ("stock", "sales", "admin"),
+    BusinessType.FOOD_AND_HOSPITALITY: ("inventory", "admin", "sales"),
+    BusinessType.MANUFACTURING: ("inventory", "sales", "admin"),
     BusinessType.SERVICES: ("admin", "sales", "inventory"),
 }
 PERIOD_CHOICES = (

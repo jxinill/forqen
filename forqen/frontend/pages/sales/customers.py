@@ -70,7 +70,8 @@ def _billing_form(services: AppServices, ctx: BusinessContext) -> None:
                     st.rerun()
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, table: bool = True) -> None:
+    """Customers: adding one, billing details, and the table (Sales → Customers draws its own list and leaves it out)."""
     page_header(tr("sales.customers.customers"), tr("sales.customers.who_buys_from_you_shared_with"), eyebrow=sales_eyebrow(ctx))
     if ctx is None:
         empty_state(tr("sales.customers.no_business_selected"), tr("sales.customers.you_are_not_a_member_of"))
@@ -81,6 +82,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         if can_edit(ctx):
             _add_form(services, ctx)
         _billing_form(services, ctx)
+    if not table:
+        return
     customers = {c.id: c for c in services.parties.customers(ctx)}
     summary = services.sales.customer_summary(ctx)
     if not customers and services.sales.data_state(ctx).is_empty:

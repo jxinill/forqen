@@ -1361,6 +1361,8 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
                 PRIMARY KEY (business_id, product_id)
             )
             """,
+            *(f"CREATE TRIGGER product_photos_{op.lower()}_revision AFTER {op} ON product_photos BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
 )

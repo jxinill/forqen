@@ -64,7 +64,7 @@ def photo_section(services: AppServices, ctx: BusinessContext, product) -> None:
     state = st.session_state.setdefault(state_key, {"nonce": 0})
     with right:
         how = st.segmented_control(tr("product_photo.how"), ["camera", "upload"], default="upload", key=f"{state_key}_how",
-                                   format_func=lambda h: tr("product_photo.take_a_photo") if h == "camera" else tr("product_photo.upload_a_photo"))  # fmt: skip
+                                   format_func=lambda h: str(tr("product_photo.take_a_photo") if h == "camera" else tr("product_photo.upload_a_photo")))  # fmt: skip
         if how == "camera":
             shot = st.camera_input(tr("product_photo.take_a_photo"), key=f"{state_key}_cam_{state['nonce']}")
         else:

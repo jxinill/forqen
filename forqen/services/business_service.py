@@ -5,6 +5,7 @@ from __future__ import annotations
 from forqen.errors import ValidationError
 from forqen.i18n import LANGUAGES, tr
 
+from collections.abc import Iterable
 from dataclasses import fields
 
 from forqen.data.database import Database
@@ -124,6 +125,19 @@ class BusinessService:
         ctx.require(Permission.AUDIT_VIEW)
         return ctx.audit_log().recent(limit)
 
+    def activity(self, ctx: BusinessContext, modules: Iterable[str], limit: int = 6) -> list[AuditEntry]:
+        """Recent activity of some modules (e.g. "finance") for a section's feed: only for people who may see the activity
+        log, and only events of modules they may see. Nothing for anyone else."""
+        if not ctx.can(Permission.AUDIT_VIEW):
+            return []
+        allowed = {m for m in modules if (need := ACTIVITY_PERMISSIONS.get(m)) is not None and ctx.can(need)}
+        found = [e for e in ctx.audit_log().recent(100) if e.action.split(".", 1)[0] in allowed]
+        return found[:limit]
+
+
+# The activity log's events by module, and what a person needs to see each module's events in a section's feed.
+ACTIVITY_PERMISSIONS = {"finance": Permission.FINANCE_VIEW, "sales": Permission.SALES_VIEW, "inventory": Permission.INVENTORY_VIEW,
+                        "product": Permission.INVENTORY_VIEW, "admin": Permission.ADMIN_VIEW, "payroll": Permission.PAYROLL_VIEW}  # fmt: skip
 
 LOGO_MAX_BYTES = 2 * 1024 * 1024
 

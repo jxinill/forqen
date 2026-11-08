@@ -283,8 +283,8 @@ def test_the_checklist_ticks_itself_from_real_records_only():
     owner = sign_up()
     ctx = ctx_for(owner.token)
     assert [s.done for s in steps(services(), ctx)] == [False] * 5 and show_checklist(services(), ctx)
-    assert [s.page for s in steps(services(), ctx)] == ["finance-import", "sales-import", "inventory-purchases", "admin-staff",
-                                                        "members"]  # fmt: skip
+    assert [s.page for s in steps(services(), ctx)] == ["add-data", "add-data-sales", "stock-purchases", "team",
+                                                        "settings-members"]  # fmt: skip  (Phase 8.1 addresses)
 
     import_examples(ctx)
     done = {s.key: s.done for s in steps(services(), ctx)}
@@ -430,7 +430,7 @@ def test_a_sample_business_is_deleted_in_one_step_and_the_real_business_is_untou
     sample_id = create_sample(services(), real.principal, "restaurant")
     sample = ctx_for(owner.token, sample_id)
 
-    at = open_page(run(token=owner.token, business=sample_id), "data")
+    at = open_page(run(token=owner.token, business=sample_id), "settings-data")
     next(b for b in at.button if b.label == "Yes, delete the sample business").click()
     run(at)
     assert rows_mentioning(sample_id) == {}
@@ -579,7 +579,7 @@ def demo_owner_ctx():
 def test_the_delete_screen_asks_for_the_name_and_explains_backups():
     owner = sign_up()
     business_id = ctx_for(owner.token).business.id
-    at = open_page(run(token=owner.token), "data")
+    at = open_page(run(token=owner.token), "settings-data")
     page = text(at)
     assert "Deleting is permanent" in page and "backup" in page.lower() and "last 7 days and of each of the last 4 weeks" in page
     button = next(b for b in at.button if b.label == "Delete this business permanently")

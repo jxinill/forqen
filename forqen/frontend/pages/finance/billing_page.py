@@ -253,8 +253,10 @@ def _detail(services: AppServices, ctx: BusinessContext, doc: BillingDoc) -> Non
     _share(services, ctx, doc, pdf)
 
 
-def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None:
+def _section(services: AppServices, ctx: BusinessContext, kind: DocKind, search: str = "") -> None:
     docs = services.billing.docs(ctx, kind)
+    if needle := search.strip().lower():  # Payments → Invoices and quotations: "Search number or customer"
+        docs = [d for d in docs if needle in (d.number or "").lower() or needle in d.customer_name.lower()]
     today = services.billing.today()
     if can_edit(ctx):
         with st.expander(tr("finance.billing_page.new", lower=kind.label.lower()), icon=":material/add:", expanded=wants_create(str(kind.value))):
@@ -290,7 +292,8 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind) -> None
         _detail(services, ctx, docs[pick])
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, only: DocKind | None = None, search: str = "") -> None:
+    """Invoices and quotations; `only` shows one kind (Payments → Invoices and quotations chooses it with a switch)."""
     page_header(tr("finance.billing_page.create_invoices"), tr("finance.billing_page.invoices_and_quotations_with_your_details"),
                 eyebrow=finance_eyebrow(ctx))  # fmt: skip
     if ctx is None:
@@ -300,11 +303,14 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     notice(TAX_NOTE, title=tr("finance.billing_page.tax"), tone="neutral")
     if not ctx.business.address and ctx.can(Permission.DATA_CONTROL):
         st.caption(tr("finance.billing_page.add_your_address_gstin_bank_details"))
-    invoices, quotations = st.tabs([tr("finance.billing_page.invoices"), tr("finance.billing_page.quotations")])
-    with invoices:
-        _section(services, ctx, DocKind.INVOICE)
-    with quotations:
-        _section(services, ctx, DocKind.QUOTATION)
+    if only is not None:
+        _section(services, ctx, only, search)
+    else:
+        invoices, quotations = st.tabs([tr("finance.billing_page.invoices"), tr("finance.billing_page.quotations")])
+        with invoices:
+            _section(services, ctx, DocKind.INVOICE)
+        with quotations:
+            _section(services, ctx, DocKind.QUOTATION)
     section_title(tr("finance.billing_page.about_numbers"))
     fy = financial_year_label(services.billing.today(), ctx.business.fy_start_month)
     st.caption(tr("finance.billing_page.invoices_are_numbered_0001_and_quotations", invoice_prefix=ctx.business.invoice_prefix, fy=fy, quotation_prefix=ctx.business.quotation_prefix))  # fmt: skip

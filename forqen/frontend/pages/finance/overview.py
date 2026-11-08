@@ -74,7 +74,9 @@ def _cash_outlook(services: AppServices, ctx: BusinessContext) -> None:
         page_link("money-forecast", tr("finance.overview.cash_forecast"), ":material/query_stats:")
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, lead: bool = True) -> None:
+    """The finance overview. Below Money → Overview's own figures (Phase 8.1), `lead=False` leaves out the figures and the
+    cash outlook shown above it and keeps the detail: profit and loss by date range, trends, insights."""
     page_header(
         tr("finance.overview.finance_overview"),
         tr("finance.overview.profit_spending_and_money_owed_to"),
@@ -105,6 +107,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         render_calculation_rules()
         return
 
+    if not lead:
+        section_title(tr("money.trends_and_detail"))
     notice(str(DISCLAIMER), title=tr("finance.overview.management_overview"), tone="neutral")
     bounds, categories = services.finance.filter_options(ctx)
     flt = filter_bar(bounds, categories, key="fin_overview")
@@ -117,7 +121,19 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     pl = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics")
     for label, value, help_text in pnl_cards(totals):
         pl.metric(label, value, border=True, help=help_text)
+    if lead:
+        _owed(services, ctx, overview)
 
+    _trends(overview, totals)
+    section_title(tr("finance.overview.insights"), badge_html=badge(tr("finance.overview.rule_based"), "neutral"))
+    st.caption(tr("finance.overview.generated_from_your_records_with_transparent"))
+    for insight in overview.insights:
+        insight_card(insight.kind.value, insight.title, insight.explanation)
+
+    render_calculation_rules()
+
+
+def _owed(services: AppServices, ctx: BusinessContext, overview) -> None:
     receivables = overview.receivables
     section_title(tr("finance.overview.money_owed_to_you_and_by"), badge_html=badge(tr("finance.overview.calculated_as_of_today"), "primary"))
     st.caption(tr("finance.overview.from_your_invoices_and_supplier_bills"))
@@ -140,6 +156,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     page_link("payments-pay", tr("finance.overview.bills_to_pay"), ":material/request_quote:")
     _cash_outlook(services, ctx)
 
+
+def _trends(overview, totals) -> None:
     if totals.transaction_count == 0:
         empty_state(tr("finance.overview.no_transactions_match_these_filters"), tr("finance.overview.widen_the_date_range_or_clear"), glyph="⌕")
     else:
@@ -169,10 +187,3 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             else:
                 st.caption(tr("finance.overview.none_in_the_selected_period"))
             st.caption(tr("finance.overview.owner_money_loans_asset_purchases_tax"))
-
-    section_title(tr("finance.overview.insights"), badge_html=badge(tr("finance.overview.rule_based"), "neutral"))
-    st.caption(tr("finance.overview.generated_from_your_records_with_transparent"))
-    for insight in overview.insights:
-        insight_card(insight.kind.value, insight.title, insight.explanation)
-
-    render_calculation_rules()

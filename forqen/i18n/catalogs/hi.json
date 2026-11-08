@@ -199,7 +199,31 @@
 "status": "to review",
 "text": "आपकी साइन इन जानकारी और आपके बिज़नेस।"
 },
+"add_data.bank_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.bank_detail": {
+"status": "to review",
+"text": "आपके बैंक का PDF, CSV या Excel। ForQen जाँचता है कि बैलेंस मिलते हैं।"
+},
+"add_data.bank_drop": {
+"status": "to review",
+"text": "आपका बैंक स्टेटमेंट"
+},
+"add_data.bank_formats": {
+"status": "to review",
+"text": "टेक्स्ट वाला PDF, CSV या Excel · 10 MB तक"
+},
+"add_data.bank_note": {
+"status": "to review",
+"text": "ForQen शुरुआती और आख़िरी बैलेंस ढूँढता है और हर पंक्ति जाँचता है। सेव होने से पहले आप सब देखते हैं।"
+},
 "add_data.bank_statement": {
+"status": "to review",
+"text": "बैंक स्टेटमेंट"
+},
+"add_data.bank_title": {
 "status": "to review",
 "text": "बैंक स्टेटमेंट"
 },
@@ -207,13 +231,201 @@
 "status": "to review",
 "text": "सप्लायर बिल की फ़ोटो"
 },
+"add_data.bills_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.bills_detail": {
+"status": "to review",
+"text": "आपके देने वाले बिल, GST हो तो उसके साथ।"
+},
+"add_data.bills_drop": {
+"status": "to review",
+"text": "आपकी बिल फ़ाइल"
+},
+"add_data.bills_formats": {
+"status": "to review",
+"text": "CSV या Excel"
+},
+"add_data.bills_note": {
+"status": "to review",
+"text": "पक्का करने के बाद बिल पेमेंट, देना है में दिखते हैं।"
+},
+"add_data.bills_title": {
+"status": "to review",
+"text": "सप्लायर बिल"
+},
+"add_data.cancel": {
+"status": "to review",
+"text": "रद्द करें"
+},
+"add_data.counts_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.counts_detail": {
+"status": "to review",
+"text": "शेल्फ़ पर गिनी हुई मात्रा।"
+},
+"add_data.counts_drop": {
+"status": "to review",
+"text": "आपकी स्टॉक गिनती फ़ाइल"
+},
+"add_data.counts_formats": {
+"status": "to review",
+"text": "CSV या Excel"
+},
+"add_data.counts_note": {
+"status": "to review",
+"text": "हर गिनती ForQen की उम्मीद से मिलाई जाती है, ताकि आपको हर फ़र्क़ दिखे।"
+},
+"add_data.counts_title": {
+"status": "to review",
+"text": "स्टॉक की गिनती"
+},
+"add_data.group_quick": {
+"status": "to review",
+"text": "शुरू करने का सबसे आसान तरीका"
+},
+"add_data.group_sheet": {
+"status": "to review",
+"text": "स्प्रेडशीट से"
+},
+"add_data.n_orders": {
+"status": "to review",
+"text": "{count} ऑर्डर"
+},
+"add_data.n_records": {
+"status": "to review",
+"text": "{count} रिकॉर्ड"
+},
+"add_data.n_rows": {
+"status": "to review",
+"text": "{count} पंक्तियाँ"
+},
+"add_data.next_choose_file": {
+"status": "to review",
+"text": "आगे: फ़ाइल चुनें"
+},
+"add_data.no_business": {
+"status": "to review",
+"text": "कोई बिज़नेस नहीं चुना"
+},
+"add_data.no_business_body": {
+"status": "to review",
+"text": "आप अभी किसी बिज़नेस के सदस्य नहीं हैं।"
+},
+"add_data.no_duplicates": {
+"status": "to review",
+"text": "वही फ़ाइल दोबारा इम्पोर्ट करने पर कभी डुप्लिकेट नहीं बनते।"
+},
+"add_data.no_imports": {
+"status": "to review",
+"text": "अभी कुछ इम्पोर्ट नहीं हुआ।"
+},
+"add_data.photo_button": {
+"status": "to review",
+"text": "फ़ोटो खींचें"
+},
+"add_data.photo_detail": {
+"status": "to review",
+"text": "फ़ोटो खींचिए; ForQen उसे पढ़ता है और आप हर ख़ाना जाँचते हैं।"
+},
+"add_data.photo_drop": {
+"status": "to review",
+"text": "बिल की फ़ोटो"
+},
+"add_data.photo_formats": {
+"status": "to review",
+"text": "JPG या PNG · AI चालू होना चाहिए"
+},
+"add_data.photo_note": {
+"status": "to review",
+"text": "बिल पढ़ने के लिए फ़ोटो आपके AI प्रोवाइडर को भेजी जाती है। कोड कुल जाँचता है, और सेव करने से पहले आप हर ख़ाना पक्का करते हैं।"
+},
+"add_data.photo_title": {
+"status": "to review",
+"text": "सप्लायर बिल की फ़ोटो"
+},
+"add_data.prefer_typing": {
+"status": "to review",
+"text": "टाइप करना पसंद है? किसी भी पेज पर ऊपर + नया से एक ट्रांज़ैक्शन, ऑर्डर, ख़रीद या बिल हाथ से जोड़ें।"
+},
 "add_data.purchases": {
 "status": "to review",
 "text": "खरीद"
 },
+"add_data.purchases_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.purchases_detail": {
+"status": "to review",
+"text": "आपने सप्लायरों से क्या ख़रीदा।"
+},
+"add_data.purchases_drop": {
+"status": "to review",
+"text": "आपकी ख़रीद फ़ाइल"
+},
+"add_data.purchases_formats": {
+"status": "to review",
+"text": "CSV या Excel"
+},
+"add_data.purchases_note": {
+"status": "to review",
+"text": "नए प्रोडक्ट और सप्लायर बनने से पहले आपको पक्का करने के लिए दिखाए जाते हैं।"
+},
+"add_data.purchases_title": {
+"status": "to review",
+"text": "ख़रीद"
+},
+"add_data.recent_imports": {
+"status": "to review",
+"text": "हाल के इम्पोर्ट"
+},
 "add_data.sales": {
 "status": "to review",
 "text": "बिक्री"
+},
+"add_data.sales_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.sales_detail": {
+"status": "to review",
+"text": "आपके बिलिंग सॉफ़्टवेयर या स्प्रेडशीट से ऑर्डर।"
+},
+"add_data.sales_drop": {
+"status": "to review",
+"text": "आपकी बिक्री फ़ाइल"
+},
+"add_data.sales_formats": {
+"status": "to review",
+"text": "CSV या Excel"
+},
+"add_data.sales_note": {
+"status": "to review",
+"text": "हर ऑर्डर लाइन की एक पंक्ति, या कुल के साथ हर ऑर्डर की एक पंक्ति। आप कॉलम एक बार मिलाते हैं, ForQen याद रखता है।"
+},
+"add_data.sales_title": {
+"status": "to review",
+"text": "बिक्री"
+},
+"add_data.step_check": {
+"status": "to review",
+"text": "विवरण जाँचें"
+},
+"add_data.step_choose": {
+"status": "to review",
+"text": "फ़ाइल चुनें"
+},
+"add_data.step_done": {
+"status": "to review",
+"text": "हो गया"
+},
+"add_data.step_review": {
+"status": "to review",
+"text": "समीक्षा"
 },
 "add_data.stock_counts": {
 "status": "to review",
@@ -227,9 +439,69 @@
 "status": "to review",
 "text": "Tally"
 },
+"add_data.tally_button": {
+"status": "to review",
+"text": "इम्पोर्ट करें"
+},
+"add_data.tally_detail": {
+"status": "to review",
+"text": "आपके वाउचर और मास्टर का XML एक्सपोर्ट, शुरुआती बैलेंस के साथ।"
+},
+"add_data.tally_drop": {
+"status": "to review",
+"text": "आपका Tally XML एक्सपोर्ट"
+},
+"add_data.tally_formats": {
+"status": "to review",
+"text": "XML · 50 MB तक"
+},
+"add_data.tally_note": {
+"status": "to review",
+"text": "सब कुछ इसी कंप्यूटर पर होता है; कुछ भी AI को नहीं भेजा जाता। सेव होने से पहले आप गिनती और कुल के साथ ट्रायल देखते हैं, और पूरा इम्पोर्ट वापस ले सकते हैं।"
+},
+"add_data.tally_title": {
+"status": "to review",
+"text": "Tally"
+},
 "add_data.transactions": {
 "status": "to review",
 "text": "ट्रांज़ैक्शन"
+},
+"add_data.transactions_button": {
+"status": "to review",
+"text": "अपलोड करें"
+},
+"add_data.transactions_detail": {
+"status": "to review",
+"text": "किसी भी स्प्रेडशीट से आया और गया पैसा।"
+},
+"add_data.transactions_drop": {
+"status": "to review",
+"text": "आपकी ट्रांज़ैक्शन फ़ाइल"
+},
+"add_data.transactions_formats": {
+"status": "to review",
+"text": "CSV या Excel"
+},
+"add_data.transactions_note": {
+"status": "to review",
+"text": "आप कॉलम मिलाते हैं, फिर देखते हैं। डुप्लिकेट अपने आप पकड़े जाते हैं।"
+},
+"add_data.transactions_title": {
+"status": "to review",
+"text": "ट्रांज़ैक्शन"
+},
+"add_data.undo": {
+"status": "to review",
+"text": "वापस लें"
+},
+"add_data.undone": {
+"status": "to review",
+"text": "{what} ({file}) का इम्पोर्ट और उससे जुड़ा सब हटा दिया।"
+},
+"add_data.view_only": {
+"status": "to review",
+"text": "{label} के रूप में आप रिकॉर्ड देख सकते हैं, जोड़ नहीं सकते।"
 },
 "admin.alert_rules.admin": {
 "status": "to review",
@@ -16679,6 +16951,174 @@
 "status": "to review",
 "text": "बिज़नेस के बीच डेटा पूरी तरह अलग"
 },
+"money.activity": {
+"status": "to review",
+"text": "हाल की गतिविधि"
+},
+"money.add_a_balance": {
+"status": "to review",
+"text": "अगले 30 दिन देखने के लिए अपना मौजूदा बैंक बैलेंस डालिए।"
+},
+"money.cash_next_30_days": {
+"status": "to review",
+"text": "कैश, अगले 30 दिन"
+},
+"money.chart_note": {
+"status": "to review",
+"text": "यह अनुमान है। हरे बिंदु: आने वाला पैसा। लाल बिंदु: बिल और दूसरे भुगतान। डैश वाली लाइन: आपका सेफ़्टी बफ़र।"
+},
+"money.chase_overdue": {
+"status": "to review",
+"text": "पेमेंट में बकाया वसूलिए"
+},
+"money.customers_owe_you": {
+"status": "to review",
+"text": "ग्राहकों पर बकाया"
+},
+"money.estimate": {
+"status": "to review",
+"text": "अनुमान"
+},
+"money.forqen": {
+"status": "to review",
+"text": "ForQen"
+},
+"money.important_estimate": {
+"status": "to review",
+"text": "ज़रूरी · अनुमान"
+},
+"money.lowest_balance": {
+"status": "to review",
+"text": "सबसे कम बैलेंस {amount}, {day} को।"
+},
+"money.lowest_cash_30_days": {
+"status": "to review",
+"text": "सबसे कम कैश, अगले 30 दिन"
+},
+"money.lowest_on": {
+"status": "to review",
+"text": "सबसे कम {day} को।"
+},
+"money.margin": {
+"status": "to review",
+"text": "{pct} मार्जिन"
+},
+"money.may_dip_below_buffer": {
+"status": "to review",
+"text": "{day} को बैलेंस आपके बफ़र से नीचे जा सकता है।"
+},
+"money.may_go_below_buffer": {
+"status": "to review",
+"text": "यह आपके सेफ़्टी बफ़र से नीचे जा सकता है।"
+},
+"money.may_go_below_zero": {
+"status": "to review",
+"text": "यह शून्य से नीचे जा सकता है।"
+},
+"money.may_run_short": {
+"status": "to review",
+"text": "{day} को पैसा कम पड़ सकता है।"
+},
+"money.money_in": {
+"status": "to review",
+"text": "आने वाला पैसा"
+},
+"money.money_out": {
+"status": "to review",
+"text": "बिल और भुगतान"
+},
+"money.net_loss": {
+"status": "to review",
+"text": "शुद्ध घाटा"
+},
+"money.net_profit": {
+"status": "to review",
+"text": "शुद्ध मुनाफ़ा"
+},
+"money.new_invoice": {
+"status": "to review",
+"text": "नया इनवॉइस"
+},
+"money.no_bills": {
+"status": "to review",
+"text": "कोई बिल नहीं"
+},
+"money.no_invoices": {
+"status": "to review",
+"text": "कोई इनवॉइस नहीं"
+},
+"money.no_transactions": {
+"status": "to review",
+"text": "इस अवधि में कोई ट्रांज़ैक्शन नहीं"
+},
+"money.none_overdue": {
+"status": "to review",
+"text": "कुछ भी बकाया नहीं"
+},
+"money.open_forecast": {
+"status": "to review",
+"text": "अनुमान खोलें"
+},
+"money.overdue_amount": {
+"status": "to review",
+"text": "बकाया {amount}"
+},
+"money.overdue_bills": {
+"status": "to review",
+"text": "बकाया · {count} बिल"
+},
+"money.overdue_explain": {
+"status": "to review",
+"text": "जिन इनवॉइस की तारीख निकल गई और भुगतान की कोई तारीख नहीं मिली। ग्राहक तारीख बताए, तब तक अनुमान इन्हें नहीं गिनता।"
+},
+"money.overdue_from_customers": {
+"status": "to review",
+"text": "ग्राहकों का बकाया, गिना नहीं गया"
+},
+"money.overdue_not_counted": {
+"status": "to review",
+"text": "बकाया इनवॉइस जो गिने नहीं गए: {amount}।"
+},
+"money.period": {
+"status": "to review",
+"text": "अवधि"
+},
+"money.record_expense": {
+"status": "to review",
+"text": "खर्च दर्ज करें"
+},
+"money.revenue_received": {
+"status": "to review",
+"text": "मिली आमदनी"
+},
+"money.should_have_enough": {
+"status": "to review",
+"text": "अगले {days} दिनों के लिए पैसा काफ़ी होना चाहिए।"
+},
+"money.stays_above": {
+"status": "to review",
+"text": "यह आपके सेफ़्टी बफ़र से ऊपर रहता है।"
+},
+"money.today": {
+"status": "to review",
+"text": "आज"
+},
+"money.trends_and_detail": {
+"status": "to review",
+"text": "रुझान और विस्तार"
+},
+"money.urgent_estimate": {
+"status": "to review",
+"text": "तुरंत · अनुमान"
+},
+"money.yesterday": {
+"status": "to review",
+"text": "कल"
+},
+"money.you_owe_suppliers": {
+"status": "to review",
+"text": "सप्लायरों का देना"
+},
 "nav.alerts": {
 "status": "to review",
 "text": "अलर्ट"
@@ -16766,6 +17206,194 @@
 "onboarding.upload_a_statement_pdf_or_a": {
 "status": "to review",
 "text": "स्टेटमेंट (PDF) या कमाई और खर्च की CSV या Excel फ़ाइल अपलोड करें।"
+},
+"payments.add_bill": {
+"status": "to review",
+"text": "बिल जोड़ें"
+},
+"payments.add_from_photo": {
+"status": "to review",
+"text": "फ़ोटो से जोड़ें"
+},
+"payments.all_unpaid_bills": {
+"status": "to review",
+"text": "{count} बिना चुकाए बिल"
+},
+"payments.call_these_first": {
+"status": "to review",
+"text": "इन्हें पहले कॉल करें"
+},
+"payments.document_type": {
+"status": "to review",
+"text": "डॉक्यूमेंट का प्रकार"
+},
+"payments.due_this_week": {
+"status": "to review",
+"text": "इस हफ़्ते देना है"
+},
+"payments.follow_ups_and_history": {
+"status": "to review",
+"text": "फ़ॉलो-अप, WhatsApp नंबर और भुगतान का इतिहास"
+},
+"payments.from_customers": {
+"status": "to review",
+"text": "{count} ग्राहकों से"
+},
+"payments.invoice_records": {
+"status": "to review",
+"text": "इनवॉइस रिकॉर्ड"
+},
+"payments.invoices": {
+"status": "to review",
+"text": "इनवॉइस"
+},
+"payments.last_follow_up": {
+"status": "to review",
+"text": "{what}, {day}"
+},
+"payments.last_payment": {
+"status": "to review",
+"text": "आख़िरी भुगतान {day}"
+},
+"payments.more_below": {
+"status": "to review",
+"text": "{count} और ग्राहक नीचे फ़ॉलो-अप में हैं।"
+},
+"payments.n_bills": {
+"status": "to review",
+"text": "{count} बिल"
+},
+"payments.n_customers": {
+"status": "to review",
+"text": "{count} ग्राहक"
+},
+"payments.next_30_days": {
+"status": "to review",
+"text": "अगले 30 दिन"
+},
+"payments.no_bill_overdue": {
+"status": "to review",
+"text": "कोई बिल बकाया नहीं है।"
+},
+"payments.no_payment_yet": {
+"status": "to review",
+"text": "अभी कोई भुगतान नहीं"
+},
+"payments.nobody_overdue": {
+"status": "to review",
+"text": "किसी पर बकाया नहीं है।"
+},
+"payments.none": {
+"status": "to review",
+"text": "कोई नहीं"
+},
+"payments.not_yet_due": {
+"status": "to review",
+"text": "अभी देय नहीं"
+},
+"payments.not_yet_due_word": {
+"status": "to review",
+"text": "अभी देय नहीं"
+},
+"payments.oldest_overdue": {
+"status": "to review",
+"text": "सबसे पुराना इनवॉइस {days} दिन बकाया"
+},
+"payments.opened_not_sent": {
+"status": "to review",
+"text": "ForQen दर्ज करता है कि रिमाइंडर खोला गया। भेजने के बाद उसे भेजा हुआ दर्ज करें।"
+},
+"payments.over_60_days": {
+"status": "to review",
+"text": "60 दिन से ज़्यादा"
+},
+"payments.overdue": {
+"status": "to review",
+"text": "बकाया"
+},
+"payments.overdue_across_bills": {
+"status": "to review",
+"text": "{count} बिलों पर {amount} बकाया।"
+},
+"payments.overdue_call_first": {
+"status": "to review",
+"text": "{amount} बकाया। इन्हें पहले कॉल करें।"
+},
+"payments.overdue_word": {
+"status": "to review",
+"text": "बकाया"
+},
+"payments.payment_from": {
+"status": "to review",
+"text": "{name} से भुगतान"
+},
+"payments.promise_passed": {
+"status": "to review",
+"text": "{day} का वादा, निकल गया"
+},
+"payments.promised": {
+"status": "to review",
+"text": "{day} का वादा"
+},
+"payments.promised_by": {
+"status": "to review",
+"text": "{name}, {day}"
+},
+"payments.promised_this_week": {
+"status": "to review",
+"text": "इस हफ़्ते का वादा"
+},
+"payments.quotations": {
+"status": "to review",
+"text": "कोटेशन"
+},
+"payments.record_payment": {
+"status": "to review",
+"text": "भुगतान दर्ज करें"
+},
+"payments.records_explain": {
+"status": "to review",
+"text": "जिन इनवॉइस के भुगतान पर आप नज़र रखते हैं, इम्पोर्ट और Tally वाले भी, और उनके भुगतान।"
+},
+"payments.reminder_to": {
+"status": "to review",
+"text": "{name} को रिमाइंडर"
+},
+"payments.search": {
+"status": "to review",
+"text": "खोजें"
+},
+"payments.search_number_or_customer": {
+"status": "to review",
+"text": "नंबर या ग्राहक खोजें"
+},
+"payments.see_invoices": {
+"status": "to review",
+"text": "इनवॉइस और कोटेशन देखें"
+},
+"payments.send_reminder": {
+"status": "to review",
+"text": "रिमाइंडर भेजें"
+},
+"payments.total_you_owe": {
+"status": "to review",
+"text": "कुल देना"
+},
+"payments.until_sunday": {
+"status": "to review",
+"text": "रविवार तक"
+},
+"payments.usually_late": {
+"status": "to review",
+"text": "आम तौर पर लगभग {days} दिन देर से देते हैं"
+},
+"payments.usually_on_time": {
+"status": "to review",
+"text": "आम तौर पर समय पर देते हैं"
+},
+"payments.who_to_call": {
+"status": "to review",
+"text": "आज किसे कॉल करें"
 },
 "payslip.addition": {
 "status": "to review",
@@ -18523,6 +19151,198 @@
 "status": "to review",
 "text": "आपकी भूमिका ({role}) में बिकी मात्रा देखने की अनुमति नहीं है।"
 },
+"sales_section.all": {
+"status": "to review",
+"text": "सभी"
+},
+"sales_section.average_order": {
+"status": "to review",
+"text": "औसत ऑर्डर"
+},
+"sales_section.booked_by_month": {
+"status": "to review",
+"text": "महीने के हिसाब से बुक हुई बिक्री"
+},
+"sales_section.booked_in": {
+"status": "to review",
+"text": "{amount} की बिक्री, {period}।"
+},
+"sales_section.booked_per_order": {
+"status": "to review",
+"text": "बुक हुई बिक्री ÷ ऑर्डर"
+},
+"sales_section.booked_vs_received": {
+"status": "to review",
+"text": "बुक हुई बिक्री में दिए गए ऑर्डर गिने जाते हैं। पैसा में मिली आमदनी में आए हुए भुगतान गिने जाते हैं, इसलिए दोनों अलग हो सकते हैं।"
+},
+"sales_section.by_channel": {
+"status": "to review",
+"text": "चैनल के हिसाब से"
+},
+"sales_section.by_sales_booked": {
+"status": "to review",
+"text": "बुक हुई बिक्री से"
+},
+"sales_section.cancelled": {
+"status": "to review",
+"text": "रद्द"
+},
+"sales_section.channel": {
+"status": "to review",
+"text": "चैनल"
+},
+"sales_section.completed_orders": {
+"status": "to review",
+"text": "पूरे हुए ऑर्डर"
+},
+"sales_section.customer": {
+"status": "to review",
+"text": "ग्राहक"
+},
+"sales_section.dates": {
+"status": "to review",
+"text": "तारीखें"
+},
+"sales_section.first_orders": {
+"status": "to review",
+"text": "{count} में से पहले 120 ऑर्डर दिख रहे हैं। बाकी देखने के लिए तारीखें छोटी करें या खोजें।"
+},
+"sales_section.last_order": {
+"status": "to review",
+"text": "आख़िरी ऑर्डर"
+},
+"sales_section.more_detail": {
+"status": "to review",
+"text": "टॉप प्रोडक्ट, टॉप ग्राहक और चैनल"
+},
+"sales_section.no_orders_in": {
+"status": "to review",
+"text": "{days} दिनों में कोई ऑर्डर नहीं"
+},
+"sales_section.no_sales_yet": {
+"status": "to review",
+"text": "अभी कोई बिक्री दर्ज नहीं।"
+},
+"sales_section.not_enough_history": {
+"status": "to review",
+"text": "पर्याप्त इतिहास नहीं"
+},
+"sales_section.orders": {
+"status": "to review",
+"text": "ऑर्डर"
+},
+"sales_section.pays": {
+"status": "to review",
+"text": "भुगतान"
+},
+"sales_section.pays_explain": {
+"status": "to review",
+"text": "हर ग्राहक कैसे भुगतान करता है, यह पैसा में उनके चुकाए इनवॉइस से आता है; इसके लिए कुछ चुकाए इनवॉइस चाहिए।"
+},
+"sales_section.pays_late": {
+"status": "to review",
+"text": "लगभग {days} दिन देर से"
+},
+"sales_section.pays_on_time": {
+"status": "to review",
+"text": "समय पर"
+},
+"sales_section.pick_exact_dates": {
+"status": "to review",
+"text": "सटीक तारीखें चुनें"
+},
+"sales_section.range_exact": {
+"status": "to review",
+"text": "सटीक तारीखें चुनें"
+},
+"sales_section.range_last_12": {
+"status": "to review",
+"text": "पिछले 12 महीने"
+},
+"sales_section.range_last_30": {
+"status": "to review",
+"text": "पिछले 30 दिन"
+},
+"sales_section.range_last_7": {
+"status": "to review",
+"text": "पिछले 7 दिन"
+},
+"sales_section.range_last_fy": {
+"status": "to review",
+"text": "पिछला वित्त वर्ष"
+},
+"sales_section.range_last_month": {
+"status": "to review",
+"text": "पिछले महीने"
+},
+"sales_section.range_this_fy": {
+"status": "to review",
+"text": "इस वित्त वर्ष"
+},
+"sales_section.range_this_month": {
+"status": "to review",
+"text": "इस महीने"
+},
+"sales_section.recent_orders": {
+"status": "to review",
+"text": "हाल के ऑर्डर"
+},
+"sales_section.sales_booked": {
+"status": "to review",
+"text": "बुक हुई बिक्री"
+},
+"sales_section.search_customers": {
+"status": "to review",
+"text": "ग्राहक खोजें"
+},
+"sales_section.search_orders": {
+"status": "to review",
+"text": "ऑर्डर खोजें"
+},
+"sales_section.search_placeholder": {
+"status": "to review",
+"text": "ग्राहक, प्रोडक्ट या रेफ़रेंस खोजें"
+},
+"sales_section.see_all_orders": {
+"status": "to review",
+"text": "सभी ऑर्डर देखें"
+},
+"sales_section.share": {
+"status": "to review",
+"text": "हिस्सा"
+},
+"sales_section.show": {
+"status": "to review",
+"text": "दिखाएँ"
+},
+"sales_section.status": {
+"status": "to review",
+"text": "स्थिति"
+},
+"sales_section.stopped_buying": {
+"status": "to review",
+"text": "ख़रीदना बंद"
+},
+"sales_section.table_and_detail": {
+"status": "to review",
+"text": "ऑर्डर की टेबल और हर ऑर्डर के आइटम"
+},
+"sales_section.top_product": {
+"status": "to review",
+"text": "टॉप प्रोडक्ट"
+},
+"sales_section.total": {
+"status": "to review",
+"text": "कुल"
+},
+"sales_section.total_bought": {
+"status": "to review",
+"text": "कुल ख़रीदा"
+},
+"sales_section.when": {
+"status": "to review",
+"text": "कब"
+},
 "sample_ui.creating_the_sample_business": {
 "status": "to review",
 "text": "नमूना बिज़नेस बन रहा है…"
@@ -19846,6 +20666,322 @@
 "state.starting_forqen": {
 "status": "to review",
 "text": "ForQen शुरू हो रहा है…"
+},
+"stock.adjustments": {
+"status": "to review",
+"text": "नुकसान, वापसी या सुधार दर्ज करें, और हर बदलाव"
+},
+"stock.at_average_cost": {
+"status": "to review",
+"text": "औसत लागत पर, GST से पहले"
+},
+"stock.at_or_below_reorder": {
+"status": "to review",
+"text": "आपके रीऑर्डर लेवल पर या नीचे"
+},
+"stock.choose_items_to_track": {
+"status": "to review",
+"text": "ट्रैक करने के लिए आइटम चुनें"
+},
+"stock.col_by": {
+"status": "to review",
+"text": "किसने"
+},
+"stock.col_change": {
+"status": "to review",
+"text": "बदलाव"
+},
+"stock.col_date": {
+"status": "to review",
+"text": "तारीख"
+},
+"stock.col_days_left": {
+"status": "to review",
+"text": "बचे दिन"
+},
+"stock.col_item": {
+"status": "to review",
+"text": "आइटम"
+},
+"stock.col_last_counted": {
+"status": "to review",
+"text": "आख़िरी गिनती"
+},
+"stock.col_on_hand": {
+"status": "to review",
+"text": "हाथ में"
+},
+"stock.col_price": {
+"status": "to review",
+"text": "दाम"
+},
+"stock.col_status": {
+"status": "to review",
+"text": "स्थिति"
+},
+"stock.col_value": {
+"status": "to review",
+"text": "लागत पर क़ीमत"
+},
+"stock.col_what": {
+"status": "to review",
+"text": "क्या"
+},
+"stock.count_saved": {
+"status": "to review",
+"text": "{name} की गिनती सेव हुई।"
+},
+"stock.count_to_trust": {
+"status": "to review",
+"text": "आंकड़े पर भरोसे के लिए गिनिए"
+},
+"stock.count_vs": {
+"status": "to review",
+"text": "गिनती: {counted}, अपेक्षित {expected}"
+},
+"stock.counted": {
+"status": "to review",
+"text": "गिना ({unit})"
+},
+"stock.days": {
+"status": "to review",
+"text": "{days} दिन"
+},
+"stock.demo_counts": {
+"status": "to review",
+"text": "इस बिज़नेस में डेमो डेटा है। अपनी गिनती दर्ज करने से पहले उसे हटाइए।"
+},
+"stock.expects": {
+"status": "to review",
+"text": "ForQen को {quantity} की उम्मीद है।"
+},
+"stock.filter_all": {
+"status": "to review",
+"text": "सभी"
+},
+"stock.filter_low": {
+"status": "to review",
+"text": "कम"
+},
+"stock.filter_slow": {
+"status": "to review",
+"text": "बिक नहीं रहा"
+},
+"stock.filter_uncounted": {
+"status": "to review",
+"text": "अभी गिना नहीं"
+},
+"stock.first_count": {
+"status": "to review",
+"text": "पहली गिनती: {counted}"
+},
+"stock.how_many": {
+"status": "to review",
+"text": "आपने कितने गिने?"
+},
+"stock.in_stock": {
+"status": "to review",
+"text": "स्टॉक में"
+},
+"stock.item": {
+"status": "to review",
+"text": "आइटम"
+},
+"stock.list_note": {
+"status": "to review",
+"text": "हाथ में स्टॉक अपेक्षित स्टॉक है: आख़िरी गिनती, उसके बाद की ख़रीद जोड़कर, बिक्री और बदलाव घटाकर। बचे दिन पिछले 30 दिनों की बिक्री से अनुमान है।"
+},
+"stock.matches": {
+"status": "to review",
+"text": "मेल खाता है"
+},
+"stock.more_counts": {
+"status": "to review",
+"text": "कई आइटम गिनें, बैच गिनें, या गिनती इम्पोर्ट करें"
+},
+"stock.n_items": {
+"status": "to review",
+"text": "{count} आइटम"
+},
+"stock.no_counts_yet": {
+"status": "to review",
+"text": "अभी कोई गिनती या बदलाव नहीं।"
+},
+"stock.no_expiry_body": {
+"status": "to review",
+"text": "बहुत से सामान के लिए यह आम है। अगर आप खाना, दवा या एक्सपायरी तारीख वाली कोई चीज़ बेचते हैं, तो उन आइटम के लिए एक्सपायरी चालू करें, ForQen स्टॉक ख़राब होने से पहले बताएगा।"
+},
+"stock.no_expiry_title": {
+"status": "to review",
+"text": "आपका कोई आइटम एक्सपायरी ट्रैक नहीं करता।"
+},
+"stock.no_recent_sales": {
+"status": "to review",
+"text": "हाल में कोई बिक्री नहीं"
+},
+"stock.no_reorder_level": {
+"status": "to review",
+"text": "कोई रीऑर्डर लेवल नहीं"
+},
+"stock.no_sales_in": {
+"status": "to review",
+"text": "{days} दिनों में कोई बिक्री नहीं"
+},
+"stock.no_stock_yet": {
+"status": "to review",
+"text": "अभी कोई स्टॉक रिकॉर्ड नहीं।"
+},
+"stock.not_counted": {
+"status": "to review",
+"text": "अभी गिना नहीं"
+},
+"stock.not_selling": {
+"status": "to review",
+"text": "बिक नहीं रहा"
+},
+"stock.not_tracked": {
+"status": "to review",
+"text": "स्टॉक ट्रैक नहीं"
+},
+"stock.on_your_shelves": {
+"status": "to review",
+"text": "आपकी शेल्फ़ पर {amount} का स्टॉक।"
+},
+"stock.open": {
+"status": "to review",
+"text": "खोलें"
+},
+"stock.open_an_item": {
+"status": "to review",
+"text": "आइटम खोलें: उसकी फ़ोटो, आवाजाही और सेटिंग्स"
+},
+"stock.overview_detail": {
+"status": "to review",
+"text": "गिनतियों के बीच खपत, गिनती के फ़र्क़ और स्टॉक का मूल्य कैसे लगता है"
+},
+"stock.quick_count": {
+"status": "to review",
+"text": "जल्दी गिनती"
+},
+"stock.recent_counts": {
+"status": "to review",
+"text": "हाल की गिनती और बदलाव"
+},
+"stock.record_damage": {
+"status": "to review",
+"text": "नुकसान, वापसी या सुधार दर्ज करें"
+},
+"stock.reorder_at": {
+"status": "to review",
+"text": "{level} पर रीऑर्डर"
+},
+"stock.running_low": {
+"status": "to review",
+"text": "कम हो रहा"
+},
+"stock.save_count": {
+"status": "to review",
+"text": "गिनती सेव करें"
+},
+"stock.search": {
+"status": "to review",
+"text": "खोजें"
+},
+"stock.show": {
+"status": "to review",
+"text": "दिखाएँ"
+},
+"stock.stock_value": {
+"status": "to review",
+"text": "स्टॉक की क़ीमत"
+},
+"stock.view_only": {
+"status": "to review",
+"text": "आप स्टॉक देख सकते हैं; गिनती मालिक या अकाउंटेंट दर्ज करते हैं।"
+},
+"team.add_or_edit_people": {
+"status": "to review",
+"text": "लोग जोड़ें या बदलें"
+},
+"team.days_of": {
+"status": "to review",
+"text": "{marked} में से {attended} दिन"
+},
+"team.here_of": {
+"status": "to review",
+"text": "{people} में से {here} यहाँ"
+},
+"team.mark_attendance": {
+"status": "to review",
+"text": "हाज़िरी लगाएँ"
+},
+"team.mark_rest_present": {
+"status": "to review",
+"text": "बाकी सबको हाज़िर लगाएँ"
+},
+"team.marked_present": {
+"status": "to review",
+"text": "{count} लोगों को हाज़िर लगाया।"
+},
+"team.never_assumed": {
+"status": "to review",
+"text": "जिन दिनों कोई हाज़िरी नहीं लगाता, वे \"नहीं लगी\" रहते हैं, कभी हाज़िर नहीं माने जाते।"
+},
+"team.next_day": {
+"status": "to review",
+"text": "अगला दिन"
+},
+"team.next_salary_day": {
+"status": "to review",
+"text": "अगला वेतन दिवस"
+},
+"team.no_days_marked": {
+"status": "to review",
+"text": "इस महीने कोई दिन नहीं लगा"
+},
+"team.no_one_yet": {
+"status": "to review",
+"text": "अभी कोई जोड़ा नहीं गया।"
+},
+"team.not_marked": {
+"status": "to review",
+"text": "नहीं लगी"
+},
+"team.nothing_due": {
+"status": "to review",
+"text": "अगले हफ़्तों में कुछ देय नहीं।"
+},
+"team.on_leave_not_marked": {
+"status": "to review",
+"text": "{leave} छुट्टी पर। {unmarked} की अभी हाज़िरी नहीं लगी।"
+},
+"team.open_payroll": {
+"status": "to review",
+"text": "पेरोल खोलें"
+},
+"team.people_here_today": {
+"status": "to review",
+"text": "{people} लोग, आज {here} यहाँ।"
+},
+"team.previous_day": {
+"status": "to review",
+"text": "पिछला दिन"
+},
+"team.team": {
+"status": "to review",
+"text": "टीम"
+},
+"team.this_month_attendance": {
+"status": "to review",
+"text": "इस महीने की हाज़िरी"
+},
+"team.to_pay_only_you": {
+"status": "to review",
+"text": "{amount} देना है। वेतन सिर्फ़ मालिक और अकाउंटेंट देखते हैं।"
+},
+"team.today": {
+"status": "to review",
+"text": "आज, {day}"
 },
 "tool.admin.get_absences": {
 "status": "to review",

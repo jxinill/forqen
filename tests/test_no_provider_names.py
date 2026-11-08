@@ -38,7 +38,7 @@ def shown(at: AppTest) -> str:
 def allowed_removed(url: str, text: str, sentence: str) -> str:
     """The page text without the two places that may name Google, both on the Privacy page only: the provider sentence
     and the "Sign in with Google" section (title and body, exactly). Anything else still counts."""
-    if url != "privacy":
+    if url not in ("privacy", "settings-privacy"):  # Settings → Privacy since Phase 8.1 (the old address opens it)
         return text
     from forqen.frontend.pages.privacy import google_section
 

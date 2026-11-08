@@ -577,6 +577,113 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
 .fq-photo-tile img { width: 100%; height: 100%; object-fit: contain; }
 .fq-initials-tile { font-weight: 800; color: var(--fq-ink); font-size: 15px; }
 
+/* ================= Phase 8.1: the section pages (Money, Payments, Sales, Stock, Team, Add data) ================= */
+[class*="st-key-fq-figures-"] { gap: 16px; }
+[class*="st-key-fq-figures-"] > [data-testid="stElementContainer"] { flex: 1 1 200px; min-width: 180px; }
+.fq-kpi.strong { box-shadow: var(--fq-glow-strong); }
+.fq-spark { display: block; width: 100%; height: 30px; margin-top: 10px; stroke: var(--fq-chart-1); }
+.fq-kpi-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--fq-muted) !important; }
+.fq-kpi-value { margin: 6px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.035em; color: var(--fq-ink); }
+.fq-card-note { margin: 4px 0 0; font-size: 13px; color: var(--fq-muted) !important; line-height: 1.45; }
+.st-key-fq-strong-card-forecast .fq-headline { font-size: clamp(24px, 2.4vw, 32px); margin-top: 10px; }
+.fq-answer-note { margin: 10px 0 0; font-size: 14px; color: var(--fq-muted) !important; line-height: 1.5; }
+/* The dark highlight cards (Money's lowest cash, Team's today). */
+.st-key-fq-hero-money, .st-key-fq-hero-team { position: relative; overflow: hidden; border-radius: var(--fq-radius-hero); background: var(--fq-hero);
+  color: var(--fq-hero-ink); box-shadow: var(--fq-glow-strong); padding: 24px; gap: 10px; }
+.fq-hero-figure { margin: 0; font-size: clamp(30px, 3vw, 40px); font-weight: 800; letter-spacing: -0.035em; color: var(--fq-hero-ink); }
+.fq-hero-figure.neg { color: var(--fq-hero-ink); }
+.fq-hero-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fq-hero-muted); }
+[class*="st-key-fq-hero-"] [data-testid="stPageLink"] a p { color: var(--fq-hero-ink); }
+[class*="st-key-fq-accent-btn"] button, [class*="st-key-fq-accent-btn"] a { background: var(--fq-accent); border: 0; border-radius: 14px;
+  box-shadow: var(--fq-glow-accent); min-height: 46px; padding: 0 18px; }
+[class*="st-key-fq-accent-btn"] button p, [class*="st-key-fq-accent-btn"] a p, [class*="st-key-fq-accent-btn"] button span { color: var(--fq-on-accent) !important; font-weight: 800; }
+[class*="st-key-fq-ghost-btn"] button { background: transparent; border: 1px solid var(--fq-hero-chip-line); border-radius: 14px; min-height: 46px; }
+[class*="st-key-fq-ghost-btn"] button p, [class*="st-key-fq-ghost-btn"] button span { color: var(--fq-hero-ink) !important; font-weight: 700; }
+/* Activity feed. */
+.fq-feed-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--fq-border); }
+.fq-feed-row:first-of-type { border-top: 0; }
+.fq-feed-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--fq-surface-2); color: var(--fq-chart-1);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+.fq-feed-row .t { font-size: 14px; color: var(--fq-ink); line-height: 1.45; }
+.fq-feed-row small { display: block; color: var(--fq-muted); font-size: 12px; margin-top: 2px; }
+/* Who to call today. */
+[class*="st-key-fq-call-row-"] { padding: 12px 0; border-top: 1px solid var(--fq-border); }
+.fq-call-who .name { font-size: 16px; font-weight: 800; color: var(--fq-ink); }
+.fq-call-who small, .fq-call-amount small { display: block; font-size: 13px; color: var(--fq-muted); margin-top: 4px; }
+.fq-call-amount { text-align: right; min-width: 120px; }
+.fq-call-amount b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-ink); }
+/* Plain tables drawn by the app (All items, recent counts). */
+.fq-table-wrap { overflow-x: auto; background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: var(--fq-radius-card); padding: 4px 14px; }
+.fq-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; color: var(--fq-ink); }
+.fq-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--fq-muted); padding: 10px 8px; border-bottom: 1px solid var(--fq-border); }
+.fq-table td { padding: 10px 8px; border-bottom: 1px solid var(--fq-border); vertical-align: middle; }
+.fq-table tr:last-child td { border-bottom: 0; }
+.fq-table .r { text-align: right; white-space: nowrap; }
+.fq-table td small { display: block; font-size: 12px; color: var(--fq-muted); }
+.fq-table .bad { color: var(--fq-danger); } .fq-table .warn { color: var(--fq-warning); } .fq-table .good { color: var(--fq-success); }
+.fq-item { display: flex; align-items: center; gap: 12px; }
+.fq-item b { display: block; font-weight: 700; }
+/* Orders by day. */
+.fq-day-head { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--fq-surface-2); border-radius: 10px;
+  font-size: 14px; font-weight: 700; color: var(--fq-muted); margin-top: 8px; }
+.fq-order-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-bottom: 1px solid var(--fq-border); }
+.fq-order-row .who { flex: 1 1 220px; min-width: 0; }
+.fq-order-row .who b { display: block; font-size: 15px; color: var(--fq-ink); }
+.fq-order-row .who small { display: block; font-size: 13px; color: var(--fq-muted); }
+.fq-order-row .amt { flex: 0 0 120px; text-align: right; font-size: 16px; font-weight: 800; color: var(--fq-ink); }
+.fq-order-row .fq-chip { margin-bottom: 0; }
+/* Team. */
+.st-key-fq-team-cards > [data-testid="stElementContainer"] { flex: 1 1 240px; min-width: 220px; }
+.fq-person { border-radius: var(--fq-radius-card); background: var(--fq-surface); border: 1px solid var(--fq-border); box-shadow: var(--fq-glow-subtle);
+  overflow: hidden; color: var(--fq-ink); }
+.fq-person .top { display: flex; justify-content: space-between; gap: 8px; padding: 16px 16px 0; }
+.fq-person .top .fq-chip { margin-bottom: 0; }
+.fq-person .who { display: flex; align-items: center; gap: 12px; padding: 12px 16px 16px; }
+.fq-person .who b { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.fq-person .month { display: flex; justify-content: space-between; padding: 12px 16px 6px; background: var(--fq-surface-2); border-top: 1px solid var(--fq-border);
+  font-size: 13px; font-weight: 700; color: var(--fq-muted); }
+.fq-person .bar { margin: 0 16px 16px; height: 8px; border-radius: 999px; background: var(--fq-border); overflow: hidden; }
+.fq-person .bar span { display: block; height: 100%; border-radius: 999px; background: var(--fq-strong); }
+.fq-person .month + .bar { margin-top: 0; }
+.fq-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--fq-info-soft); color: var(--fq-info-soft-ink);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+[class*="st-key-fq-att-row-"] { padding: 10px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-att-who { display: flex; align-items: center; gap: 12px; }
+.fq-att-who b { display: block; font-size: 16px; color: var(--fq-ink); }
+.fq-att-who small { display: block; font-size: 13px; color: var(--fq-muted); }
+.fq-att-day { font-size: 17px; font-weight: 800; color: var(--fq-ink); padding: 0 6px; }
+/* Add data. */
+.fq-group-label { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fq-muted) !important; }
+[class*="st-key-fq-source-"] { padding: 12px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-source { display: flex; align-items: center; gap: 14px; }
+.fq-source b { display: block; font-size: 16px; color: var(--fq-ink); }
+.fq-source small { display: block; font-size: 14px; color: var(--fq-muted); margin-top: 2px; }
+.fq-source-tile { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.fq-source-tile.info { background: var(--fq-info-soft); color: var(--fq-info-soft-ink); }
+.fq-source-tile.warning { background: var(--fq-warning-soft); color: var(--fq-warning-soft-ink); }
+.fq-source-tile.danger { background: var(--fq-danger-soft); color: var(--fq-danger-soft-ink); }
+.fq-source-tile.success { background: var(--fq-success-soft); color: var(--fq-success-soft-ink); }
+.fq-source-tile.neutral { background: var(--fq-neutral-soft); color: var(--fq-ink); }
+.fq-steps { display: flex; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.fq-steps li { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fq-muted); }
+.fq-steps li span { height: 6px; border-radius: 999px; background: var(--fq-border); }
+.fq-steps li.on { color: var(--fq-ink); }
+.fq-steps li.on span { background: var(--fq-strong); }
+.fq-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; border-radius: 18px; border: 2px dashed var(--fq-border-strong);
+  background: var(--fq-input-bg); text-align: center; color: var(--fq-ink); }
+.fq-drop small { color: var(--fq-muted); }
+[class*="st-key-fq-import-row-"] { padding: 8px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-import b { display: block; font-size: 14px; color: var(--fq-ink); }
+.fq-import small { display: block; font-size: 12px; color: var(--fq-muted); }
+.fq-import-added { font-size: 14px; font-weight: 700; color: var(--fq-ink); white-space: nowrap; }
+.fq-empty-big { text-align: center; padding: 36px 16px 12px; }
+.fq-empty-big h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--fq-ink); margin: 0 0 10px; }
+.fq-empty-big p { max-width: 520px; margin: 0 auto; color: var(--fq-muted); line-height: 1.55; }
+@media (max-width: 640px) {
+  .fq-call-amount { text-align: left; }
+  .fq-hero-figure { font-size: 30px; }
+}
+
 /* Phones: a bottom bar (Home, To do, Assistant, More); the bell moves into each page's heading. */
 .st-key-fq-bottom-bar { display: none; }
 @media (max-width: 767px) {

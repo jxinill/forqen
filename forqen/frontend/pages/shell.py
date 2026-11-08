@@ -189,7 +189,7 @@ def section_heading(services: AppServices, ctx: BusinessContext | None, section:
         title = str(tab.title if section.tab_headings or tab in section.hidden else section.title)
     head = st.container(horizontal=True, vertical_alignment="bottom", gap="medium", key="fq-section-head")
     with head:
-        st.html(headline(title, _subtitle(services, ctx, tab)))
+        st.html(headline(title, _subtitle(services, ctx, tab)), width="stretch")
         actions = st.container(horizontal=True, vertical_alignment="center", gap="small", width="content", key="fq-section-actions")
         with actions:
             if ctx is not None:
