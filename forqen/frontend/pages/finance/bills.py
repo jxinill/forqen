@@ -206,14 +206,16 @@ def _credit_days(services: AppServices, ctx: BusinessContext) -> None:
                     st.rerun()
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, summary: bool = True) -> None:
+    """Bills to pay; Payments → To pay draws its own figures above and leaves out the summary (summary=False)."""
     plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.bills.bills_to_pay"), tr("finance.bills.what_you_owe_your_suppliers_oldest"), eyebrow=finance_eyebrow(ctx))
     if ctx is None:
         empty_state(tr("finance.bills.no_business_selected"), tr("finance.bills.you_are_not_a_member_of"))
         return
     show_flash()
-    _summary(services, ctx)
+    if summary:
+        _summary(services, ctx)
     link_suggestions_panel(services, ctx, "bill")
     views = services.finance.bills(ctx)
     if can_edit(ctx):

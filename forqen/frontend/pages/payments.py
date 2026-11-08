@@ -187,7 +187,7 @@ def pay(services: AppServices, ctx: BusinessContext | None) -> None:
                     with st.container(width="content", key="fq-accent-btn-add-bill"):
                         if st.button(tr("payments.add_bill"), key=f"{KEY}_add_bill", icon=":material/add:"):
                             go_create("bill", "payments-pay")
-    bills.render(services, ctx)
+    bills.render(services, ctx, summary=ctx is None)
 
 
 # ------------------------------------------------------------------------------------------- Invoices and quotations
