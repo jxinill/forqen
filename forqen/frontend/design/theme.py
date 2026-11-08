@@ -434,6 +434,7 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .st-key-fq-figures { gap: 20px; }
 .st-key-fq-figures > [data-testid="stElementContainer"] { flex: 1 1 220px; min-width: 200px; }
 .st-key-fq-card-money, .st-key-fq-card-due, .st-key-fq-card-start { padding: 22px; }
+[class*="st-key-fq-card-"], [class*="st-key-fq-strong-card-forecast"] { padding: 20px 22px; }
 [class*="st-key-fq-due-task-"], [class*="st-key-fq-due-reminder-"] { min-height: 48px; border-bottom: 1px solid var(--fq-border); }
 .fq-due-title { font-size: 15px; color: var(--fq-ink); }
 [class*="st-key-fq-due-task-"] [data-testid="stCheckbox"], [class*="st-key-fq-due-task-"] > [data-testid="stElementContainer"]:first-child,
@@ -528,14 +529,16 @@ _SECTIONS_CSS = """
 .st-key-fq-new [data-testid="stPopover"] > div > button { background: var(--fq-accent); border: 0; border-radius: 14px; box-shadow: var(--fq-glow-accent); }
 .st-key-fq-new [data-testid="stPopover"] > div > button p, .st-key-fq-new [data-testid="stPopover"] > div > button span {
   font-weight: 800; color: var(--fq-on-accent); }
-[data-testid="stPopoverBody"]:has(.st-key-fq-new-grid) { background: var(--fq-hero-solid); border-radius: 20px; width: min(420px, 92vw); }
+[data-testid="stPopoverBody"]:has(.st-key-fq-new-grid) { background: var(--fq-hero-solid); border-radius: 20px; width: min(460px, 94vw); }
 .fq-new-title { color: var(--fq-hero-muted); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
 .st-key-fq-new-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 [class*="st-key-fq-new-item-"] { width: auto !important; }
 [class*="st-key-fq-new-item-"] button { width: 100%; min-height: 76px; flex-direction: column; gap: 6px; border-radius: 14px; border: 0;
   background: transparent; padding: 8px 4px; }
 [class*="st-key-fq-new-item-"] button:hover { background: var(--fq-hero-hover); }
-[class*="st-key-fq-new-item-"] button p { color: var(--fq-hero-ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
+[class*="st-key-fq-new-item-"] button > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+[class*="st-key-fq-new-item-"] button p { color: var(--fq-hero-ink); font-size: 12px; font-weight: 700; line-height: 1.25; white-space: normal;
+  word-break: keep-all; overflow-wrap: normal; text-align: center; }
 [class*="st-key-fq-new-item-"] button [data-testid="stIconMaterial"] { color: var(--fq-accent); font-size: 22px; }
 
 /* The alerts panel: slides out from the left (Notifications mockup). */

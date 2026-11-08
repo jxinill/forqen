@@ -27,7 +27,7 @@ from forqen.modules.finance.calculations import TransactionFilter
 from forqen.modules.finance.forecast import Forecast, ItemKind
 from forqen.services.auth import BusinessContext
 
-from ..design.charts import loss_colour, profit_colour, show_chart, value_colour, warning_colour
+from ..design.charts import loss_colour, show_chart, success_colour, value_colour, warning_colour
 from ..design.components import empty_state, headline
 from ..state import SESSION_PAGES, page_link
 from .finance import forecast as forecast_page
@@ -170,7 +170,7 @@ def cash_chart(fc: Forecast, *, height: int = 230) -> alt.Chart:
     if marks:
         layers.append(alt.Chart(pd.DataFrame(marks)).mark_point(size=60, filled=True, opacity=0.9).encode(
             x=x, y="Value:Q",
-            color=alt.Color("Kind:N", scale=alt.Scale(domain=[tr("money.money_in"), tr("money.money_out")], range=[profit_colour(), loss_colour()]),
+            color=alt.Color("Kind:N", scale=alt.Scale(domain=[tr("money.money_in"), tr("money.money_out")], range=[success_colour(), loss_colour()]),
                             legend=alt.Legend(orient="top", title=None)),
             tooltip=[alt.Tooltip("Date:T", format="%d %b %Y"), "What:N", "Amount:N"]))  # fmt: skip
     return alt.layer(*layers).properties(height=height)
