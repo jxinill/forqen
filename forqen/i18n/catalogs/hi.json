@@ -17135,6 +17135,74 @@
 "status": "to review",
 "text": "आपके डेटा पर आपका कंट्रोल"
 },
+"product_photo.background_on_this_computer": {
+"status": "to review",
+"text": "बैकग्राउंड इसी कंप्यूटर पर हटाया जाता है। फ़ोटो कभी किसी AI प्रोवाइडर को नहीं भेजी जाती।"
+},
+"product_photo.choose_a_photo": {
+"status": "to review",
+"text": "फ़ोटो चुनें"
+},
+"product_photo.how": {
+"status": "to review",
+"text": "फ़ोटो जोड़ें"
+},
+"product_photo.keep": {
+"status": "to review",
+"text": "रखें"
+},
+"product_photo.limits": {
+"status": "to review",
+"text": "JPG, PNG या WebP, {mb} MB तक। फ़ोटो कहाँ ली गई और फ़ाइल की बाकी जानकारी हटा दी जाती है।"
+},
+"product_photo.no_background_removal": {
+"status": "to review",
+"text": "इस कंप्यूटर पर बैकग्राउंड हटाने की सुविधा नहीं है, इसलिए फ़ोटो जैसी है वैसी, चौकोर काटकर रखी जाती है।"
+},
+"product_photo.no_photo_yet": {
+"status": "to review",
+"text": "अभी कोई फ़ोटो नहीं।"
+},
+"product_photo.photo": {
+"status": "to review",
+"text": "फ़ोटो"
+},
+"product_photo.photo_removed": {
+"status": "to review",
+"text": "फ़ोटो हटा दी गई।"
+},
+"product_photo.photo_saved": {
+"status": "to review",
+"text": "फ़ोटो सेव हो गई।"
+},
+"product_photo.preview_cut": {
+"status": "to review",
+"text": "प्रीव्यू: बैकग्राउंड हटाया गया"
+},
+"product_photo.preview_original": {
+"status": "to review",
+"text": "प्रीव्यू: आपकी फ़ोटो, चौकोर काटी हुई"
+},
+"product_photo.remove_photo": {
+"status": "to review",
+"text": "फ़ोटो हटाएँ"
+},
+"product_photo.take_a_photo": {
+"status": "to review",
+"text": "फ़ोटो खींचें"
+},
+"product_photo.try_again": {
+"status": "to review",
+"text": "फिर से कोशिश करें"
+},
+"product_photo.upload_a_photo": {
+"status": "to review",
+"text": "फ़ोटो अपलोड करें"
+},
+"product_photo.use_original": {
+"status": "to review",
+"text": "असली फ़ोटो ही रखें"
+},
 "registry.admin_ai": {
 "status": "to review",
 "text": "Admin AI"
@@ -19130,6 +19198,26 @@
 "services.parties.your_role_does_not_allow_you_4": {
 "status": "to review",
 "text": "आपकी भूमिका ({role}) में सप्लायर की जानकारी बदलने की अनुमति नहीं है।"
+},
+"services.product_photos.choose_a_photo": {
+"status": "to review",
+"text": "पहले एक फ़ोटो चुनिए।"
+},
+"services.product_photos.no_such_product": {
+"status": "to review",
+"text": "यह प्रोडक्ट इस बिज़नेस में नहीं है।"
+},
+"services.product_photos.not_a_photo": {
+"status": "to review",
+"text": "यह फ़ाइल JPG, PNG या WebP फ़ोटो नहीं है।"
+},
+"services.product_photos.too_big": {
+"status": "to review",
+"text": "यह फ़ोटो {mb} MB से बड़ी है। छोटी फ़ोटो चुनिए।"
+},
+"services.product_photos.too_many_pixels": {
+"status": "to review",
+"text": "इस फ़ोटो में इतने पिक्सेल हैं कि इसे सुरक्षित रूप से नहीं खोला जा सकता।"
 },
 "services.question_log.choose_one_of_the_listed_reasons": {
 "status": "to review",

@@ -571,6 +571,12 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
 .fq-alerts-empty strong { color: var(--fq-ink); font-size: 18px; }
 .st-key-fq-alerts-foot { border-top: 1px solid var(--fq-border); padding-top: 12px; margin-top: 6px; }
 
+/* Product photos: the photo on a soft tile, or the initials tile when there is none. */
+.fq-photo-tile, .fq-initials-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+  background: var(--fq-surface-2); border: 1px solid var(--fq-border); overflow: hidden; vertical-align: middle; }
+.fq-photo-tile img { width: 100%; height: 100%; object-fit: contain; }
+.fq-initials-tile { font-weight: 800; color: var(--fq-ink); font-size: 15px; }
+
 /* Phones: a bottom bar (Home, To do, Assistant, More); the bell moves into each page's heading. */
 .st-key-fq-bottom-bar { display: none; }
 @media (max-width: 767px) {

@@ -20,6 +20,7 @@ from forqen.errors import ConfigurationError
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "forqen.db"
+DEFAULT_BACKGROUND_MODEL = PROJECT_ROOT / "data" / "models" / "u2netp.onnx"
 
 _LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 _TRUE = {"1", "true", "yes", "on"}
@@ -145,6 +146,8 @@ class Settings:
     inventory_slow_moving_days: int = 60  # sold and tracked products with stock but no sales for this long
     question_log_days: int = 180  # assistant question log entries are deleted after this many days
     google: GoogleSettings = field(default_factory=GoogleSettings)
+    # Removing a product photo's background on this computer: the small U²-Net model (optional, outside the repository)
+    background_model: Path = DEFAULT_BACKGROUND_MODEL
 
     @property
     def is_production(self) -> bool:
@@ -326,4 +329,11 @@ def load_settings(
         inventory_slow_moving_days=_positive_int(values, "FORQEN_INVENTORY_SLOW_MOVING_DAYS", 60),
         question_log_days=_positive_int(values, "FORQEN_QUESTION_LOG_DAYS", 180),
         google=_load_google_settings(values, env),
+        background_model=_path(values, "FORQEN_BACKGROUND_MODEL", DEFAULT_BACKGROUND_MODEL),
     )
+
+
+def _path(values: dict[str, str], name: str, default: Path) -> Path:
+    raw = values.get(name, "").strip()
+    path = Path(raw) if raw else default
+    return path if path.is_absolute() else PROJECT_ROOT / path

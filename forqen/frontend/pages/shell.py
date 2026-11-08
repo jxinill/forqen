@@ -136,12 +136,12 @@ def _redirect(address: str, target: str, pages: dict[str, st.Page], *, open_aler
 
 def _tab_page(services: AppServices, ctx: BusinessContext | None, section: Section, tab: Tab) -> Callable:
     def render(s: AppServices, c: BusinessContext | None) -> None:
-        if section is ADD_DATA and tab in ADD_DATA.hidden:
-            section_heading(services, ctx, section, tab, tabs=False)
-        elif tab in section.hidden:
-            pass  # an item's own page: the page draws its own heading
-        else:
-            section_heading(services, ctx, section, tab)
+        if tab in section.hidden and section is not ADD_DATA:  # an item's own page: it draws its own heading
+            if tab.plain:
+                plain_page()
+            tab.render(s, c)
+            return
+        section_heading(services, ctx, section, tab, tabs=tab not in section.hidden)
         if tab.plain:
             plain_page()
         with inner_page():

@@ -17135,6 +17135,74 @@
 "status": "to review",
 "text": "તમારા ડેટા પર તમારો કંટ્રોલ"
 },
+"product_photo.background_on_this_computer": {
+"status": "to review",
+"text": "બેકગ્રાઉન્ડ આ જ કમ્પ્યુટર પર દૂર થાય છે. ફોટો ક્યારેય કોઈ AI પ્રોવાઇડરને મોકલાતો નથી."
+},
+"product_photo.choose_a_photo": {
+"status": "to review",
+"text": "ફોટો પસંદ કરો"
+},
+"product_photo.how": {
+"status": "to review",
+"text": "ફોટો ઉમેરો"
+},
+"product_photo.keep": {
+"status": "to review",
+"text": "રાખો"
+},
+"product_photo.limits": {
+"status": "to review",
+"text": "JPG, PNG કે WebP, {mb} MB સુધી. ફોટો ક્યાં પાડ્યો અને ફાઇલની બીજી વિગતો કાઢી નાખવામાં આવે છે."
+},
+"product_photo.no_background_removal": {
+"status": "to review",
+"text": "આ કમ્પ્યુટર પર બેકગ્રાઉન્ડ દૂર કરવાની સુવિધા નથી, તેથી ફોટો જેવો છે તેવો, ચોરસ કાપીને રાખવામાં આવે છે."
+},
+"product_photo.no_photo_yet": {
+"status": "to review",
+"text": "હજી કોઈ ફોટો નથી."
+},
+"product_photo.photo": {
+"status": "to review",
+"text": "ફોટો"
+},
+"product_photo.photo_removed": {
+"status": "to review",
+"text": "ફોટો દૂર કર્યો."
+},
+"product_photo.photo_saved": {
+"status": "to review",
+"text": "ફોટો સેવ થયો."
+},
+"product_photo.preview_cut": {
+"status": "to review",
+"text": "પ્રિવ્યૂ: બેકગ્રાઉન્ડ દૂર કર્યું"
+},
+"product_photo.preview_original": {
+"status": "to review",
+"text": "પ્રિવ્યૂ: તમારો ફોટો, ચોરસ કાપેલો"
+},
+"product_photo.remove_photo": {
+"status": "to review",
+"text": "ફોટો દૂર કરો"
+},
+"product_photo.take_a_photo": {
+"status": "to review",
+"text": "ફોટો પાડો"
+},
+"product_photo.try_again": {
+"status": "to review",
+"text": "ફરી પ્રયાસ કરો"
+},
+"product_photo.upload_a_photo": {
+"status": "to review",
+"text": "ફોટો અપલોડ કરો"
+},
+"product_photo.use_original": {
+"status": "to review",
+"text": "મૂળ ફોટો જ રાખો"
+},
 "registry.admin_ai": {
 "status": "to review",
 "text": "Admin AI"
@@ -19130,6 +19198,26 @@
 "services.parties.your_role_does_not_allow_you_4": {
 "status": "to review",
 "text": "તમારી ભૂમિકા ({role}) માં સપ્લાયરની માહિતી બદલવાની પરવાનગી નથી."
+},
+"services.product_photos.choose_a_photo": {
+"status": "to review",
+"text": "પહેલાં એક ફોટો પસંદ કરો."
+},
+"services.product_photos.no_such_product": {
+"status": "to review",
+"text": "આ પ્રોડક્ટ આ બિઝનેસમાં નથી."
+},
+"services.product_photos.not_a_photo": {
+"status": "to review",
+"text": "આ ફાઇલ JPG, PNG કે WebP ફોટો નથી."
+},
+"services.product_photos.too_big": {
+"status": "to review",
+"text": "આ ફોટો {mb} MB કરતાં મોટો છે. નાનો ફોટો પસંદ કરો."
+},
+"services.product_photos.too_many_pixels": {
+"status": "to review",
+"text": "આ ફોટોમાં એટલા પિક્સેલ છે કે તેને સુરક્ષિત રીતે ખોલી શકાય નહીં."
 },
 "services.question_log.choose_one_of_the_listed_reasons": {
 "status": "to review",

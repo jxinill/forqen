@@ -19,6 +19,7 @@ from forqen.services.auth import BusinessContext
 from ...design.components import empty_state, key_value_list, page_header, section_title
 from ...design.formatting import md
 from ...state import flash, show_flash
+from ..product_photo import photo_section
 from .expiry_page import by_batch
 from .supplier_prices import show_history
 from .common import (
@@ -110,6 +111,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         (tr("inventory.product.status"), status_text(s)),
     ])  # fmt: skip
     st.caption(f"{EXPECTED_HELP} {COSTING_METHOD}")
+    photo_section(services, ctx, product)
     if counts_as_usage(product):
         st.caption(str(NO_RECIPES))
     _settings(services, ctx, product)
