@@ -712,6 +712,7 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
     color: var(--fq-ink) !important; font-weight: 800; }
   [data-testid="stMain"] .block-container { padding-bottom: 96px; }
   .st-key-fq-section-actions { margin-left: 0; }
+  .st-key-fq-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 """
 
