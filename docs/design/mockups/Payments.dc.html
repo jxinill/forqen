@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Payments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;family=Noto+Sans+Gujarati:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #EFE5D3;vertical-align:middle}
+th{font-size:13px;font-weight:600;color:#56607A}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 1040px; box-sizing: border-box; background-color: #F4EDE0; background-image: radial-gradient(900px 320px at 75% -120px, rgba(255,107,91,0.14), transparent 70%); background-repeat: no-repeat; color: #14213D; font-family: Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6DAC6; font-size: 13px; color: #56607A">Demo Traders<br><span style="color: #14213D; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h1 style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Payments<br><span style="color: #56607A">{{sub}}</span></h1>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="2">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid {{a.border}}; background: {{a.bg}}; color: {{a.fg}}; font-size: 14px; font-weight: 800; box-shadow: {{a.shadow}}">{{a.label}}</a>
+</sc-for>
+</div>
+</div>
+
+<div role="tablist" aria-label="Payments sections" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isCollect}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{collectKpis}}" as="m" hint-placeholder-count="4">
+<div style="padding: 18px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: {{m.shadow}}"><div style="font-size: 14px; font-weight: 600; color: #56607A">{{m.label}}</div><div style="font-size: 28px; font-weight: 800; letter-spacing: -0.035em; margin-top: 6px; color: {{m.color}}">{{m.value}}</div><div style="font-size: 13px; color: #56607A; margin-top: 2px">{{m.note}}</div></div>
+</sc-for>
+</div>
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 18px; font-weight: 800">Who to call today</h2><span style="font-size: 13px; color: #56607A">Oldest overdue first, then largest amount</span></div>
+<sc-for list="{{customers}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid #EFE5D3">
+<div style="flex: 1 1 220px; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="font-size: 16px; font-weight: 800">{{c.name}}</span><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: {{c.bucketBg}}; color: {{c.bucketFg}}">{{c.bucket}}</span></div><div style="font-size: 13px; color: #56607A; margin-top: 4px">{{c.detail}}</div></div>
+<div style="flex: 0 0 140px; text-align: right"><div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">{{c.amount}}</div><div style="font-size: 12px; color: #56607A">overdue</div></div>
+<div style="display: flex; gap: 8px"><button onClick="{{c.remind}}" style="min-height: 42px; padding: 0 16px; border-radius: 12px; border: 0; background: #14213D; color: #F4EDE0; font-family: inherit; font-size: 14px; font-weight: 700">Send reminder</button><button style="min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Record payment</button></div>
+</div>
+</sc-for>
+<div style="font-size: 13px; color: #56607A; padding-top: 8px">Customer amounts here are illustrative; the total comes from the trader sample.</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isPay}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{payKpis}}" as="m" hint-placeholder-count="4">
+<div style="padding: 18px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: {{m.shadow}}"><div style="font-size: 14px; font-weight: 600; color: #56607A">{{m.label}}</div><div style="font-size: 28px; font-weight: 800; letter-spacing: -0.035em; margin-top: 6px; color: {{m.color}}">{{m.value}}</div><div style="font-size: 13px; color: #56607A; margin-top: 2px">{{m.note}}</div></div>
+</sc-for>
+</div>
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 4px"><h2 style="margin: 0; font-size: 18px; font-weight: 800">Bills to pay</h2><span style="font-size: 13px; color: #56607A">Overdue first, then by due date</span></div>
+<table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Supplier</th><th>Bill</th><th>Due</th><th>Status</th><th style="text-align: right">Amount</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{bills}}" as="b" hint-placeholder-count="5">
+<tr><td style="font-weight: 700">{{b.supplier}}</td><td style="color: #56607A">{{b.no}}</td><td style="white-space: nowrap">{{b.due}}</td><td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{b.sBg}}; color: {{b.sFg}}">{{b.status}}</span></td><td style="text-align: right; font-weight: 800; white-space: nowrap">{{b.amount}}</td><td style="text-align: right"><button style="min-height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 13px; font-weight: 700; white-space: nowrap">Record payment</button></td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="font-size: 13px; color: #56607A; padding-top: 10px">Bill amounts here are illustrative; the overdue total comes from the trader sample.</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isDocs}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; display: flex; flex-direction: column; gap: 14px; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+<div role="group" aria-label="Document type" style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #F4EDE0"><button onClick="{{showInvoices}}" style="min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: {{invBg}}; font-family: inherit; font-weight: 700; color: #14213D">Invoices</button><button onClick="{{showQuotes}}" style="min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: {{quoBg}}; font-family: inherit; font-weight: 700; color: #14213D">Quotations</button></div>
+<label style="flex: 1 1 240px; max-width: 360px; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</span><input placeholder="Search number or customer" style="flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+</div>
+<table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Number</th><th>Customer</th><th>Date</th><th>{{dueHead}}</th><th>Status</th><th style="text-align: right">Total</th></tr></thead>
+<tbody>
+<sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
+<tr><td style="font-weight: 700; white-space: nowrap">{{d.no}}</td><td>{{d.customer}}</td><td style="color: #56607A; white-space: nowrap">{{d.date}}</td><td style="color: #56607A; white-space: nowrap">{{d.due}}</td><td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{d.sBg}}; color: {{d.sFg}}">{{d.status}}</span></td><td style="text-align: right; font-weight: 800; white-space: nowrap">{{d.total}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="font-size: 13px; color: #56607A">Documents here are illustrative examples.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{reminderOpen}}" hint-placeholder-val="{{false}}">
+<div onClick="{{closeReminder}}" aria-hidden="true" style="position: absolute; inset: 0; background: rgba(20,33,61,0.25)"></div>
+<section role="dialog" aria-label="Send a reminder" style="position: absolute; top: 80px; right: clamp(8px, 4vw, 48px); width: min(460px, calc(100% - 16px)); box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 14px 40px rgba(255,107,91,0.18), 0 24px 60px rgba(20,33,61,0.2); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 19px; font-weight: 800">Reminder to {{remName}}</h2><button onClick="{{closeReminder}}" aria-label="Close" style="width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: #14213D; font-size: 22px">×</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{langChips}}" as="l" hint-placeholder-count="4">
+<button onClick="{{l.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{l.border}}; background: {{l.bg}}; color: {{l.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{l.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{toneChips}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #56607A">Message (you can edit it before sending)
+<textarea rows="6" style="border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 12px; font-family: inherit; font-size: 15px; line-height: 1.5; color: #14213D; resize: vertical">{{message}}</textarea></label>
+<button style="min-height: 50px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Open in WhatsApp</button>
+<p style="margin: 0; font-size: 12px; color: #56607A">ForQen records that the reminder was opened. Mark it as sent once you send it.</p>
+</section>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, docType: 'inv', rem: null, lang: 'en', tone: 'gentle' }; }
+  renderVals() {
+    var self = this;
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Stock', 'Team', 'Add data', 'Settings'];
+    var nav = navLabels.map(function (n, i) { var on = i === 4; return { label: n, current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var t = this.state.tab;
+    var names = ['To collect', 'To pay', 'Invoices and quotations'];
+    var subs = ['₹5,75,191 overdue. Call these first.', '₹3,84,224 overdue across 3 bills.', 'Create, send and track your documents.'];
+    var tabs = names.map(function (n, i) { var on = i === t; return { label: n, on: on, bg: on ? '#14213D' : '#FFFBF4', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ tab: i, rem: null }); } }; });
+    var primary = { bg: '#FFB070', fg: '#14213D', border: '#FFB070', shadow: '0 8px 24px rgba(255,140,90,0.40)' };
+    var ghost = { bg: '#FFFBF4', fg: '#14213D', border: '#E6DAC6', shadow: 'none' };
+    var actionSets = [[['New invoice', primary]], [['Add from photo', ghost], ['Add bill', primary]], [['New quotation', ghost], ['New invoice', primary]]];
+    var actions = actionSets[t].map(function (a) { return Object.assign({ label: a[0] }, a[1]); });
+    var strong = '0 14px 40px rgba(255,107,91,0.18)', subtle = '0 10px 30px rgba(20,33,61,0.08)';
+    var b = function (label) {
+      if (label === 'Over 60 days') return { bucketBg: '#FBE9E6', bucketFg: '#C42B1C' };
+      if (label === '31 to 60 days') return { bucketBg: '#F6ECD9', bucketFg: '#8A5A00' };
+      return { bucketBg: '#E6ECF8', bucketFg: '#2B4A8F' };
+    };
+    var custDefs = [
+      ['Sai Builders', '₹2,10,400', 'Over 60 days', 'Oldest invoice 297 days overdue · last payment 4 Jun · no promise yet'],
+      ['Patil Construction', '₹1,86,250', 'Over 60 days', 'Oldest invoice 99 days overdue · reminder opened yesterday'],
+      ['Shree Hardware', '₹1,12,541', '31 to 60 days', 'Oldest invoice 44 days overdue · promised 12 Nov'],
+      ['Om Contractors', '₹66,000', '1 to 30 days', 'Oldest invoice 12 days overdue · usually pays about 15 days late']
+    ];
+    var customers = custDefs.map(function (c) { return Object.assign({ name: c[0], amount: c[1], bucket: c[2], detail: c[3], remind: function () { self.setState({ rem: c[0] }); } }, b(c[2])); });
+    var st = function (s) {
+      var m = { 'Overdue': ['#FBE9E6', '#C42B1C'], 'Due soon': ['#F6ECD9', '#8A5A00'], 'Unpaid': ['#F4EDE0', '#14213D'], 'Paid': ['#E3F1E8', '#1E7A46'], 'Part paid': ['#E6ECF8', '#2B4A8F'], 'Draft': ['#F4EDE0', '#56607A'], 'Cancelled': ['#F4EDE0', '#56607A'], 'Sent': ['#E6ECF8', '#2B4A8F'], 'Accepted': ['#E3F1E8', '#1E7A46'], 'Expired': ['#F4EDE0', '#56607A'] }[s];
+      return { status: s, sBg: m[0], sFg: m[1] };
+    };
+    var bills = [
+      ['Kabel Wires', 'KW/2211', '18 Oct', 'Overdue', '₹1,62,500'],
+      ['Lumen Lighting', 'LL-0884', '25 Oct', 'Overdue', '₹1,31,387'],
+      ['Patel Pipes', 'PP/77', '1 Nov', 'Overdue', '₹90,337'],
+      ['Kabel Wires', 'KW/2290', '10 Nov', 'Due soon', '₹1,53,887'],
+      ['Shop rent', 'Nov 2026', '5 Dec', 'Unpaid', '₹12,500']
+    ].map(function (x) { return Object.assign({ supplier: x[0], no: x[1], due: x[2], amount: x[4] }, st(x[3])); });
+    var invoices = [
+      ['JE/2026-27/0421', 'Om Contractors', '6 Nov', '6 Dec', 'Unpaid', '₹38,940'],
+      ['JE/2026-27/0418', 'Sai Builders', '2 Nov', '2 Dec', 'Part paid', '₹97,000'],
+      ['JE/2026-27/0402', 'Shree Hardware', '24 Sep', '24 Oct', 'Overdue', '₹1,12,541'],
+      ['JE/2026-27/0399', 'Patil Construction', '20 Sep', '20 Oct', 'Paid', '₹54,280'],
+      ['JE/2026-27/0390', 'Mehta Electricals', '12 Sep', '12 Oct', 'Cancelled', '₹21,600'],
+      ['Draft', 'Kiran Stores', '7 Nov', '', 'Draft', '₹5,310']
+    ].map(function (x) { return Object.assign({ no: x[0], customer: x[1], date: x[2], due: x[3], total: x[5] }, st(x[4])); });
+    var quotes = [
+      ['JEQ/2026-27/0031', 'Kiran Stores', '5 Nov', '20 Nov', 'Sent', '₹26,550'],
+      ['JEQ/2026-27/0030', 'Om Contractors', '1 Nov', '16 Nov', 'Accepted', '₹38,940'],
+      ['JEQ/2026-27/0027', 'Shree Hardware', '10 Oct', '25 Oct', 'Expired', '₹64,000']
+    ].map(function (x) { return Object.assign({ no: x[0], customer: x[1], date: x[2], due: x[3], total: x[5] }, st(x[4])); });
+    var isInv = this.state.docType === 'inv';
+    var rem = this.state.rem;
+    var first = rem ? rem.split(' ')[0] : '';
+    var msgs = {
+      en: { gentle: 'Namaste ' + first + ' ji, a gentle reminder from Demo Traders that a payment is still pending. Please pay when convenient. Pay by UPI to demotraders@upi.', firm: 'Namaste ' + first + ' ji, this is a reminder from Demo Traders that your payment is now overdue. Please arrange it this week. Pay by UPI to demotraders@upi.', final: 'Namaste ' + first + ' ji, this is a final reminder from Demo Traders about your overdue payment. Please pay by Friday or call us. Pay by UPI to demotraders@upi.' },
+      hi: { gentle: 'नमस्ते ' + first + ' जी, Demo Traders की तरफ से याद दिलाना था कि आपका पेमेंट अभी बाकी है। जब सुविधा हो, पेमेंट कर दीजिए। UPI: demotraders@upi', firm: 'नमस्ते ' + first + ' जी, आपका पेमेंट ड्यू डेट से आगे निकल गया है। इस हफ्ते तक पेमेंट कर दीजिए। UPI: demotraders@upi', final: 'नमस्ते ' + first + ' जी, यह आपके बाकी पेमेंट के बारे में आखिरी रिमाइंडर है। शुक्रवार तक पेमेंट कीजिए या हमें कॉल कीजिए। UPI: demotraders@upi' },
+      hinglish: { gentle: 'Namaste ' + first + ' ji, Demo Traders ki taraf se yaad dilana tha ki aapka payment abhi baaki hai. Jab suvidha ho, payment kar dijiye. UPI: demotraders@upi', firm: 'Namaste ' + first + ' ji, aapka payment due date se aage nikal gaya hai. Is hafte tak kar dijiye. UPI: demotraders@upi', final: 'Namaste ' + first + ' ji, yeh aapke baaki payment ka aakhri reminder hai. Friday tak payment kijiye ya humein call kijiye. UPI: demotraders@upi' },
+      gu: { gentle: 'નમસ્તે ' + first + ' ભાઈ, Demo Traders તરફથી યાદ કરાવવાનું કે તમારું પેમેન્ટ હજી બાકી છે. અનુકૂળ હોય ત્યારે કરી દેજો. UPI: demotraders@upi', firm: 'નમસ્તે ' + first + ' ભાઈ, તમારું પેમેન્ટ ડ્યુ ડેટ વટાવી ગયું છે. આ અઠવાડિયામાં કરી દેજો. UPI: demotraders@upi', final: 'નમસ્તે ' + first + ' ભાઈ, તમારા બાકી પેમેન્ટનું આ છેલ્લું રિમાઇન્ડર છે. શુક્રવાર સુધીમાં પેમેન્ટ કરો અથવા અમને ફોન કરો. UPI: demotraders@upi' }
+    };
+    var chipSet = function (defs, cur, key) { return defs.map(function (d) { var on = d[0] === cur; return { label: d[1], bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { var s = {}; s[key] = d[0]; self.setState(s); } }; }); };
+    return {
+      nav: nav, tabs: tabs, actions: actions, sub: subs[t],
+      isCollect: t === 0, isPay: t === 1, isDocs: t === 2,
+      collectKpis: [
+        { label: 'Overdue', value: '₹5,75,191', note: 'From 4 customers', color: '#C42B1C', shadow: strong },
+        { label: 'Over 60 days', value: '2 customers', note: 'Call these first', color: '#14213D', shadow: subtle },
+        { label: 'Promised this week', value: '1 customer', note: 'Shree Hardware, 12 Nov', color: '#14213D', shadow: subtle },
+        { label: 'Not yet due', value: 'In Invoices', note: 'See the Invoices tab', color: '#56607A', shadow: subtle }
+      ],
+      payKpis: [
+        { label: 'Overdue', value: '₹3,84,224', note: '3 bills', color: '#C42B1C', shadow: strong },
+        { label: 'Due this week', value: '₹1,53,887', note: '1 bill, 10 Nov', color: '#8A5A00', shadow: subtle },
+        { label: 'Next 30 days', value: '₹1,66,387', note: '2 bills', color: '#14213D', shadow: subtle },
+        { label: 'Total you owe', value: '₹5,50,611', note: 'All unpaid bills', color: '#14213D', shadow: subtle }
+      ],
+      customers: customers, bills: bills,
+      docs: isInv ? invoices : quotes, dueHead: isInv ? 'Due' : 'Valid until',
+      invBg: isInv ? '#FFFBF4' : 'transparent', quoBg: isInv ? 'transparent' : '#FFFBF4',
+      showInvoices: function () { self.setState({ docType: 'inv' }); }, showQuotes: function () { self.setState({ docType: 'quo' }); },
+      reminderOpen: !!rem, remName: rem || '',
+      closeReminder: function () { self.setState({ rem: null }); },
+      langChips: chipSet([['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish'], ['gu', 'ગુજરાતી']], this.state.lang, 'lang'),
+      toneChips: chipSet([['gentle', 'Gentle'], ['firm', 'Firm'], ['final', 'Final']], this.state.tone, 'tone'),
+      message: rem ? msgs[this.state.lang][this.state.tone] : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

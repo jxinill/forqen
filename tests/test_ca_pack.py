@@ -341,7 +341,7 @@ def test_the_assistant_links_to_the_page_without_building_anything(app):
     answer = app.assistant.answer(ctx, "Prepare my CA pack for last month")
     assert answer.intent == "finance.ca_pack" and answer.text.startswith("In September 2026, your records can go into a CA pack")
     [result] = answer.results
-    assert result.link == ("finance-ca-pack", "Open the CA pack for September 2026", (("kind", "month"), ("start", "2026-09-01")))
+    assert result.link == ("money-ca", "Open the CA pack for September 2026", (("kind", "month"), ("start", "2026-09-01")))
     assert "link" not in result.payload()
     assert not re.search(r"₹|\d", answer.text.replace("September 2026", ""))  # no figures: the pack is built on the page
     assert not [e for e in ctx.audit_log().recent(20) if e.action == "finance.ca_pack_downloaded"]

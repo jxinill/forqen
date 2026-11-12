@@ -180,7 +180,7 @@ def test_sign_up_then_log_out_then_sign_in_through_the_pages():
 def test_every_page_loads_for_a_signed_in_owner():
     token = sign_up_owner()
     at = run(token=token)
-    pages = sorted(at.session_state["fq_pages"])
+    pages = sorted(p for p in at.session_state["fq_pages"] if p != "home")  # "" is Home
     assert {"members", "settings", "data", "finance-import", "sales-import"} <= set(pages)
     for url_path in pages:
         open_page(at, url_path)
@@ -197,10 +197,11 @@ def test_viewer_permissions_hold():
 
     at = run(token=viewer.token)
     assert "Viewer in this business" in text(at)
-    assert "members" not in at.session_state["fq_pages"]  # no Members page for a Viewer
-    for url_path in ("finance-import", "sales-import"):
+    open_page(at, "members")  # no Members page for a Viewer: the old address opens Settings
+    assert at.session_state["fq_last_page"] == "settings"
+    for url_path in ("finance-import", "sales-import"):  # a Viewer adds nothing: Add data is not theirs, the address opens Home
         open_page(at, url_path)
-        assert any("view-only access" in i.value for i in at.info), url_path
+        assert at.session_state["fq_last_page"] == "home", url_path
     viewer_ctx = services().access.open_business(viewer.principal, ctx.business.id)
     with pytest.raises(PermissionDeniedError):
         services().finance.load_demo_data(viewer_ctx, months=1)
@@ -249,9 +250,8 @@ def test_the_assistant_answers_on_a_signed_up_business_with_imported_data():
 
 def test_inventory_pages_show_empty_states_on_a_signed_up_business():
     at = run(token=sign_up_owner())
-    expected = {"inventory": "No stock records yet", "inventory-stock": "No products track stock yet",
-                "inventory-product": "No products yet", "inventory-purchases": "No purchases yet",
-                "inventory-counts": "No counts yet", "inventory-adjustments": "No adjustments yet"}  # fmt: skip
+    expected = {"stock": "No products track stock yet", "stock-item": "No products yet", "stock-purchases": "No purchases yet",
+                "stock-counts": "No counts yet", "inventory-adjustments": "No adjustments yet"}  # fmt: skip  (Phase 8.1 addresses)
     for url_path, empty in expected.items():
         open_page(at, url_path)
         assert empty in text(at) and not at.error, url_path
@@ -269,7 +269,7 @@ def test_inventory_flow_in_normal_mode_purchase_count_and_variance():
     report = validate_purchase_rows(rows, InventoryParseOptions(today=inventory.today()), known_products=inventory.known_products(ctx))
     inventory.import_purchases(ctx, report, source_name="bills.csv", confirmed=True)
 
-    at = open_page(run(token=token), "inventory-counts")
+    at = open_page(run(token=token), "stock-counts")
     wire = next(p for p in inventory.products(ctx) if p.name == "Copper wire 1.5 sq mm")
     at.multiselect(key="inv_counts_pick").set_value([wire.id]).run()
     field(at, md("Copper wire 1.5 sq mm") + " · counted (roll)").input("18")  # the product name is shown as plain text
@@ -279,7 +279,7 @@ def test_inventory_flow_in_normal_mode_purchase_count_and_variance():
     [count] = inventory.counts(ctx)
     assert (count.expected_quantity, count.variance, count.counted_by_name) == (Decimal(20), Decimal(-2), "Ravi Kumar")
 
-    page = text(open_page(at, "inventory"))
+    page = text(open_page(at, "stock"))  # All items, with the stock overview below it
     assert {m.label: m.value for m in at.metric}["Stock value (weighted average cost)"] == "₹27,720"  # 18 rolls × ₹1,540
     # A product created by a purchase import is a stock item (not sold yet), so the count difference is usage.
     assert "Used between counts" in page and "does not know your recipes" in page

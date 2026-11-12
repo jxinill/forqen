@@ -31,7 +31,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     demo_banner(services, ctx, state, key="fin_insights")
     if state.is_empty:
         empty_state(tr("finance.insights.no_financial_records_yet"), tr("finance.insights.upload_a_statement_or_import_transactions"), glyph="◎")
-        page_link("finance-import", tr("finance.insights.upload_documents"), ":material/upload_file:")
+        page_link("add-data", tr("finance.insights.upload_documents"), ":material/upload_file:")
         return
 
     bounds, categories = services.finance.filter_options(ctx)

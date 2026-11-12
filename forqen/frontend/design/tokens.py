@@ -70,6 +70,7 @@ LIGHT: dict[str, str] = {
     "hero-solid": NAVY,
     "hero-ink": CREAM,
     "hero-muted": HAZE,
+    "hero-hover": "rgba(255,255,255,0.08)",  # a hovered item on a navy surface
     "hero-input-bg": CREAM_SURFACE,
     "hero-input-ink": NAVY,
     "accent": APRICOT,
@@ -144,6 +145,7 @@ DARK: dict[str, str] = {
     "hero-solid": HERO_NIGHT,
     "hero-ink": CREAM,
     "hero-muted": HAZE,
+    "hero-hover": "rgba(255,255,255,0.08)",  # a hovered item on a navy surface
     "hero-input-bg": "rgba(0,0,0,0.35)",
     "hero-input-ink": CREAM,
     "accent": APRICOT,

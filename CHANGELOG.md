@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.1.0 (2026-11-08) Sections
+
+- New navigation: Home, Assistant, To do, Money, Payments, Sales, Products and stock, Team, Add data, and Settings at the bottom. Each section shows only the tabs a role may see, and a section with none is not listed. Every tab has its own address; every address from before (finance-forecast, admin-tasks, members, ...) opens its new place, keeping a link's choices. Phones get a bottom bar (Home, To do, Assistant, More).
+- "+ New" on every section page: Invoice, Quotation, Bill to pay, Expense, Customer, Product, Purchase, Payment received, each only with the right permission, opening its form.
+- Alerts moved into a panel from the bell beside the logo, with the unread count: All and Unread, grouped by date, severity, since when, the main action, Snooze and Mark as read; Alert settings and Resolved in the last 30 days are under Settings. Read state is per person; reading never hides an alert.
+- Section pages redesigned from the mockups: Money (figures with sparklines, the lowest cash card, the next 30 days of cash with money in and bills marked, the activity feed; Cash forecast leads with its answer), Payments (Who to call today with the four-language WhatsApp reminder and Record payment; To pay; Invoices and quotations), Sales (a date range picker, orders grouped by day, how each customer pays), Products and stock (all items in one list, quick count, supplier price rises, the Expiry empty state), Team (cards with today's status and the month's attendance, one tap attendance), Add data (every import in one place, Recent imports with Undo).
+- Product photos: taken or uploaded, metadata removed, resized, kept with the business, shown in place of the initials tile. The background can be removed on this computer with the small U2-Net model (optional: onnxruntime and data/models/u2netp.onnx); never by an AI provider.
+- Every cache is kept per business, person and role (the alerts' kept results, the assistant conversation, imports and the metrics calculator were not).
+- Phones: Welcome's header on one line; Home's period and theme switch side by side.
+- Database schema 33 (alert read state, product photos): a backup is made before the update.
+
 ## v2.0.0 (2026-11-06) Navy sunset
 
 - The ForQen name everywhere people can see it (code names unchanged); a test keeps the spelling.

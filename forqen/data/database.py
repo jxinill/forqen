@@ -1333,6 +1333,38 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
             "CREATE INDEX user_identities_user ON user_identities (user_id)",
         ),
     ),
+    (
+        33,
+        (  # Phase 8.1: which alerts each person has read (one row per alert occurrence: an alert that clears and comes back
+            # is unread again), and a photo per product, stored with the business and deleted with it.
+            """
+            CREATE TABLE alert_reads (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                history_id INTEGER NOT NULL REFERENCES alert_history(id) ON DELETE CASCADE,
+                read_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, history_id)
+            )
+            """,
+            "CREATE INDEX alert_reads_business ON alert_reads (business_id, user_id)",
+            """
+            CREATE TABLE product_photos (
+                business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+                product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+                image BLOB NOT NULL,
+                mime TEXT NOT NULL,
+                width INTEGER NOT NULL,
+                height INTEGER NOT NULL,
+                background_removed INTEGER NOT NULL DEFAULT 0,
+                updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (business_id, product_id)
+            )
+            """,
+            *(f"CREATE TRIGGER product_photos_{op.lower()}_revision AFTER {op} ON product_photos BEGIN UPDATE data_revision SET n = n + 1 WHERE id = 1; END"
+              for op in ("INSERT", "UPDATE", "DELETE")),
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

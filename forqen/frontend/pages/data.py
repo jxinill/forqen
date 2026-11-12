@@ -19,7 +19,7 @@ from forqen.services.auth import BusinessContext, Principal
 
 from ..design.components import notice, page_header, section_title
 from ..design.formatting import md
-from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
+from ..state import CURRENT_PRINCIPAL, SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
 
 EXPORT_KEY = "fq_export_zip"
 
@@ -119,7 +119,7 @@ def _delete_account(services: AppServices, principal: Principal) -> None:
 def render(services: AppServices, ctx: BusinessContext | None, principal: Principal | None = None) -> None:
     page_header(tr("data.your_data"), tr("data.download_everything_or_delete_it"), eyebrow=tr("data.workspace"))
     show_flash()
-    principal = principal or (ctx.principal if ctx else None)
+    principal = principal or CURRENT_PRINCIPAL.get() or (ctx.principal if ctx else None)
     if ctx is not None:
         if ctx.can(Permission.DATA_CONTROL):
             with st.container(border=True):

@@ -63,6 +63,11 @@ ADVANCE_LINK_DAYS = 7  # how far an advance's date and its transaction may be ap
 METHODS = (lt("admin.payroll_service.bank_transfer"), "UPI", lt("admin.payroll_service.cash"), lt("admin.payroll_service.cheque"))
 
 
+# Attended days per marked working day: weekly offs and holidays are not working days.
+ATTENDANCE_CREDIT = {Attendance.PRESENT: Decimal(1), Attendance.HALF_DAY: Decimal("0.5"), Attendance.ABSENT: Decimal(0),
+                     Attendance.PAID_LEAVE: Decimal(0), Attendance.UNPAID_LEAVE: Decimal(0)}  # fmt: skip
+
+
 @dataclass(frozen=True)
 class AttendanceRow:
     staff_id: int
@@ -229,14 +234,21 @@ class PayrollService:
         """(attended as a percentage of marked working days, marked working days). Weekly offs and holidays are not working days."""
         ctx.require(Permission.ADMIN_VIEW)
         worked, days = Decimal(0), 0
-        credit = {Attendance.PRESENT: Decimal(1), Attendance.HALF_DAY: Decimal("0.5"), Attendance.ABSENT: Decimal(0),
-                  Attendance.PAID_LEAVE: Decimal(0), Attendance.UNPAID_LEAVE: Decimal(0)}  # fmt: skip
         for marks in self._repo(ctx).attendance(start, end).values():
             for status in marks.values():
-                if status in credit:
-                    worked += credit[status]
+                if status in ATTENDANCE_CREDIT:
+                    worked += ATTENDANCE_CREDIT[status]
                     days += 1
         return percent(worked, days), days
+
+    def attendance_by_person(self, ctx: BusinessContext, start: date, end: date) -> dict[int, tuple[Decimal, int]]:
+        """Each person's (days attended, marked working days), by the same rule as attendance_rate (Team → People)."""
+        ctx.require(Permission.ADMIN_VIEW)
+        out: dict[int, tuple[Decimal, int]] = {}
+        for staff_id, marks in self._repo(ctx).attendance(start, end).items():
+            counted = [ATTENDANCE_CREDIT[s] for s in marks.values() if s in ATTENDANCE_CREDIT]
+            out[staff_id] = (sum(counted, Decimal(0)), len(counted))
+        return out
 
     # ------------------------------------------------------------------ advances
 

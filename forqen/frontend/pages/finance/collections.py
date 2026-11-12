@@ -200,8 +200,9 @@ def _behaviour(services: AppServices, ctx: BusinessContext) -> None:
     } for b in rows]), hide_index=True, width="stretch")  # fmt: skip
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    plain_page()  # a table heavy page: calm, plain background
+def render(services: AppServices, ctx: BusinessContext | None, *, plain: bool = True) -> None:
+    if plain:
+        plain_page()  # a table heavy page: calm, plain background
     page_header(tr("finance.collections.collections"), tr("finance.collections.who_to_call_today_about_overdue"),
                 eyebrow=finance_eyebrow(ctx))  # fmt: skip
     if ctx is None:

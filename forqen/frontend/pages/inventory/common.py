@@ -76,7 +76,7 @@ def kind_label(product: Product) -> str:
 
 def open_product(product_id: int) -> None:
     st.session_state[PRODUCT_KEY] = product_id
-    switch_to("inventory-product")
+    switch_to("stock-item")
 
 
 def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> None:
@@ -100,9 +100,9 @@ def empty_inventory(services: AppServices, ctx: BusinessContext, *, key: str, ti
     empty_state(title, tr("inventory.common.import_your_purchases_what_you_bought"), glyph="▦")  # fmt: skip
     c1, c2, c3 = st.columns(3)
     with c1:
-        page_link("inventory-purchases", tr("inventory.common.import_purchases"), ":material/local_shipping:")
+        page_link("stock-purchases", tr("inventory.common.import_purchases"), ":material/local_shipping:")
     with c2:
-        page_link("inventory-counts", tr("inventory.common.count_stock"), ":material/fact_check:")
+        page_link("stock-counts", tr("inventory.common.count_stock"), ":material/fact_check:")
     with c3:
         def demo_button() -> None:
             everything_empty = (services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty

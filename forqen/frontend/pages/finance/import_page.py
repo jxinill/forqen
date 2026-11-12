@@ -40,7 +40,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, page_header
 from ...design.formatting import md
-from ...state import page_link, show_flash
+from ...state import page_link, scoped_key, show_flash
 from .common import finance_eyebrow, can_edit, demo_block_notice, read_only_notice
 
 NOT_IN_FILE = lt("finance.import_page.not_in_my_file")
@@ -60,7 +60,7 @@ REVIEW_COLUMNS = {
 
 
 def _wizard(ctx: BusinessContext) -> dict[str, Any]:
-    return st.session_state.setdefault(f"fin_import_{ctx.business.id}", {"nonce": 0})
+    return st.session_state.setdefault(scoped_key("fin_import", ctx), {"nonce": 0})
 
 
 def _reset(wizard: dict[str, Any]) -> None:
@@ -335,7 +335,7 @@ def render_body(services: AppServices, ctx: BusinessContext | None) -> None:
     wizard = _wizard(ctx)
     if wizard.get("result"):
         st.success(md(wizard.pop("result")), icon=":material/check_circle:")
-        page_link("finance", tr("finance.import_page.see_your_finance_overview"), ":material/monitoring:")
+        page_link("money", tr("finance.import_page.see_your_finance_overview"), ":material/monitoring:")
 
     _downloads(services.finance.today())
     table = _step_upload(wizard)

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Money</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #EFE5D3}
+th{font-size:13px;font-weight:600;color:#56607A}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 1040px; box-sizing: border-box; background-color: #F4EDE0; background-image: {{pageGlow}}; background-repeat: no-repeat; color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="9">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6DAC6; font-size: 13px; color: #56607A">Demo Traders<br><span style="color: #14213D; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h1 style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Money<br><span style="color: #56607A">{{sub}}</span></h1>
+<div style="position: relative; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 14px; background: #FFFBF4; border: 1px solid #E6DAC6; font-size: 14px; color: #56607A">Period
+<select style="border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #14213D"><option>Last 12 months</option><option>This month</option><option>Last month</option></select></label>
+<button aria-label="Alerts, 8 unread" style="position: relative; width: 44px; height: 44px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFBF4; color: #14213D; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #C42B1C; color: #FFFFFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #F4EDE0">8</span></button>
+<button onClick="{{toggleCreate}}" aria-expanded="{{createOpen}}" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">+ New</button>
+<sc-if value="{{createOpen}}" hint-placeholder-val="{{false}}">
+<div role="menu" aria-label="Create new" style="position: absolute; right: 0; top: 54px; z-index: 5; width: 400px; padding: 14px; box-sizing: border-box; border-radius: 22px; background: #14213D; color: #F4EDE0; box-shadow: 0 0 48px rgba(255,107,91,0.22), 0 24px 60px rgba(20,33,61,0.35); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{create}}" as="c" hint-placeholder-count="8">
+<a href="#" role="menuitem" style="min-height: 84px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #F4EDE0; font-size: 13px; font-weight: 600; text-align: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.d}}"></path></svg>{{c.label}}</a>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div role="tablist" aria-label="Money sections" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 3 1 600px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="m" hint-placeholder-count="4">
+<a href="#" style="display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 14px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); color: #14213D">
+<span style="font-size: 14px; font-weight: 600; color: #56607A">{{m.label}}</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.035em">{{m.value}}</span>
+<span style="font-size: 13px; font-weight: 600; color: {{m.noteColor}}">{{m.note}}</span>
+<svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none" style="width: 100%; height: 36px; margin-top: 6px"><polyline points="{{m.spark}}" fill="none" stroke="{{m.sparkColor}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>
+</a>
+</sc-for>
+</div>
+<section style="flex: 1 1 300px; min-width: 0; position: relative; overflow: hidden; box-sizing: border-box; padding: 24px; border-radius: 24px; background: radial-gradient(420px 260px at 90% 130%, #FF6B5B 0%, transparent 62%), radial-gradient(380px 240px at 0% -30%, #2B4A8F 0%, transparent 62%), #14213D; color: #F4EDE0; box-shadow: 0 14px 40px rgba(255,107,91,0.18)">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 18px)"></div>
+<div style="position: relative; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600; color: #D9D2C4">Lowest cash, next 30 days</span>
+<span style="font-size: 40px; font-weight: 800; letter-spacing: -0.04em">−₹7,875.75</span>
+<span style="font-size: 14px; color: #D9D2C4">On 10 Nov · estimate. ₹5,75,191 overdue from customers is not counted.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px">
+<a href="#" style="min-height: 46px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 14px; background: #FFB070; color: #14213D; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">New invoice</a>
+<a href="#" style="min-height: 46px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 14px; background: rgba(244,237,224,0.10); border: 1px solid rgba(244,237,224,0.28); color: #F4EDE0; font-size: 15px; font-weight: 700">Record expense</a>
+</div>
+</div>
+</section>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 600px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
+<div><div style="font-size: 16px; font-weight: 800">Cash balance, next 30 days</div><div style="font-size: 13px; color: #56607A; margin-top: 2px">Estimate from bills, invoices, planned payments and everyday sales</div></div>
+<button onClick="{{goForecast}}" style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Open forecast</button>
+</div>
+<svg role="img" aria-label="Estimated cash balance, lowest on 10 November" viewBox="0 0 1000 260" preserveAspectRatio="none" style="width: 100%; height: 240px">
+<line x1="0" y1="220" x2="1000" y2="220" stroke="#E6DAC6" stroke-width="2"></line>
+<line x1="0" y1="175" x2="1000" y2="175" stroke="#8A5A00" stroke-width="1.5" stroke-dasharray="6 6"></line>
+<polyline points="0,100 60,98 120,104 140,150 170,232 230,226 300,186 360,180 430,148 520,132 600,124 660,156 740,134 840,118 1000,104" fill="none" stroke="#14213D" stroke-width="3" stroke-linejoin="round"></polyline>
+<circle cx="170" cy="232" r="10" fill="#C42B1C"></circle><circle cx="140" cy="150" r="7" fill="#C42B1C"></circle><circle cx="300" cy="186" r="7" fill="#1E7A46"></circle><circle cx="430" cy="148" r="7" fill="#1E7A46"></circle><circle cx="660" cy="156" r="7" fill="#C42B1C"></circle>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #56607A"><span>7 Nov</span><span>10 Nov · lowest</span><span>17 Nov</span><span>24 Nov</span><span>30 Nov</span><span>7 Dec</span></div>
+</section>
+<section style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column">
+<h2 style="margin: 0; font-size: 18px; font-weight: 800">Activity</h2>
+<div style="font-size: 14px; color: #56607A; margin: 2px 0 8px">Latest changes to your money</div>
+<sc-for list="{{activity}}" as="a" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EFE5D3">
+<span style="flex: none; width: 36px; height: 36px; border-radius: 12px; background: {{a.tint}}; display: flex; align-items: center; justify-content: center; color: {{a.color}}; font-size: 16px; font-weight: 800">{{a.icon}}</span>
+<div style="min-width: 0"><div style="font-size: 15px; line-height: 1.4">{{a.text}}</div><div style="font-size: 12px; color: #6B7390; margin-top: 2px">{{a.when}} · {{a.who}}</div></div>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isForecast}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 14px 40px rgba(255,107,91,0.18)">
+<div style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #C42B1C">Urgent · estimate</div>
+<div style="font-size: clamp(28px, 3vw, 38px); line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; margin-top: 8px">You may run short on 10 Nov.<br><span style="color: #56607A">Lowest balance −₹7,875.75.</span></div>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #56607A">Starting from your bank statement balance on 6 Nov. Includes unpaid bills, invoices due, salaries, rent and an estimate of everyday sales.</p>
+</section>
+<section style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600; color: #56607A">Overdue from customers, not counted</span>
+<span style="font-size: 32px; font-weight: 800; letter-spacing: -0.035em">₹5,75,191</span>
+<span style="font-size: 14px; color: #56607A">Not counted because no customer has promised a date. Collecting part of it would cover the dip.</span>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 14px; background: #14213D; color: #F4EDE0; font-size: 15px; font-weight: 700">Chase overdue in Payments</a>
+</section>
+</div>
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+<div style="font-size: 16px; font-weight: 800">Projected balance</div>
+<div role="group" aria-label="Horizon" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #F4EDE0"><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: #FFFBF4; font-family: inherit; font-weight: 700; color: #14213D">30 days</button><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">60 days</button><button style="min-height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">90 days</button></div>
+</div>
+<svg role="img" aria-label="Projected balance with lowest point on 10 November" viewBox="0 0 1000 260" preserveAspectRatio="none" style="width: 100%; height: 260px">
+<line x1="0" y1="220" x2="1000" y2="220" stroke="#E6DAC6" stroke-width="2"></line>
+<line x1="0" y1="175" x2="1000" y2="175" stroke="#8A5A00" stroke-width="1.5" stroke-dasharray="6 6"></line>
+<polyline points="0,100 60,98 120,104 140,150 170,232 230,226 300,186 360,180 430,148 520,132 600,124 660,156 740,134 840,118 1000,104" fill="none" stroke="#14213D" stroke-width="3" stroke-linejoin="round"></polyline>
+<circle cx="170" cy="232" r="10" fill="#C42B1C"></circle>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #56607A"><span>7 Nov</span><span>10 Nov · lowest</span><span>17 Nov</span><span>24 Nov</span><span>30 Nov</span><span>7 Dec</span></div>
+</section>
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="font-size: 16px; font-weight: 800; margin-bottom: 6px">Biggest upcoming payments</div>
+<table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Date</th><th>What</th><th>Source</th><th style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<sc-for list="{{upcoming}}" as="u" hint-placeholder-count="4">
+<tr><td>{{u.date}}</td><td style="font-weight: 600">{{u.what}}</td><td style="color: #56607A">{{u.source}}</td><td style="text-align: right; font-weight: 700; color: {{u.color}}">{{u.amount}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Planned payments</a><span style="color: #E6DAC6">·</span><a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Update today's balance</a><span style="color: #E6DAC6">·</span><a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Safety buffer</a></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isBank}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<label style="flex: 1 1 260px; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search transactions</span><input placeholder="Search description, party or amount" style="flex: 1; min-width: 0; height: 44px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid #E6DAC6; color: #14213D; font-size: 14px; font-weight: 700">Import statement</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; background: #14213D; color: #F4EDE0; font-size: 14px; font-weight: 700">Add transaction</a></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{bankFilters}}" as="f" hint-placeholder-count="4">
+<button style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Linked to</th><th style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<sc-for list="{{txns}}" as="x" hint-placeholder-count="7">
+<tr><td style="color: #56607A; white-space: nowrap">{{x.date}}</td><td style="font-weight: 600">{{x.desc}}</td><td><span style="font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: {{x.catBg}}; color: {{x.catFg}}">{{x.cat}}</span></td><td style="color: #56607A">{{x.link}}</td><td style="text-align: right; font-weight: 800; color: {{x.color}}; white-space: nowrap">{{x.amount}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isInsights}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 520px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 13px; font-weight: 700; color: #56607A">October 2026 compared with September</div>
+<div style="font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em">Expenses went up in three categories.</div>
+<sc-for list="{{changes}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span style="font-weight: 700">{{c.cat}}</span><span style="font-weight: 700; color: #C42B1C">{{c.change}}</span></div>
+<div style="height: 10px; border-radius: 999px; background: #F4EDE0; overflow: hidden"><div style="width: {{c.w}}%; height: 100%; border-radius: 999px; background: #14213D"></div></div>
+</div>
+</sc-for>
+<p style="margin: 4px 0 0; font-size: 14px; color: #56607A">These are the categories that changed. Your records don't show the reasons behind them.</p>
+</section>
+<section style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 18px; font-weight: 800">Worth a look</div>
+<sc-for list="{{unusual}}" as="u" hint-placeholder-count="2">
+<div style="padding: 14px; border-radius: 16px; background: #F4EDE0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 800; color: #8A5A00">{{u.kind}}</span>
+<span style="font-size: 15px; font-weight: 700">{{u.title}}</span>
+<span style="font-size: 14px; color: #56607A">{{u.detail}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isMetrics}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{metricGroups}}" as="g" hint-placeholder-count="5">
+<button style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{g.border}}; background: {{g.bg}}; color: {{g.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{g.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="6">
+<a href="#" style="display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); color: #14213D">
+<span style="font-size: 14px; font-weight: 700">{{m.name}}</span>
+<span style="font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: {{m.valueColor}}">{{m.value}}</span>
+<span style="font-size: 13px; color: #56607A">{{m.note}}</span>
+</a>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCA}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 3 1 520px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 14px 40px rgba(255,107,91,0.18); display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em">Your monthly pack for the CA.<br><span style="color: #56607A; font-size: 0.7em">One download, ready to send.</span></div>
+<div role="group" aria-label="Period type" style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #F4EDE0; align-self: flex-start"><button style="min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: #FFFBF4; font-family: inherit; font-weight: 700; color: #14213D">Month</button><button style="min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">Quarter</button><button style="min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: transparent; font-family: inherit; font-weight: 600; color: #14213D">Financial year</button></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Month<select style="min-height: 46px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 12px; font-family: inherit; font-size: 15px; color: #14213D"><option>October 2026</option><option>September 2026</option></select></label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{sheets}}" as="s" hint-placeholder-count="9">
+<span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #F4EDE0">{{s}}</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button style="min-height: 50px; padding: 0 22px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Download pack</button><button style="min-height: 50px; padding: 0 22px; border-radius: 14px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 16px; font-weight: 700">Share</button></div>
+<p style="margin: 0; font-size: 13px; color: #56607A">Prepared by ForQen from your records for your CA to review. This is not a GST return or audited accounts.</p>
+</section>
+<section style="flex: 2 1 300px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 18px; font-weight: 800">Things your CA will ask about</div>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+<a href="#" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 14px; background: #F4EDE0; color: #14213D"><span style="font-size: 15px">{{c.label}}</span><span style="font-size: 15px; font-weight: 800; color: #8A5A00">{{c.count}}</span></a>
+</sc-for>
+<p style="margin: 4px 0 0; font-size: 13px; color: #56607A">Fixing these first saves a round of questions.</p>
+</section>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { createOpen: false, tab: 0 }; }
+  renderVals() {
+    var self = this;
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Stock', 'Team', 'Add data', 'Settings'];
+    var nav = navLabels.map(function (n, i) { var on = i === 3; return { label: n, current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var create = [
+      ['Invoice', 'M7 3h7l4 4v14H7zM14 3v4h4M10 13h5M12.5 10.5v5'], ['Quotation', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
+      ['Bill to pay', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['Expense', 'M3 7h18v10H3zM16 12h2'],
+      ['Customer', 'M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21c0-4 3-6 7-6M19 15v6M16 18h6'], ['Product', 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12v9'],
+      ['Purchase', 'M5 7h14l-1.5 9h-11zM8 7l1-3h6l1 3'], ['Payment received', 'M12 3v18M7 8l5-5 5 5']
+    ].map(function (c) { return { label: c[0], d: c[1] }; });
+    var subs = ['Where your money stands.', 'Will you have enough?', 'Every rupee in and out.', 'What changed, and what stands out.', 'Your business in numbers.', 'Everything your CA needs.'];
+    var tabNames = ['Overview', 'Cash forecast', 'Bank and cash', 'Insights', 'Metrics', 'For your CA'];
+    var t = this.state.tab;
+    var tabs = tabNames.map(function (n, i) { var on = i === t; return { label: n, on: on, bg: on ? '#14213D' : '#FFFBF4', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ tab: i, createOpen: false }); } }; });
+    var chip = function (labels, onIdx) { return labels.map(function (l, i) { var on = i === onIdx; return { label: l, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6' }; }); };
+    var IN = '#1E7A46', OUT = '#C42B1C';
+    var co = this.state.createOpen;
+    return {
+      nav: nav, create: create, tabs: tabs, createOpen: co, sub: subs[t],
+      pageGlow: (t === 2 || t === 4) ? 'none' : 'radial-gradient(900px 320px at 75% -120px, rgba(255,107,91,0.14), transparent 70%)',
+      isOverview: t === 0, isForecast: t === 1, isBank: t === 2, isInsights: t === 3, isMetrics: t === 4, isCA: t === 5,
+      toggleCreate: function () { self.setState({ createOpen: !self.state.createOpen }); },
+      goForecast: function () { self.setState({ tab: 1 }); },
+      kpis: [
+        { label: 'Revenue received', value: '₹1,03,31,451', note: 'Last 12 months', noteColor: '#56607A', spark: '0,30 20,28 40,29 60,26 80,27 100,24 120,26 140,23 160,32 180,14 200,18', sparkColor: '#14213D' },
+        { label: 'Net profit', value: '₹7,25,776', note: '7.0% margin', noteColor: IN, spark: '0,22 20,24 40,20 60,22 80,19 100,18 120,21 140,19 160,36 180,12 200,16', sparkColor: IN },
+        { label: 'Customers owe you', value: '₹5,75,191', note: 'Overdue', noteColor: '#8A5A00', spark: '0,30 20,29 40,27 60,26 80,24 100,22 120,20 140,18 160,16 180,15 200,14', sparkColor: '#8A5A00' },
+        { label: 'You owe suppliers', value: '₹3,84,224', note: 'Overdue · 3 bills', noteColor: OUT, spark: '0,32 20,30 40,31 60,28 80,26 100,27 120,22 140,20 160,18 180,16 200,15', sparkColor: OUT }
+      ],
+      activity: [
+        { icon: '₹', tint: '#E3F1E8', color: IN, text: 'Payment linked to an invoice from Sai Builders', when: '2 hours ago', who: 'Asha' },
+        { icon: '↗', tint: '#F6ECD9', color: '#8A5A00', text: 'Reminder opened in WhatsApp for Patil Construction', when: 'Yesterday', who: 'Asha' },
+        { icon: '▤', tint: '#E6ECF8', color: '#2B4A8F', text: 'Supplier bill added from a photo', when: 'Yesterday', who: 'Ramesh' },
+        { icon: '✓', tint: '#E3F1E8', color: IN, text: 'October salaries recorded as paid', when: '31 Oct', who: 'Asha' },
+        { icon: '↓', tint: '#E6ECF8', color: '#2B4A8F', text: 'Bank statement imported, 64 transactions', when: '30 Oct', who: 'Ramesh' }
+      ],
+      upcoming: [
+        { date: '10 Nov', what: 'Diwali stock bill', source: 'Supplier bill', amount: '−₹1,53,887', color: OUT },
+        { date: '30 Nov', what: 'Salaries', source: 'Payroll', amount: '−₹72,000', color: OUT },
+        { date: '5 Dec', what: 'Shop rent', source: 'Planned payment', amount: '−₹12,500', color: OUT },
+        { date: 'Daily', what: 'Everyday sales', source: 'Estimate from the last 8 weeks', amount: 'Shown in the chart', color: '#56607A' }
+      ],
+      bankFilters: chip(['All', 'Money in', 'Money out', 'Uncategorised', 'Not linked'], 0),
+      txns: [
+        { date: '6 Nov', desc: 'NEFT from Sai Builders', cat: 'Sales', catBg: '#E3F1E8', catFg: IN, link: 'Invoice JE/2026-27/0418', amount: '+₹48,500', color: IN },
+        { date: '6 Nov', desc: 'UPI counter sales', cat: 'Everyday sales', catBg: '#E3F1E8', catFg: IN, link: '', amount: '+₹12,340', color: IN },
+        { date: '5 Nov', desc: 'Shop rent November', cat: 'Rent', catBg: '#F4EDE0', catFg: '#14213D', link: 'Planned payment', amount: '−₹12,500', color: OUT },
+        { date: '4 Nov', desc: 'Transport, Diwali deliveries', cat: 'Transport', catBg: '#F4EDE0', catFg: '#14213D', link: '', amount: '−₹6,800', color: OUT },
+        { date: '3 Nov', desc: 'Electricity bill', cat: 'Utilities', catBg: '#F4EDE0', catFg: '#14213D', link: 'Bill MGVCL-1102', amount: '−₹4,210', color: OUT },
+        { date: '2 Nov', desc: 'IMPS 88213 KUMAR', cat: 'Uncategorised', catBg: '#F6ECD9', catFg: '#8A5A00', link: 'Suggestion waiting', amount: '+₹9,000', color: IN }
+      ],
+      changes: [
+        { cat: 'Stock purchases', change: '+₹96,000', w: 90 },
+        { cat: 'Transport', change: '+₹8,400', w: 32 },
+        { cat: 'Electricity', change: '+₹1,250', w: 12 }
+      ],
+      unusual: [
+        { kind: 'Possible duplicate', title: 'Two payments of ₹18,500 to the same supplier', detail: 'On 21 Oct and 22 Oct. Check whether one was paid twice.' },
+        { kind: 'Unusually large', title: 'A one off expense of ₹42,000', detail: 'Much larger than your usual repairs spending.' }
+      ],
+      metricGroups: chip(['All', 'Profit', 'Cash', 'Customers', 'Growth'], 0),
+      metrics: [
+        { name: 'Net profit margin', value: '7.0%', note: 'Last 12 months', valueColor: '#14213D' },
+        { name: 'Average days customers take to pay', value: '52 days', note: 'From paid invoices', valueColor: '#14213D' },
+        { name: 'Average invoice value', value: '₹52,108.19', note: 'From Finance records', valueColor: '#14213D' },
+        { name: 'Cash runway', value: 'Not enough data', note: 'Needs 3 months of bank statements', valueColor: '#56607A' },
+        { name: 'Revenue growth', value: 'Not enough data', note: 'Needs the same months last year', valueColor: '#56607A' },
+        { name: 'Expense share: stock', value: '81%', note: 'Of all expenses', valueColor: '#14213D' }
+      ],
+      sheets: ['Summary', 'Sales register', 'Purchase register', 'GST summary', 'Transactions', 'Receivables ageing', 'Payables ageing', 'Stock summary', 'Salary register', 'Things to check'],
+      checks: [
+        { label: 'Uncategorised transactions', count: '4' },
+        { label: 'Payments not linked to a bill or invoice', count: '7' },
+        { label: 'Bills missing tax details', count: '2' },
+        { label: 'Payment link suggestions waiting', count: '3' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

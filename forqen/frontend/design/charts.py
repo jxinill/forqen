@@ -55,6 +55,11 @@ def warning_colour() -> str:
     return MEANING[mode()]["warning"]
 
 
+def success_colour() -> str:
+    """Money coming in (the meaning colour for good, as in the mockups' green dots)."""
+    return MEANING[mode()]["success"]
+
+
 def axis() -> dict:
     """Axis settings for alt.Axis(**axis()): an axis's own settings win over the chart config, so chart code uses these too."""
     c = CHART[mode()]

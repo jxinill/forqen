@@ -99,7 +99,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     products = services.inventory.expiry_overview(ctx)
     if not products:
         empty_state(tr("inventory.expiry_page.no_products_track_expiry"), tr("inventory.expiry_page.turn_on_track_expiry_for_a"), glyph="◷")  # fmt: skip
-        page_link("inventory-product", tr("inventory.expiry_page.open_product_stock"), ":material/timeline:")
+        page_link("stock-item", tr("inventory.expiry_page.open_product_stock"), ":material/timeline:")
         return
     notice(tr("inventory.expiry_page.what_is_left_of_each_batch", ESTIMATE_LABEL=ESTIMATE_LABEL), title=tr("inventory.expiry_page.estimate"), tone="neutral")  # fmt: skip
     expired = [p for p in products if p.expired]

@@ -276,7 +276,7 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 }
 
 /* ---------- The app's own small controls ---------- */
-.st-key-fq-open-at-top { position: absolute; height: 0; overflow: hidden; }
+.st-key-fq-open-at-top, .st-key-fq-scroll-to-form { position: absolute; height: 0; overflow: hidden; }
 .st-key-fq-language-picker { position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto; }
 [class*="st-key-fq_alerts_actions"] button p, .st-key-fq_new_chat button p { white-space: nowrap; }
 
@@ -434,6 +434,7 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .st-key-fq-figures { gap: 20px; }
 .st-key-fq-figures > [data-testid="stElementContainer"] { flex: 1 1 220px; min-width: 200px; }
 .st-key-fq-card-money, .st-key-fq-card-due, .st-key-fq-card-start { padding: 22px; }
+[class*="st-key-fq-card-"], [class*="st-key-fq-strong-card-forecast"] { padding: 20px 22px; }
 [class*="st-key-fq-due-task-"], [class*="st-key-fq-due-reminder-"] { min-height: 48px; border-bottom: 1px solid var(--fq-border); }
 .fq-due-title { font-size: 15px; color: var(--fq-ink); }
 [class*="st-key-fq-due-task-"] [data-testid="stCheckbox"], [class*="st-key-fq-due-task-"] > [data-testid="stElementContainer"]:first-child,
@@ -485,6 +486,236 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 }
 """
 
+_SECTIONS_CSS = """
+/* ================= Phase 8.1: the sidebar, a section's heading and tabs, "+ New", the bell and its panel ================= */
+/* The sidebar (Home mockup): labelled links, the open section in navy, Settings apart at the bottom. */
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px;
+  margin: 0 4px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; background: transparent; }
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; text-align: left; }
+[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); }
+[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-surface-2); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-active-bg); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a span {
+  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
+.st-key-fq-nav { gap: 2px; }
+.st-key-fq-nav [data-testid="stElementContainer"]:has(.fq-nav-gap) { margin-top: 10px; }
+.fq-nav-gap { border-top: 1px solid var(--fq-border); margin: 0 12px; }
+
+/* The bell beside the logo, with the unread count as a red pill. */
+.st-key-fq-side-bell, .st-key-fq-side-bell-unread { position: absolute; top: 8px; right: 50px; z-index: 1000; width: auto !important; }
+[class*="st-key-fq-bell"] button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 14px;
+  background: var(--fq-surface); border: 1px solid var(--fq-border); position: relative; }
+[class*="st-key-fq-bell"] button [data-testid="stMarkdownContainer"] { position: absolute; top: -7px; right: -7px; }
+[class*="st-key-fq-bell"] button p { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--fq-danger);
+  color: var(--fq-on-strong); font-size: 11px; font-weight: 800; line-height: 20px; }
+.st-key-fq-bell button [data-testid="stMarkdownContainer"], .st-key-fq-bell-head button [data-testid="stMarkdownContainer"] { display: none; }
+.st-key-fq-bell-head, .st-key-fq-bell-head-unread { display: none; }
+
+/* A section's heading: the section and a line about the open tab, the actions on the right. */
+.st-key-fq-section-head { justify-content: space-between; flex-wrap: wrap; row-gap: 12px; margin-bottom: 4px; }
+.st-key-fq-section-head .fq-headline { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; }
+.st-key-fq-section-actions { margin-left: auto; }
+
+/* The tabs, as pills; the open one navy. */
+.st-key-fq-tabs { gap: 6px; margin: 4px 0 8px; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--fq-border);
+  background: var(--fq-surface); display: flex; align-items: center; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
+[class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a { background: var(--fq-tab-on-bg); border-color: var(--fq-tab-on-bg); }
+[class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a p { color: var(--fq-tab-on-ink) !important; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { display: none; }
+
+/* "+ New": the apricot button and its dark menu of things to create (Money mockup). */
+.st-key-fq-new [data-testid="stPopover"] > div > button { background: var(--fq-accent); border: 0; border-radius: 14px; box-shadow: var(--fq-glow-accent); }
+.st-key-fq-new [data-testid="stPopover"] > div > button p, .st-key-fq-new [data-testid="stPopover"] > div > button span {
+  font-weight: 800; color: var(--fq-on-accent); }
+[data-testid="stPopoverBody"]:has(.st-key-fq-new-grid) { background: var(--fq-hero-solid); border-radius: 20px; width: min(460px, 94vw); }
+.fq-new-title { color: var(--fq-hero-muted); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+.st-key-fq-new-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+[class*="st-key-fq-new-item-"] { width: auto !important; }
+[class*="st-key-fq-new-item-"] button { width: 100%; min-height: 76px; flex-direction: column; gap: 6px; border-radius: 14px; border: 0;
+  background: transparent; padding: 8px 4px; }
+[class*="st-key-fq-new-item-"] button:hover { background: var(--fq-hero-hover); }
+[class*="st-key-fq-new-item-"] button > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+[class*="st-key-fq-new-item-"] button p { color: var(--fq-hero-ink); font-size: 12px; font-weight: 700; line-height: 1.25; white-space: normal;
+  word-break: keep-all; overflow-wrap: normal; text-align: center; }
+[class*="st-key-fq-new-item-"] button [data-testid="stIconMaterial"] { color: var(--fq-accent); font-size: 22px; }
+
+/* The alerts panel: slides out from the left (Notifications mockup). */
+div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(--fq-glow-strong); }
+.fq-alerts-group { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fq-muted); }
+[class*="st-key-fq-alert-urgent-"], [class*="st-key-fq-alert-important-"], [class*="st-key-fq-alert-info-"] {
+  padding: 12px 0; border-bottom: 1px solid var(--fq-border); gap: 10px; }
+.fq-alert-row { display: flex; gap: 12px; align-items: flex-start; }
+.fq-alert-tile { position: relative; flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.fq-alert-tile.urgent { background: var(--fq-danger-soft); }
+.fq-alert-tile.important { background: var(--fq-warning-soft); }
+.fq-alert-tile.info { background: var(--fq-info-soft); }
+.fq-alert-dot { width: 10px; height: 10px; border-radius: 50%; }
+.urgent .fq-alert-dot { background: var(--fq-danger); }
+.important .fq-alert-dot { background: var(--fq-warning); }
+.info .fq-alert-dot { background: var(--fq-info-soft-ink); }
+.fq-alert-unread { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--fq-accent);
+  border: 2px solid var(--fq-surface-solid); }
+.fq-alert-text { min-width: 0; }
+.fq-alert-text p { margin: 0; }
+.fq-alert-title { font-size: 15px; font-weight: 600; color: var(--fq-ink); line-height: 1.35; }
+[class*="-unread-"] .fq-alert-title { font-weight: 800; }
+.fq-alert-meta { font-size: 13px; color: var(--fq-muted); margin-top: 2px !important; }
+.fq-alert-level { font-weight: 800; }
+.fq-alert-level.urgent { color: var(--fq-danger); }
+.fq-alert-level.important { color: var(--fq-warning); }
+.fq-alert-level.info { color: var(--fq-info-soft-ink); }
+.fq-alert-detail { font-size: 14px; color: var(--fq-ink); margin-top: 4px !important; line-height: 1.45; }
+[class*="st-key-fq-alert-actions-"] { padding-left: 52px; }
+[class*="st-key-fq-alert-main-"] [data-testid="stPageLink"] a { background: var(--fq-strong); border-radius: 12px; padding: 0 14px; min-height: 40px; }
+[class*="st-key-fq-alert-main-"] [data-testid="stPageLink"] a p { color: var(--fq-on-strong) !important; font-weight: 700; font-size: 14px; }
+.fq-alerts-empty { text-align: center; padding: 28px 8px; display: flex; flex-direction: column; gap: 4px; color: var(--fq-muted); }
+.fq-alerts-empty strong { color: var(--fq-ink); font-size: 18px; }
+.st-key-fq-alerts-foot { border-top: 1px solid var(--fq-border); padding-top: 12px; margin-top: 6px; }
+
+/* Product photos: the photo on a soft tile, or the initials tile when there is none. */
+.fq-photo-tile, .fq-initials-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+  background: var(--fq-surface-2); border: 1px solid var(--fq-border); overflow: hidden; vertical-align: middle; }
+.fq-photo-tile img { width: 100%; height: 100%; object-fit: contain; }
+.fq-initials-tile { font-weight: 800; color: var(--fq-ink); font-size: 15px; }
+
+/* ================= Phase 8.1: the section pages (Money, Payments, Sales, Stock, Team, Add data) ================= */
+[class*="st-key-fq-figures-"] { gap: 16px; }
+[class*="st-key-fq-figures-"] > [data-testid="stElementContainer"] { flex: 1 1 200px; min-width: 180px; }
+.fq-kpi.strong { box-shadow: var(--fq-glow-strong); }
+.fq-spark { display: block; width: 100%; height: 30px; margin-top: 10px; stroke: var(--fq-chart-1); }
+.fq-kpi-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--fq-muted) !important; }
+.fq-kpi-value { margin: 6px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.035em; color: var(--fq-ink); }
+.fq-card-note { margin: 4px 0 0; font-size: 13px; color: var(--fq-muted) !important; line-height: 1.45; }
+.st-key-fq-strong-card-forecast .fq-headline { font-size: clamp(24px, 2.4vw, 32px); margin-top: 10px; }
+.fq-answer-note { margin: 10px 0 0; font-size: 14px; color: var(--fq-muted) !important; line-height: 1.5; }
+/* The dark highlight cards (Money's lowest cash, Team's today). */
+.st-key-fq-hero-money, .st-key-fq-hero-team { position: relative; overflow: hidden; border-radius: var(--fq-radius-hero); background: var(--fq-hero);
+  color: var(--fq-hero-ink); box-shadow: var(--fq-glow-strong); padding: 24px; gap: 10px; }
+.fq-hero-figure { margin: 0; font-size: clamp(30px, 3vw, 40px); font-weight: 800; letter-spacing: -0.035em; color: var(--fq-hero-ink); }
+.fq-hero-figure.neg { color: var(--fq-hero-ink); }
+.fq-hero-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fq-hero-muted); }
+[class*="st-key-fq-hero-"] [data-testid="stPageLink"] a p { color: var(--fq-hero-ink); }
+[class*="st-key-fq-accent-btn"] button, [class*="st-key-fq-accent-btn"] a { background: var(--fq-accent); border: 0; border-radius: 14px;
+  box-shadow: var(--fq-glow-accent); min-height: 46px; padding: 0 18px; }
+[class*="st-key-fq-accent-btn"] button p, [class*="st-key-fq-accent-btn"] a p, [class*="st-key-fq-accent-btn"] button span { color: var(--fq-on-accent) !important; font-weight: 800; }
+[class*="st-key-fq-ghost-btn"] button { background: transparent; border: 1px solid var(--fq-hero-chip-line); border-radius: 14px; min-height: 46px; }
+[class*="st-key-fq-ghost-btn"] button p, [class*="st-key-fq-ghost-btn"] button span { color: var(--fq-hero-ink) !important; font-weight: 700; }
+/* Activity feed. */
+.fq-feed-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--fq-border); }
+.fq-feed-row:first-of-type { border-top: 0; }
+.fq-feed-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--fq-surface-2); color: var(--fq-chart-1);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+.fq-feed-row .t { font-size: 14px; color: var(--fq-ink); line-height: 1.45; }
+.fq-feed-row small { display: block; color: var(--fq-muted); font-size: 12px; margin-top: 2px; }
+/* Who to call today. */
+[class*="st-key-fq-call-row-"] { padding: 12px 0; border-top: 1px solid var(--fq-border); }
+.fq-call-who .name { font-size: 16px; font-weight: 800; color: var(--fq-ink); }
+.fq-call-who small, .fq-call-amount small { display: block; font-size: 13px; color: var(--fq-muted); margin-top: 4px; }
+.fq-call-amount { text-align: right; min-width: 120px; }
+.fq-call-amount b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-ink); }
+/* Plain tables drawn by the app (All items, recent counts). */
+.fq-table-wrap { overflow-x: auto; background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: var(--fq-radius-card); padding: 4px 14px; }
+.fq-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; color: var(--fq-ink); }
+.fq-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--fq-muted); padding: 10px 8px; border-bottom: 1px solid var(--fq-border); }
+.fq-table td { padding: 10px 8px; border-bottom: 1px solid var(--fq-border); vertical-align: middle; }
+.fq-table tr:last-child td { border-bottom: 0; }
+.fq-table .r { text-align: right; white-space: nowrap; }
+.fq-table td small { display: block; font-size: 12px; color: var(--fq-muted); }
+.fq-table .bad { color: var(--fq-danger); } .fq-table .warn { color: var(--fq-warning); } .fq-table .good { color: var(--fq-success); }
+.fq-item { display: flex; align-items: center; gap: 12px; }
+.fq-item b { display: block; font-weight: 700; }
+/* Orders by day. */
+.fq-day-head { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--fq-surface-2); border-radius: 10px;
+  font-size: 14px; font-weight: 700; color: var(--fq-muted); margin-top: 8px; }
+.fq-order-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-bottom: 1px solid var(--fq-border); }
+.fq-order-row .who { flex: 1 1 220px; min-width: 0; }
+.fq-order-row .who b { display: block; font-size: 15px; color: var(--fq-ink); }
+.fq-order-row .who small { display: block; font-size: 13px; color: var(--fq-muted); }
+.fq-order-row .amt { flex: 0 0 120px; text-align: right; font-size: 16px; font-weight: 800; color: var(--fq-ink); }
+.fq-order-row .fq-chip { margin-bottom: 0; }
+/* Team. */
+.st-key-fq-team-cards > [data-testid="stElementContainer"] { flex: 1 1 240px; min-width: 220px; }
+.fq-person { border-radius: var(--fq-radius-card); background: var(--fq-surface); border: 1px solid var(--fq-border); box-shadow: var(--fq-glow-subtle);
+  overflow: hidden; color: var(--fq-ink); }
+.fq-person .top { display: flex; justify-content: space-between; gap: 8px; padding: 16px 16px 0; }
+.fq-person .top .fq-chip { margin-bottom: 0; }
+.fq-person .who { display: flex; align-items: center; gap: 12px; padding: 12px 16px 16px; }
+.fq-person .who b { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.fq-person .month { display: flex; justify-content: space-between; padding: 12px 16px 6px; background: var(--fq-surface-2); border-top: 1px solid var(--fq-border);
+  font-size: 13px; font-weight: 700; color: var(--fq-muted); }
+.fq-person .bar { margin: 0 16px 16px; height: 8px; border-radius: 999px; background: var(--fq-border); overflow: hidden; }
+.fq-person .bar span { display: block; height: 100%; border-radius: 999px; background: var(--fq-strong); }
+.fq-person .month + .bar { margin-top: 0; }
+.fq-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--fq-info-soft); color: var(--fq-info-soft-ink);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+[class*="st-key-fq-att-row-"] { padding: 10px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-att-who { display: flex; align-items: center; gap: 12px; }
+.fq-att-who b { display: block; font-size: 16px; color: var(--fq-ink); }
+.fq-att-who small { display: block; font-size: 13px; color: var(--fq-muted); }
+.fq-att-day { font-size: 17px; font-weight: 800; color: var(--fq-ink); padding: 0 6px; }
+/* Add data. */
+.fq-group-label { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fq-muted) !important; }
+[class*="st-key-fq-source-"] { padding: 12px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-source { display: flex; align-items: center; gap: 14px; }
+.fq-source b { display: block; font-size: 16px; color: var(--fq-ink); }
+.fq-source small { display: block; font-size: 14px; color: var(--fq-muted); margin-top: 2px; }
+.fq-source-tile { flex: none; width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.fq-source-tile.info { background: var(--fq-info-soft); color: var(--fq-info-soft-ink); }
+.fq-source-tile.warning { background: var(--fq-warning-soft); color: var(--fq-warning-soft-ink); }
+.fq-source-tile.danger { background: var(--fq-danger-soft); color: var(--fq-danger-soft-ink); }
+.fq-source-tile.success { background: var(--fq-success-soft); color: var(--fq-success-soft-ink); }
+.fq-source-tile.neutral { background: var(--fq-neutral-soft); color: var(--fq-ink); }
+.fq-steps { display: flex; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.fq-steps li { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fq-muted); }
+.fq-steps li span { height: 6px; border-radius: 999px; background: var(--fq-border); }
+.fq-steps li.on { color: var(--fq-ink); }
+.fq-steps li.on span { background: var(--fq-strong); }
+.fq-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; border-radius: 18px; border: 2px dashed var(--fq-border-strong);
+  background: var(--fq-input-bg); text-align: center; color: var(--fq-ink); }
+.fq-drop small { color: var(--fq-muted); }
+[class*="st-key-fq-import-row-"] { padding: 8px 0; border-bottom: 1px solid var(--fq-border); }
+.fq-import b { display: block; font-size: 14px; color: var(--fq-ink); }
+.fq-import small { display: block; font-size: 12px; color: var(--fq-muted); }
+.fq-import-added { font-size: 14px; font-weight: 700; color: var(--fq-ink); white-space: nowrap; }
+.fq-empty-big { text-align: center; padding: 36px 16px 12px; }
+.fq-empty-big h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--fq-ink); margin: 0 0 10px; }
+.fq-empty-big p { max-width: 520px; margin: 0 auto; color: var(--fq-muted); line-height: 1.55; }
+@media (max-width: 640px) {
+  /* Phase 8.0 leftovers: Welcome's header on one line (Log in and Create account are in the hero just below), and
+     Home's period and theme switch side by side. */
+  .st-key-fq-night-header-welcome { flex-wrap: nowrap; padding: 10px 12px; }
+  .st-key-fq-night-header-welcome .st-key-fq_welcome_login_top, .st-key-fq-night-header-welcome .st-key-fq_welcome_create_top { display: none; }
+  .st-key-fq-night-header-welcome [data-testid="stButtonGroup"] button { padding: 0 8px; min-height: 34px; }
+  .st-key-fq-home-tools { flex-wrap: nowrap !important; width: 100% !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:first-child { flex: 1 1 auto; min-width: 0; width: auto !important; }
+  .st-key-fq-home-tools [data-testid="stSelectbox"] { width: 100% !important; min-width: 0; }
+  .st-key-fq-home-tools [data-testid="stDateInput"], .st-key-fq-home-tools [data-baseweb="select"] { min-width: 0; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:last-child { flex: none; }
+  .fq-call-amount { text-align: left; }
+  .fq-hero-figure { font-size: 30px; }
+}
+
+/* Phones: a bottom bar (Home, To do, Assistant, More); the bell moves into each page's heading. */
+.st-key-fq-bottom-bar { display: none; }
+@media (max-width: 767px) {
+  .st-key-fq-bell-head, .st-key-fq-bell-head-unread { display: block; }
+  .st-key-fq-bottom-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 999990; background: var(--fq-surface-solid);
+    border-top: 1px solid var(--fq-border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around;
+    box-shadow: var(--fq-glow-subtle); }
+  .st-key-fq-bottom-bar > div { flex: 1 1 0; min-width: 0; }
+  .st-key-fq-bottom-bar [data-testid="stPageLink"] a, .st-key-fq-bottom-more [data-testid="stPopover"] > div > button {
+    flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; background: transparent; justify-content: center; width: 100%; }
+  .st-key-fq-bottom-bar [data-testid="stPageLink"] a p, .st-key-fq-bottom-more button p { font-size: 12px; font-weight: 700; color: var(--fq-muted); }
+  [class*="st-key-fq-bottom-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-bottom-on-"] [data-testid="stPageLink"] a span {
+    color: var(--fq-ink) !important; font-weight: 800; }
+  [data-testid="stMain"] .block-container { padding-bottom: 96px; }
+  .st-key-fq-section-actions { margin-left: 0; }
+  .st-key-fq-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+"""
+
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
 # at the start of every page run. NATIVE_MODE holds the mode this session chose; `native_theme` puts that mode's token
 # values in the message (see _session_theme below), so tables match the page in either mode and meaning colours keep
@@ -513,7 +744,7 @@ def _language_rules(language: str) -> str:
 
 def stylesheet(appearance: str = DEFAULT_APPEARANCE, *, language: str = "en") -> str:
     """The whole stylesheet for an appearance ("light", "dark" or "system") and a language."""
-    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS))
+    return "\n".join((_variables(resolve(appearance)), _language_rules(language), _CSS, _PAGES_CSS, _SECTIONS_CSS))
 
 
 def native_mode() -> str | None:

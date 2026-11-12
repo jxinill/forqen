@@ -19,6 +19,7 @@ from ...design.components import badge, empty_state, page_header, plain_page, se
 from ...design.formatting import md, timestamp
 from ...state import flash, page_link, show_flash
 from .common import finance_eyebrow, EFFECT_SHORT, can_edit, demo_banner, filter_bar, money
+from ..shell import wants_create
 
 
 TABLE_ROWS = 1_000  # rows in the on-screen table; the totals and the download cover every matching record
@@ -130,7 +131,7 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
     types = [TransactionType.INCOME, TransactionType.EXPENSE, *(t for t in TransactionType
                                                                if t not in (TransactionType.INCOME, TransactionType.EXPENSE))]  # fmt: skip
     _, categories = services.finance.filter_options(ctx)
-    with st.expander(tr("finance.transactions.add_transaction"), icon=":material/add:"):
+    with st.expander(tr("finance.transactions.add_transaction"), icon=":material/add:", expanded=wants_create("expense")):
         with st.form("fin_add_txn", border=False):
             left, right = st.columns(2)
             when = left.date_input(tr("finance.transactions.date"), value=services.finance.today(), max_value=services.finance.today(), format="DD/MM/YYYY")
@@ -171,7 +172,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     txns = services.finance.transactions(ctx)
     if not txns:
         empty_state(tr("finance.transactions.no_transactions_yet"), tr("finance.transactions.add_a_transaction_above_or_import"), glyph="≡")
-        page_link("finance-import", tr("finance.transactions.import_records"), ":material/upload_file:")
+        page_link("add-data", tr("finance.transactions.import_records"), ":material/upload_file:")
         _import_history(services, ctx)
         return
 

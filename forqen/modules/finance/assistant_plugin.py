@@ -542,10 +542,10 @@ class FinanceTools:
         if pack is None:
             return ToolResult(tool, "CA pack", period.describe(), source, missing=(
                 f"The CA pack covers a month, a quarter or a financial year; {period.describe()} is none of these. Choose one "
-                "on the CA pack page.",), link=("finance-ca-pack", "Open the CA pack page", ()), **_dates(period))  # fmt: skip
+                "on the CA pack page.",), link=("money-ca", "Open the CA pack page", ()), **_dates(period))  # fmt: skip
         return ToolResult(tool, "CA pack", pack.label, source, "The workbook and PDF cover are prepared when you download them.",
                           (Fact("CA pack period", pack.label),),
-                          link=("finance-ca-pack", f"Open the CA pack for {pack.label}", (("kind", str(pack.kind)),
+                          link=("money-ca", f"Open the CA pack for {pack.label}", (("kind", str(pack.kind)),
                                                                                           ("start", pack.start.isoformat()))),
                           **_dates(period))  # fmt: skip
 

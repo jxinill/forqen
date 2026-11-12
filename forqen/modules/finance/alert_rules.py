@@ -49,7 +49,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
         title = (tr("finance.alert_rules.cash_may_run_out_by", first=first) if below_zero else tr("finance.alert_rules.cash_may_drop_below_your_safety", first=first))
         return [Alert("finance.cash_shortfall", "finance.cash_shortfall", "finance", Severity.URGENT if below_zero else Severity.IMPORTANT,
                       title, tr("finance.alert_rules.the_cash_forecast_s_lowest_point", closing_paise=rupees(low.closing_paise), day=low.day), tuple(figures),
-                      ("finance-forecast", tr("finance.alert_rules.open_the_cash_forecast")), "below_zero" if below_zero else "below_buffer",
+                      ("money-forecast", tr("finance.alert_rules.open_the_cash_forecast")), "below_zero" if below_zero else "below_buffer",
                       max(0, (result.safety_buffer_paise or 0) - low.closing_paise))]  # fmt: skip
 
     def overdue_customers(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -66,7 +66,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                              tr("finance.alert_rules.overdue_on_invoice_the_oldest_was", overdue_paise=rupees(row.overdue_paise), invoices=len(row.invoices), value='s' if len(row.invoices) != 1 else '', invoice_number=row.oldest.invoice_number, due_date=row.oldest.due_date),
                              ((tr("finance.alert_rules.overdue"), rupees(row.overdue_paise)), (tr("finance.alert_rules.oldest_invoice"), row.oldest.invoice_number),
                               (tr("finance.alert_rules.days_overdue"), str(oldest)), (tr("finance.alert_rules.threshold_crossed"), tr("finance.alert_rules.days_count", days=level))),
-                             ("finance-collections", tr("finance.alert_rules.open_collections")), f"{level}:{','.join(past)}", row.overdue_paise,
+                             ("payments", tr("finance.alert_rules.open_collections")), f"{level}:{','.join(past)}", row.overdue_paise,
                              parties=((row.customer_name, tr("finance.alert_rules.customer")),)))  # fmt: skip
         return out
 
@@ -75,7 +75,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       tr("finance.alert_rules.missed_the_promised_payment_date", customer_name=row.customer_name),
                       tr("finance.alert_rules.they_promised_to_pay_by_is", promised_date=row.promised_date, overdue_paise=rupees(row.overdue_paise)),
                       ((tr("finance.alert_rules.promised_by"), f"{row.promised_date:%d %b %Y}"), (tr("finance.alert_rules.still_overdue"), rupees(row.overdue_paise))),
-                      ("finance-collections", tr("finance.alert_rules.follow_up_in_collections")), row.promised_date.isoformat(), row.overdue_paise,
+                      ("payments", tr("finance.alert_rules.follow_up_in_collections")), row.promised_date.isoformat(), row.overdue_paise,
                       parties=((row.customer_name, tr("finance.alert_rules.customer")),))
                 for row in finance.collections(ctx) if row.promise_passed and row.promised_date]  # fmt: skip
 
@@ -89,7 +89,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       tr("finance.alert_rules.supplier_bill_overdue", late=len(late), value='s are' if len(late) != 1 else ' is'),
                       tr("finance.alert_rules.is_past_its_due_date_the", total=rupees(total), bill_number=oldest.bill.bill_number, supplier_name=oldest.bill.supplier_name, days_overdue=oldest.days_overdue),
                       ((tr("finance.alert_rules.overdue"), rupees(total)), (tr("finance.alert_rules.bills"), str(len(late))), (tr("finance.alert_rules.oldest"), tr("finance.alert_rules.days_count", days=oldest.days_overdue))),
-                      ("finance-bills", tr("finance.alert_rules.open_bills_to_pay")), ",".join(str(v.bill.id) for v in sorted(late, key=lambda v: v.bill.id)), total,
+                      ("payments-pay", tr("finance.alert_rules.open_bills_to_pay")), ",".join(str(v.bill.id) for v in sorted(late, key=lambda v: v.bill.id)), total,
                       parties=((oldest.bill.supplier_name, tr("finance.alert_rules.supplier")),))]  # fmt: skip
 
     def bills_due_soon(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -103,7 +103,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       tr("finance.alert_rules.supplier_bill_due_in_the_next", soon=len(soon), value='s' if len(soon) != 1 else '', t=t['days']),
                       tr("finance.alert_rules.falls_due_by_the_first_is", total=rupees(total), value=today + timedelta(days=t['days']), bill_number=first.bill.bill_number, supplier_name=first.bill.supplier_name, due_date=first.bill.due_date),
                       ((tr("finance.alert_rules.due"), rupees(total)), (tr("finance.alert_rules.bills"), str(len(soon))), (tr("finance.alert_rules.first_due"), f"{first.bill.due_date:%d %b %Y}")),
-                      ("finance-bills", tr("finance.alert_rules.open_bills_to_pay")), ",".join(str(v.bill.id) for v in sorted(soon, key=lambda v: v.bill.id)), total,
+                      ("payments-pay", tr("finance.alert_rules.open_bills_to_pay")), ",".join(str(v.bill.id) for v in sorted(soon, key=lambda v: v.bill.id)), total,
                       parties=((first.bill.supplier_name, tr("finance.alert_rules.supplier")),))]  # fmt: skip
 
     def link_suggestions(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -115,7 +115,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       tr("finance.alert_rules.payment_could_be_linked", found=len(found), value='s' if len(found) != 1 else ''),
                       tr("finance.alert_rules.transactions_name_one_of_your_invoices"),
                       ((tr("finance.alert_rules.to_invoices"), str(invoices)), (tr("finance.alert_rules.to_bills"), str(len(found) - invoices))),
-                      ("finance-invoices" if invoices else "finance-bills", tr("finance.alert_rules.review_the_suggestions")),
+                      ("payments-documents" if invoices else "payments-pay", tr("finance.alert_rules.review_the_suggestions")),
                       ",".join(sorted(s.key for s in found)), len(found))]  # fmt: skip
 
     def expense_spike(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -137,7 +137,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                                  tr("finance.alert_rules.so_far_in_against_an_average", now=rupees(now), month=month, average=rupees(average)),
                                  ((tr("finance.alert_rules.this_month_so_far"), rupees(now)), (tr("finance.alert_rules.average_of_the_3_months_before"), rupees(average)),
                                   (tr("finance.alert_rules.above_the_average_by"), rupees(now - average))),
-                                 ("finance-transactions", tr("finance.alert_rules.see_the_transactions")), f"{month:%Y-%m}", now))  # fmt: skip
+                                 ("money-bank", tr("finance.alert_rules.see_the_transactions")), f"{month:%Y-%m}", now))  # fmt: skip
         return out
 
     def unusual(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -149,7 +149,7 @@ def finance_alerts(finance, forecast) -> AlertManifest:
                       f"{a.transaction.description}. {a.reason}",
                       ((tr("finance.alert_rules.amount"), rupees(a.transaction.amount_paise)), (tr("finance.alert_rules.date"), f"{a.transaction.date:%d %b %Y}"),
                        (tr("finance.alert_rules.category"), a.transaction.category)),
-                      ("finance-insights", tr("finance.alert_rules.open_financial_insights")), a.rule, a.transaction.amount_paise,
+                      ("money-insights", tr("finance.alert_rules.open_financial_insights")), a.rule, a.transaction.amount_paise,
                       parties=((a.transaction.counterparty, tr("finance.alert_rules.party")),) if a.transaction.counterparty.strip() else ())
                 for a in find_unusual_transactions(recent) if a.transaction.date >= since]  # fmt: skip
 

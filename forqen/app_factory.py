@@ -10,6 +10,8 @@ from pathlib import Path
 from forqen.ai.providers import AIProvider
 from forqen.ai.resilience import create_resilient_provider
 from forqen.ai.secrets import SecretFilter
+from forqen.services.background import BackgroundRemover
+from forqen.services.product_photos import ProductPhotoService
 from forqen.assistant.core import Assistant
 from forqen.assistant.plugins import build_registry
 from forqen.services.question_log import QuestionLogService
@@ -79,6 +81,7 @@ class AppServices:
     tally: TallyImportService
     alerts: AlertCenter
     google: GoogleSignIn | None = None  # Sign in with Google, only when it is configured in .env
+    photos: ProductPhotoService | None = None  # product photos, with background removal on this computer when installed
 
 
 def configure_logging(level: str, secrets: tuple[str | None, ...] = ()) -> None:
@@ -115,6 +118,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
         auth=create_auth_provider(settings, db),
         accounts=(accounts := AccountService(db, settings)),
         google=build_google_sign_in(settings.google, accounts),  # None unless configured
+        photos=ProductPhotoService(BackgroundRemover(settings.background_model)),
         access=AccessControl(db),
         businesses=BusinessService(db),
         finance=(finance := FinanceService()),

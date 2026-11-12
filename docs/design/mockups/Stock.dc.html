@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Products and stock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+td,th{padding:12px 10px;text-align:left;border-bottom:1px solid #EFE5D3;vertical-align:middle}
+th{font-size:13px;font-weight:600;color:#56607A}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; min-height: 1100px; box-sizing: border-box; background-color: #F4EDE0; color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6DAC6; font-size: 13px; color: #56607A">Demo Traders<br><span style="color: #14213D; font-weight: 600">Asha Rao · Owner</span></div>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h1 style="margin: 0; font-size: clamp(32px, 3.6vw, 46px); line-height: 1.05; font-weight: 800; letter-spacing: -0.035em">Products and stock<br><span style="color: #56607A">{{sub}}</span></h1>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="2">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid {{a.border}}; background: {{a.bg}}; color: #14213D; font-size: 14px; font-weight: 800; box-shadow: {{a.shadow}}">{{a.label}}</a>
+</sc-for>
+</div>
+</div>
+
+<div role="tablist" aria-label="Products and stock sections" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font-family: inherit; font-size: 14px; font-weight: 700">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isItems}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{summary}}" as="m" hint-placeholder-count="4">
+<button onClick="{{m.pick}}" style="text-align: left; padding: 18px; border-radius: 20px; background: #FFFBF4; border: 1px solid {{m.border}}; box-shadow: 0 10px 30px rgba(20,33,61,0.08); color: #14213D; font-family: inherit">
+<span style="display: block; font-size: 14px; font-weight: 600; color: #56607A">{{m.label}}</span>
+<span style="display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.035em; margin-top: 6px; color: {{m.color}}">{{m.value}}</span>
+<span style="display: block; font-size: 13px; color: #56607A; margin-top: 2px">{{m.note}}</span>
+</button>
+</sc-for>
+</div>
+
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #14213D">Select all</label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{statusFilters}}" as="f" hint-placeholder-count="5">
+<button onClick="{{f.pick}}" style="min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-family: inherit; font-size: 13px; font-weight: 700">{{f.label}}</button>
+</sc-for>
+</div>
+<span style="flex: 1"></span>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #56607A">Category<select style="min-height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 10px; font-family: inherit; font-size: 14px; font-weight: 700; color: #14213D"><option>All</option><option>Wires and cables</option><option>Lighting</option><option>Switchgear</option></select></label>
+<label style="display: flex; flex: 0 1 220px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search items</span><input placeholder="Search" style="flex: 1; min-width: 0; height: 42px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #14213D"></label>
+</div>
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th style="width: 32px"></th><th>Item</th><th style="text-align: right">Price</th><th style="text-align: right">On hand</th><th>Last counted</th><th style="text-align: right">Days left</th><th style="text-align: right">Value at cost</th><th>Status</th><th></th></tr></thead>
+<tbody>
+<sc-for list="{{items}}" as="p" hint-placeholder-count="6">
+<tr>
+<td><input type="checkbox" aria-label="Select {{p.name}}" style="width: 20px; height: 20px; accent-color: #14213D"></td>
+<td><span style="display: flex; align-items: center; gap: 12px"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: {{p.tile}}; display: flex; align-items: center; justify-content: center; font-weight: 800">{{p.initial}}</span><span><span style="display: block; font-weight: 700">{{p.name}}</span><span style="display: block; font-size: 13px; color: #56607A">{{p.sku}} · {{p.kind}}</span></span></span></td>
+<td style="text-align: right; font-weight: 700">{{p.price}}</td>
+<td style="text-align: right"><span style="display: block; font-weight: 800">{{p.onHand}}</span><span style="display: block; font-size: 12px; color: #56607A">{{p.reorder}}</span></td>
+<td style="color: #56607A; white-space: nowrap">{{p.counted}}</td>
+<td style="text-align: right; color: {{p.daysColor}}; font-weight: 700; white-space: nowrap">{{p.days}}</td>
+<td style="text-align: right; font-weight: 700; white-space: nowrap">{{p.value}}</td>
+<td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{p.sBg}}; color: {{p.sFg}}; white-space: nowrap">{{p.status}}</span></td>
+<td style="text-align: right"><button aria-label="More actions for {{p.name}}" style="width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: #14213D; font-size: 20px; font-weight: 800">⋯</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding-top: 12px; font-size: 13px; color: #56607A">On hand is expected stock: last count, plus purchases, minus sales and adjustments since. Days left is an estimate from the last 30 days of sales. Items and figures in the list are illustrative; the totals above come from the trader sample.</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isPurchases}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Date</th><th>Supplier</th><th>Bill</th><th>Items</th><th>Paid</th><th style="text-align: right">Total</th></tr></thead>
+<tbody>
+<sc-for list="{{purchases}}" as="x" hint-placeholder-count="5">
+<tr><td style="color: #56607A; white-space: nowrap">{{x.date}}</td><td style="font-weight: 700">{{x.supplier}}</td><td style="color: #56607A">{{x.bill}}</td><td>{{x.items}}</td><td><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{x.pBg}}; color: {{x.pFg}}">{{x.paid}}</span></td><td style="text-align: right; font-weight: 800; white-space: nowrap">{{x.total}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding-top: 12px; font-size: 13px; color: #56607A">Purchases on credit also appear in Payments, To pay. Examples shown are illustrative.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isCounts}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 10px 30px rgba(20,33,61,0.08); display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 18px; font-weight: 800">Quick count</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Item<select style="min-height: 48px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 12px; font-family: inherit; font-size: 15px; color: #14213D"><option>Copper wire 1.5 sq mm</option><option>MCB 32A double pole</option></select></label>
+<div style="font-size: 14px; color: #56607A">ForQen expects <strong style="color: #14213D">42 coils</strong>.</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Counted<input inputmode="decimal" placeholder="How many did you count?" style="min-height: 48px; border-radius: 14px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 16px; color: #14213D"></label>
+<button style="min-height: 50px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-family: inherit; font-size: 16px; font-weight: 800">Save count</button>
+<a href="#" style="font-size: 14px; font-weight: 700; color: #14213D">Record damage, return or correction</a>
+</section>
+<section style="flex: 2 1 480px; min-width: 0; box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="font-size: 18px; font-weight: 800; padding: 16px 0 4px">Recent counts and adjustments</div>
+<table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Date</th><th>Item</th><th>What</th><th style="text-align: right">Change</th><th>By</th></tr></thead>
+<tbody>
+<sc-for list="{{counts}}" as="c" hint-placeholder-count="5">
+<tr><td style="color: #56607A; white-space: nowrap">{{c.date}}</td><td style="font-weight: 700">{{c.item}}</td><td>{{c.what}}</td><td style="text-align: right; font-weight: 800; color: {{c.color}}">{{c.change}}</td><td style="color: #56607A">{{c.by}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isPrices}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 6px 20px 16px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow-x: auto">
+<div style="font-size: 18px; font-weight: 800; padding: 16px 0 4px">Recent price rises</div>
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px">
+<thead><tr><th>Item</th><th>Supplier</th><th style="text-align: right">Before</th><th style="text-align: right">Now</th><th style="text-align: right">Rise</th><th>Your margin if price stays</th></tr></thead>
+<tbody>
+<sc-for list="{{rises}}" as="r" hint-placeholder-count="4">
+<tr><td style="font-weight: 700">{{r.item}}</td><td style="color: #56607A">{{r.supplier}}</td><td style="text-align: right">{{r.before}}</td><td style="text-align: right; font-weight: 700">{{r.now}}</td><td style="text-align: right; font-weight: 800; color: #C42B1C">{{r.rise}}</td><td>{{r.margin}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<div style="padding-top: 12px; font-size: 13px; color: #56607A">The rise percentages come from the trader sample. Costs and margins shown are illustrative.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isExpiry}}" hint-placeholder-val="{{false}}">
+<section style="box-sizing: border-box; padding: 48px 24px; border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="font-size: 28px; font-weight: 800; letter-spacing: -0.03em">None of your items track expiry.</div>
+<div style="max-width: 520px; font-size: 15px; line-height: 1.55; color: #56607A">That's normal for electrical goods. If you sell food, medicine or anything with a use by date, turn on expiry for those items and ForQen will warn you before stock goes bad.</div>
+<a href="#" style="margin-top: 8px; min-height: 46px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 14px; border: 1px solid #14213D; color: #14213D; font-size: 15px; font-weight: 700">Choose items to track</a>
+</section>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, filter: 'All' }; }
+  renderVals() {
+    var self = this;
+    var navLabels = ['Home', 'Assistant', 'To do', 'Money', 'Payments', 'Sales', 'Products and stock', 'Team', 'Add data', 'Settings'];
+    var nav = navLabels.map(function (n, i) { var on = i === 6; return { label: n, current: on ? 'page' : 'false', weight: on ? 800 : 600, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D' }; });
+    var t = this.state.tab;
+    var names = ['All items', 'Purchases', 'Counts and adjustments', 'Supplier prices', 'Expiry'];
+    var subs = ['₹3,93,070 of stock on your shelves.', 'What you bought, and from whom.', 'Keep your numbers matching the shelf.', 'Who raised prices, and what it costs you.', 'Stock with a use by date.'];
+    var tabs = names.map(function (n, i) { var on = i === t; return { label: n, on: on, bg: on ? '#14213D' : '#FFFBF4', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ tab: i }); } }; });
+    var P = { bg: '#FFB070', border: '#FFB070', shadow: '0 8px 24px rgba(255,140,90,0.40)' };
+    var G = { bg: '#FFFBF4', border: '#E6DAC6', shadow: 'none' };
+    var actionSets = [[['Count stock', G], ['New item', P]], [['Add from photo', G], ['New purchase', P]], [['Import counts', G], ['Record adjustment', P]], [], []];
+    var actions = actionSets[t].map(function (a) { return Object.assign({ label: a[0] }, a[1]); });
+    var st = function (s) { var m = { 'In stock': ['#E3F1E8', '#1E7A46'], 'Low': ['#FBE9E6', '#C42B1C'], 'Not selling': ['#F6ECD9', '#8A5A00'], 'Not counted yet': ['#F4EDE0', '#56607A'], 'Cost unknown': ['#F4EDE0', '#56607A'] }[s]; return { status: s, sBg: m[0], sFg: m[1] }; };
+    var all = [
+      Object.assign({ initial: 'Cu', tile: '#F6ECD9', name: 'Copper wire 2.5 sq mm', sku: 'WIR-25', kind: 'Sold', price: '₹2,180', onHand: '64 coils', reorder: 'Reorder at 30', counted: '1 Nov · 66', days: '19 days', daysColor: '#14213D', value: '₹1,18,016' }, st('In stock')),
+      Object.assign({ initial: 'Cu', tile: '#F6ECD9', name: 'Copper wire 1.5 sq mm', sku: 'WIR-15', kind: 'Sold', price: '₹1,420', onHand: '42 coils', reorder: 'Reorder at 50', counted: '1 Nov · 45', days: '6 days', daysColor: '#C42B1C', value: '₹48,678' }, st('Low')),
+      Object.assign({ initial: 'LP', tile: '#E6ECF8', name: 'LED panel 18W', sku: 'LED-18', kind: 'Sold', price: '₹450', onHand: '210 pieces', reorder: 'Reorder at 100', counted: '1 Nov · 214', days: '28 days', daysColor: '#14213D', value: '₹77,070' }, st('In stock')),
+      Object.assign({ initial: 'MC', tile: '#E3F1E8', name: 'MCB 32A double pole', sku: 'MCB-32D', kind: 'Sold', price: '₹640', onHand: '18 pieces', reorder: 'Reorder at 40', counted: '1 Nov · 20', days: '9 days', daysColor: '#8A5A00', value: '₹9,792' }, st('Low')),
+      Object.assign({ initial: 'CF', tile: '#FBE9E6', name: 'Ceiling fan 1200 mm', sku: 'FAN-12', kind: 'Sold', price: '₹2,650', onHand: '14 pieces', reorder: 'No reorder level', counted: '1 Aug · 14', days: 'No recent sales', daysColor: '#56607A', value: '₹29,820' }, st('Not selling')),
+      Object.assign({ initial: 'PV', tile: '#F4EDE0', name: 'PVC conduit 25 mm', sku: 'PVC-25', kind: 'Sold', price: '₹96', onHand: '1,150 lengths', reorder: 'Reorder at 600', counted: 'Not counted yet', days: '41 days', daysColor: '#14213D', value: '₹82,800' }, st('Not counted yet'))
+    ];
+    var f = this.state.filter;
+    var shown = f === 'All' ? all : all.filter(function (x) { return x.status === f; });
+    var filt = ['All', 'Low', 'Not selling', 'Not counted yet'].map(function (l) { var on = l === f; return { label: l, bg: on ? '#14213D' : 'transparent', fg: on ? '#F4EDE0' : '#14213D', border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ filter: l }); } }; });
+    var pick = function (l) { return function () { self.setState({ filter: l }); }; };
+    return {
+      nav: nav, tabs: tabs, sub: subs[t], actions: actions,
+      isItems: t === 0, isPurchases: t === 1, isCounts: t === 2, isPrices: t === 3, isExpiry: t === 4,
+      summary: [
+        { label: 'Stock value', value: '₹3,93,070', note: 'At average cost, before GST', color: '#14213D', border: '#E6DAC6', pick: pick('All') },
+        { label: 'Running low', value: '5 items', note: 'At or below your reorder level', color: '#C42B1C', border: '#E6DAC6', pick: pick('Low') },
+        { label: 'Not selling', value: '₹29,820', note: 'No sales in 60 days', color: '#8A5A00', border: '#E6DAC6', pick: pick('Not selling') },
+        { label: 'Not counted yet', value: '1 item', note: 'Count it to trust the number', color: '#14213D', border: '#E6DAC6', pick: pick('Not counted yet') }
+      ],
+      statusFilters: filt, items: shown,
+      purchases: [
+        { date: '6 Nov', supplier: 'Kabel Wires', bill: 'KW/2290', items: 'Copper wire 2.5 sq mm × 70 coils', paid: 'On credit', pBg: '#F6ECD9', pFg: '#8A5A00', total: '₹1,53,887' },
+        { date: '3 Nov', supplier: 'Lumen Lighting', bill: 'LL-0901', items: 'LED panel 18W × 120', paid: 'Paid by bank', pBg: '#E3F1E8', pFg: '#1E7A46', total: '₹38,640' },
+        { date: '1 Nov', supplier: 'Patel Pipes', bill: 'PP/81', items: 'PVC conduit 25 mm × 400', paid: 'Paid in cash', pBg: '#E3F1E8', pFg: '#1E7A46', total: '₹28,800' },
+        { date: '25 Oct', supplier: 'Lumen Lighting', bill: 'LL-0884', items: 'LED panel 18W × 300', paid: 'On credit', pBg: '#F6ECD9', pFg: '#8A5A00', total: '₹1,31,387' }
+      ],
+      counts: [
+        { date: '1 Nov', item: 'Copper wire 2.5 sq mm', what: 'Count: 66, expected 67', change: '−1 coil', color: '#C42B1C', by: 'Ramesh' },
+        { date: '1 Nov', item: 'LED panel 18W', what: 'Count: 214, expected 214', change: 'Matches', color: '#1E7A46', by: 'Ramesh' },
+        { date: '28 Oct', item: 'Ceiling fan 1200 mm', what: 'Damaged in transit', change: '−2 pieces', color: '#C42B1C', by: 'Asha' },
+        { date: '20 Oct', item: 'MCB 32A double pole', what: 'Returned to supplier', change: '−5 pieces', color: '#C42B1C', by: 'Asha' }
+      ],
+      rises: [
+        { item: 'Copper wire 2.5 sq mm', supplier: 'Kabel Wires', before: '₹1,690', now: '₹1,844', rise: '+9.1%', margin: '22% → 15%' },
+        { item: 'LED panel 18W', supplier: 'Lumen Lighting', before: '₹340', now: '₹367', rise: '+7.8%', margin: '24% → 18%' },
+        { item: 'Copper wire 1.5 sq mm', supplier: 'Kabel Wires', before: '₹1,080', now: '₹1,159', rise: '+7.3%', margin: '24% → 18%' },
+        { item: 'PVC conduit 25 mm', supplier: 'Patel Pipes', before: '₹68', now: '₹72', rise: '+5.9%', margin: '29% → 25%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

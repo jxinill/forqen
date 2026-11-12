@@ -67,7 +67,8 @@ def _add_form(services: AppServices, ctx: BusinessContext) -> None:
                 st.rerun()
 
 
-def render(services: AppServices, ctx: BusinessContext | None) -> None:
+def render(services: AppServices, ctx: BusinessContext | None, *, period=None) -> None:
+    """Orders; `period` (start, end) comes from Sales' own date range picker when shown in the section."""
     plain_page()  # a table heavy page: calm, plain background
     page_header(tr("sales.orders.orders"), tr("sales.orders.every_order_with_its_items_figures"), eyebrow=sales_eyebrow(ctx))
     if ctx is None:
@@ -83,7 +84,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
 
     c1, c2, c3, c4 = st.columns([2, 2, 1.4, 2], gap="small")
     with c1:
-        start, end = date_range(services.sales.date_bounds(ctx), key="sales_orders_dates")
+        start, end = period if period is not None else date_range(services.sales.date_bounds(ctx), key="sales_orders_dates")
     channels = c2.multiselect(tr("sales.orders.channel"), list(Channel), format_func=lambda c: str(c.label), placeholder=tr("sales.orders.all_channels"),
                               key="sales_orders_channels")  # fmt: skip
     status = c3.selectbox(tr("sales.orders.status"), [tr("sales.orders.all"), *OrderStatus], format_func=lambda s: str(s if s == tr("sales.orders.all") else s.label), key="sales_orders_status")

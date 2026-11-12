@@ -36,7 +36,7 @@ def inventory_alerts(inventory) -> AlertManifest:
                       tr("inventory.alert_rules.is_at_or_below_its_reorder", name=s.product.name),
                       tr("inventory.alert_rules.expected_stock_reorder_level", expected=_qty(s.expected), reorder_level=_qty(s.product.reorder_level), label=s.product.unit.label),
                       ((tr("inventory.alert_rules.expected_stock", label=s.product.unit.label), _qty(s.expected)), (tr("inventory.alert_rules.reorder_level", label=s.product.unit.label), _qty(s.product.reorder_level))),
-                      ("inventory-stock", tr("inventory.alert_rules.open_the_stock_list")), "low", 0)
+                      ("stock", tr("inventory.alert_rules.open_the_stock_list")), "low", 0)
                 for s in inventory.overview(ctx).stocks if s.product.reorder_level is not None and s.low]  # fmt: skip
 
     def running_out(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -49,7 +49,7 @@ def inventory_alerts(inventory) -> AlertManifest:
                              tr("inventory.alert_rules.about_days_of_stock_left_estimate", name=s.product.name, days=_qty(days)),
                              tr("inventory.alert_rules.estimate_expected_stock_at_the_last", expected=_qty(s.expected), label=s.product.unit.label),
                              ((tr("inventory.alert_rules.expected_stock", label=s.product.unit.label), _qty(s.expected)), (tr("inventory.alert_rules.days_left_estimate"), _qty(days))),
-                             ("inventory-stock", tr("inventory.alert_rules.open_the_stock_list")), "short", 0))  # fmt: skip
+                             ("stock", tr("inventory.alert_rules.open_the_stock_list")), "short", 0))  # fmt: skip
         return out
 
     def price_up(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -70,7 +70,7 @@ def inventory_alerts(inventory) -> AlertManifest:
                 detail += f" {MARGIN_ASSUMPTION}"
             out.append(Alert(f"inventory.price_up:{r.product_id}", "inventory.price_up", "inventory", Severity.IMPORTANT,
                              tr("inventory.alert_rules.price_up", product_name=r.product_name, supplier=r.supplier, rise_percent=format_percent(r.rise_percent)), detail, tuple(figures),
-                             ("inventory-prices", tr("inventory.alert_rules.open_supplier_prices")), f"{r.supplier}:{r.risen_on.isoformat()}", r.new_cost_paise,
+                             ("stock-prices", tr("inventory.alert_rules.open_supplier_prices")), f"{r.supplier}:{r.risen_on.isoformat()}", r.new_cost_paise,
                              parties=((r.supplier, tr("inventory.alert_rules.supplier")),)))  # fmt: skip
         return out
 
@@ -88,7 +88,7 @@ def inventory_alerts(inventory) -> AlertManifest:
                              ((tr("inventory.alert_rules.value_at_cost"), _rupees(value)), (tr("inventory.alert_rules.quantity", unit=p.unit), _qty(quantity)),
                               (tr("inventory.alert_rules.batches"), ", ".join(b.label for b in p.expired)),
                               (tr("inventory.alert_rules.expired_on"), f"{p.expired[0].expiry_date:%d %b %Y}")),
-                             ("inventory-expiry", tr("inventory.alert_rules.open_expiry")), ",".join(sorted(b.label for b in p.expired)), value))  # fmt: skip
+                             ("stock-expiry", tr("inventory.alert_rules.open_expiry")), ",".join(sorted(b.label for b in p.expired)), value))  # fmt: skip
         return out
 
     def expiring(ctx: BusinessContext, t: Mapping[str, int]) -> list[Alert]:
@@ -104,7 +104,7 @@ def inventory_alerts(inventory) -> AlertManifest:
                              tr("inventory.alert_rules.expiring_within_days", quantity=quantity_noun(_qty(quantity), p.unit), window_days=p.window_days, ESTIMATE_LABEL=ESTIMATE_LABEL),
                              ((tr("inventory.alert_rules.value_at_cost"), _rupees(value)), (tr("inventory.alert_rules.quantity", unit=p.unit), _qty(quantity)),
                               (tr("inventory.alert_rules.batches"), ", ".join(b.label for b in p.expiring)), (tr("inventory.alert_rules.first_expiry"), f"{first.expiry_date:%d %b %Y}")),
-                             ("inventory-expiry", tr("inventory.alert_rules.open_expiry")), ",".join(sorted(b.label for b in p.expiring)), value))  # fmt: skip
+                             ("stock-expiry", tr("inventory.alert_rules.open_expiry")), ",".join(sorted(b.label for b in p.expiring)), value))  # fmt: skip
         return out
 
     view = Permission.INVENTORY_VIEW
