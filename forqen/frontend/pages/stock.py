@@ -76,17 +76,18 @@ def items(services: AppServices, ctx: BusinessContext | None) -> None:
     demo_banner(services, ctx, key="inventory_stock")
     overview = services.inventory.overview(ctx)
     summary = overview.summary
-    with money_view((summary.stock_value_paise, summary.dead_stock_value_paise)):
-        kpi_row([
-            kpi(tr("stock.stock_value"), money(summary.stock_value_paise) if summary.tracked_products else "—", tr("stock.at_average_cost"), strong=True),
-            kpi(tr("stock.running_low"), tr("stock.n_items", count=summary.low_stock_products), tr("stock.at_or_below_reorder"),
-                "bad" if summary.low_stock_products else ""),
-            kpi(tr("stock.not_selling"), money(summary.dead_stock_value_paise) if summary.dead_stock_products else "—",
-                tr("stock.no_sales_in", days=overview.slow_moving_days), "warn" if summary.dead_stock_products else ""),
-            kpi(tr("stock.not_counted"), tr("stock.n_items", count=summary.not_counted_products), tr("stock.count_to_trust")),
-        ], "fq-figures-stock")  # fmt: skip
-    stocks = {s.product.id: s for s in overview.stocks}
     products = services.inventory.products(ctx)
+    if products:  # no products yet: the empty state below instead of four figures of "—"
+        with money_view((summary.stock_value_paise, summary.dead_stock_value_paise)):
+            kpi_row([
+                kpi(tr("stock.stock_value"), money(summary.stock_value_paise) if summary.tracked_products else "—", tr("stock.at_average_cost"), strong=True),
+                kpi(tr("stock.running_low"), tr("stock.n_items", count=summary.low_stock_products), tr("stock.at_or_below_reorder"),
+                    "bad" if summary.low_stock_products else ""),
+                kpi(tr("stock.not_selling"), money(summary.dead_stock_value_paise) if summary.dead_stock_products else "—",
+                    tr("stock.no_sales_in", days=overview.slow_moving_days), "warn" if summary.dead_stock_products else ""),
+                kpi(tr("stock.not_counted"), tr("stock.n_items", count=summary.not_counted_products), tr("stock.count_to_trust")),
+            ], "fq-figures-stock")  # fmt: skip
+    stocks = {s.product.id: s for s in overview.stocks}
     if not products:
         empty_inventory(services, ctx, key="inventory_stock", title=tr("inventory.stock_list.no_products_track_stock_yet"))
         return

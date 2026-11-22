@@ -77,7 +77,7 @@ def modules(tmp_path_factory):
     from forqen.config import Environment, Settings
 
     app = build_services(Settings(env=Environment.TEST, database_path=tmp_path_factory.mktemp("lang") / "l.db", demo_mode=False))
-    return app.assistant.registry.modules()
+    return app.assistant.registry.modules(templates_only_too=True)  # template-only modules answer rows too
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

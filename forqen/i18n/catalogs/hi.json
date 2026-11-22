@@ -2823,6 +2823,74 @@
 "status": "to review",
 "text": "समझ गया"
 },
+"assistant.help.calculation": {
+"status": "to review",
+"text": "ऐप की तय गाइड; कोई व्यापार रिकॉर्ड इस्तेमाल नहीं होता।"
+},
+"assistant.help.can_ask": {
+"status": "to review",
+"text": "असिस्टेंट: सीधे शब्दों में पूछें; हर जवाब आपके अपने रिकॉर्ड से आता है।"
+},
+"assistant.help.can_intro": {
+"status": "to review",
+"text": "ForQen आपकी दुकान के रिकॉर्ड एक जगह रखता है और उनके बारे में सवालों के जवाब देता है:"
+},
+"assistant.help.can_money": {
+"status": "to review",
+"text": "पैसा: आने-जाने वाला पैसा, मुनाफ़ा, और आने वाले हफ़्तों की नकदी।"
+},
+"assistant.help.can_outro": {
+"status": "to review",
+"text": "शुरुआत बैंक स्टेटमेंट या अपनी बिक्री इम्पोर्ट करके करें, या डेटा के साथ देखने के लिए एक सैंपल व्यापार खोलें।"
+},
+"assistant.help.can_owed": {
+"status": "to review",
+"text": "भुगतान: किसे आपको पैसे देने हैं और आपके बकाया बिल, रिमाइंडर के साथ।"
+},
+"assistant.help.can_sales": {
+"status": "to review",
+"text": "बिक्री: क्या सबसे ज़्यादा बिकता है और किन ग्राहकों ने खरीदना बंद किया।"
+},
+"assistant.help.can_stock": {
+"status": "to review",
+"text": "प्रोडक्ट और स्टॉक: क्या कम हो रहा है और क्या नहीं बिक रहा।"
+},
+"assistant.help.can_team": {
+"status": "to review",
+"text": "टीम: स्टाफ़, हाज़िरी, पेरोल, काम और रिमाइंडर।"
+},
+"assistant.help.import_intro": {
+"status": "to review",
+"text": "अपना बैंक स्टेटमेंट इम्पोर्ट करने के लिए:"
+},
+"assistant.help.import_outro": {
+"status": "to review",
+"text": "आप कभी भी इसी पेज से और स्टेटमेंट जोड़ सकते हैं।"
+},
+"assistant.help.import_step_check": {
+"status": "to review",
+"text": "ForQen ने जो लेन-देन पढ़े, उन्हें जाँच लें।"
+},
+"assistant.help.import_step_open": {
+"status": "to review",
+"text": "साइडबार में डेटा जोड़ें खोलें।"
+},
+"assistant.help.import_step_save": {
+"status": "to review",
+"text": "इम्पोर्ट की पुष्टि करें। होम, पैसा और असिस्टेंट तुरंत इन रिकॉर्ड का इस्तेमाल करते हैं।"
+},
+"assistant.help.import_step_upload": {
+"status": "to review",
+"text": "बैंक से मिला स्टेटमेंट PDF के रूप में, या आमदनी और खर्च की CSV या Excel फ़ाइल अपलोड करें।"
+},
+"assistant.help.source": {
+"status": "to review",
+"text": "ForQen गाइड"
+},
+"assistant.help.title": {
+"status": "to review",
+"text": "ForQen कैसे इस्तेमाल करें"
+},
 "assistant.helpful": {
 "status": "to review",
 "text": "काम का"
@@ -12823,6 +12891,14 @@
 "status": "to review",
 "text": "नमस्ते, {name}"
 },
+"home.help_can_do_question": {
+"status": "to review",
+"text": "ForQen मेरी दुकान के लिए क्या कर सकता है?"
+},
+"home.help_import_question": {
+"status": "to review",
+"text": "मैं अपना बैंक स्टेटमेंट कैसे इम्पोर्ट करूँ?"
+},
 "home.hide_this_list_for_everyone_in": {
 "status": "to review",
 "text": "इस बिज़नेस में सबके लिए यह सूची छिपाएं।"
@@ -12931,6 +13007,10 @@
 "status": "to review",
 "text": "नेट प्रॉफ़िट"
 },
+"home.new_follow_up": {
+"status": "to review",
+"text": "चलिए {business} सेट करें।"
+},
 "home.no_business_yet": {
 "status": "to review",
 "text": "अभी कोई बिज़नेस नहीं"
@@ -13018,6 +13098,50 @@
 "home.period": {
 "status": "to review",
 "text": "अवधि"
+},
+"home.preview_money": {
+"status": "to review",
+"text": "आने और जाने वाला पैसा"
+},
+"home.preview_money_button": {
+"status": "to review",
+"text": "बैंक स्टेटमेंट इम्पोर्ट करें"
+},
+"home.preview_money_hint": {
+"status": "to review",
+"text": "आमदनी, खर्च, मुनाफ़ा और आने वाले हफ़्तों में आपके पास रहने वाली नकदी।"
+},
+"home.preview_owed": {
+"status": "to review",
+"text": "किसे आपको पैसे देने हैं"
+},
+"home.preview_owed_button": {
+"status": "to review",
+"text": "इनवॉइस बनाएँ"
+},
+"home.preview_owed_hint": {
+"status": "to review",
+"text": "ग्राहक के हिसाब से बकाया इनवॉइस, और क्या देर से है।"
+},
+"home.preview_stock": {
+"status": "to review",
+"text": "क्या कम हो रहा है"
+},
+"home.preview_stock_button": {
+"status": "to review",
+"text": "प्रोडक्ट और स्टॉक जोड़ें"
+},
+"home.preview_stock_hint": {
+"status": "to review",
+"text": "रीऑर्डर स्तर से नीचे के प्रोडक्ट, और जो स्टॉक बिक नहीं रहा।"
+},
+"home.preview_sub": {
+"status": "to review",
+"text": "रिकॉर्ड आते ही हर कार्ड अपने आप भर जाता है।"
+},
+"home.preview_title": {
+"status": "to review",
+"text": "यहाँ आपको क्या दिखेगा"
 },
 "home.reminder": {
 "status": "to review",
@@ -16199,6 +16323,10 @@
 "status": "to review",
 "text": "लॉग इन"
 },
+"main.account_menu": {
+"status": "to review",
+"text": "आपका अकाउंट"
+},
 "main.business": {
 "status": "to review",
 "text": "बिज़नेस"
@@ -16223,6 +16351,10 @@
 "status": "to review",
 "text": "डेमो मोड, सुरक्षित नहीं, सिर्फ़ नकली डेटा"
 },
+"main.fold_sidebar": {
+"status": "to review",
+"text": "साइडबार छोटा करें"
+},
 "main.forqen": {
 "status": "to review",
 "text": "ForQen"
@@ -16246,6 +16378,10 @@
 "main.no_demo_users_exist_set_forqen": {
 "status": "to review",
 "text": "कोई डेमो यूज़र नहीं है। .env में FORQEN_SEED_DEMO_DATA=true करें, data/forqen.db हटाएं और रीस्टार्ट करें।"
+},
+"main.open_sidebar": {
+"status": "to review",
+"text": "साइडबार खोलें"
 },
 "main.set_up_your_business": {
 "status": "to review",
@@ -17230,6 +17366,22 @@
 "payments.due_this_week": {
 "status": "to review",
 "text": "इस हफ़्ते देना है"
+},
+"payments.empty_collect_body": {
+"status": "to review",
+"text": "इनवॉइस बनाएँ या अपनी बिक्री इम्पोर्ट करें: किसे पैसे देने हैं, क्या देर से है और पहले किसे फ़ोन करें, यहाँ दिखेगा।"
+},
+"payments.empty_collect_title": {
+"status": "to review",
+"text": "अभी कोई इनवॉइस नहीं"
+},
+"payments.empty_import": {
+"status": "to review",
+"text": "अपनी बिक्री इम्पोर्ट करें"
+},
+"payments.empty_make_invoice": {
+"status": "to review",
+"text": "इनवॉइस बनाएँ"
 },
 "payments.follow_ups_and_history": {
 "status": "to review",
@@ -21110,6 +21262,10 @@
 "tool.finance.get_revenue_breakdown": {
 "status": "to review",
 "text": "कमाई का बंटवारा"
+},
+"tool.help.app_guide": {
+"status": "to review",
+"text": "ForQen कैसे इस्तेमाल करें"
 },
 "tool.insights.explain_booked_vs_received": {
 "status": "to review",

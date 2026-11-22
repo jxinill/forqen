@@ -48,31 +48,86 @@ hr { border-color: var(--fq-border); }
 .fq-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fq-muted); margin: 0 0 6px; }
 .fq-brand-word { text-transform: none; letter-spacing: normal; }
 
-/* ---------- Sidebar ---------- */
+/* ---------- The logo (design/brand.py): the starburst cut out of a circle, in the page's own colours ---------- */
+.fq-logo { display: inline-flex; align-items: center; gap: 10px; }
+.fq-logo-mark { position: relative; display: inline-block; flex: none; border-radius: 50%; background: var(--fq-logo-circle, var(--fq-ink)); }
+.fq-logo-mark::after { content: ""; position: absolute; inset: 18%; background: var(--fq-logo-star, var(--fq-canvas));
+  -webkit-mask: var(--fq-starburst) center / contain no-repeat; mask: var(--fq-starburst) center / contain no-repeat; }
+.fq-logo-word { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-logo-circle, var(--fq-ink)); line-height: 1; }
+[data-testid="stSidebarLogo"], [data-testid="stHeaderLogo"] { content: var(--fq-logo-img); border-radius: 50%; }
+
+/* ---------- Sidebar (Phase 8.2): calm, one icon set, 40px rows on the 4px grid ---------- */
 section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 1px solid var(--fq-border); }
 @media (min-width: 768px) {
-  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; max-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"]:has(.fq-rail-on) { width: 72px !important; min-width: 72px !important; max-width: 72px !important; }
+  [data-testid="stSidebarCollapseButton"] { display: none !important; }  /* desktop folds to a rail with its own button */
 }
-[data-testid="stSidebarHeader"] [data-testid="stSidebarLogo"] { border-radius: 10px; box-shadow: var(--fq-glow-logo); }
+[data-testid="stSidebarHeader"] { padding: 20px 16px 12px 20px; height: auto; min-height: 0; }
 [data-testid="stSidebarHeader"] > :first-child { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; }
-[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 21px; font-weight: 800;
-  letter-spacing: -0.02em; color: var(--fq-ink); }
-[data-testid="stSidebarNav"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px; margin: 2px 4px;
-  display: flex; align-items: center; }
-[data-testid="stSidebarNav"] a span { color: var(--fq-ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
-[data-testid="stSidebarNav"] a:hover { background: var(--fq-surface-2); }
-[data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--fq-nav-active-bg); }
-[data-testid="stSidebarNav"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; }
-[data-testid="stSidebarNav"] a[aria-current="page"] span, [data-testid="stSidebarNav"] a[aria-current="page"] p {
-  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
-[data-testid="stNavSectionHeader"] { color: var(--fq-muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-[data-testid="stSidebarNavSeparator"] { border-color: var(--fq-border); }
-.st-key-fq-side-card { background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: var(--fq-radius-card); padding: 12px 14px 6px; }
+[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-ink); }
+[data-testid="stSidebarLogo"] { width: 28px !important; height: 28px !important; box-shadow: none; }
+[data-testid="stSidebarContent"] { padding: 0 !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+[data-testid="stSidebarUserContent"] { padding: 0 12px 16px !important; min-height: calc(100dvh - 88px); box-sizing: border-box; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div { flex: 1; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1; gap: 4px; }
+/* The bell and the fold button, beside the logo. */
+.st-key-fq-side-head { position: absolute; top: 18px; right: 12px; z-index: 1000; width: auto !important; gap: 4px; flex-wrap: nowrap; }
+.st-key-fq-side-head [class*="st-key-fq-bell"] button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 10px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
+.st-key-fq-rail-toggle button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
+.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+.st-key-fq-rail-toggle button [data-testid="stIconMaterial"] { font-size: 18px; }
+/* The business, one compact row under the logo. */
+.st-key-fq-side-business { gap: 0; margin: 0 0 12px; }
+.st-key-fq-side-business [data-baseweb="select"] > div { min-height: 40px; height: 40px; border: 0; background: transparent; padding-left: 4px; border-radius: 10px; }
+.st-key-fq-side-business [data-baseweb="select"] > div:hover { background: var(--fq-nav-hover); }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) { min-height: 40px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 10px !important; }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input):hover { background: var(--fq-nav-hover) !important; }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) > input { padding-left: 8px; font-size: 15px; font-weight: 600; color: var(--fq-ink); -webkit-text-fill-color: var(--fq-ink); }
+.st-key-fq-side-business [data-baseweb="select"] div { font-size: 15px; font-weight: 600; color: var(--fq-ink); }
+.fq-side-meta { margin: -6px 0 0 8px; font-size: 12px; color: var(--fq-muted); line-height: 16px; }
+/* The sections: 40px rows, thin 18px icons, a soft pill for the open one. */
+.st-key-fq-nav, .st-key-fq-nav-foot { gap: 2px; }
+[class*="st-key-fq-nav-o"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] > div { min-height: 40px; height: 40px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { min-height: 40px; height: 40px; padding: 0 10px; margin: 0; gap: 12px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: flex-start; background: transparent; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 500; text-align: left; white-space: nowrap; line-height: 20px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { font-size: 18px; width: 18px; color: var(--fq-muted);
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
+[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-soft); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p { font-weight: 600; color: var(--fq-ink) !important; }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { color: var(--fq-ink); }
+/* Settings and the person, at the bottom. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-fq-side-foot), .st-key-fq-side-foot { margin-top: auto; }
+.st-key-fq-side-foot { gap: 4px; padding-top: 12px; border-top: 1px solid var(--fq-border); }
+.st-key-fq-side-user { gap: 8px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
+.fq-side-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fq-side-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fq-nav-soft); color: var(--fq-ink);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.fq-side-name { font-size: 14px; font-weight: 500; color: var(--fq-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-key-fq-side-menu button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; justify-content: center;
+  background: transparent !important; color: var(--fq-muted); box-shadow: none !important; }
+.st-key-fq-side-menu button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+.st-key-fq-side-menu button [data-testid="stIconMaterial"] { font-size: 18px; margin: 0; }
+.st-key-fq-side-menu button [data-testid="stIconMaterial"] ~ *, .st-key-fq-side-menu button > div > :not(:first-child) { display: none; }  /* no chevron on the "⋯" */
+.st-key-fq-side-identity { gap: 4px; }
+/* Folded to a rail: icons only, centred; the name of each shows as its tooltip. */
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] > :first-child::after { content: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] { padding: 20px 0 12px; justify-content: center; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarUserContent"] { padding: 0 8px 16px !important; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-head { position: static; flex-direction: column; margin: 0 auto 8px; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-business,
+section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-side-name,
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-menu { display: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { justify-content: center; padding: 0; width: 40px; margin: 0 auto; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { display: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify-content: center; padding: 6px 0 0; }
+.st-key-fq-side-card { display: none; }
 
 /* ---------- Cards: every bordered container and form (a subtle glow around, solid inside) ---------- */
 [class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], [class*="st-key-adm_task_"], [class*="st-key-adm_rem_"],
-[class*="st-key-fq-links-"], .st-key-fq-log-notice, .st-key-fq-cash-outlook, [class*="st-key-payroll_card_"],
-[data-testid="stForm"] {
+[class*="st-key-fq-links-"], .st-key-fq-log-notice, .st-key-fq-cash-outlook, [class*="st-key-payroll_card_"] {
   background: var(--fq-surface); border: 1px solid var(--fq-border) !important; border-radius: var(--fq-radius-card) !important;
   box-shadow: var(--fq-glow-subtle); }
 /* Strong glow: the Assistant, Needs attention, the log in card and the Assistant question box. */
@@ -258,9 +313,9 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 /* ---------- Nothing overflows its container ---------- */
 [data-testid="stMarkdownContainer"], .fq-header, .fq-notice, .fq-card, .fq-insight, .fq-empty, .fq-list li span { overflow-wrap: break-word; word-break: normal; min-width: 0; }
 .stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button,
-[data-testid="stPageLink"] a { height: auto; min-height: var(--fq-touch); white-space: normal; }
+[data-testid="stPageLink"] a { height: auto; min-height: var(--fq-touch); white-space: nowrap; }
 .stButton button p, .stDownloadButton button p, .stFormSubmitButton button p, [data-testid="stPopover"] button p,
-[data-testid="stPageLink"] a p { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.3; }
+[data-testid="stPageLink"] a p { white-space: nowrap; word-break: keep-all; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.3; }
 [data-testid="stColumn"] { min-width: 0; }
 [data-testid="stDateInput"] { min-width: 14.5rem; }
 [data-testid="stMain"] .block-container { margin-left: auto; margin-right: auto; width: 100%; }
@@ -274,6 +329,114 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
   .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 4rem; }
   .st-key-fq-needs-attention [class*="st-key-fq_alerts_card"] [data-testid="stCaptionContainer"] { display: none; }
 }
+
+/* ---------- Fields and buttons (Phase 8.2): one shared look for every form ----------
+   One border per field (on the outer box; every box inside it is borderless), 48px high, radius 14px, the label above
+   at 14px medium, helper and error text below at 13px, a readable placeholder, an apricot focus ring. Buttons never wrap
+   their label. */
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { font-size: 14px; font-weight: 500; line-height: 20px; }
+[data-testid="stWidgetLabel"] { margin-bottom: 2px; }
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"],
+[data-baseweb="select"] > div, [data-testid="stSelectbox"] div:has(> input), [data-baseweb="textarea"] {
+  border: 1px solid var(--fq-border-strong) !important; border-radius: 14px !important; background: var(--fq-input-bg) !important; box-shadow: none; }
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"], [data-baseweb="select"] > div, [data-testid="stSelectbox"] div:has(> input) {
+  min-height: 48px; }
+[data-testid="stSelectbox"] div:has(> input) > input { padding-left: 14px; font-size: 15px; }
+[data-testid="stTextInputRootElement"] [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] [data-baseweb="input"],
+[data-testid="stNumberInputContainer"] [data-baseweb="base-input"], [data-testid="stDateInputField"] [data-baseweb="input"],
+[data-testid="stDateInputField"] [data-baseweb="base-input"], [data-testid="stDateInputField"] input, [data-baseweb="textarea"] [data-baseweb="base-input"],
+[data-baseweb="textarea"] textarea, [data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+[data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input, [data-testid="stDateInputField"] input,
+[data-baseweb="select"] [role="combobox"], [data-baseweb="textarea"] textarea { font-size: 15px; }
+[data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input, [data-testid="stDateInputField"] input { padding-left: 14px; }
+[data-testid="stNumberInputContainer"] button { border: 0 !important; background: transparent !important; color: var(--fq-muted); min-height: 0; }
+[data-testid="stNumberInputContainer"] button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+input::placeholder, textarea::placeholder { color: var(--fq-muted) !important; -webkit-text-fill-color: var(--fq-muted) !important; opacity: 1; }
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within, [data-testid="stDateInputField"]:focus-within,
+[data-baseweb="select"] > div:focus-within, [data-testid="stSelectbox"] div:has(> input):focus-within, [data-baseweb="textarea"]:focus-within {
+  border-color: var(--fq-accent) !important; box-shadow: 0 0 0 3px var(--fq-focus-ring) !important; }
+[data-testid="InputInstructions"], [data-testid="stWidgetLabel"] + div [data-testid="stCaptionContainer"] p,
+[data-testid="stForm"] [data-testid="stCaptionContainer"] p, [data-testid="stForm"] [data-testid="stAlert"] p { font-size: 13px; }
+[data-testid="stCheckbox"] p, [data-testid="stRadio"] label p, [data-testid="stToggle"] p { font-size: 15px; }
+[data-testid="stRadio"] [role="radiogroup"] { gap: 4px 16px; }
+/* Forms: up to about 560px wide on desktop (full width on phones); forms that hold a table keep the room they need. */
+@media (min-width: 768px) {
+  [data-testid="stForm"]:not(:has([data-testid="stDataFrame"], [data-testid="stDataEditor"], [data-testid="stFileUploader"])) { max-width: 560px; }
+  [data-testid="stForm"] [data-testid="stNumberInput"], [data-testid="stForm"] [data-testid="stDateInput"],
+  [data-testid="stForm"] [data-testid="stTimeInput"] { max-width: 280px; }
+  [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stNumberInput"], [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stDateInput"],
+  [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stTimeInput"] { max-width: none; }
+}
+/* A form is not a second box: inside a card it is borderless; on its own it takes the card look only when drawn with a
+   border (Streamlit's border=True). */
+[data-testid="stForm"] { border-radius: var(--fq-radius-card) !important; }
+[data-testid="stLayoutWrapper"] [data-testid="stForm"], [data-testid="stExpander"] [data-testid="stForm"], [data-testid="stPopoverBody"] [data-testid="stForm"],
+[data-testid="stDialog"] [data-testid="stForm"] { box-shadow: none; }
+/* The small "?" beside a label is an icon, not a button. */
+[data-testid="stWidgetLabel"] button, [data-testid="stTooltipHoverTarget"] button { border: 0 !important; background: transparent !important;
+  box-shadow: none !important; min-height: 0 !important; min-width: 0 !important; padding: 0 !important; }
+/* Segmented choices (Light / Dark / Follow my device): separate pills, all rounded. */
+[data-testid="stButtonGroup"] > div { gap: 6px; }
+[data-testid="stButtonGroup"] button { border-radius: var(--fq-radius-pill) !important; padding: 0 16px; }
+/* Buttons: one line, never squeezed below their label. */
+.stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button, [data-testid="stLinkButton"] a {
+  white-space: nowrap; min-width: max-content; }
+[data-testid="stLinkButton"] a p { white-space: nowrap; }
+.st-key-fq-topic-cards .stButton button, .st-key-fq-topic-cards .stButton button p { white-space: normal; min-width: 0; }
+
+/* ---------- Home for a new business (Phase 8.2) ---------- */
+.fq-start-head .r { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.fq-ring { position: relative; display: inline-block; width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(var(--fq-success) var(--fq-ring-share, 0%), var(--fq-nav-soft) 0); }
+.fq-ring > span { position: absolute; inset: 4px; border-radius: 50%; background: var(--fq-surface); }
+[class*="st-key-fq-start-row-"] { min-height: 56px; padding: 6px 0; border-top: 1px solid var(--fq-border); gap: 12px; flex-wrap: nowrap !important; }
+.fq-start-step { display: flex; align-items: flex-start; gap: 10px; }
+.fq-start-step .msr { font-size: 20px; line-height: 22px; flex: none; }
+.fq-start-step .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fq-start-step .t b { font-size: 15px; font-weight: 600; color: var(--fq-ink); line-height: 22px; }
+.fq-start-step .t small { font-size: 13px; color: var(--fq-muted); line-height: 18px; }
+.fq-start-step.done .t b { color: var(--fq-muted); font-weight: 500; }
+.fq-start-step.done .t small { display: none; }
+[class*="st-key-fq-start-go-"] [data-testid="stPageLink"] a { width: 36px; min-width: 36px; height: 36px; min-height: 36px !important; padding: 0;
+  justify-content: center; border-radius: 50%; border: 1px solid var(--fq-border) !important; background: var(--fq-surface); }
+[class*="st-key-fq-start-go-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
+[class*="st-key-fq-start-go-"] [data-testid="stPageLink"] a p { display: none; }  /* the step's name is its tooltip */
+[class*="st-key-fq-start-go-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { font-size: 18px; color: var(--fq-ink); }
+.st-key-fq-start-foot { border-top: 1px solid var(--fq-border); padding-top: 8px; }
+.st-key-fq-start-foot button { min-height: 36px; color: var(--fq-muted); font-weight: 500; }
+.fq-section-head { margin: 8px 0 0; }
+.fq-section-title { font-size: 18px; font-weight: 600; color: var(--fq-ink); margin: 0; letter-spacing: -0.01em; }
+.fq-section-sub { font-size: 14px; color: var(--fq-muted); margin: 4px 0 0; }
+.st-key-fq-preview { gap: 0; margin-top: 4px; border-radius: var(--fq-radius-card); background: var(--fq-surface); border: 1px solid var(--fq-border);
+  box-shadow: var(--fq-glow-subtle); padding: 4px 20px; }
+[class*="st-key-fq-preview-card-"] { padding: 16px 0; flex-wrap: nowrap !important; }
+[class*="st-key-fq-preview-card-"]:not(.st-key-fq-preview-card-0) { border-top: 1px solid var(--fq-border); }
+.fq-preview { display: flex; align-items: flex-start; gap: 14px; }
+.fq-preview .msr { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--fq-nav-soft); color: var(--fq-ink); font-size: 20px;
+  display: inline-flex; align-items: center; justify-content: center; }
+.fq-preview .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fq-preview b { font-size: 15px; font-weight: 600; color: var(--fq-ink); line-height: 22px; }
+.fq-preview small { font-size: 13px; color: var(--fq-muted); line-height: 18px; }
+[class*="st-key-fq-preview-go-"] [data-testid="stPageLink"] a { justify-content: center; border: 1px solid var(--fq-border) !important; border-radius: var(--fq-radius-control);
+  background: var(--fq-surface); min-height: 40px !important; padding: 0 14px; }
+[class*="st-key-fq-preview-go-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
+[class*="st-key-fq-preview-go-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-preview-go-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); font-weight: 600; font-size: 14px; }
+@media (max-width: 640px) {
+  [class*="st-key-fq-preview-card-"] { flex-wrap: wrap !important; }
+  [class*="st-key-fq-preview-go-"] { padding-left: 50px; }
+}
+.st-key-fq-preview-sample { margin-top: 8px; padding: 16px 20px; border-radius: var(--fq-radius-card); border: 1px dashed var(--fq-border-strong); }
+.st-key-fq-preview-sample .fq-section-sub { margin: 0; }
+
+/* Empty pages (Phase 8.2): the actions under an empty state, one row of buttons, the sample business last. */
+[class*="st-key-fq-empty-actions-"] { margin-top: 12px; justify-content: center; }
+[class*="st-key-fq-empty-actions-"] [data-testid="stPageLink"] a { border: 1px solid var(--fq-border) !important; border-radius: var(--fq-radius-control);
+  background: var(--fq-surface); min-height: 44px !important; padding: 0 16px; }
+[class*="st-key-fq-empty-actions-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
+[class*="st-key-fq-empty-actions-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-empty-actions-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); font-weight: 600; }
+[class*="st-key-fq-empty-actions-"] [data-testid="stLayoutWrapper"], [class*="st-key-fq-empty-actions-"] [data-testid="stHorizontalBlock"] { width: auto !important; flex: 0 0 auto !important; }
+[class*="st-key-fq-empty-actions-"] .stButton button { color: var(--fq-muted); border-style: dashed; }
 
 /* ---------- The app's own small controls ---------- */
 .st-key-fq-open-at-top, .st-key-fq-scroll-to-form { position: absolute; height: 0; overflow: hidden; }
@@ -293,8 +456,8 @@ _PAGES_CSS = """
 .stApp:has(.fq-night-page) .block-container { max-width: 1440px; padding-left: clamp(20px, 5vw, 72px); padding-right: clamp(20px, 5vw, 72px); }
 .stApp:has(.fq-night-page) [data-testid="stHeader"] img { display: none; }  /* the night header has its own logo */
 .fq-night-logo { display: flex; align-items: center; gap: 10px; }
-.fq-mark { display: inline-block; width: 32px; height: 32px; border-radius: 10px; background: var(--fq-accent); box-shadow: var(--fq-night-pill-glow); }
-.fq-night-word { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-night-ink); }
+.stApp:has(.fq-night-page) .fq-logo { --fq-logo-circle: var(--fq-night-ink); --fq-logo-star: var(--fq-night-bg); }
+.stApp:has(.fq-night-page) .fq-logo-word { font-size: 22px; }
 .st-key-fq-night-header-welcome { margin: 0 0 8px; padding: 12px 16px 12px 20px; border-radius: var(--fq-radius-card); border: 1px solid var(--fq-night-line);
   background: var(--fq-night-glass); backdrop-filter: blur(16px); }
 .stApp:has(.fq-night-page) [data-testid="stButtonGroup"] > div { gap: 4px; padding: 4px; border-radius: var(--fq-radius-pill); background: var(--fq-night-pill-bg);
@@ -393,6 +556,7 @@ body:has(.fq-pixels) [data-testid="stDialog"] { display: none; }  /* our page sa
 .fq-px.deep-b { background: var(--fq-pixel-deep-b); }
 .st-key-fq-error-card { position: relative; z-index: 1; max-width: 640px; margin-top: 8vh; padding: 28px 32px 32px; border-radius: 28px;
   background: var(--fq-scrim); backdrop-filter: blur(6px); gap: 16px; }
+.fq-error-logo { position: relative; z-index: 1; margin: 8px 0 0; }
 .fq-error-code { font-family: var(--fq-font-mono); font-size: 18px; color: var(--fq-muted); }
 .fq-headline.fq-error-headline { font-size: clamp(64px, 9vw, 132px); line-height: .95; margin: 8px 0 12px; }
 p.fq-error-sub { margin: 0; font-size: 20px; line-height: 1.45; color: var(--fq-muted) !important; max-width: 520px; }
@@ -488,21 +652,7 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 
 _SECTIONS_CSS = """
 /* ================= Phase 8.1: the sidebar, a section's heading and tabs, "+ New", the bell and its panel ================= */
-/* The sidebar (Home mockup): labelled links, the open section in navy, Settings apart at the bottom. */
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px;
-  margin: 0 4px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; background: transparent; }
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; text-align: left; }
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); }
-[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-surface-2); }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-active-bg); }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a span {
-  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
-.st-key-fq-nav { gap: 2px; }
-.st-key-fq-nav [data-testid="stElementContainer"]:has(.fq-nav-gap) { margin-top: 10px; }
-.fq-nav-gap { border-top: 1px solid var(--fq-border); margin: 0 12px; }
-
 /* The bell beside the logo, with the unread count as a red pill. */
-.st-key-fq-side-bell, .st-key-fq-side-bell-unread { position: absolute; top: 8px; right: 50px; z-index: 1000; width: auto !important; }
 [class*="st-key-fq-bell"] button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 14px;
   background: var(--fq-surface); border: 1px solid var(--fq-border); position: relative; }
 [class*="st-key-fq-bell"] button [data-testid="stMarkdownContainer"] { position: absolute; top: -7px; right: -7px; }
@@ -523,7 +673,8 @@ _SECTIONS_CSS = """
 [class*="st-key-fq-tab-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
 [class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a { background: var(--fq-tab-on-bg); border-color: var(--fq-tab-on-bg); }
 [class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a p { color: var(--fq-tab-on-ink) !important; }
-[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { display: none; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"],
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a > span:has(> [data-testid="stIconMaterial"]) { display: none; }  /* no empty icon slot */
 
 /* "+ New": the apricot button and its dark menu of things to create (Money mockup). */
 .st-key-fq-new [data-testid="stPopover"] > div > button { background: var(--fq-accent); border: 0; border-radius: 14px; box-shadow: var(--fq-glow-accent); }
@@ -714,6 +865,53 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
   .st-key-fq-section-actions { margin-left: 0; }
   .st-key-fq-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Type scale and spacing (Phase 8.2) ----------
+   Page titles: the two-tone headline. Section titles 18px semibold. Body 15px. Labels 13px (form labels 14px, above).
+   Numbers in tabular figures. 24px between sections, 20px inside every card. */
+[data-testid="stMain"] [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] li { font-size: 15px; }  /* st.markdown text only, never labels or figures */
+[data-testid="stMain"] [data-testid="stCaptionContainer"] p, [data-testid="stMain"] [data-testid="stCaptionContainer"] { font-size: 13px; }
+.fq-section, .fq-cardhead h2, .fq-cardhead .l, h2.fq-panel-title, .fq-section-title,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3, [data-testid="stMain"] [data-testid="stHeading"] h3 {
+  font-size: 18px !important; font-weight: 600 !important; letter-spacing: -0.01em; line-height: 1.3; }
+.fq-section { margin: 24px 0 12px; }
+.fq-kpi .label, div[data-testid="stMetricLabel"] p, .fq-kpi-label, .fq-hero-eyebrow, .fq-home-date { font-size: 13px; }
+.fq-kpi .note { font-weight: 600; }
+.fq-kpi .v, .fq-kpi-value, div[data-testid="stMetricValue"], .fq-table, [data-testid="stDataFrame"], .fq-pill, .lvl,
+[data-testid="stNumberInputContainer"] input { font-variant-numeric: tabular-nums; }
+[data-testid="stExpander"] summary p { font-size: 15px; font-weight: 600; }
+/* 24px between the parts of a page; cards keep 20px inside, so nothing touches an edge. */
+[data-testid="stMain"] .block-container > div > [data-testid="stVerticalBlock"],
+[data-testid="stMain"] .block-container > [data-testid="stVerticalBlock"] { row-gap: 24px; }
+[class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], .st-key-fq-needs-attention, .st-key-fq-card-start, [class*="st-key-fq-strong-card"],
+[class*="st-key-payroll_card_"], .st-key-fq-cash-outlook, div[data-testid="stMetric"], .fq-kpi { padding: 20px !important; }
+/* A widget whose key happens to start like a card's (adm_task_show, payroll_card_month) is a widget, not a card. */
+[data-testid="stElementContainer"][class*="st-key-fq-card"], [data-testid="stElementContainer"][class*="st-key-adm_task_"],
+[data-testid="stElementContainer"][class*="st-key-adm_rem_"], [data-testid="stElementContainer"][class*="st-key-payroll_card_"],
+[data-testid="stElementContainer"][class*="st-key-fq-links-"] {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+/* The section heading: the "+ New" button sits on the right even when the heading wraps; the phone-only bell takes no room. */
+@media (min-width: 768px) {
+  .st-key-fq-section-actions > [data-testid="stLayoutWrapper"]:has(> .st-key-fq-bell-head, > .st-key-fq-bell-head-unread),
+  .st-key-fq-section-actions > [data-testid="stElementContainer"]:has(.st-key-fq-bell-head, .st-key-fq-bell-head-unread),
+  .st-key-fq-home-tools > [data-testid="stLayoutWrapper"]:has(> .st-key-fq-bell-head, > .st-key-fq-bell-head-unread) { display: none; }
+}
+/* Phones: the period chooser on Home takes its own full row, so its dates are never cut off. */
+@media (max-width: 640px) {
+  .st-key-fq-home-tools { flex-wrap: wrap !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:first-child { flex: 1 1 100% !important; width: 100% !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:has([data-testid="stSelectbox"]) { flex: 1 1 100% !important; width: 100% !important; }
+  /* Figures two to a row, so a page of figures is not a long column of cards. */
+  .st-key-fq-figures, [class*="st-key-fq-figures-"] { gap: 12px !important; }
+  .st-key-fq-figures > [data-testid="stElementContainer"], [class*="st-key-fq-figures-"] > [data-testid="stElementContainer"] {
+    flex: 1 1 calc(50% - 6px) !important; min-width: 0 !important; max-width: calc(50% - 6px); }
+  .fq-kpi { padding: 16px !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) { gap: 12px; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
+    flex: 1 1 calc(50% - 6px) !important; width: calc(50% - 6px) !important; min-width: 0 !important; }
+  div[data-testid="stMetric"] { padding: 16px !important; }
+}
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
@@ -729,9 +927,13 @@ def resolve(appearance: str | None) -> str:
 
 def _variables(appearance: str) -> str:
     """CSS variables for the appearance; "system" picks light or dark from the browser's preference."""
+    from .brand import logo_variables
+
     if appearance == "system":
-        return f":root {{ {css_variables('light')} }}\n@media (prefers-color-scheme: dark) {{ :root {{ {css_variables('dark')} }} }}"
-    return f":root {{ {css_variables('dark' if appearance == 'dark' else 'light')} }}"
+        return (f":root {{ {css_variables('light')} {logo_variables('light')} }}\n"
+                f"@media (prefers-color-scheme: dark) {{ :root {{ {css_variables('dark')} {logo_variables('dark')} }} }}")  # fmt: skip
+    mode = "dark" if appearance == "dark" else "light"
+    return f":root {{ {css_variables(mode)} {logo_variables(mode)} }}"
 
 
 def _language_rules(language: str) -> str:

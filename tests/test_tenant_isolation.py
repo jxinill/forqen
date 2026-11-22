@@ -296,7 +296,7 @@ def test_the_assistant_answers_honestly_for_the_empty_business(env):
 @pytest.mark.parametrize(
     ("page", "expected"),
     [
-        ("home", "No financial records yet"),
+        ("home", "ll see here"),  # the new-business Home (Phase 8.2)
         ("overview", "No financial records yet"),
         ("transactions", "No transactions yet"),
         ("invoices", "No invoices in Demo New Shop"),

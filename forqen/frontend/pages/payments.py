@@ -26,7 +26,7 @@ from forqen.modules.finance.followups import RANKING_RULE, CollectionRow
 from forqen.modules.finance.reminders import Tone, reminder_text
 from forqen.services.auth import BusinessContext
 
-from ..design.components import empty_state
+from ..design.components import empty_actions, empty_state
 from ..state import page_link
 from .finance import billing_page, bills, collections, invoices
 from .finance.common import can_edit, money
@@ -74,6 +74,12 @@ def collect(services: AppServices, ctx: BusinessContext | None) -> None:
     old = [r for r in rows if r.bucket == 3]
     promised = sorted((r for r in rows if r.promised_date and today <= r.promised_date <= today + timedelta(days=6)), key=lambda r: r.promised_date)
     not_due = receivables.outstanding_paise - receivables.overdue_paise
+    if not rows and not receivables.has_invoices:  # nothing to collect yet: how to start, not four empty figures
+        empty_state(tr("payments.empty_collect_title"), tr("payments.empty_collect_body"), glyph="₹")
+        with empty_actions("collect"):
+            page_link("payments-documents", tr("payments.empty_make_invoice"), ":material/receipt_long:")
+            page_link("add-data", tr("payments.empty_import"), ":material/upload_file:")
+        return
     with money_view((overdue, not_due)):
         kpi_row([
             kpi(tr("payments.overdue"), money(overdue) if rows else "—", tr("payments.from_customers", count=len(rows)), "bad" if rows else "", strong=True),
@@ -170,15 +176,16 @@ def _record_payment(services: AppServices, ctx: BusinessContext, row: Collection
 def pay(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is not None:
         p = services.finance.payables(ctx)
-        with money_view((p.overdue_paise, p.due_this_week_paise, p.due_next_30_days_paise, p.owed_paise)):
-            kpi_row([
-                kpi(tr("payments.overdue"), money(p.overdue_paise) if p.open_bills else "—", tr("payments.n_bills", count=p.overdue_bills),
-                    "bad" if p.overdue_bills else "", strong=True),
-                kpi(tr("payments.due_this_week"), money(p.due_this_week_paise) if p.open_bills else "—", tr("payments.until_sunday"),
-                    "warn" if p.due_this_week_paise else ""),
-                kpi(tr("payments.next_30_days"), money(p.due_next_30_days_paise) if p.open_bills else "—", tr("payments.not_yet_due_word")),
-                kpi(tr("payments.total_you_owe"), money(p.owed_paise) if p.open_bills else "—", tr("payments.all_unpaid_bills", count=p.open_bills)),
-            ], "fq-figures-pay")  # fmt: skip
+        if p.open_bills:  # no unpaid bills: no figures of "—"; the list below says how to add one
+            with money_view((p.overdue_paise, p.due_this_week_paise, p.due_next_30_days_paise, p.owed_paise)):
+                kpi_row([
+                    kpi(tr("payments.overdue"), money(p.overdue_paise) if p.open_bills else "—", tr("payments.n_bills", count=p.overdue_bills),
+                        "bad" if p.overdue_bills else "", strong=True),
+                    kpi(tr("payments.due_this_week"), money(p.due_this_week_paise) if p.open_bills else "—", tr("payments.until_sunday"),
+                        "warn" if p.due_this_week_paise else ""),
+                    kpi(tr("payments.next_30_days"), money(p.due_next_30_days_paise) if p.open_bills else "—", tr("payments.not_yet_due_word")),
+                    kpi(tr("payments.total_you_owe"), money(p.owed_paise) if p.open_bills else "—", tr("payments.all_unpaid_bills", count=p.open_bills)),
+                ], "fq-figures-pay")  # fmt: skip
         if ctx.can(Permission.INVENTORY_EDIT) or ctx.can(Permission.FINANCE_EDIT):
             with st.container(horizontal=True, horizontal_alignment="right", gap="small", key="fq-pay-actions"):
                 if ctx.can(Permission.INVENTORY_EDIT):

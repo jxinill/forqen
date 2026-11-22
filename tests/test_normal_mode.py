@@ -313,7 +313,9 @@ def test_admin_pages_empty_states_and_the_due_today_panel_on_a_signed_up_busines
 
     token = sign_up_owner()
     at = run(token=token)
-    assert "Nothing is due today or overdue." in text(at) and not any(b.label in ADMIN_PROMPTS for b in at.button)
+    # A brand-new business: Home previews what it will show instead of empty panels (Phase 8.2), and offers no admin questions.
+    assert "ll see here" in text(at) and "Nothing is due today or overdue." not in text(at)
+    assert not any(b.label in ADMIN_PROMPTS for b in at.button)
     for url_path, empty in {"admin-tasks": "No tasks yet", "admin-reminders": "No reminders yet", "admin-staff": "No staff yet"}.items():
         open_page(at, url_path)
         assert empty in text(at) and not at.error, url_path

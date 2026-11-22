@@ -166,6 +166,12 @@ def empty_state(title: str, body: str, *, glyph: str = "◇") -> None:
     )
 
 
+def empty_actions(key: str):
+    """The row under an empty state: the buttons that fill the page in, then a sample business as the secondary choice.
+    Every empty page uses it, so the pattern reads the same everywhere (Phase 8.2)."""
+    return st.container(horizontal=True, wrap=True, gap="small", vertical_alignment="center", key=f"fq-empty-actions-{key}")
+
+
 def plain_page() -> None:
     """Table heavy pages (transactions, registers, the CA pack) keep a calm, plain background: no page glow."""
     st.html('<span class="fq-plain-page" aria-hidden="true"></span>')

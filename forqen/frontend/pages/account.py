@@ -122,10 +122,10 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *,
                 _start(services, signed_in.token)
         google_button(services, mode="login")
         st.html(f'<p class="fq-login-forgot">{escape(tr("login.forgot"))}</p><div class="fq-login-rule"></div>')
-        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-1"):
+        with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small", key="fq-login-links-1"):
             st.html(f'<span class="fq-login-q">{escape(tr("login.new_here"))}</span>', width="content")
             _auth_page_link("signup", tr("login.create"))
-        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-2"):
+        with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small", key="fq-login-links-2"):
             st.html(f'<span class="fq-login-q muted">{escape(tr("login.invite"))}</span>', width="content")
             _auth_page_link("signup", tr("login.join_team"), query={"join": "1"})
 
@@ -143,7 +143,7 @@ def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) ->
         _sign_up_form(services, joining)
         google_button(services, mode="signup")
         st.html('<div class="fq-login-rule"></div>')
-        with st.container(horizontal=True, horizontal_alignment="center", gap="small", key="fq-login-links-1"):
+        with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small", key="fq-login-links-1"):
             st.html(f'<span class="fq-login-q">{escape(tr("signup.have_account"))}</span>', width="content")
             _auth_page_link("login", tr("signup.log_in"))
 

@@ -38,12 +38,12 @@ def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
     assert "Asha." in page and "fq-headline" in page  # the two tone greeting
     assert "answers come from your verified records only" in page  # AI is off: said on the card
     labels = [b.label for b in at.button]
-    for prompt in ("Analyse my financial performance.", "Explain my revenue and expenses.", "Review my outstanding invoices."):
-        assert prompt in labels  # the first three questions as chips; the Assistant page offers every question
+    # A business with no records yet (Phase 8.2): questions that work before data exists, no figure cards at all.
+    for prompt in ("How do I import my bank statement?", "What can ForQen do for my shop?"):
+        assert prompt in labels
     assert "Ask" in labels and at.text_input(key="fq_home_question") is not None
-    # Empty business: no invented numbers anywhere.
-    assert "No financial records yet" in page and "No transactions in this period" in page
-    assert page.count('class=\\"v\\">—</span>') == 4  # all four headline figures show "—", not a number
+    assert "ll see here" in page  # the preview of what Home will show
+    assert 'class=\\"v\\">—</span>' not in page and "₹" not in page  # no invented numbers, and no cards of "—"
 
 
 def _home_with_data(period: str) -> None:

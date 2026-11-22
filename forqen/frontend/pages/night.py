@@ -11,8 +11,9 @@ from html import escape
 
 import streamlit as st
 
-LOGO = ('<div class="fq-night-logo"><span class="fq-mark" aria-hidden="true"></span>'
-        '<span class="fq-night-word">ForQen</span></div>')  # fmt: skip
+from ..design.brand import logo_html
+
+LOGO = f'<div class="fq-night-logo">{logo_html(size=32)}</div>'  # the shared logo (design/brand.py)
 
 
 def scene(variant: str = "welcome") -> None:

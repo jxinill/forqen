@@ -65,6 +65,8 @@ LIGHT: dict[str, str] = {
     "sidebar": CREAM,
     "nav-active-bg": NAVY,
     "nav-active-ink": CREAM,
+    "nav-hover": "rgba(20,33,61,0.05)",  # the sidebar: a light tint on hover
+    "nav-soft": "rgba(20,33,61,0.08)",  # the open section: a soft filled pill
     "hero": f"radial-gradient(460px 270px at 75% 130%, {CORAL} 0%, transparent 62%), "
             f"radial-gradient(420px 260px at 0% -20%, {DUSK} 0%, transparent 62%), {NAVY}",
     "hero-solid": NAVY,
@@ -140,6 +142,8 @@ DARK: dict[str, str] = {
     "sidebar": NIGHT_NAVY,
     "nav-active-bg": f"rgba({APRICOT_RGB},0.16)",
     "nav-active-ink": APRICOT,
+    "nav-hover": "rgba(244,237,224,0.05)",
+    "nav-soft": "rgba(244,237,224,0.09)",
     "hero": f"radial-gradient(420px 260px at 70% 130%, {CORAL} 0%, transparent 62%), "
             f"radial-gradient(500px 300px at 10% -25%, {DUSK} 0%, transparent 70%), {HERO_NIGHT}",
     "hero-solid": HERO_NIGHT,

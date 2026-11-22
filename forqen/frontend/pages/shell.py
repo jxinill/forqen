@@ -225,17 +225,15 @@ def new_menu(ctx: BusinessContext, *, key: str = "fq-new") -> None:
 # -------------------------------------------------------------------------------------------------------------- sidebar
 
 
-def draw_sidebar(box, nav: Navigation, current: str) -> None:
-    """The labelled sidebar (Home mockup): one link per section, the open one marked, Settings at the bottom."""
+def draw_sidebar(box, foot, nav: Navigation, current: str, *, rail: bool = False) -> None:
+    """The labelled sidebar: one link per section, the open one marked, Settings at the bottom (in `foot`). Folded to a
+    rail, each link shows only its icon, with its name as the tooltip."""
     active = nav.owner.get(current, "home" if current in ("", "home") else "")
-    with box:
-        for key, label, icon, address in nav.entries:
-            if address not in nav.pages:
-                continue
-            if key == SETTINGS.key:
-                st.html('<div class="fq-nav-gap" aria-hidden="true"></div>')
-            with st.container(key=f"fq-nav-{'on' if key == active else 'off'}-{key}"):
-                st.page_link(nav.pages[address], label=label, icon=f":material/{icon}:")
+    for key, label, icon, address in nav.entries:
+        if address not in nav.pages:
+            continue
+        with (foot if key == SETTINGS.key else box), st.container(key=f"fq-nav-{'on' if key == active else 'off'}-{key}"):
+            st.page_link(nav.pages[address], label=label, icon=f":material/{icon}:", help=label if rail else None)
 
 
 def bottom_bar(nav: Navigation, current: str) -> None:

@@ -127,5 +127,6 @@ def test_home_shows_the_panel_but_no_admin_prompts_for_a_business_without_admin_
     from forqen.frontend.pages.home import ADMIN_PROMPTS
 
     at = render("home", business="biz_demo_newshop")
-    assert "Nothing is due today or overdue." in text(at)
-    assert not any(str(p) in at.session_state["prompts"] for p in ADMIN_PROMPTS)
+    # A business with no records at all gets the new-business Home (Phase 8.2): a preview instead of empty panels.
+    assert "ll see here" in text(at) and "Nothing is due today or overdue." not in text(at)
+    assert not any(str(p) in at.session_state.get("prompts", ()) for p in ADMIN_PROMPTS)

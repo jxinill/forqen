@@ -22,7 +22,7 @@ from forqen.modules.inventory.calculations import ProductStock, StockStatus, cou
 from forqen.modules.inventory.prices import COMPARE_LABELS, default_compare
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice
+from ...design.components import empty_actions, empty_state, notice
 from ...design.formatting import md
 from ...state import flash, page_link, switch_to
 
@@ -98,12 +98,10 @@ def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> Non
 
 def empty_inventory(services: AppServices, ctx: BusinessContext, *, key: str, title: str = lt("inventory.common.no_stock_records_yet")) -> None:
     empty_state(title, tr("inventory.common.import_your_purchases_what_you_bought"), glyph="▦")  # fmt: skip
-    c1, c2, c3 = st.columns(3)
-    with c1:
+    with empty_actions(key):
         page_link("stock-purchases", tr("inventory.common.import_purchases"), ":material/local_shipping:")
-    with c2:
         page_link("stock-counts", tr("inventory.common.count_stock"), ":material/fact_check:")
-    with c3:
+
         def demo_button() -> None:
             everything_empty = (services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty
                                 and services.inventory.data_state(ctx).is_empty)  # fmt: skip

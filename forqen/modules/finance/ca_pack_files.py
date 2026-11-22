@@ -30,6 +30,7 @@ from forqen.models.cells import safe_text
 from forqen.models.money import format_inr, round_half_up
 
 from .ca_pack import AGE_BUCKETS, CHECK_SECTIONS, DISCLAIMER, NOT_RECORDED, AgeingRow, CAPack, RegisterRow, TaxSummary
+from forqen.models.pdf_brand import brand_footer
 from forqen.models.pdf_fonts import BOLD
 
 from .pdf import ACCENT, LINE, MUTED, _fonts, _p
@@ -471,7 +472,7 @@ def cover_pdf(pack: CAPack) -> bytes:
               _p("Reconciliation: every headline total in the workbook is checked against the app's own Finance figure; "
                  + ("all differences are zero." if all(r.difference == 0 for r in pack.reconciliation)
                     else "SOME DIFFERENCES ARE NOT ZERO: see the Reconciliation sheet."), size=8.5, color=MUTED)]  # fmt: skip
-    doc.build(story)
+    doc.build(story, onFirstPage=brand_footer, onLaterPages=brand_footer)
     return buffer.getvalue()
 
 

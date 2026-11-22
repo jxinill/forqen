@@ -251,7 +251,7 @@ class Assistant:
         answer is shown to the user and nothing is sent to an AI provider. Its text still goes through the grounding
         check; a template answer that fails it, or whose tools fail, is not shown."""
         usable = [replace(m, intents=tuple(i for i in m.intents if all(self.registry.is_permitted(ctx, t) for t in i.tools)))
-                  for m in self.registry.modules()]  # fmt: skip
+                  for m in self.registry.modules(templates_only_too=True)]  # fmt: skip
         found = match_intent(question, usable, default_period, today)
         if found is None:
             return None
