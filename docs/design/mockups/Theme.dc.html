@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen light and dark tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #E6DAC6;font-size:14px;vertical-align:middle}
+th{font-size:13px;color:#56607A;font-weight:600}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; background: #F4EDE0; color: #14213D; font-family: Inter, system-ui, sans-serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 32px">
+<div><h1 style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.035em">One design, two modes.<span style="color: #56607A"> Same layout, swapped tokens.</span></h1>
+<p style="margin: 10px 0 0; font-size: 16px; color: #56607A; max-width: 900px">Every page uses these named colours, never raw hex. Dark mode only swaps the values. Pages before sign in (Welcome, Log in, Password reset, About, Legal, Contact) follow the device setting; inside the app the choice in Settings, Preferences wins.</p></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<div style="flex: 1 1 520px; border-radius: 24px; padding: 28px; background: {{m.bg}}; color: {{m.text}}; border: 1px solid {{m.border}}; display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 13px; font-weight: 800; letter-spacing: 0.2em; color: {{m.muted}}">{{m.name}}</div>
+<div style="font-size: 30px; font-weight: 800; letter-spacing: -0.035em">Good morning.<span style="color: {{m.muted}}"> 3 things need you.</span></div>
+<div style="padding: 18px; border-radius: 20px; background: {{m.card}}; border: 1px solid {{m.border}}; box-shadow: {{m.glow}}">
+<div style="font-size: 13px; color: {{m.muted}}">Customers owe you</div>
+<div style="font-size: 26px; font-weight: 800">₹1.86 lakh</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{m.urgentBg}}; color: {{m.urgent}}">18 days late</span>
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{m.importantBg}}; color: {{m.important}}">Low stock</span>
+<span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: {{m.goodBg}}; color: {{m.good}}">Paid</span>
+</div>
+</div>
+<div style="min-height: 50px; border-radius: 14px; border: 1px solid {{m.inputBorder}}; background: {{m.input}}; display: flex; align-items: center; padding: 0 16px; font-size: 15px; color: {{m.muted}}">Ask anything about your business…</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<span style="min-height: 46px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 999px; background: #FFB070; color: #14213D; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Primary action</span>
+<span style="min-height: 46px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 999px; background: {{m.navyBtn}}; color: {{m.navyBtnText}}; font-weight: 800">Secondary</span>
+<span style="font-weight: 700; text-decoration: underline; text-underline-offset: 3px; color: {{m.link}}">A link</span>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="border-radius: 22px; background: #FFFBF4; border: 1px solid #E6DAC6; padding: 8px 20px 4px; overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr><th>Token</th><th>Used for</th><th>Light</th><th>Dark</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+<tr><td style="font-family: ui-monospace, monospace; font-weight: 600">{{r.k}}</td><td style="color: #56607A">{{r.use}}</td>
+<td><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; border-radius: 6px; background: {{r.l}}; border: 1px solid #D8CCB6"></span>{{r.l}}</span></td>
+<td><span style="display: inline-flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; border-radius: 6px; background: {{r.d}}; border: 1px solid #D8CCB6"></span>{{r.d}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var T = [
+      ['--bg', 'Page background', '#F4EDE0', '#0A1226'],
+      ['--surface', 'Cards, panels, menus', '#FFFBF4', '#121C36'],
+      ['--surface-sunk', 'Bands, chips, selected rows', '#EADFCB', '#18244A'],
+      ['--border', 'Card and divider lines', '#E6DAC6', '#26335A'],
+      ['--input', 'Text boxes', '#FFFFFF', '#0E1730'],
+      ['--input-border', 'Text box border (one border only)', '#D8CCB6', '#3A4878'],
+      ['--text', 'Main text', '#14213D', '#F4EDE0'],
+      ['--text-muted', 'Second line of headlines, descriptions', '#56607A', '#AEB6CB'],
+      ['--link', 'Links', '#14213D', '#8FA8E8'],
+      ['--accent', 'The one primary button (navy text on it in both modes)', '#FFB070', '#FFB070'],
+      ['--btn-navy', 'Secondary solid button', '#14213D', '#F4EDE0'],
+      ['--glow', 'Glow around boxes, never inside', 'rgba(255,107,91,0.22)', 'rgba(255,107,91,0.38)'],
+      ['--urgent', 'Late, overdue, danger', '#C42B1C', '#FF5C7A'],
+      ['--important', 'Needs attention soon', '#8A5A00', '#FFD166'],
+      ['--good', 'Paid, done, healthy', '#1E7A46', '#4ADE80'],
+      ['--focus', 'Keyboard focus ring', 'rgba(255,176,112,0.6)', 'rgba(255,176,112,0.7)']
+    ];
+    return {
+      rows: T.map(function (t) { return { k: t[0], use: t[1], l: t[2], d: t[3] }; }),
+      modes: [
+        { name: 'LIGHT', bg: '#F4EDE0', card: '#FFFBF4', border: '#E6DAC6', text: '#14213D', muted: '#56607A', input: '#FFFFFF', inputBorder: '#D8CCB6', link: '#14213D', navyBtn: '#14213D', navyBtnText: '#F4EDE0', glow: '0 0 40px rgba(255,107,91,0.22)', urgent: '#C42B1C', urgentBg: '#FBE9E6', important: '#8A5A00', importantBg: '#FBEFD9', good: '#1E7A46', goodBg: '#E3F1E8' },
+        { name: 'DARK', bg: '#0A1226', card: '#121C36', border: '#26335A', text: '#F4EDE0', muted: '#AEB6CB', input: '#0E1730', inputBorder: '#3A4878', link: '#8FA8E8', navyBtn: '#F4EDE0', navyBtnText: '#14213D', glow: '0 0 48px rgba(255,107,91,0.38)', urgent: '#FF5C7A', urgentBg: 'rgba(255,92,122,0.14)', important: '#FFD166', importantBg: 'rgba(255,209,102,0.14)', good: '#4ADE80', goodBg: 'rgba(74,222,128,0.14)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
