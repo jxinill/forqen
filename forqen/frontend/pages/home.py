@@ -2,6 +2,11 @@
 Needs attention side by side with a strong glow (Getting started instead of Needs attention until a new business is set
 up); four headline figures; Money in and out, and Due today.
 
+A brand-new business (no records in any module yet) sees no empty figures (Phase 8.2): the Assistant offers questions
+that work before data exists, Getting started shows its progress ring, and "What you'll see here" previews the three
+things Home will show, each with the button that unlocks it, plus a sample business to explore. The normal Home returns
+by itself as soon as real records exist.
+
 Every figure comes from the existing finance calculations for the chosen period, and every panel keeps its permission:
 Finance figures need Finance access, Due today needs Admin access, alerts show only modules the person can view. A
 question asked here is answered on the Assistant page.
@@ -64,6 +69,8 @@ ADMIN_PROMPTS = (
     lt("home.what_tasks_are_overdue"),
     lt("home.which_reminders_are_coming_up"),
 )
+# A new business: questions about ForQen itself, answered without data (forqen/assistant/help_plugin.py).
+HELP_PROMPTS = (lt("home.help_import_question"), lt("home.help_can_do_question"))
 HERO_PROMPTS = 3  # question chips on the Home Assistant card (the Assistant page offers every question)
 ATTENTION_ROWS = 3
 DUE_TODAY_ROWS = 5
@@ -156,17 +163,27 @@ def _follow_up(count: int) -> str:
     return tr("home.things_need_you_today", count=count)
 
 
-def _greeting_row(services: AppServices, ctx: BusinessContext, bounds) -> Period:
+def is_new_business(services: AppServices, ctx: BusinessContext) -> bool:
+    """No records in any module yet: Home shows the new-business layout instead of empty figures."""
+    modules = ((services.finance, Permission.FINANCE_VIEW), (services.sales, Permission.SALES_VIEW),
+               (services.inventory, Permission.INVENTORY_VIEW), (services.admin, Permission.ADMIN_VIEW))
+    seen = [m.data_state(ctx).is_empty for m, permission in modules if ctx.can(permission)]
+    return bool(seen) and all(seen)  # every module this person can see is still empty
+
+
+def _greeting_row(services: AppServices, ctx: BusinessContext, bounds, *, new: bool = False) -> Period:
     left, right = st.columns([3, 2], vertical_alignment="bottom", gap="medium")
     today = services.finance.today()
     weekday = tr(f"dates.weekday_{today.weekday()}")
     first = tr("home.greeting_name", greeting=_greeting(), name=ctx.principal.user.first_name)
+    second = tr("home.new_follow_up", business=ctx.business.name) if new else _follow_up(_attention_count(services, ctx))
     left.html(f'<div class="fq-home-date">{escape(weekday)}, {escape(long_date(today))}</div>'
-              f'<h1 class="fq-headline">{escape(first)}<br><span class="two">{escape(_follow_up(_attention_count(services, ctx)))}</span></h1>')  # fmt: skip
+              f'<h1 class="fq-headline">{escape(first)}<br><span class="two">{escape(second)}</span></h1>')  # fmt: skip
     periods = {name: resolve_period(name.value, today) for name in PERIOD_CHOICES}
     with right, st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center", gap="small", wrap=False, key="fq-home-tools"):
-        choice = st.selectbox(tr("home.period"), list(periods), key="fq_home_period", label_visibility="collapsed", width=260,
-                              format_func=lambda n: str(_period_label(periods[n], bounds, n)))  # fmt: skip
+        choice = PeriodName.ALL if new else st.selectbox(  # a new business has no dates to choose from yet
+            tr("home.period"), list(periods), key="fq_home_period", label_visibility="collapsed", width=260,
+            format_func=lambda n: str(_period_label(periods[n], bounds, n)))  # fmt: skip
         appearance.switch_button(services, ctx.principal, key="fq_home_theme")
         from .alerts_panel import bell
 
@@ -185,7 +202,7 @@ def _ai_note(services: AppServices, ctx: BusinessContext) -> str:
     return tr("home.ai_is_off_answers_come_from_2")
 
 
-def _assistant_card(services: AppServices, ctx: BusinessContext) -> str | None:
+def _assistant_card(services: AppServices, ctx: BusinessContext, *, new: bool = False) -> str | None:
     asked: str | None = None
     with st.container(key="fq-hero"):
         st.html(f'<div class="fq-hero-eyebrow">{escape(tr("home.assistant"))}</div>'
@@ -197,7 +214,7 @@ def _assistant_card(services: AppServices, ctx: BusinessContext) -> str | None:
             if row.form_submit_button(tr("home.ask"), type="primary") and question.strip():
                 asked = question.strip()
         chips = st.container(horizontal=True, wrap=True, gap="small", key="fq-hero-chips")
-        for prompt in ordered_prompts(services, ctx)[:HERO_PROMPTS]:
+        for prompt in [str(p) for p in HELP_PROMPTS] if new else ordered_prompts(services, ctx)[:HERO_PROMPTS]:
             if chips.button(prompt, key=f"fq_prompt_{prompt}"):
                 asked = prompt
         st.html(f'<div class="fq-hero-note">{escape(_ai_note(services, ctx))}</div>')
@@ -229,31 +246,64 @@ def _needs_attention(services: AppServices, ctx: BusinessContext) -> None:
                     page_link(alert.link[0], alert.link[1])
 
 
+def progress_ring(done: int, total: int) -> str:
+    """A small ring that fills as steps are done (the words "1 of 5" sit beside it)."""
+    share = 100 * done // total if total else 0
+    return f'<span class="fq-ring" style="--fq-ring-share:{share}%" aria-hidden="true"><span></span></span>'
+
+
 def _getting_started(services: AppServices, ctx: BusinessContext) -> None:
-    """A new business: each step ticks itself from real records; the Owner can dismiss the list."""
+    """A new business: each step ticks itself from real records, one row each with a single arrow to the page that does
+    it; the Owner can dismiss the list."""
     items = steps(services, ctx)
     done = sum(s.done for s in items)
     with st.container(key="fq-card-start"):
-        st.html(f'<div class="fq-cardhead"><h2>{escape(tr("home.getting_started"))}</h2>'
-                f'<span class="r">{escape(tr("home.done_of", done=done, all=len(items)))}</span></div>')  # fmt: skip
+        st.html(f'<div class="fq-cardhead fq-start-head"><h2>{escape(tr("home.getting_started"))}</h2>'
+                f'<span class="r">{progress_ring(done, len(items))}{escape(tr("home.done_of", done=done, all=len(items)))}</span></div>')  # fmt: skip
         for step in items:
             mark, cls = ("check_circle", "done") if step.done else ("radio_button_unchecked", "todo")
-            left, right = st.columns([5, 2], vertical_alignment="center")
-            left.html(f'<div class="fq-start-step"><span class="msr {cls}" aria-hidden="true">{mark}</span> '
-                      f'<b>{escape(step.title)}</b><br><small>{escape(step.hint)}</small></div>')  # fmt: skip
+            row = st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"fq-start-row-{step.key}")
+            row.html(f'<div class="fq-start-step {cls}"><span class="msr {cls}" aria-hidden="true">{mark}</span>'
+                     f'<span class="t"><b>{escape(step.title)}</b><small>{escape(step.hint)}</small></span></div>', width="stretch")  # fmt: skip
             if not step.done:
-                with right:
-                    page_link(step.page, tr("home.open"), ":material/arrow_forward:")
-        bottom_left, bottom_right = st.columns([3, 1], vertical_alignment="center")
-        with bottom_left:
-            if services.finance.data_state(ctx).is_empty and services.sales.data_state(ctx).is_empty:
-                from .sample_ui import explore_sample_button
+                with row.container(width="content", key=f"fq-start-go-{step.key}"):
+                    page_link(step.page, step.title, ":material/arrow_forward:")
+        with st.container(horizontal=True, horizontal_alignment="right", key="fq-start-foot"):
+            if st.button(tr("home.dismiss"), key="fq_dismiss_start", type="tertiary", help=tr("home.hide_this_list_for_everyone_in")):
+                services.businesses.dismiss_checklist(ctx)
+                st.rerun()
 
-                st.caption(tr("home.not_ready_to_import_yet_look"))
-                explore_sample_button(services, ctx, key="fq_home_sample")
-        if bottom_right.button(tr("home.dismiss"), key="fq_dismiss_start", help=tr("home.hide_this_list_for_everyone_in")):
-            services.businesses.dismiss_checklist(ctx)
-            st.rerun()
+
+# Home for a new business: what each part of Home will show, and the page that fills it in.
+PREVIEWS = (
+    ("payments", lt("home.preview_money"), lt("home.preview_money_hint"), "add-data", lt("home.preview_money_button"), "upload_file"),
+    ("request_quote", lt("home.preview_owed"), lt("home.preview_owed_hint"), "payments-documents", lt("home.preview_owed_button"), "receipt_long"),
+    ("inventory_2", lt("home.preview_stock"), lt("home.preview_stock_hint"), "stock", lt("home.preview_stock_button"), "add_box"),
+)
+
+
+def _preview() -> None:
+    """What you'll see here: three calm rows in place of empty figures, each with the button that fills it in."""
+    st.html(f'<div class="fq-section-head"><h2 class="fq-section-title">{escape(tr("home.preview_title"))}</h2>'
+            f'<p class="fq-section-sub">{escape(tr("home.preview_sub"))}</p></div>')  # fmt: skip
+    with st.container(key="fq-preview"):
+        for n, (icon, title, hint, page, button, button_icon) in enumerate(PREVIEWS):
+            row = st.container(horizontal=True, vertical_alignment="center", gap="medium", key=f"fq-preview-card-{n}")
+            row.html(f'<div class="fq-preview"><span class="msr" aria-hidden="true">{icon}</span>'
+                     f'<span class="t"><b>{escape(str(title))}</b><small>{escape(str(hint))}</small></span></div>', width="stretch")  # fmt: skip
+            with row.container(width="content", key=f"fq-preview-go-{n}"):
+                page_link(page, str(button), f":material/{button_icon}:")
+
+
+def _sample_offer(services: AppServices, ctx: BusinessContext) -> None:
+    """The secondary choice: look around a sample business with synthetic records first."""
+    if ctx.business.is_sample or services.settings.demo_mode:
+        return
+    from .sample_ui import explore_sample_button
+
+    with st.container(horizontal=True, vertical_alignment="center", gap="medium", wrap=True, key="fq-preview-sample"):
+        st.html(f'<p class="fq-section-sub">{escape(tr("home.not_ready_to_import_yet_look"))}</p>', width="content")
+        explore_sample_button(services, ctx, key="fq_home_sample")
 
 
 # ------------------------------------------------------------------ headline figures, Money in and out, Due today
@@ -339,17 +389,26 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
 
     can_view = ctx.can(Permission.FINANCE_VIEW)
-    bounds = services.finance.filter_options(ctx)[0] if can_view else None
-    period = _greeting_row(services, ctx, bounds)
+    new = is_new_business(services, ctx)
+    bounds = services.finance.filter_options(ctx)[0] if can_view and not new else None
+    period = _greeting_row(services, ctx, bounds, new=new)
 
     left, right = st.columns([3, 2], gap="medium")
     with left:
-        asked = _assistant_card(services, ctx)
+        asked = _assistant_card(services, ctx, new=new)
+        if new:  # no empty figures: what Home will show, and how to fill it in
+            _preview()
     with right:
         if show_checklist(services, ctx):
             _getting_started(services, ctx)  # a new business: the checklist instead of Needs attention until setup is done
         else:
             _needs_attention(services, ctx)
+
+    if new:
+        _sample_offer(services, ctx)
+        if asked:
+            ask(asked)
+        return
 
     overview = services.finance.overview(ctx, TransactionFilter(period.start, period.end)) if can_view else None
     if overview is not None:
@@ -376,5 +435,5 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         ask(asked)
 
 
-__all__ = ["ADMIN_PROMPTS", "INVENTORY_PROMPTS", "PROMPT_ORDER", "SALES_PROMPTS", "STOCK_LOSS_PROMPT", "SUGGESTED_PROMPTS", "ordered_prompts",
+__all__ = ["ADMIN_PROMPTS", "HELP_PROMPTS", "PREVIEWS", "is_new_business", "progress_ring", "INVENTORY_PROMPTS", "PROMPT_ORDER", "SALES_PROMPTS", "STOCK_LOSS_PROMPT", "SUGGESTED_PROMPTS", "ordered_prompts",
            "prompts_by_topic", "render"]

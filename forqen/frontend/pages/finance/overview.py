@@ -13,7 +13,7 @@ from forqen.modules.finance.calculations import Totals
 from forqen.modules.finance.models import ProfitEffect, TransactionType
 from forqen.services.auth import BusinessContext
 
-from ...design.components import badge, empty_state, insight_card, notice, page_header, section_title
+from ...design.components import badge, empty_actions, empty_state, insight_card, notice, page_header, section_title
 from ...state import page_link, show_flash
 from .charts import expense_category_chart, net_profit_chart, revenue_expense_chart
 from .common import finance_eyebrow, DISCLAIMER, can_edit, demo_banner, filter_bar, load_demo_button, money, period_label
@@ -96,12 +96,9 @@ def render(services: AppServices, ctx: BusinessContext | None, *, lead: bool = T
             tr("finance.overview.import_a_csv_or_excel_file"),
             glyph="₹",
         )
-        c1, c2, c3 = st.columns(3)
-        with c1:
+        with empty_actions("finance"):
             page_link("add-data", tr("finance.overview.import_records"), ":material/upload_file:")
-        with c2:
             page_link("payments-documents", tr("finance.overview.add_invoices"), ":material/receipt_long:")
-        with c3:
             if can_edit(ctx):
                 load_demo_button(services, ctx, key="fin_overview_load_demo")
         render_calculation_rules()

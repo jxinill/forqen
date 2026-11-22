@@ -31,6 +31,7 @@ from forqen.modules.inventory.alert_rules import inventory_alerts
 from forqen.modules.admin.alert_rules import admin_alerts
 from forqen.services.alerts import AlertCenter
 from forqen.assistant.alerts_plugin import alerts_manifest
+from forqen.assistant.help_plugin import help_manifest
 from forqen.modules.inventory.bill_photo_service import BillPhotoService
 from forqen.modules.inventory.stock_valuation import InventoryStockReader
 from forqen.config import Environment, Settings, load_settings
@@ -154,6 +155,7 @@ def build_services(settings: Settings | None = None) -> AppServices:
     services.ca_pack.payroll = payroll  # the CA pack's salary register, through the port
     services.forecast.payroll = payroll  # upcoming salaries in the cash forecast, through the port
     services.assistant.registry.register(alerts_manifest(services.alerts))  # active alerts, across the modules a user may view
+    services.assistant.registry.register(help_manifest())  # how to use ForQen itself: works before any data exists
     if settings.demo_mode and settings.seed_demo_data and settings.seed_demo_finance:  # needs the demo switcher
         seed_demo_finance(services)
     return services

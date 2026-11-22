@@ -16,7 +16,7 @@ from forqen.models.identity import Permission
 from forqen.models.money import format_money
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice
+from ...design.components import empty_actions, empty_state, notice
 from ...state import flash, page_link
 
 BOOKED_HELP = (
@@ -60,10 +60,9 @@ def demo_banner(services: AppServices, ctx: BusinessContext, *, key: str) -> Non
 
 def empty_sales(services: AppServices, ctx: BusinessContext, *, key: str, title: str = lt("sales.common.no_sales_recorded_yet")) -> None:
     empty_state(title, tr("sales.common.import_your_orders_from_a_csv"), glyph="↗")  # fmt: skip
-    c1, c2 = st.columns(2)
-    with c1:
+    with empty_actions(key):
         page_link("add-data", tr("sales.common.import_sales"), ":material/upload_file:")
-    with c2:
+
         def demo_button() -> None:
             if not (can_edit(ctx) and ctx.can(Permission.FINANCE_EDIT) and services.finance.data_state(ctx).is_empty):
                 return

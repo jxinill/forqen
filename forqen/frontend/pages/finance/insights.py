@@ -12,7 +12,7 @@ from forqen.modules.finance.anomalies import find_unusual_transactions
 from forqen.modules.finance.calculations import filter_transactions
 from forqen.services.auth import BusinessContext
 
-from ...design.components import badge, empty_state, insight_card, notice, page_header, section_title
+from ...design.components import badge, empty_actions, empty_state, insight_card, notice, page_header, section_title
 from ...state import page_link, show_flash, switch_to
 from .common import demo_banner, filter_bar, finance_eyebrow, money, period_label
 
@@ -31,7 +31,8 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     demo_banner(services, ctx, state, key="fin_insights")
     if state.is_empty:
         empty_state(tr("finance.insights.no_financial_records_yet"), tr("finance.insights.upload_a_statement_or_import_transactions"), glyph="◎")
-        page_link("add-data", tr("finance.insights.upload_documents"), ":material/upload_file:")
+        with empty_actions("insights"):
+            page_link("add-data", tr("finance.insights.upload_documents"), ":material/upload_file:")
         return
 
     bounds, categories = services.finance.filter_options(ctx)
