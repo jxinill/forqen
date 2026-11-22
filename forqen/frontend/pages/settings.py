@@ -5,14 +5,14 @@ timeouts) is shown in Settings: that belongs in the server's configuration and l
 from __future__ import annotations
 
 from forqen.i18n.tool_words import localize
-from forqen.i18n import LANGUAGES, lt, set_language, tr
+from forqen.i18n import lt, tr
 
 import pandas as pd
 import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.models.identity import Permission
-from forqen.services.auth import BusinessContext, Principal
+from forqen.services.auth import BusinessContext
 
 from ..design.components import key_value_list, section_title
 from ..state import flash
@@ -27,17 +27,6 @@ def _saved(message: str) -> None:
 
 
 BUSINESS_LANGUAGE = "fq_business_language"  # kept by the app shell
-
-
-def _language(services: AppServices, principal: Principal) -> None:
-    """A member who has not chosen follows the business's default."""
-    options = ["", *LANGUAGES]
-    chosen = st.selectbox(tr("settings.language"), options, index=options.index(principal.user.language if principal.user.language in options else ""), key="fq_settings_language", help=tr("settings.language_help"),
-                          format_func=lambda code: str(LANGUAGES.get(code) or tr("settings.language_business_default", name=LANGUAGES.get(st.session_state.get(BUSINESS_LANGUAGE, "en"), "English"))))  # fmt: skip
-    if chosen != principal.user.language:
-        services.accounts.set_language(principal, chosen)
-        set_language(chosen or st.session_state.get(BUSINESS_LANGUAGE, "en"))
-        _saved(tr("settings.language_saved"))
 
 
 PATH_LABELS = {"template": lt("settings.verified_answer"), "verified_figures": lt("settings.verified_figures_ai_off"), "ai": lt("settings.ai_written_checked"),

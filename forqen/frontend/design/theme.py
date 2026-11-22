@@ -1019,7 +1019,11 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-set-group { display: none;
 .st-key-fq-set-links .stButton button, .st-key-fq-set-links [data-testid="stPageLink"] a { width: 100%; min-height: 52px; justify-content: space-between;
   border: 0 !important; border-bottom: 1px solid var(--border) !important; border-radius: 0; background: transparent !important; box-shadow: none !important; padding: 0 12px; }
 .st-key-fq-set-links > [data-testid="stElementContainer"]:last-child .stButton button { border-bottom: 0 !important; }
-.st-key-fq-set-links .stButton button::after, .st-key-fq-set-links [data-testid="stPageLink"] a::after { content: "›"; margin-left: auto; font-size: 20px; color: var(--text-muted); }
+.st-key-fq-set-links .stButton button::after, .st-key-fq-set-links [data-testid="stPageLink"] a::after { content: "›"; flex: 1; text-align: right; font-size: 20px; color: var(--text-muted); }
+.st-key-fq-set-links [data-testid="stIconMaterial"] { display: none; }
+.st-key-fq-set-links [data-testid="stElementContainer"], .st-key-fq-set-links .stButton, .st-key-fq-set-links [data-testid="stPageLink"],
+.st-key-fq-set-links [data-testid="stPageLink"] > div { width: 100% !important; }
+.st-key-fq-set-links .stButton button, .st-key-fq-set-links [data-testid="stPageLink"] a { display: flex; }
 .st-key-fq-set-links .stButton button p, .st-key-fq-set-links [data-testid="stPageLink"] a p { color: var(--text); font-weight: 700; font-size: 15px; }
 .st-key-fq-set-links [data-testid="stIconMaterial"] { color: var(--text-muted); }
 .st-key-fq-set-biz-head { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
@@ -1168,7 +1172,7 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-set-group { display: none;
 .fq-pub-legal-hero h1 { margin: 0; font-size: clamp(44px, 6vw, 80px); font-weight: 800; letter-spacing: -0.035em; color: var(--fq-night-ink) !important; }
 .fq-pub-legal-hero p { margin: 14px auto 0; max-width: 620px; font-size: 18px; line-height: 1.5; color: var(--fq-night-muted); }
 .st-key-fq-pub-legal-index { gap: 48px 40px !important; padding: 24px 0; }
-[class*="st-key-fq-pub-legal-card-"] { flex: 1 1 300px; gap: 8px !important; }
+[class*="st-key-fq-pub-legal-card-"], .st-key-fq-pub-legal-index > [data-testid="stLayoutWrapper"] { flex: 1 1 300px !important; min-width: 260px; gap: 8px !important; }
 [class*="st-key-fq-pub-legal-card-"] h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
 [class*="st-key-fq-pub-legal-card-"] p { margin: 6px 0 4px; font-size: 16px; line-height: 1.5; color: var(--text-muted); }
 [class*="st-key-fq-pub-lk-"] [data-testid="stPageLink"] a { min-height: 44px; padding: 0; background: transparent; }

@@ -242,7 +242,7 @@ def security(services: AppServices, ctx: BusinessContext | None) -> None:
     token = st.session_state.get(SESSION_TOKEN)
     with card(S("password"), "password"):
         with row("change-password", S("change_password"), S("change_password_desc")):
-            if st.button(S("change"), key="fq_set_pw_open", type="primary"):
+            if st.button(S("change"), key="fq_set_pw_open"):
                 st.session_state["fq_set_pw_form"] = not st.session_state.get("fq_set_pw_form", False)
                 st.rerun()
         if st.session_state.get("fq_set_pw_form"):

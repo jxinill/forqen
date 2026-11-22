@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.3.0 (2026-11-22) Final pages
+
+- Colours: the sixteen named tokens of Theme.dc.html (`--bg`, `--surface`, `--text`, `--accent`, ...) are the only source of colour; dark mode swaps only their values. The theme is chosen only in Settings → Preferences → Theme (Light, Dark, Follow my device), saved per person; the quick switches on Home and the Assistant are gone. Pages before sign-in follow the device. Token table in docs/design/DESIGN.md.
+- Sidebar: the bell and the fold button use the sidebar's own icons in soft round buttons; the fold button moved down beside the person.
+- Assistant works like a chat: plain answers, a lighter question bubble, and a quiet row under each answer (copy, thumbs up and down, ask again, Show the numbers, and an (i) that says how the answer was written and what was sent). One gentle line only when the AI's answer failed the number check. The question box has one border and the focus ring; the last answer no longer hides behind the follow up box.
+- Settings is its own screen (Settings.dc.html): Back to ForQen and a grouped list (Your account, Business, Assistant, Data and privacy, ForQen), one row per setting. Account: profile photo, name, masked email, your businesses, how you sign in, and where you are signed in, with sign out for any other session.
+- Passwords: change it in Settings with a live checklist (signs out other sessions); Forgot your password with single-use, 30 minute links stored only as a hash, limited per email and per address, never revealing whether an account exists. No email service is chosen yet: until one is set up the page says to ask the business owner, who can reset a member's password from Members and roles.
+- New public pages, open with or without signing in: About, Legal (terms, privacy, acceptable use, AI and numbers, questions and complaints, open source notices), Contact (copy the email, open it in your email app, LinkedIn) and Help. docs/LEGAL_REVIEW.md: the legal wording needs a qualified review before launch.
+- Clean up: docs/LINK_MAP.md and a test that every link goes to a real page; a test that no page scrolls sideways; the app's version number was still 0.1.0; old unused pages and imports removed.
+- Database schema 34 (session device names, profile photos, password reset links): a backup is made before the update.
+
+## v2.2.0 (2026-11-22) Cleanup
+
+- The original ForQen starburst logo everywhere: sidebar, browser tab, welcome, log in, sign up, error pages and a small footer on every PDF.
+- A calm sidebar: compact business row, thin icons, 40px rows, a soft pill for the open section, Settings and the person at the bottom, and a fold to an icon rail.
+- One look for every field and button: one border, 48px fields, labels above, button labels never wrap; a browser test checks it at desktop and phone width.
+- Home for a new business: questions that work before data exists, Getting started with a progress ring, and a preview of what Home will show. Empty pages show honest empty states instead of figures of "—".
+- One type scale and spacing rhythm across the app.
+
 ## v2.1.0 (2026-11-08) Sections
 
 - New navigation: Home, Assistant, To do, Money, Payments, Sales, Products and stock, Team, Add data, and Settings at the bottom. Each section shows only the tabs a role may see, and a section with none is not listed. Every tab has its own address; every address from before (finance-forecast, admin-tasks, members, ...) opens its new place, keeping a link's choices. Phones get a bottom bar (Home, To do, Assistant, More).

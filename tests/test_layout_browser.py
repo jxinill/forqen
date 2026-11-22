@@ -202,3 +202,5 @@ def test_buttons_stay_on_one_line_and_fields_have_one_border(app, tmp_path, widt
     assert not wrapped, f"button labels wrap onto a second line: {wrapped}"
     assert not overflowing, f"buttons stick out of their column: {overflowing}"
     assert not doubled, f"form fields with more than one border: {doubled}"
+    sideways = [page for page, r in found.items() if r.get("sideways")]
+    assert not sideways, f"pages that scroll sideways: {sideways}"
