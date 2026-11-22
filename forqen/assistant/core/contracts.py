@@ -296,6 +296,8 @@ class ModuleManifest:
     # so adding a module leaves the prompts of questions about other modules unchanged. Modules registered before this
     # rule existed keep True, so their prompts stay exactly as they were.
     in_every_prompt: bool = False
+    # Answers only its own fixed questions (template intents); never offered to the AI planner or the router.
+    templates_only: bool = False
     # Bridge only: the module tools its tools may invoke (through the core). Never other bridge tools.
     depends_on: tuple[str, ...] = ()
 

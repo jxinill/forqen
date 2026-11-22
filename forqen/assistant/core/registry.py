@@ -130,9 +130,10 @@ class ToolRegistry:
 
     # ------------------------------------------------------------------ queries
 
-    def modules(self) -> list[ModuleManifest]:
-        """Available modules, in registration order. Coming-soon modules are skipped."""
-        return [m for m in self._modules if m.status is ModuleStatus.AVAILABLE]
+    def modules(self, *, templates_only_too: bool = False) -> list[ModuleManifest]:
+        """Available modules, in registration order. Coming-soon modules are skipped, and so are modules that only
+        answer their own fixed questions, unless `templates_only_too` (template matching asks for them)."""
+        return [m for m in self._modules if m.status is ModuleStatus.AVAILABLE and (templates_only_too or not m.templates_only)]
 
     def tools_for(self, ctx: BusinessContext) -> list[ToolSpec]:
         """Tools this business context may use: available modules only, filtered by the role's permissions."""

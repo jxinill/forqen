@@ -91,7 +91,7 @@ _ROWS = (
     Row("anything urgent", r"कुछ ज़रूरी है", r"kuch (?:zaroori|jaruri|urgent) hai", r"કંઈ જરૂરી છે", r"kai (?:jaruri|urgent) chhe"),
     # Phase 8.2: the help questions a new business sees on Home (forqen/assistant/help_plugin.py).
     Row("how do i import my bank statement", r"(?:मैं )?(?:अपना )?बैंक स्टेटमेंट कैसे (?:इम्पोर्ट|अपलोड) (?:करूं|करें|करू)", r"(?:main |mai )?(?:apna )?bank statement kaise (?:import|upload) (?:karu|karun|karen|kare)", r"(?:હું )?(?:મારું )?બેંક સ્ટેટમેન્ટ કેવી રીતે (?:ઇમ્પોર્ટ|અપલોડ) (?:કરું|કરવું)", r"(?:hu )?(?:maru )?bank statement kevi rite (?:import|upload) (?:karu|karvu)"),
-    Row("what can forqen do for my shop", r"forqen (?:मेरी )?(?:दुकान|बिजनेस|व्यापार) के लिए क्या कर सकता है", r"forqen (?:meri )?(?:dukan|business|vyapar) ke liye kya kar sakta hai", r"forqen (?:મારી )?(?:દુકાન|બિઝનેસ|વેપાર|ધંધા) માટે શું કરી શકે(?: છે)?", r"forqen (?:mari )?(?:dukan|business|vepar) mate shu kari shake(?: chhe)?"),
+    Row("what can ForQen do for my shop", r"(?i:ForQen) (?:मेरी )?(?:दुकान|बिजनेस|व्यापार) के लिए क्या कर सकता है", r"(?i:ForQen) (?:meri )?(?:dukan|business|vyapar) ke liye kya kar sakta hai", r"(?i:ForQen) (?:મારી )?(?:દુકાન|બિઝનેસ|વેપાર|ધંધા) માટે શું કરી શકે(?: છે)?", r"(?i:ForQen) (?:mari )?(?:dukan|business|vepar) mate shu kari shake(?: chhe)?"),
 )
 ROWS = _ROWS
 _SUBJECT = (r"(?P<subject>[a-z0-9][a-z0-9 .\-]*) (?:का|के लिए) सबसे सस्ता (?:सप्लायर )?कौन है", r"(?P<subject>[a-z0-9][a-z0-9 .\-]*) (?:ka|ke liye) sabse sasta (?:supplier )?kaun hai",

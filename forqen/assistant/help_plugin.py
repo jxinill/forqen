@@ -49,11 +49,12 @@ def help_manifest() -> ModuleManifest:
                     r"how to (?:import|upload|add) (?:my |a )?bank statements?\??"),
                    (TOOL,), import_statement, period=PeriodUse.NONE),
             Intent("help.what_can_forqen_do",
-                   (r"what can forqen do(?: for (?:my|our) (?:shop|business|store))?\??",
-                    r"how can forqen help(?: (?:my|our) (?:shop|business|store))?\??"),
+                   (r"what can (?i:ForQen) do(?: for (?:my|our) (?:shop|business|store))?\??",
+                    r"how can (?i:ForQen) help(?: (?:my|our) (?:shop|business|store))?\??"),
                    (TOOL,), what_can_it_do, period=PeriodUse.NONE),
         ),
-        topics=((r"forqen|bank statements?|what can you do", 3),),  # about the app itself, never about the records
+        templates_only=True,  # a fixed guide: never offered to the AI planner or the router
+        topics=((r"\b(?i:ForQen)\b|\bbank statements?\b|\bwhat can you do\b", 3),),  # about the app itself, never about the records
     )  # fmt: skip
 
 
