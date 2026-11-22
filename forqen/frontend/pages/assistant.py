@@ -265,15 +265,12 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     if ctx is None:
         empty_state(tr("assistant.no_business_yet"), tr("assistant.you_are_not_a_member_of"))
         return
-    from . import appearance
-
     chat: list[dict[str, Any]] = st.session_state.setdefault(chat_key(ctx), [])
     with st.container(key="fq-assistant"):
         top = st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-assistant-top")
         top.html(f'<div class="fq-assistant-title"><span>{escape(tr("assistant.assistant"))}</span></div>', width="content")
         top.space("stretch")
         with top:
-            appearance.switch_button(services, ctx.principal, key="fq_assistant_theme")
             if chat and st.button(tr("assistant.new_conversation"), icon=":material/add:", key="fq_new_chat"):
                 chat.clear()
                 st.rerun()

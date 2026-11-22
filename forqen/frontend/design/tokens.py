@@ -1,5 +1,9 @@
 """Design tokens: the only place in the app where a colour, glow, radius, spacing or type value is written.
 
+Phase 8.3: every colour starts from the sixteen named tokens of docs/design/mockups/Theme.dc.html (THEME below), sent to
+the page as `--bg`, `--surface`, `--text` and so on. Dark mode swaps only their values. The older `--fq-<name>` variables
+the stylesheet uses point at those names (ALIASES), so a page never holds a colour of its own.
+
 Source of truth: docs/design/DESIGN.md (Navy sunset, locked 6 November 2026). Pages and components use these through CSS
 variables (`--fq-<name>`) from `theme.stylesheet`, or through the Python names below (charts, the Streamlit config built
 by tools/build_theme.py). tests/test_design_tokens.py fails on any hex or rgb colour written anywhere else in the
@@ -48,25 +52,51 @@ MEANING = {
     "dark": {"danger": "#FF5C7A", "warning": "#FFD166", "success": "#4ADE80"},
 }
 
+# ---------------------------------------------------------------- the named tokens (Theme.dc.html), light and dark
+THEME: dict[str, dict[str, str]] = {
+    "light": {
+        "bg": CREAM, "surface": CREAM_SURFACE, "surface-sunk": "#EADFCB", "border": CREAM_BORDER, "input": WHITE,
+        "input-border": INPUT_BORDER, "text": NAVY, "text-muted": SLATE, "link": NAVY, "accent": APRICOT, "btn-navy": NAVY,
+        "glow": f"rgba({CORAL_RGB},0.22)", "urgent": "#C42B1C", "important": "#8A5A00", "good": "#1E7A46",
+        "focus": f"rgba({APRICOT_RGB},0.6)",
+    },
+    "dark": {
+        "bg": NIGHT_NAVY, "surface": "#121C36", "surface-sunk": "#18244A", "border": "#26335A", "input": "#0E1730",
+        "input-border": "#3A4878", "text": CREAM, "text-muted": "#AEB6CB", "link": PERIWINKLE, "accent": APRICOT, "btn-navy": CREAM,
+        "glow": f"rgba({CORAL_RGB},0.38)", "urgent": "#FF5C7A", "important": "#FFD166", "good": "#4ADE80",
+        "focus": f"rgba({APRICOT_RGB},0.7)",
+    },
+}  # fmt: skip
+# Older token names → the named token they mean. The stylesheet's `--fq-<old>` is written as `var(--<named>)`.
+ALIASES: dict[str, str] = {
+    "canvas": "bg", "surface": "surface", "surface-solid": "surface", "surface-2": "bg", "border": "border",
+    "border-strong": "input-border", "ink": "text", "muted": "text-muted", "link": "link", "input-bg": "input", "input-ink": "text",
+    "sidebar": "bg", "accent": "accent", "strong": "btn-navy", "danger": "urgent", "warning": "important", "success": "good",
+    "focus-ring": "focus", "chart-1": "text", "chart-title": "text", "chart-label": "text-muted", "tab-on-bg": "btn-navy",
+    "hero-input-ink": "text",
+}  # fmt: skip
+_L, _D = THEME["light"], THEME["dark"]
+
 # ---------------------------------------------------------------- per mode
 LIGHT: dict[str, str] = {
-    "canvas": CREAM,
-    "surface": CREAM_SURFACE,
-    "surface-solid": CREAM_SURFACE,  # what a glass surface looks like over the canvas (for contrast checks)
-    "surface-2": CREAM,  # rows inside a card, the numbers drawer
-    "border": CREAM_BORDER,
-    "border-strong": INPUT_BORDER,
-    "ink": NAVY,
-    "muted": SLATE,
-    "link": NAVY,
+    "canvas": _L["bg"],
+    "surface": _L["surface"],
+    "surface-solid": _L["surface"],
+    "surface-2": _L["bg"],  # rows inside a card, the numbers drawer: --bg, because urgent, important and good text on
+    # --surface-sunk falls below WCAG AA in light mode (4.05 to 4.49 : 1); sunk is for chips and the selected row
+    "border": _L["border"],
+    "border-strong": _L["input-border"],
+    "ink": _L["text"],
+    "muted": _L["text-muted"],
+    "link": _L["link"],
     "link-hover": DUSK,
-    "input-bg": WHITE,
-    "input-ink": NAVY,
-    "sidebar": CREAM,
+    "input-bg": _L["input"],
+    "input-ink": _L["text"],
+    "sidebar": _L["bg"],
     "nav-active-bg": NAVY,
     "nav-active-ink": CREAM,
     "nav-hover": "rgba(20,33,61,0.05)",  # the sidebar: a light tint on hover
-    "nav-soft": "rgba(20,33,61,0.08)",  # the open section: a soft filled pill
+    "nav-soft": _L["surface-sunk"],  # the open section: a soft filled pill (Settings.dc.html)
     "hero": f"radial-gradient(460px 270px at 75% 130%, {CORAL} 0%, transparent 62%), "
             f"radial-gradient(420px 260px at 0% -20%, {DUSK} 0%, transparent 62%), {NAVY}",
     "hero-solid": NAVY,
@@ -75,10 +105,10 @@ LIGHT: dict[str, str] = {
     "hero-hover": "rgba(255,255,255,0.08)",  # a hovered item on a navy surface
     "hero-input-bg": CREAM_SURFACE,
     "hero-input-ink": NAVY,
-    "accent": APRICOT,
+    "accent": _L["accent"],
     "accent-hover": APRICOT_HOVER,
     "on-accent": NAVY,
-    "strong": NAVY,
+    "strong": _L["btn-navy"],
     "on-strong": CREAM,
     "chip-bg": "rgba(255,251,244,0.75)",
     "tab-on-bg": NAVY,
@@ -92,9 +122,9 @@ LIGHT: dict[str, str] = {
     "chart-title": NAVY,
     "chart-glow-bar": "transparent",  # crisp in light mode
     "chart-glow-line": "transparent",
-    "danger": MEANING["light"]["danger"],
-    "warning": MEANING["light"]["warning"],
-    "success": MEANING["light"]["success"],
+    "danger": _L["urgent"],
+    "warning": _L["important"],
+    "success": _L["good"],
     "danger-soft": "#FBE9E6",
     "danger-soft-ink": "#8E1E13",
     "warning-soft": "#F6EAD0",
@@ -106,7 +136,7 @@ LIGHT: dict[str, str] = {
     "neutral-soft": CREAM,
     "neutral-soft-ink": SLATE,
     # Glows: soft coloured shadows in light mode, never neon.
-    "glow-strong": f"0 14px 40px rgba({CORAL_RGB},0.18)",
+    "glow-strong": "0 0 40px var(--glow)",  # around the box, never inside (Theme.dc.html)
     "glow-subtle": f"0 10px 30px rgba({NAVY_RGB},0.10)",
     "glow-alert": "none",
     "glow-accent": f"0 8px 24px rgba({APRICOT_GLOW_RGB},0.40)",
@@ -121,29 +151,29 @@ LIGHT: dict[str, str] = {
     "assistant-glow": f"radial-gradient(760px 420px at 50% 0%, rgba({CORAL_RGB},0.16), transparent 70%), "
                       f"radial-gradient(520px 360px at 0% 40%, rgba({APRICOT_RGB},0.18), transparent 70%), "
                       f"radial-gradient(520px 360px at 100% 45%, rgba({DUSK_RGB},0.10), transparent 70%)",
-    "fade": f"linear-gradient(transparent, {CREAM} 40%)",
-    "focus-ring": f"rgba({APRICOT_RGB},0.6)",
+    "fade": "linear-gradient(transparent, var(--bg) 40%)",
+    "focus-ring": _L["focus"],
     "scrim": f"rgba({CREAM_RGB},0.88)",
 }
 
 DARK: dict[str, str] = {
-    "canvas": NIGHT_NAVY,
-    "surface": "rgba(255,255,255,0.05)",
-    "surface-solid": "#151D30",  # rgba(255,255,255,0.05) over the night navy canvas
-    "surface-2": "rgba(255,255,255,0.05)",
-    "border": "rgba(200,190,170,0.18)",
-    "border-strong": "rgba(200,190,170,0.30)",
-    "ink": CREAM,
-    "muted": MIST,
-    "link": APRICOT,
-    "link-hover": APRICOT_HOVER,
-    "input-bg": "rgba(0,0,0,0.35)",
-    "input-ink": CREAM,
-    "sidebar": NIGHT_NAVY,
+    "canvas": _D["bg"],
+    "surface": _D["surface"],
+    "surface-solid": _D["surface"],
+    "surface-2": _D["bg"],
+    "border": _D["border"],
+    "border-strong": _D["input-border"],
+    "ink": _D["text"],
+    "muted": _D["text-muted"],
+    "link": _D["link"],
+    "link-hover": "#B5C6F2",
+    "input-bg": _D["input"],
+    "input-ink": _D["text"],
+    "sidebar": _D["bg"],
     "nav-active-bg": f"rgba({APRICOT_RGB},0.16)",
     "nav-active-ink": APRICOT,
     "nav-hover": "rgba(244,237,224,0.05)",
-    "nav-soft": "rgba(244,237,224,0.09)",
+    "nav-soft": _D["surface-sunk"],
     "hero": f"radial-gradient(420px 260px at 70% 130%, {CORAL} 0%, transparent 62%), "
             f"radial-gradient(500px 300px at 10% -25%, {DUSK} 0%, transparent 70%), {HERO_NIGHT}",
     "hero-solid": HERO_NIGHT,
@@ -152,10 +182,10 @@ DARK: dict[str, str] = {
     "hero-hover": "rgba(255,255,255,0.08)",  # a hovered item on a navy surface
     "hero-input-bg": "rgba(0,0,0,0.35)",
     "hero-input-ink": CREAM,
-    "accent": APRICOT,
+    "accent": _D["accent"],
     "accent-hover": APRICOT_HOVER,
     "on-accent": NAVY,
-    "strong": CREAM,
+    "strong": _D["btn-navy"],
     "on-strong": NAVY,
     "chip-bg": "rgba(255,255,255,0.04)",
     "tab-on-bg": CREAM,
@@ -165,13 +195,13 @@ DARK: dict[str, str] = {
     "chart-1": CREAM,
     "chart-2": PERIWINKLE,
     "chart-grid": "rgba(200,190,170,0.14)",
-    "chart-label": MIST,
+    "chart-label": _D["text-muted"],
     "chart-title": CREAM,
     "chart-glow-bar": f"rgba({PERIWINKLE_RGB},0.5)",  # a soft edge glow on each bar
     "chart-glow-line": f"rgba({CREAM_RGB},0.35)",  # along the line
-    "danger": MEANING["dark"]["danger"],
-    "warning": MEANING["dark"]["warning"],
-    "success": MEANING["dark"]["success"],
+    "danger": _D["urgent"],
+    "warning": _D["important"],
+    "success": _D["good"],
     "danger-soft": "rgba(255,92,122,0.14)",
     "danger-soft-ink": MEANING["dark"]["danger"],
     "warning-soft": "rgba(255,209,102,0.14)",
@@ -183,7 +213,7 @@ DARK: dict[str, str] = {
     "neutral-soft": "rgba(255,255,255,0.06)",
     "neutral-soft-ink": MIST,
     # Glows: around boxes, never inside them.
-    "glow-strong": f"0 0 48px rgba({CORAL_RGB},0.22)",
+    "glow-strong": "0 0 48px var(--glow)",
     "glow-subtle": f"0 0 32px rgba({PERIWINKLE_RGB},0.12)",
     "glow-alert": "0 0 32px rgba(255,92,122,0.25)",
     "glow-accent": f"0 0 26px rgba({APRICOT_GLOW_RGB},0.55)",
@@ -198,8 +228,8 @@ DARK: dict[str, str] = {
     "assistant-glow": f"radial-gradient(760px 420px at 50% -40px, rgba({CORAL_RGB},0.28), transparent 70%), "
                       f"radial-gradient(520px 360px at 0% 40%, rgba({DUSK_RGB},0.45), transparent 70%), "
                       f"radial-gradient(520px 360px at 100% 50%, rgba({APRICOT_RGB},0.12), transparent 70%)",
-    "fade": f"linear-gradient(transparent, {NIGHT_NAVY} 40%)",
-    "focus-ring": f"rgba({APRICOT_RGB},0.6)",
+    "fade": "linear-gradient(transparent, var(--bg) 40%)",
+    "focus-ring": _D["focus"],
     "scrim": "rgba(10,18,38,0.82)",
 }
 
@@ -293,18 +323,20 @@ CHART = {
 
 
 def css_variables(mode: Mode) -> str:
-    """`--fq-<name>: value;` for every token of `mode`, plus the mode-free ones."""
+    """The sixteen named tokens of `mode` (`--bg: ...;`), then `--fq-<name>` for every older token: as `var(--<named>)`
+    when it means one of them (ALIASES), else its own value; plus the mode-free ones."""
     names = {**MODES[mode], **NIGHT, **{f"pixel-{k}": v for k, v in PIXEL_SUNSET.items()},
              **{f"radius-{k}": v for k, v in RADII.items()}, **{f"space-{k}": v for k, v in SPACE.items()},
              "touch": TOUCH, "font": FONTS["en"], "font-mono": FONTS["mono"], "headline-weight": HEADLINE["weight"],
              "headline-tracking": HEADLINE["tracking"], "headline-tracking-small": HEADLINE["tracking-small"],
              "headline-line": HEADLINE["line"], "mode": mode}  # fmt: skip
-    return " ".join(f"--fq-{name}: {value};" for name, value in names.items())
+    named = " ".join(f"--{name}: {value};" for name, value in THEME[mode].items())
+    return named + " " + " ".join(f"--fq-{name}: {f'var(--{ALIASES[name]})' if name in ALIASES else value};" for name, value in names.items())
 
 
 def streamlit_theme(mode: Mode) -> dict[str, str]:
     """Streamlit's own widget colours for `mode` (written into .streamlit/config.toml by tools/build_theme.py)."""
     t = MODES[mode]
     return {"primaryColor": APRICOT, "backgroundColor": t["canvas"], "secondaryBackgroundColor": t["surface-solid"],
-            "textColor": t["ink"], "linkColor": t["link"], "borderColor": CREAM_BORDER if mode == "light" else "#2C3448",
+            "textColor": t["ink"], "linkColor": t["link"], "borderColor": THEME[mode]["border"],
             "sidebarBackground": t["sidebar"]}  # fmt: skip

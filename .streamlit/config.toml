@@ -45,10 +45,10 @@ backgroundColor = "#F4EDE0"
 [theme.dark]
 primaryColor = "#FFB070"
 backgroundColor = "#0A1226"
-secondaryBackgroundColor = "#151D30"
+secondaryBackgroundColor = "#121C36"
 textColor = "#F4EDE0"
-linkColor = "#FFB070"
-borderColor = "#2C3448"
+linkColor = "#8FA8E8"
+borderColor = "#26335A"
 baseRadius = "14px"
 
 [theme.dark.sidebar]

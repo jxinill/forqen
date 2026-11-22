@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Legal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.lk{color:#14213D;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;background:none;border:0;padding:0;font-family:inherit;font-size:15px;text-align:left}
+.lk:hover{color:#2B4A8F}
+.fl a:hover{color:#FFB070}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; background: #FFFBF4; color: #14213D; font-family: Inter, system-ui, sans-serif">
+
+<section style="position: relative; overflow: hidden; background: #0A1226; color: #F4EDE0; background-image: radial-gradient(640px 280px at 50% 130%, rgba(255,107,91,0.45), transparent 70%), radial-gradient(560px 300px at 100% -30%, rgba(43,74,143,0.8), transparent 70%)">
+<header style="max-width: 1200px; margin: 0 auto; padding: 20px clamp(20px, 5vw, 48px); display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<a href="#" style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 20px rgba(255,140,90,0.55)"></span><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 26px; font-size: 16px; font-weight: 500"><a href="#">About</a><a href="#">Help</a><a href="#">Contact</a><a href="#" style="min-height: 42px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 999px; background: #F4EDE0; color: #14213D; font-weight: 800">Log in</a></nav>
+</header>
+<div style="padding: 64px 20px 96px; text-align: center">
+<h1 style="margin: 0; font-size: clamp(48px, 6vw, 80px); font-weight: 800; letter-spacing: -0.035em">{{hero.title}}</h1>
+<p style="margin: 14px auto 0; max-width: 620px; font-size: 18px; line-height: 1.5; color: #C9D2E6">{{hero.sub}}</p>
+</div>
+</section>
+
+<sc-if value="{{isIndex}}" hint-placeholder-val="{{true}}">
+<main style="max-width: 1200px; margin: 0 auto; padding: 88px clamp(20px, 5vw, 48px) 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 56px 40px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em">{{c.title}}</h2><p style="margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: #56607A">{{c.desc}}</p></div>
+<sc-for list="{{c.links}}" as="l" hint-placeholder-count="2"><button class="lk" onClick="{{l.open}}">{{l.label}}</button></sc-for>
+</section>
+</sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{isDoc}}" hint-placeholder-val="{{false}}">
+<main style="max-width: 1100px; margin: 0 auto; padding: 56px clamp(20px, 5vw, 48px) 96px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+<aside style="flex: 1 1 220px; max-width: 260px; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 4px">
+<button class="lk" onClick="{{back}}" style="margin-bottom: 14px">← All legal pages</button>
+<div style="font-size: 13px; font-weight: 700; color: #6B7390; padding-bottom: 6px">On this page</div>
+<sc-for list="{{doc.sections}}" as="s" hint-placeholder-count="5"><a href="#" style="padding: 6px 0; font-size: 15px; color: #56607A">{{s.h}}</a></sc-for>
+</aside>
+<article style="flex: 999 1 520px; min-width: 0; max-width: 720px">
+<p style="margin: 0 0 26px; font-size: 14px; color: #56607A">Last updated {{doc.updated}}</p>
+<div style="padding: 18px 20px; border-radius: 18px; background: #F4EDE0; border: 1px solid #E6DAC6; margin-bottom: 32px"><div style="font-size: 15px; font-weight: 800; margin-bottom: 6px">In short</div><div style="font-size: 16px; line-height: 1.6; color: #14213D">{{doc.short}}</div></div>
+<sc-for list="{{doc.sections}}" as="s" hint-placeholder-count="5">
+<h2 style="margin: 30px 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em">{{s.h}}</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.7; color: #3A4460">{{s.p}}</p>
+</sc-for>
+<p style="margin: 40px 0 0; font-size: 15px; line-height: 1.6; color: #56607A">Questions about this page? Write to contact.jainilm@gmail.com.</p>
+</article>
+</main>
+</sc-if>
+
+<footer style="background: #0A1226; color: #F4EDE0">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px clamp(20px, 5vw, 48px) 28px; display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 1 1 160px"><span style="display: block; width: 40px; height: 40px; border-radius: 12px; background: #FFB070; box-shadow: 0 0 24px rgba(255,140,90,0.5)"></span></div>
+<div class="fl" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: #C9D2E6"><strong style="color: #F4EDE0; font-size: 16px; margin-bottom: 6px">ForQen</strong><a href="#">About</a><a href="#">Contact</a><a href="#">Legal</a></div>
+<div class="fl" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: #C9D2E6"><strong style="color: #F4EDE0; font-size: 16px; margin-bottom: 6px">Help</strong><a href="#">Help centre</a><a href="#">Forgot password</a><a href="#">Report a problem</a></div>
+<div class="fl" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: #C9D2E6"><strong style="color: #F4EDE0; font-size: 16px; margin-bottom: 6px">Get started</strong><a href="#">Log in</a><a href="#">Create an account</a><a href="#">Sample business</a></div>
+</div>
+<div class="fl" style="max-width: 1200px; margin: 0 auto; padding: 22px clamp(20px, 5vw, 48px) 32px; border-top: 1px solid rgba(244,237,224,0.14); display: flex; flex-wrap: wrap; gap: 12px 26px; font-size: 14px; color: #C9D2E6"><span>English · हिन्दी · ગુજરાતી</span><a href="#">Terms of use</a><a href="#">Privacy policy</a><a href="#">Open source notices</a><span style="margin-left: auto">© 2026 ForQen</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { doc: null }; }
+  renderVals() {
+    var self = this;
+    var open = function (k) { return function () { self.setState({ doc: k }); }; };
+    var docs = {
+      terms: { title: 'Terms of use', updated: '22 November 2026', short: 'Use ForQen for your own lawful business. Your records stay yours. Figures are calculated from what you enter, so check important numbers with your CA before filing or paying tax.', sections: [
+        { h: 'Who can use ForQen', p: 'Anyone running or working in a business in India who is 18 or older. If you use ForQen for a business, you confirm you are allowed to act for it.' },
+        { h: 'Your account', p: 'Keep your password private. You are responsible for what happens in your account. Owners decide who else can see the business and what each role can do.' },
+        { h: 'Your data', p: 'You own the records you add. You can export everything or delete your business at any time from Settings.' },
+        { h: 'Numbers and advice', p: 'ForQen calculates figures from your records and the AI explains them. It is not tax, legal or financial advice. Statutory items such as GST returns, PF and TDS should be confirmed with a qualified professional.' },
+        { h: 'Fair use', p: 'Do not misuse ForQen, try to break it, or use it to send spam or messages people did not agree to receive.' },
+        { h: 'Changes to these terms', p: 'If we change these terms in a way that matters, we will tell you inside ForQen before the change applies.' }
+      ] },
+      privacy: { title: 'Privacy policy', updated: '22 November 2026', short: 'We store your records only to run ForQen for you. Customer names are hidden before anything goes to the AI. We do not sell your data or show ads.', sections: [
+        { h: 'What we collect', p: 'Your name, email and password (stored scrambled, never readable). The business records and files you add. Basic sign in activity to keep your account safe.' },
+        { h: 'How we use it', p: 'Only to show your numbers, answer your questions and keep the service working. Never for advertising.' },
+        { h: 'What goes to the AI', p: 'Only summarised figures, and only when AI is turned on. Names are replaced with labels unless an owner chooses to share them. Notes, task text and pay details are never sent.' },
+        { h: 'Who else sees it', p: 'Members you invite, with the role you give them. Our hosting and AI providers process data only to run ForQen. We share data with authorities only when the law requires it.' },
+        { h: 'Keeping and deleting', p: 'Saved questions are deleted after 180 days. When you delete a business, its records are removed and backups are cleared within 30 days.' },
+        { h: 'Your rights', p: 'You can see, correct, export or delete your data from Settings, or write to us. If you have a complaint, contact us and we will respond.' }
+      ] },
+      aup: { title: 'Acceptable use', updated: '22 November 2026', short: 'Use ForQen for real business work, and respect the people whose details you store.', sections: [
+        { h: 'Not allowed', p: 'Storing data you have no right to hold, sending messages people did not agree to, attempting to access other businesses, or overloading the service.' },
+        { h: 'If something goes wrong', p: 'We may pause an account that puts others at risk. We will tell you why and how to fix it.' }
+      ] },
+      contact: { title: 'Questions and complaints', updated: '22 November 2026', short: 'Write to contact.jainilm@gmail.com about privacy, your data, misuse or these terms. Include the email you sign in with.', sections: [
+        { h: 'How to reach us', p: 'Email contact.jainilm@gmail.com. Never send your password; we will never ask for it.' },
+        { h: 'What happens next', p: 'We confirm we got your message, look into it, and tell you what we did.' }
+      ] },
+      ai: { title: 'AI and numbers', updated: '22 November 2026', short: 'ForQen code calculates every figure from your records. The AI only writes the explanation, and its answer is checked against the real figures before you see it.', sections: [
+        { h: 'Who does the maths', p: 'Totals, dues, forecasts and stock levels are calculated by ForQen itself, the same way every time. The AI never calculates a number you rely on.' },
+        { h: 'How answers are checked', p: 'Every number in an AI answer is compared with the calculated figures. If one does not match, the AI text is not shown and you see the verified figures instead.' },
+        { h: 'When AI is off', p: 'Common questions are still answered straight from your records, without any AI.' },
+        { h: 'Limits', p: 'Figures are only as good as the records entered. ForQen does not file GST, PF, ESI or TDS for you. Confirm these with your CA.' }
+      ] },
+      opensource: { title: 'Open source notices', updated: '22 November 2026', short: 'ForQen is built with open source software. Thank you to the people who make it.', sections: [
+        { h: 'Software', p: 'Python, Streamlit, SQLite, pandas, openpyxl, ReportLab, HarfBuzz and ONNX Runtime, each under its own licence.' },
+        { h: 'Fonts', p: 'Inter and Noto Sans (Devanagari and Gujarati), under the SIL Open Font License.' }
+      ] }
+    };
+    var cards = [
+      { title: 'Terms of use', desc: 'The terms you agree to when you use ForQen', links: [{ label: 'View terms of use', open: open('terms') }] },
+      { title: 'Privacy and your data', desc: 'What we store, what we send to the AI, and your choices', links: [{ label: 'View privacy policy', open: open('privacy') }, { label: 'Export or delete your data', open: open('privacy') }] },
+      { title: 'Acceptable use', desc: 'What is not allowed when using ForQen', links: [{ label: 'View acceptable use', open: open('aup') }, { label: 'Report misuse', open: open('contact') }] },
+      { title: 'AI and numbers', desc: 'How figures are calculated and what the AI is allowed to do', links: [{ label: 'How ForQen checks numbers', open: open('ai') }] },
+      { title: 'Open source', desc: 'Software and fonts ForQen is built with', links: [{ label: 'View open source notices', open: open('opensource') }] },
+      { title: 'Questions and complaints', desc: 'Write to us about privacy, data or these terms', links: [{ label: 'contact.jainilm@gmail.com', open: open('contact') }] }
+    ];
+    var d = this.state.doc ? docs[this.state.doc] : null;
+    return {
+      isIndex: !d, isDoc: !!d,
+      hero: d ? { title: d.title, sub: 'Plain words first. The full text follows.' } : { title: 'Legal', sub: 'Here are the important things to know about using ForQen' },
+      cards: cards,
+      doc: d || { sections: [], updated: '', short: '' },
+      back: function () { self.setState({ doc: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact ForQen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{color:#14213D;text-decoration:none}
+a:hover{color:#2B4A8F}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1000px; box-sizing: border-box; background: #FFFBF4; color: #14213D; font-family: Inter, system-ui, sans-serif">
+
+<header style="max-width: 1200px; margin: 0 auto; padding: 22px clamp(20px, 5vw, 48px); display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<a href="#" style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 20px rgba(255,140,90,0.5)"></span><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 16px; font-weight: 500"><a href="#">About</a><a href="#">Help</a><a href="#" aria-current="page" style="padding: 6px 0; border-bottom: 2px solid #FF6B5B; font-weight: 700">Contact</a><a href="#" style="min-height: 42px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 999px; border: 1px solid #14213D; font-weight: 700">Log in</a></nav>
+</header>
+
+<main style="max-width: 1200px; margin: 0 auto; padding: 56px clamp(20px, 5vw, 48px) 88px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<h1 style="margin: 0; font-size: clamp(44px, 5.4vw, 72px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em">Talk to a real person.<br><span style="color: #56607A">We read every message.</span></h1>
+<p style="margin: 0; max-width: 520px; font-size: 18px; line-height: 1.6; color: #56607A">Questions, ideas, something not working, or you just want to say hello. Write to us and you will hear back from the founder.</p>
+
+<section style="position: relative; border-radius: 22px; background: #0A1226; color: #F4EDE0; padding: 28px; box-shadow: 0 0 48px rgba(255,107,91,0.28); background-image: radial-gradient(420px 200px at 0% 120%, rgba(255,107,91,0.5), transparent 70%), radial-gradient(380px 200px at 100% -30%, rgba(43,74,143,0.85), transparent 70%)">
+<div style="font-size: 14px; font-weight: 600; color: #C9D2E6">Email us</div>
+<a href="mailto:contact.jainilm@gmail.com" style="display: block; margin-top: 6px; font-size: clamp(22px, 2.6vw, 32px); font-weight: 800; letter-spacing: -0.02em; color: #F4EDE0; word-break: break-all">contact.jainilm@gmail.com</a>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px">
+<button onClick="{{copy}}" style="min-height: 46px; padding: 0 20px; border-radius: 999px; border: 0; background: #FFB070; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">{{copyLabel}}</button>
+<a href="mailto:contact.jainilm@gmail.com" style="min-height: 46px; display: inline-flex; align-items: center; padding: 0 20px; border-radius: 999px; border: 1.5px solid #F4EDE0; color: #F4EDE0; font-size: 15px; font-weight: 700">Open in your email app</a>
+</div>
+</section>
+
+<section style="display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: 22px; background: #F4EDE0; border: 1px solid #E6DAC6">
+<span style="flex: none; width: 48px; height: 48px; border-radius: 14px; background: #2B4A8F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px">in</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 17px; font-weight: 800">Built by Jainil Majmundar</span><span style="display: block; font-size: 15px; color: #56607A">Founder of ForQen</span></span>
+<a href="https://www.linkedin.com/in/jainilmajmundar" target="_blank" rel="noopener noreferrer" style="flex: none; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px">Connect on LinkedIn ↗</a>
+</section>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 8px 0 4px; font-size: 22px; font-weight: 800">You might find your answer faster here</h2>
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<a href="#" style="display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E6DAC6">
+<span style="flex: none; width: 42px; height: 42px; border-radius: 12px; background: {{q.tile}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{q.icon}}"></path></svg></span>
+<span style="flex: 1"><span style="display: block; font-size: 16px; font-weight: 700">{{q.title}}</span><span style="display: block; font-size: 14px; color: #56607A">{{q.desc}}</span></span><span aria-hidden="true" style="color: #56607A">›</span>
+</a>
+</sc-for>
+<div style="margin-top: 8px; padding: 18px 20px; border-radius: 18px; background: #F4EDE0; border: 1px solid #E6DAC6">
+<div style="font-size: 16px; font-weight: 800; margin-bottom: 8px">When you write, it helps to include</div>
+<ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; color: #3A4460"><li>Your business name and the email you sign in with</li><li>Which page you were on and what you expected to happen</li><li>A screenshot, if you can</li></ul>
+<div style="margin-top: 10px; font-size: 14px; font-weight: 700; color: #8A5A00">Never send your password. We will never ask for it.</div>
+</div>
+</div>
+</main>
+
+<footer style="max-width: 1200px; margin: 0 auto; padding: 26px clamp(20px, 5vw, 48px) 34px; border-top: 1px solid #E6DAC6; display: flex; flex-wrap: wrap; gap: 12px 26px; font-size: 15px"><a href="#">About</a><a href="#">Help</a><a href="#">Contact</a><a href="#">Privacy</a><a href="#">Terms</a><span style="margin-left: auto; color: #56607A">© 2026 ForQen</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { copied: false }; }
+  renderVals() {
+    var self = this;
+    return {
+      copyLabel: this.state.copied ? 'Copied ✓' : 'Copy email',
+      copy: function () { try { navigator.clipboard.writeText('contact.jainilm@gmail.com').catch(function () {}); } catch (e) {} self.setState({ copied: true }); },
+      quick: [
+        { tile: '#E6ECF8', icon: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', title: 'Forgot your password', desc: 'Get a reset link by email' },
+        { tile: '#FFE3CC', icon: 'M12 4v11M7 10l5 5 5-5M4 20h16', title: 'Export or delete your data', desc: 'Settings, then Your data' },
+        { tile: '#E3F1E8', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01', title: 'Help centre', desc: 'Short guides for every section' },
+        { tile: '#FBEFD9', icon: 'M7 3h7l4 4v14H7zM14 3v4h4', title: 'Privacy and terms', desc: 'What we store and send, in plain words' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
