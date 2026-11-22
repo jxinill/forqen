@@ -865,6 +865,53 @@ div[role="dialog"]:has(.fq-alerts-panel) { border-radius: 22px; box-shadow: var(
   .st-key-fq-section-actions { margin-left: 0; }
   .st-key-fq-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Type scale and spacing (Phase 8.2) ----------
+   Page titles: the two-tone headline. Section titles 18px semibold. Body 15px. Labels 13px (form labels 14px, above).
+   Numbers in tabular figures. 24px between sections, 20px inside every card. */
+[data-testid="stMain"] [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] li { font-size: 15px; }  /* st.markdown text only, never labels or figures */
+[data-testid="stMain"] [data-testid="stCaptionContainer"] p, [data-testid="stMain"] [data-testid="stCaptionContainer"] { font-size: 13px; }
+.fq-section, .fq-cardhead h2, .fq-cardhead .l, h2.fq-panel-title, .fq-section-title,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] h3, [data-testid="stMain"] [data-testid="stHeading"] h3 {
+  font-size: 18px !important; font-weight: 600 !important; letter-spacing: -0.01em; line-height: 1.3; }
+.fq-section { margin: 24px 0 12px; }
+.fq-kpi .label, div[data-testid="stMetricLabel"] p, .fq-kpi-label, .fq-hero-eyebrow, .fq-home-date { font-size: 13px; }
+.fq-kpi .note { font-weight: 600; }
+.fq-kpi .v, .fq-kpi-value, div[data-testid="stMetricValue"], .fq-table, [data-testid="stDataFrame"], .fq-pill, .lvl,
+[data-testid="stNumberInputContainer"] input { font-variant-numeric: tabular-nums; }
+[data-testid="stExpander"] summary p { font-size: 15px; font-weight: 600; }
+/* 24px between the parts of a page; cards keep 20px inside, so nothing touches an edge. */
+[data-testid="stMain"] .block-container > div > [data-testid="stVerticalBlock"],
+[data-testid="stMain"] .block-container > [data-testid="stVerticalBlock"] { row-gap: 24px; }
+[class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], .st-key-fq-needs-attention, .st-key-fq-card-start, [class*="st-key-fq-strong-card"],
+[class*="st-key-payroll_card_"], .st-key-fq-cash-outlook, div[data-testid="stMetric"], .fq-kpi { padding: 20px !important; }
+/* A widget whose key happens to start like a card's (adm_task_show, payroll_card_month) is a widget, not a card. */
+[data-testid="stElementContainer"][class*="st-key-fq-card"], [data-testid="stElementContainer"][class*="st-key-adm_task_"],
+[data-testid="stElementContainer"][class*="st-key-adm_rem_"], [data-testid="stElementContainer"][class*="st-key-payroll_card_"],
+[data-testid="stElementContainer"][class*="st-key-fq-links-"] {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+/* The section heading: the "+ New" button sits on the right even when the heading wraps; the phone-only bell takes no room. */
+@media (min-width: 768px) {
+  .st-key-fq-section-actions > [data-testid="stLayoutWrapper"]:has(> .st-key-fq-bell-head, > .st-key-fq-bell-head-unread),
+  .st-key-fq-section-actions > [data-testid="stElementContainer"]:has(.st-key-fq-bell-head, .st-key-fq-bell-head-unread),
+  .st-key-fq-home-tools > [data-testid="stLayoutWrapper"]:has(> .st-key-fq-bell-head, > .st-key-fq-bell-head-unread) { display: none; }
+}
+/* Phones: the period chooser on Home takes its own full row, so its dates are never cut off. */
+@media (max-width: 640px) {
+  .st-key-fq-home-tools { flex-wrap: wrap !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:first-child { flex: 1 1 100% !important; width: 100% !important; }
+  .st-key-fq-home-tools > [data-testid="stElementContainer"]:has([data-testid="stSelectbox"]) { flex: 1 1 100% !important; width: 100% !important; }
+  /* Figures two to a row, so a page of figures is not a long column of cards. */
+  .st-key-fq-figures, [class*="st-key-fq-figures-"] { gap: 12px !important; }
+  .st-key-fq-figures > [data-testid="stElementContainer"], [class*="st-key-fq-figures-"] > [data-testid="stElementContainer"] {
+    flex: 1 1 calc(50% - 6px) !important; min-width: 0 !important; max-width: calc(50% - 6px); }
+  .fq-kpi { padding: 16px !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) { gap: 12px; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
+    flex: 1 1 calc(50% - 6px) !important; width: calc(50% - 6px) !important; min-width: 0 !important; }
+  div[data-testid="stMetric"] { padding: 16px !important; }
+}
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
