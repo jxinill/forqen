@@ -81,6 +81,9 @@ section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 
 .st-key-fq-side-business { gap: 0; margin: 0 0 12px; }
 .st-key-fq-side-business [data-baseweb="select"] > div { min-height: 40px; height: 40px; border: 0; background: transparent; padding-left: 4px; border-radius: 10px; }
 .st-key-fq-side-business [data-baseweb="select"] > div:hover { background: var(--fq-nav-hover); }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) { min-height: 40px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 10px !important; }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input):hover { background: var(--fq-nav-hover) !important; }
+.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) > input { padding-left: 8px; font-size: 15px; font-weight: 600; color: var(--fq-ink); -webkit-text-fill-color: var(--fq-ink); }
 .st-key-fq-side-business [data-baseweb="select"] div { font-size: 15px; font-weight: 600; color: var(--fq-ink); }
 .fq-side-meta { margin: -6px 0 0 8px; font-size: 12px; color: var(--fq-muted); line-height: 16px; }
 /* The sections: 40px rows, thin 18px icons, a soft pill for the open one. */
@@ -124,8 +127,7 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify
 
 /* ---------- Cards: every bordered container and form (a subtle glow around, solid inside) ---------- */
 [class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], [class*="st-key-adm_task_"], [class*="st-key-adm_rem_"],
-[class*="st-key-fq-links-"], .st-key-fq-log-notice, .st-key-fq-cash-outlook, [class*="st-key-payroll_card_"],
-[data-testid="stForm"] {
+[class*="st-key-fq-links-"], .st-key-fq-log-notice, .st-key-fq-cash-outlook, [class*="st-key-payroll_card_"] {
   background: var(--fq-surface); border: 1px solid var(--fq-border) !important; border-radius: var(--fq-radius-card) !important;
   box-shadow: var(--fq-glow-subtle); }
 /* Strong glow: the Assistant, Needs attention, the log in card and the Assistant question box. */
@@ -311,9 +313,9 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
 /* ---------- Nothing overflows its container ---------- */
 [data-testid="stMarkdownContainer"], .fq-header, .fq-notice, .fq-card, .fq-insight, .fq-empty, .fq-list li span { overflow-wrap: break-word; word-break: normal; min-width: 0; }
 .stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button,
-[data-testid="stPageLink"] a { height: auto; min-height: var(--fq-touch); white-space: normal; }
+[data-testid="stPageLink"] a { height: auto; min-height: var(--fq-touch); white-space: nowrap; }
 .stButton button p, .stDownloadButton button p, .stFormSubmitButton button p, [data-testid="stPopover"] button p,
-[data-testid="stPageLink"] a p { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.3; }
+[data-testid="stPageLink"] a p { white-space: nowrap; word-break: keep-all; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.3; }
 [data-testid="stColumn"] { min-width: 0; }
 [data-testid="stDateInput"] { min-width: 14.5rem; }
 [data-testid="stMain"] .block-container { margin-left: auto; margin-right: auto; width: 100%; }
@@ -327,6 +329,61 @@ div[data-testid="stMetricLabel"] p { color: var(--fq-muted); font-size: 13px; fo
   .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 4rem; }
   .st-key-fq-needs-attention [class*="st-key-fq_alerts_card"] [data-testid="stCaptionContainer"] { display: none; }
 }
+
+/* ---------- Fields and buttons (Phase 8.2): one shared look for every form ----------
+   One border per field (on the outer box; every box inside it is borderless), 48px high, radius 14px, the label above
+   at 14px medium, helper and error text below at 13px, a readable placeholder, an apricot focus ring. Buttons never wrap
+   their label. */
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label { font-size: 14px; font-weight: 500; line-height: 20px; }
+[data-testid="stWidgetLabel"] { margin-bottom: 2px; }
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"],
+[data-baseweb="select"] > div, [data-testid="stSelectbox"] div:has(> input), [data-baseweb="textarea"] {
+  border: 1px solid var(--fq-border-strong) !important; border-radius: 14px !important; background: var(--fq-input-bg) !important; box-shadow: none; }
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-testid="stDateInputField"], [data-baseweb="select"] > div, [data-testid="stSelectbox"] div:has(> input) {
+  min-height: 48px; }
+[data-testid="stSelectbox"] div:has(> input) > input { padding-left: 14px; font-size: 15px; }
+[data-testid="stTextInputRootElement"] [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] [data-baseweb="input"],
+[data-testid="stNumberInputContainer"] [data-baseweb="base-input"], [data-testid="stDateInputField"] [data-baseweb="input"],
+[data-testid="stDateInputField"] [data-baseweb="base-input"], [data-testid="stDateInputField"] input, [data-baseweb="textarea"] [data-baseweb="base-input"],
+[data-baseweb="textarea"] textarea, [data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+[data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input, [data-testid="stDateInputField"] input,
+[data-baseweb="select"] [role="combobox"], [data-baseweb="textarea"] textarea { font-size: 15px; }
+[data-testid="stTextInputRootElement"] input, [data-testid="stNumberInputContainer"] input, [data-testid="stDateInputField"] input { padding-left: 14px; }
+[data-testid="stNumberInputContainer"] button { border: 0 !important; background: transparent !important; color: var(--fq-muted); min-height: 0; }
+[data-testid="stNumberInputContainer"] button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+input::placeholder, textarea::placeholder { color: var(--fq-muted) !important; -webkit-text-fill-color: var(--fq-muted) !important; opacity: 1; }
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within, [data-testid="stDateInputField"]:focus-within,
+[data-baseweb="select"] > div:focus-within, [data-testid="stSelectbox"] div:has(> input):focus-within, [data-baseweb="textarea"]:focus-within {
+  border-color: var(--fq-accent) !important; box-shadow: 0 0 0 3px var(--fq-focus-ring) !important; }
+[data-testid="InputInstructions"], [data-testid="stWidgetLabel"] + div [data-testid="stCaptionContainer"] p,
+[data-testid="stForm"] [data-testid="stCaptionContainer"] p, [data-testid="stForm"] [data-testid="stAlert"] p { font-size: 13px; }
+[data-testid="stCheckbox"] p, [data-testid="stRadio"] label p, [data-testid="stToggle"] p { font-size: 15px; }
+[data-testid="stRadio"] [role="radiogroup"] { gap: 4px 16px; }
+/* Forms: up to about 560px wide on desktop (full width on phones); forms that hold a table keep the room they need. */
+@media (min-width: 768px) {
+  [data-testid="stForm"]:not(:has([data-testid="stDataFrame"], [data-testid="stDataEditor"], [data-testid="stFileUploader"])) { max-width: 560px; }
+  [data-testid="stForm"] [data-testid="stNumberInput"], [data-testid="stForm"] [data-testid="stDateInput"],
+  [data-testid="stForm"] [data-testid="stTimeInput"] { max-width: 280px; }
+  [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stNumberInput"], [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stDateInput"],
+  [data-testid="stForm"] [data-testid="stColumn"] [data-testid="stTimeInput"] { max-width: none; }
+}
+/* A form is not a second box: inside a card it is borderless; on its own it takes the card look only when drawn with a
+   border (Streamlit's border=True). */
+[data-testid="stForm"] { border-radius: var(--fq-radius-card) !important; }
+[data-testid="stLayoutWrapper"] [data-testid="stForm"], [data-testid="stExpander"] [data-testid="stForm"], [data-testid="stPopoverBody"] [data-testid="stForm"],
+[data-testid="stDialog"] [data-testid="stForm"] { box-shadow: none; }
+/* The small "?" beside a label is an icon, not a button. */
+[data-testid="stWidgetLabel"] button, [data-testid="stTooltipHoverTarget"] button { border: 0 !important; background: transparent !important;
+  box-shadow: none !important; min-height: 0 !important; min-width: 0 !important; padding: 0 !important; }
+/* Segmented choices (Light / Dark / Follow my device): separate pills, all rounded. */
+[data-testid="stButtonGroup"] > div { gap: 6px; }
+[data-testid="stButtonGroup"] button { border-radius: var(--fq-radius-pill) !important; padding: 0 16px; }
+/* Buttons: one line, never squeezed below their label. */
+.stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button, [data-testid="stLinkButton"] a {
+  white-space: nowrap; min-width: max-content; }
+[data-testid="stLinkButton"] a p { white-space: nowrap; }
+.st-key-fq-topic-cards .stButton button, .st-key-fq-topic-cards .stButton button p { white-space: normal; min-width: 0; }
 
 /* ---------- The app's own small controls ---------- */
 .st-key-fq-open-at-top, .st-key-fq-scroll-to-form { position: absolute; height: 0; overflow: hidden; }
@@ -563,7 +620,8 @@ _SECTIONS_CSS = """
 [class*="st-key-fq-tab-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
 [class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a { background: var(--fq-tab-on-bg); border-color: var(--fq-tab-on-bg); }
 [class*="st-key-fq-tab-on-"] [data-testid="stPageLink"] a p { color: var(--fq-tab-on-ink) !important; }
-[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { display: none; }
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"],
+[class*="st-key-fq-tab-"] [data-testid="stPageLink"] a > span:has(> [data-testid="stIconMaterial"]) { display: none; }  /* no empty icon slot */
 
 /* "+ New": the apricot button and its dark menu of things to create (Money mockup). */
 .st-key-fq-new [data-testid="stPopover"] > div > button { background: var(--fq-accent); border: 0; border-radius: 14px; box-shadow: var(--fq-glow-accent); }
