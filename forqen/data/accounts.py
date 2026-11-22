@@ -32,6 +32,17 @@ class SessionRow:
     created_at: str
     last_active_at: str
     expires_at: str
+    device: str = ""
+    token_hash: str = ""  # stays on the server: never shown, never put in a page
+
+
+@dataclass(frozen=True)
+class ResetRow:
+    token_hash: str
+    user_id: str
+    created_at: str
+    expires_at: str
+    used_at: str | None
 
 
 @dataclass(frozen=True)
@@ -149,7 +160,17 @@ class AccountRepository:
     def session(self, token_hash: str) -> SessionRow | None:
         with self._db.transaction() as conn:
             row = conn.execute("SELECT * FROM sessions WHERE token_hash = ?", (token_hash,)).fetchone()
-        return SessionRow(row["user_id"], row["created_at"], row["last_active_at"], row["expires_at"]) if row else None
+        return _session(row) if row else None
+
+    def set_session_device(self, token_hash: str, device: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE sessions SET device = ? WHERE token_hash = ?", (device[:60], token_hash))
+
+    def sessions_list(self, user_id: str) -> list[SessionRow]:
+        """Every live session of the user, most recently active first."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM sessions WHERE user_id = ? ORDER BY last_active_at DESC", (user_id,)).fetchall()
+        return [_session(r) for r in rows]
 
     def touch_session(self, token_hash: str, now: str) -> None:
         with self._db.transaction() as conn:
@@ -167,6 +188,57 @@ class AccountRepository:
     def delete_expired_sessions(self, now: str, idle_cutoff: str) -> int:
         with self._db.transaction() as conn:
             return conn.execute("DELETE FROM sessions WHERE expires_at <= ? OR last_active_at <= ?", (now, idle_cutoff)).rowcount
+
+    # ------------------------------------------------------------------ profile photo, password changed
+
+    def set_photo(self, user_id: str, file_name: str) -> str:
+        """Store the new photo's file name; returns the old one (the caller deletes that file)."""
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT photo FROM users WHERE id = ?", (user_id,)).fetchone()
+            conn.execute("UPDATE users SET photo = ? WHERE id = ?", (file_name, user_id))
+        return row["photo"] if row else ""
+
+    def photo(self, user_id: str) -> str:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT photo FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row["photo"] if row else ""
+
+    def password_changed_at(self, user_id: str) -> str | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT password_changed_at FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row["password_changed_at"] if row else None
+
+    # ------------------------------------------------------------------ password reset links
+
+    def create_reset(self, token_hash: str, user_id: str, now: str, expires_at: str) -> None:
+        with self._db.transaction() as conn:
+            conn.execute("INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                         (token_hash, user_id, now, expires_at))  # fmt: skip
+
+    def reset(self, token_hash: str) -> ResetRow | None:
+        with self._db.transaction() as conn:
+            row = conn.execute("SELECT * FROM password_resets WHERE token_hash = ?", (token_hash,)).fetchone()
+        return ResetRow(row["token_hash"], row["user_id"], row["created_at"], row["expires_at"], row["used_at"]) if row else None
+
+    def use_reset(self, token_hash: str, now: str) -> bool:
+        """Mark a link used; False if it was used already (single use, even when two tabs race)."""
+        with self._db.transaction() as conn:
+            return conn.execute("UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL", (now, token_hash)).rowcount == 1
+
+    def delete_resets_of(self, user_id: str) -> int:
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM password_resets WHERE user_id = ?", (user_id,)).rowcount
+
+    def delete_old_resets(self, before: str) -> int:
+        with self._db.transaction() as conn:
+            return conn.execute("DELETE FROM password_resets WHERE expires_at <= ?", (before,)).rowcount
+
+    def events_of(self, user_id: str, since: str) -> list[SecurityEvent]:
+        """This person's own sign-in events since `since` (successful and failed), newest first."""
+        with self._db.transaction() as conn:
+            rows = conn.execute("SELECT * FROM security_events WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 100",
+                                (user_id, since)).fetchall()  # fmt: skip
+        return [SecurityEvent(r["id"], r["user_id"], r["email"], r["event"], r["details"], r["created_at"]) for r in rows]
 
     def sessions_of(self, user_id: str) -> int:
         with self._db.transaction() as conn:
@@ -280,9 +352,14 @@ def _credentials(row: sqlite3.Row) -> Credentials:
                        bool(row["must_change_password"]), row["failed_logins"], row["first_failed_at"], row["locked_until"])  # fmt: skip
 
 
+def _session(row: sqlite3.Row) -> SessionRow:
+    return SessionRow(row["user_id"], row["created_at"], row["last_active_at"], row["expires_at"], row["device"] if "device" in row.keys() else "",
+                      row["token_hash"])  # fmt: skip
+
+
 def _invite(row: sqlite3.Row) -> InviteRow:
     return InviteRow(row["id"], row["business_id"], Role(row["role"]), row["created_by"], row["created_by_name"],
                      row["created_at"], row["expires_at"], row["used_by"], row["used_at"], row["revoked_at"])  # fmt: skip
 
 
-__all__ = ["AccountRepository", "Credentials", "InviteRow", "SecurityEvent", "SessionRow", "iso"]
+__all__ = ["AccountRepository", "Credentials", "InviteRow", "ResetRow", "SecurityEvent", "SessionRow", "iso"]

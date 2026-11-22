@@ -10,8 +10,38 @@ Code names stay as they are (the forqen package, FORQEN_ settings, file names, t
 
 ## Modes
 - Light mode is the default, because it reads well in a bright shop.
-- Dark mode is a switch, plus a "Follow my device" option. The choice is saved per user.
+- Dark mode is chosen in Settings → Preferences → Theme (Light, Dark, Follow my device), saved per user. There is no other switch.
 - Light and dark are two different schemes of the same brand.
+
+## Colour tokens (Phase 8.3, from mockups/Theme.dc.html)
+Every colour in the app comes from these sixteen named CSS variables. Dark mode swaps only their values; layout,
+spacing and fonts stay the same. They are defined once in `forqen/frontend/design/tokens.py` (THEME); the older
+`--fq-<name>` variables in the stylesheet point at them (ALIASES), and no page writes a colour of its own
+(tests/test_design_tokens.py).
+
+| Token | Used for | Light | Dark |
+|---|---|---|---|
+| `--bg` | Page background | #F4EDE0 | #0A1226 |
+| `--surface` | Cards, panels, menus | #FFFBF4 | #121C36 |
+| `--surface-sunk` | Bands, chips, selected rows | #EADFCB | #18244A |
+| `--border` | Card and divider lines | #E6DAC6 | #26335A |
+| `--input` | Text boxes | #FFFFFF | #0E1730 |
+| `--input-border` | Text box border (one border only) | #D8CCB6 | #3A4878 |
+| `--text` | Main text | #14213D | #F4EDE0 |
+| `--text-muted` | Second line of headlines, descriptions | #56607A | #AEB6CB |
+| `--link` | Links | #14213D | #8FA8E8 |
+| `--accent` | The one primary button (navy text on it in both modes) | #FFB070 | #FFB070 |
+| `--btn-navy` | Secondary solid button | #14213D | #F4EDE0 |
+| `--glow` | Glow around boxes, never inside | rgba(255,107,91,0.22) | rgba(255,107,91,0.38) |
+| `--urgent` | Late, overdue, danger | #C42B1C | #FF5C7A |
+| `--important` | Needs attention soon | #8A5A00 | #FFD166 |
+| `--good` | Paid, done, healthy | #1E7A46 | #4ADE80 |
+| `--focus` | Keyboard focus ring | rgba(255,176,112,0.6) | rgba(255,176,112,0.7) |
+
+Notes from the contrast check (WCAG AA, 4.5:1): in light mode urgent, important and good text on `--surface-sunk`
+measure 4.29, 4.49 and 4.05:1, so rows that can hold such text use `--bg`; `--surface-sunk` is kept for chips, bands
+and the selected row, which carry `--text` (12.1:1). The theme is chosen only in Settings → Preferences → Theme
+(Light, Dark, Follow my device) and saved per person; pages before sign-in follow the device.
 
 ## Light mode
 | Token | Value |

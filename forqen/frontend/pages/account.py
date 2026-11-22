@@ -17,16 +17,14 @@ from forqen.services.auth import BusinessContext, Principal
 
 from html import escape
 
-from ..design.components import notice, page_header
+from ..design.components import page_header
 from ..design.theme import choose_native_mode
 from . import night
 from .google_sign_in import google_button, render_link
 from .google_sign_in import message as google_message
-from ..design.formatting import md
-from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash, switch_business
+from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
 
 SIGNED_OUT_LANGUAGE = "fq_signed_out_language"
-RESET_HELP = (lt("account.forgot_your_password_ask_the_owner"))  # fmt: skip
 
 
 def browser_language(accept_language: str) -> str:
@@ -87,6 +85,9 @@ def _start(services: AppServices, token: str) -> None:
     for key in (SESSION_TOKEN, SESSION_BUSINESS_ID):
         st.session_state.pop(key, None)
     st.session_state[SESSION_TOKEN] = token
+    from forqen.services.security.devices import device_name
+
+    services.accounts.label_session(token, device_name(st.context.headers.get("User-Agent")))  # "Edge on Windows", for Settings
     principal = services.accounts.principal_for(token)
     choose_native_mode(principal.user.appearance if principal else None)  # the first signed-in page already in their mode
     st.query_params.pop("lang", None)
@@ -121,7 +122,9 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *,
             else:
                 _start(services, signed_in.token)
         google_button(services, mode="login")
-        st.html(f'<p class="fq-login-forgot">{escape(tr("login.forgot"))}</p><div class="fq-login-rule"></div>')
+        with st.container(horizontal=True, horizontal_alignment="center", key="fq-login-forgot"):
+            _auth_page_link("forgot-password", tr("login.forgot_link"))
+        st.html('<div class="fq-login-rule"></div>')
         with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small", key="fq-login-links-1"):
             st.html(f'<span class="fq-login-q">{escape(tr("login.new_here"))}</span>', width="content")
             _auth_page_link("signup", tr("login.create"))
@@ -208,33 +211,4 @@ def _change_password_form(services: AppServices, principal: Principal, *, curren
             st.rerun()
 
 
-def render_account(services: AppServices, ctx: BusinessContext | None, principal: Principal | None = None) -> None:
-    principal = principal or (ctx.principal if ctx else None)
-    page_header(tr("account.my_account"), tr("account.your_sign_in_details_and_the"), eyebrow=tr("account.workspace"))
-    show_flash()
-    if principal is None or not principal.authenticated:
-        notice(tr("account.demo_mode_has_no_accounts_switch"), tone="neutral")
-        return
-    st.markdown(f"**{md(principal.user.display_name)}** · {md(principal.user.email)}")
-    with st.container(border=True):
-        st.markdown(tr("account.change_password_2"))
-        st.caption(tr("account.changing_your_password_signs_you_out"))
-        _change_password_form(services, principal)
-    with st.container(border=True):
-        st.markdown(tr("account.join_a_business"))
-        st.caption(tr("account.enter_the_invite_code_a_business"))
-        with st.form("fq_join", border=False, clear_on_submit=True):
-            code = st.text_input(tr("account.invite_code"), placeholder=tr("account.fq_xxxx_xxxx_xxxx"))
-            joined = st.form_submit_button(tr("account.join"))
-        if joined:
-            try:
-                business_id = services.accounts.join_with_invite(principal, code)
-            except ForqenError as exc:
-                st.error(exc.user_message, icon=":material/error:")
-            else:
-                switch_business(business_id)
-                flash(tr("account.you_joined_the_business_it_is"))
-                st.rerun()
-
-
-__all__ = ["RESET_HELP", "render_account", "render_forced_change", "render_sign_in", "render_sign_up"]
+__all__ = ["render_forced_change", "render_sign_in", "render_sign_up", "start_session"]

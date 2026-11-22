@@ -1365,6 +1365,25 @@ MIGRATIONS: tuple[tuple[int, tuple[str | Callable[[sqlite3.Connection], None], .
               for op in ("INSERT", "UPDATE", "DELETE")),
         ),
     ),
+    (
+        34,
+        (  # Phase 8.3: where each person is signed in (a short device name such as "Edge on Windows", never the full
+            # browser string), their profile photo (a file name in the data folder's profile_photos), and password reset
+            # links: a random token stored only as its SHA-256, single use, valid for 30 minutes.
+            "ALTER TABLE sessions ADD COLUMN device TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN photo TEXT NOT NULL DEFAULT ''",
+            """
+            CREATE TABLE password_resets (
+                token_hash TEXT PRIMARY KEY,  -- SHA-256 of the random token; the token itself is never stored
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                used_at TEXT
+            )
+            """,
+            "CREATE INDEX idx_password_resets_user ON password_resets (user_id)",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = MIGRATIONS[-1][0]

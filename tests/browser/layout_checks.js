@@ -2,6 +2,7 @@
 // screenshot sweep). Returns {wrapped: [...], overflowing: [...], doubled: [...], fields: n, buttons: n}.
 //  - wrapped: a button whose label breaks onto a second line ("Ope / n").
 //  - overflowing: a button that sticks out of its column or the screen.
+//  - sideways: the page scrolls sideways (something is wider than the screen).
 //  - doubled: a form field with more than one visible border between the field and its widget container.
 (() => {
   const visible = (el) => { const b = el.getBoundingClientRect(); const cs = getComputedStyle(el);
@@ -45,5 +46,7 @@
       doubled.push((label ? name(label) : f.getAttribute('aria-label') || f.placeholder || 'field') + ` (${which.join(' in ')})`);
     }
   }
-  return {wrapped, overflowing, doubled, fields, buttons};
+  const main = document.querySelector('[data-testid="stMain"]') || document.documentElement;
+  const sideways = Math.max(main.scrollWidth - main.clientWidth, document.documentElement.scrollWidth - window.innerWidth) > 1;
+  return {wrapped, overflowing, doubled, fields, buttons, sideways};
 })()

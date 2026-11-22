@@ -18,7 +18,7 @@ from forqen.modules.inventory.service import PRICE_RULE
 from forqen.services.alerts import SNOOZE_DAYS, Alert, Severity
 from forqen.services.auth import BusinessContext
 
-from ..design.components import empty_state, page_header, section_title
+from ..design.components import empty_state, section_title
 from ..design.formatting import md
 from ..state import flash, page_link, show_flash
 from .inventory.common import price_alert_form

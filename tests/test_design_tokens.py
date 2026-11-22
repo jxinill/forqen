@@ -151,7 +151,7 @@ def _has_coral(value: str) -> bool:
 def test_coral_is_only_a_glow_or_gradient(appearance):
     """Never on buttons, text, numbers or icons: coral appears only in shadows and in gradients."""
     for selector, prop, value in _resolved(stylesheet(appearance), appearance):
-        if prop.startswith("--fq-") or not _has_coral(value):
+        if prop.startswith("--fq-") or prop == "--glow" or not _has_coral(value):  # --glow: the glow colour token itself
             continue  # a variable's definition: where it is used is what counts
         if ".fq-px" in selector:
             continue  # the error pages' pixel block sunset: an illustration in the brand colours (Error.dc.html)
@@ -185,9 +185,11 @@ def test_warnings_are_deep_ochre_never_apricot():
 
 
 def test_light_mode_glows_are_soft_shadows_never_neon():
+    """Theme.dc.html (Phase 8.3): the glow sits around a box in both modes, as a soft halo; in light mode it stays soft."""
     for name, value in tokens.LIGHT.items():
         if name.startswith("glow") and value != "none":
-            assert not value.startswith("0 0 "), (name, value)  # an offset shadow, not a halo
+            alphas = [float(a) for a in re.findall(r"rgba\([\d,\s]+,\s*([\d.]+)\)", value.replace("var(--glow)", tokens.THEME["light"]["glow"]))]
+            assert alphas and max(alphas) <= 0.4, (name, value)  # soft, never neon
     assert tokens.LIGHT["glow-alert"] == "none" and tokens.LIGHT["glow-dot"] == "none"
     assert tokens.CHART["light"]["bar-glow"] is None and tokens.CHART["light"]["line-glow"] is None
 

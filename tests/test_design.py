@@ -1,7 +1,7 @@
 from forqen.frontend.design.components import _module_card, badge
 from forqen.frontend.design.formatting import timestamp
 from forqen.frontend.design.theme import stylesheet
-from forqen.frontend.design.tokens import DARK, LIGHT
+from forqen.frontend.design.tokens import ALIASES, DARK, LIGHT, THEME
 from forqen.modules.registry import ModuleSpec, ModuleStatus
 
 
@@ -22,7 +22,11 @@ def test_module_card_escapes_text_and_marks_featured():
 def test_stylesheet_defines_every_token():
     for appearance, tokens in (("light", LIGHT), ("dark", DARK), ("system", LIGHT), ("system", DARK)):
         css = stylesheet(appearance)
-        assert all(f"--fq-{name}: {value};" in css for name, value in tokens.items()), appearance
+        mode = "dark" if tokens is DARK else "light"
+        named = THEME[mode]
+        assert all(f"--{name}: {value};" in css for name, value in named.items()), appearance  # the sixteen named tokens
+        assert all((f"--fq-{name}: var(--{ALIASES[name]});" if name in ALIASES else f"--fq-{name}: {value};") in css
+                   for name, value in tokens.items()), appearance  # older names point at them
     assert "prefers-color-scheme: dark" in stylesheet("system") and "prefers-color-scheme" not in stylesheet("dark")
 
 

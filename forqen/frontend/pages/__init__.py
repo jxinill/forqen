@@ -16,8 +16,7 @@ import streamlit.components.v1 as components
 
 from forqen.app_factory import AppServices
 from forqen.errors import DatabaseError, ForqenError, PermissionDeniedError
-from forqen.modules.registry import ModuleSpec, ModuleStatus, list_modules
-from forqen.models.identity import Permission
+from forqen.modules.registry import ModuleSpec, list_modules
 from forqen.services.auth import BusinessContext, Principal
 from forqen.services.read_cache import read_cache
 
@@ -133,6 +132,29 @@ def not_found(home: str = "home", assistant: str | None = "assistant") -> None:
     error_page("not_found", on_home=lambda: switch_to(home), on_assistant=(lambda: switch_to(assistant)) if assistant else None)
 
 
+PUBLIC_PATHS = ("about", "help", "contact", "legal", "forgot-password", "reset-password")  # open with or without signing in (Phase 8.3)
+
+
+def public_pages(make: Callable[[Callable[[], None], str, str, str], st.Page], services: AppServices, *, signed_in: bool) -> list[st.Page]:
+    """About, Help, Contact, Legal and the password pages: the same pages before and after signing in."""
+    from . import password, public
+
+    def go(name: str) -> Callable[[], None]:
+        def draw() -> None:
+            public.link(name, tr(f"public.go_{name}"), key=f"fq-pw-go-{name}")
+        return draw
+
+    def forgot() -> None:
+        password.render_forgot(services, go_login=go("login"), go_signup=go("signup"), signed_in=signed_in)
+
+    def reset() -> None:
+        password.render_reset(services, go_login=go("login"), go_signup=go("signup"), go_forgot=go("forgot-password"))
+
+    return [make(public.render_about, tr("public.about"), "info", "about"), make(public.render_help, tr("public.help"), "help", "help"),
+            make(public.render_contact, tr("public.contact"), "mail", "contact"), make(public.render_legal, tr("public.legal"), "description", "legal"),
+            make(forgot, tr("password.request_title"), "lock_reset", "forgot-password"), make(reset, tr("password.reset_title"), "lock_reset", "reset-password")]  # fmt: skip
+
+
 def known_page_paths() -> tuple[str, ...]:
     """Every address the signed-in app has, new and from before Phase 8.1: without a session they show Sign in, not
     "Page not found"."""
@@ -161,5 +183,6 @@ def build_navigation(services: AppServices, ctx: BusinessContext | None, princip
     home_page = page(home.render, tr("nav.home"), "home", "home", default=True)
     assistant_page = page(assistant.render, tr("nav.assistant"), "forum", "assistant")
     extra = [overview_page(spec) for spec in list_modules() if spec.key not in MODULE_KEYS]
+    extra += public_pages(lambda render, title, icon, path: page(lambda s, c: render(), title, icon, path), services, signed_in=True)
     CURRENT_PRINCIPAL.set(principal)  # for Settings and Your data (sections.py), which show the signed-in person's own choices
     return shell.build(page, services, ctx, home_page, assistant_page, extra)

@@ -9,12 +9,11 @@ still works: it opens the tab that took its place.
 
 from __future__ import annotations
 
-from forqen.i18n import Lazy, lt, tr
+from forqen.i18n import Lazy, lt
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-import streamlit as st
 
 from forqen.app_factory import AppServices
 from forqen.models.identity import Permission
@@ -34,6 +33,7 @@ class Tab:
     old: tuple[str, ...] = ()  # addresses from before Phase 8.1 that open this tab
     plain: bool = False  # table heavy: a plain background, no page glow (DESIGN.md)
     subtitle: Lazy | Subtitle | None = None  # the second line of the heading: a fixed line, or one worked out from the records
+    icon: str = ""  # Settings: the item's own icon in the grouped list (Material icon name)
 
     def allowed(self, ctx: BusinessContext | None) -> bool:
         return self.permission is None or (ctx is not None and ctx.can(self.permission))
@@ -146,14 +146,41 @@ ADD_DATA = Section("add-data", lt("sections.add_data"), "upload_file", (
     Tab("counts", lt("add_data.stock_counts"), "add-data-counts", R("add_data", "counts"), Permission.INVENTORY_EDIT),
 ))  # fmt: skip
 
+# Settings (Settings.dc.html, Phase 8.3): its own screen. Each item is a page; the grouped list on the left (SETTINGS_GROUPS)
+# replaces the app's sidebar while one is open.
+_SS = "settings_screen"
 SETTINGS = Section("settings", lt("sections.settings"), "settings", (
-    Tab("general", lt("sections.settings"), "settings", R("settings"), None, subtitle=lt("sections.settings_sub")),
-    Tab("alerts", lt("sections.alert_settings"), "settings-alerts", R("alerts", "settings_page"), None, subtitle=lt("sections.alerts_sub")),
-    Tab("members", lt("sections.members"), "settings-members", R("members"), Permission.MEMBERS_MANAGE, ("members",),
-        subtitle=lt("sections.members_sub")),
-    Tab("data", lt("sections.your_data"), "settings-data", R("data"), None, ("data",), subtitle=lt("sections.data_sub")),
-    Tab("privacy", lt("sections.privacy"), "settings-privacy", R("privacy"), None, ("privacy",), subtitle=lt("sections.privacy_sub")),
+    Tab("account", lt("settings_screen.account"), "settings", R(_SS, "account"), None, subtitle=lt("settings_screen.account_sub"), icon="person"),
+    Tab("security", lt("settings_screen.security"), "settings-security", R(_SS, "security"), None, subtitle=lt("settings_screen.security_sub"),
+        icon="lock"),
+    Tab("preferences", lt("settings_screen.preferences"), "settings-preferences", R(_SS, "preferences"), None,
+        subtitle=lt("settings_screen.preferences_sub"), icon="tune"),
+    Tab("business", lt("settings_screen.business_profile"), "settings-business", R(_SS, "business"), None,
+        subtitle=lt("settings_screen.business_sub"), icon="storefront"),
+    Tab("members", lt("settings_screen.members"), "settings-members", R("members"), Permission.MEMBERS_MANAGE, ("members",),
+        subtitle=lt("sections.members_sub"), icon="group"),
+    Tab("invoices", lt("settings_screen.invoices"), "settings-invoices", R(_SS, "invoices"), Permission.DATA_CONTROL,
+        subtitle=lt("settings_screen.invoices_sub"), icon="receipt_long"),
+    Tab("payroll", lt("settings_screen.payroll"), "settings-payroll", R(_SS, "payroll"), Permission.PAYROLL_VIEW,
+        subtitle=lt("settings_screen.payroll_sub"), icon="account_balance_wallet"),
+    Tab("alerts", lt("settings_screen.alerts"), "settings-alerts", R("alerts", "settings_page"), None, subtitle=lt("sections.alerts_sub"),
+        icon="notifications"),
+    Tab("ai", lt("settings_screen.assistant_and_ai"), "settings-ai", R(_SS, "ai"), None, subtitle=lt("settings_screen.ai_sub"), icon="auto_awesome"),
+    Tab("data", lt("sections.your_data"), "settings-data", R("data"), None, ("data",), subtitle=lt("sections.data_sub"), icon="download"),
+    Tab("privacy", lt("sections.privacy"), "settings-privacy", R("privacy"), None, ("privacy",), subtitle=lt("sections.privacy_sub"), icon="shield"),
+    Tab("help", lt("settings_screen.help_and_contact"), "settings-help", R(_SS, "help_page"), None, subtitle=lt("settings_screen.help_sub"),
+        icon="help"),
+    Tab("about", lt("settings_screen.about_forqen"), "settings-about", R(_SS, "about_page"), None, subtitle=lt("settings_screen.about_sub"),
+        icon="info"),
+    Tab("legal", lt("settings_screen.terms_and_legal"), "settings-legal", R(_SS, "legal_page"), None, icon="description"),
 ))  # fmt: skip
+SETTINGS_GROUPS: tuple[tuple[Lazy, tuple[str, ...]], ...] = (
+    (lt("settings_screen.group_account"), ("account", "security", "preferences")),
+    (lt("settings_screen.group_business"), ("business", "members", "invoices", "payroll", "alerts")),
+    (lt("settings_screen.group_assistant"), ("ai",)),
+    (lt("settings_screen.group_data"), ("data", "privacy")),
+    (lt("settings_screen.group_forqen"), ("help", "about", "legal")),
+)
 
 # Home and the Assistant are pages of their own, without tabs or a section heading.
 SECTIONS: tuple[Section, ...] = (TODO, MONEY, PAYMENTS, SALES, STOCK, TEAM, ADD_DATA)
@@ -187,5 +214,5 @@ def section_of(url_path: str) -> Section | None:
     return found[0] if found else None
 
 
-__all__ = ["ADD_DATA", "ALL_SECTIONS", "MONEY", "PAYMENTS", "SALES", "SECTIONS", "SETTINGS", "STOCK", "TEAM", "TODO", "Section", "Tab",
+__all__ = ["ADD_DATA", "ALL_SECTIONS", "MONEY", "PAYMENTS", "SALES", "SECTIONS", "SETTINGS", "SETTINGS_GROUPS", "STOCK", "TEAM", "TODO", "Section", "Tab",
            "all_tabs", "old_addresses", "section_of", "section_visible", "tab_for"]  # fmt: skip

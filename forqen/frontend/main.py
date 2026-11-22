@@ -26,7 +26,7 @@ from .pages import build_navigation, is_unknown_address, known_page_paths, not_f
 from .pages.alerts_panel import bell, open_if_asked
 from .pages.sample_ui import SAMPLE_BANNER
 from .pages.shell import bottom_bar, draw_sidebar
-from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
+from .state import SESSION_BUSINESS_ID, SESSION_PAGES, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
@@ -144,8 +144,8 @@ def _run() -> None:
                           position="hidden").run()  # fmt: skip
             return
 
-    # The sidebar, top to bottom: the bell and the fold button beside the logo, the business, the sections, then Settings
-    # and the person (placed at the bottom by the stylesheet). Folded, it shows icons only.
+    # The sidebar, top to bottom: the bell beside the logo, the business, the sections, then Settings and the person with
+    # the fold button (placed at the bottom by the stylesheet). Folded, it shows icons only.
     rail = bool(st.session_state.get(SESSION_RAIL))
     head_box = st.sidebar.container(horizontal=True, gap="small", vertical_alignment="center", key="fq-side-head")
     business_box = st.sidebar.container(key="fq-side-business")
@@ -165,7 +165,10 @@ def _run() -> None:
             st.session_state["fq_business_language"] = ctx.business.default_language
             set_language(principal.user.language or ctx.business.default_language)
         if principal.authenticated:
-            _sidebar_user(identity_box, services, principal, ctx)
+            _sidebar_user(identity_box, services, principal, ctx, rail=rail)
+        else:
+            with identity_box:
+                _rail_button(rail)
     except ForqenError as exc:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
@@ -188,7 +191,6 @@ def _run() -> None:
         with head_box:
             if ctx is not None:
                 bell(services, ctx)
-            _rail_button(rail)
         if ctx is not None:
             open_if_asked(services, ctx)
         if missing is None and is_unknown_address(known):
@@ -206,6 +208,7 @@ def _appearance(principal: Principal) -> None:
 def _signed_out_navigation(services: AppServices) -> None:
     """Without a session: Welcome at the root, Log in, Sign up (and join). Any page of the signed-in app shows Log in;
     an address the app does not have shows "Page not found"."""
+    st.session_state.pop(SESSION_PAGES, None)  # a session that ended without Log out leaves the app's pages behind
     language = account.signed_out_language()
     set_language(language)
     apply_theme("system")  # before sign-in: the browser's own preference
@@ -216,14 +219,18 @@ def _signed_out_navigation(services: AppServices) -> None:
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:", url_path="login")
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
                      url_path="signup")  # fmt: skip
-    st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup}
+    from .pages import PUBLIC_PATHS, public_pages
+
+    public = public_pages(lambda render, title, icon, path: st.Page(render, title=str(title), icon=f":material/{icon}:", url_path=path),
+                          services, signed_in=False)  # fmt: skip
+    st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup, **{p.url_path: p for p in public}}
     deep = [st.Page(lambda: account.render_sign_in(services, deep_link=True), title=tr("main.sign_in"), icon=":material/login:", url_path=path)
-            for path in known_page_paths() if path not in ("login", "signup", "welcome")]  # fmt: skip
+            for path in known_page_paths() if path not in ("login", "signup", "welcome", *PUBLIC_PATHS)]  # fmt: skip
     from .pages.error_page import render as error_page
 
-    known = {"welcome", "login", "signup", *known_page_paths()}
+    known = {"welcome", "login", "signup", *PUBLIC_PATHS, *known_page_paths()}
     missing = not_found_page(known, lambda: error_page("not_found", on_home=lambda: st.switch_page(welcome)))
-    current = st.navigation([welcome, login, signup, *deep, *([missing] if missing else [])], position="hidden")
+    current = st.navigation([welcome, login, signup, *public, *deep, *([missing] if missing else [])], position="hidden")
     if missing is None and is_unknown_address(known):
         error_page("not_found", on_home=lambda: st.switch_page(welcome))
     else:
@@ -245,8 +252,9 @@ def initials(name: str) -> str:
     return "".join(w[0] for w in words[:2]).upper() or "?"
 
 
-def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
-    """The person at the bottom of the sidebar: initials, name, and a "⋯" menu with their email and Log out."""
+def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None, *, rail: bool = False) -> None:
+    """The person at the bottom of the sidebar: photo or initials, name, a "⋯" menu with their email and Log out, and the
+    fold button beside them."""
     name = principal.user.display_name
     with container, st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-side-user"):
         st.html(f'<div class="fq-side-person"><span class="fq-side-avatar" aria-hidden="true">{escape(initials(name))}</span>'
@@ -260,3 +268,4 @@ def _sidebar_user(container, services: AppServices, principal: Principal, ctx: B
                     if str(key).startswith("fq_"):
                         del st.session_state[key]
                 st.rerun()
+        _rail_button(rail)

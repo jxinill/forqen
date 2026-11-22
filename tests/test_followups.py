@@ -304,7 +304,8 @@ def _page(module: str, user_id: str, business_id: str) -> None:
 
     services = get_services()
     ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
-    importlib.import_module(f"forqen.frontend.pages.{module}").render(services, ctx)
+    name, _, function = module.partition(":")  # "settings_screen:ai": one function of a module (Phase 8.3 Settings pages)
+    getattr(importlib.import_module(f"forqen.frontend.pages.{name}"), function or "render")(services, ctx)
 
 
 def run_page(app, monkeypatch, module, user="usr_demo_asha", business=TRADERS) -> AppTest:
@@ -336,8 +337,9 @@ def test_the_collections_page_states_the_rule_and_offers_reminders_to_editors_on
 
 
 def test_settings_payments_section_is_for_owners_only(app, monkeypatch):
-    owner = run_page(app, monkeypatch, "settings")
-    assert any(b.label == "Save payment details" for b in owner.button)
-    accountant = run_page(app, monkeypatch, "settings", "usr_demo_ravi", TRADERS)
-    assert not any(b.label == "Save payment details" for b in accountant.button)
+    """Settings → Business profile (Phase 8.3): the UPI ID row, with its Edit form, is for owners only."""
+    owner = run_page(app, monkeypatch, "settings_screen:business")
+    assert "UPI ID" in str([h.proto for h in owner.get("html")]) and any(t.label == "UPI ID (optional)" for t in owner.text_input)
+    accountant = run_page(app, monkeypatch, "settings_screen:business", "usr_demo_ravi", TRADERS)
+    assert "UPI ID" not in str([h.proto for h in accountant.get("html")]) and not any(t.label == "UPI ID (optional)" for t in accountant.text_input)
     st.cache_resource.clear()

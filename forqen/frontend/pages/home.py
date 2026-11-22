@@ -37,7 +37,6 @@ from ..design.charts import show_chart
 from ..design.components import empty_state
 from ..design.formatting import md
 from ..state import page_link
-from . import appearance
 from .assistant import ask
 from .finance.charts import revenue_expense_chart
 from .finance.common import money
@@ -184,7 +183,6 @@ def _greeting_row(services: AppServices, ctx: BusinessContext, bounds, *, new: b
         choice = PeriodName.ALL if new else st.selectbox(  # a new business has no dates to choose from yet
             tr("home.period"), list(periods), key="fq_home_period", label_visibility="collapsed", width=260,
             format_func=lambda n: str(_period_label(periods[n], bounds, n)))  # fmt: skip
-        appearance.switch_button(services, ctx.principal, key="fq_home_theme")
         from .alerts_panel import bell
 
         bell(services, ctx, key="fq-bell-head")  # phones: the sidebar's bell is hidden there (shown by the stylesheet only on phones)

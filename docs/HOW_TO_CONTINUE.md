@@ -46,6 +46,29 @@ Set `FORQEN_AI_MODEL` (and optionally `FORQEN_AI_FALLBACK_MODEL`) in `.env` and 
 interface never names the provider or a model; only the Privacy page's single provider sentence does
 (`forqen/frontend/pages/privacy.py: provider_sentence`). If the provider changes, update that sentence.
 
+## Change a colour, or the look of dark mode
+Colours live only in `forqen/frontend/design/tokens.py`: the sixteen named tokens in `THEME` (light and dark), which the
+page receives as `--bg`, `--surface`, `--text` and so on. Older `--fq-<name>` variables point at them through `ALIASES`.
+Change a value there, run `python tools/build_theme.py` (Streamlit's own widgets), and `tests/test_design_tokens.py`
+checks contrast in both modes. Never write a colour in a page or in theme.py.
+
+## Add a setting
+Settings pages are in `forqen/frontend/pages/settings_screen.py`, listed in `SETTINGS` and `SETTINGS_GROUPS`
+(`forqen/frontend/pages/sections.py`). A setting is one `row(key, title, description)` inside a `card(title, key)`;
+put its control in the returned container. Only add a row when a real setting stands behind it, and let the service
+enforce who may change it.
+
+## Turn on password reset emails
+Nothing is chosen yet: choosing an email service means signing up with an outside company and adding its key to `.env`,
+which the owner decides. Implement `EmailSender` (`forqen/services/email.py`) for that service and pass it as
+`AccountService(db, settings, email=...)` in `forqen/app_factory.py`. The Forgot password page then shows its form and
+sends links; until then it tells people to ask their business owner (Settings → Members and roles → Reset password).
+
+## Public pages
+About, Help, Contact and Legal are in `forqen/frontend/pages/public.py`; the password pages in `password.py`. They are
+registered both before and after sign-in (`public_pages` in `forqen/frontend/pages/__init__.py`). Every link must go
+somewhere real: `tests/test_link_map.py` checks it, and `docs/LINK_MAP.md` lists every page.
+
 ## Release checklist
 
 1. On a feature branch: `ruff check .`, the full suite, and (if assistant logic changed) the evaluation.

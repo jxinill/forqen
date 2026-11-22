@@ -272,7 +272,7 @@ def test_every_page_of_the_app_has_an_address_without_a_session(demo_services, m
     principal = demo_services.auth.sign_in("usr_demo_asha")
     ctx = demo_services.access.open_business(principal, "biz_demo_traders")
     addresses = set(pages.build_navigation(demo_services, ctx, principal).pages)
-    assert addresses - set(pages.known_page_paths()) == set()
+    assert addresses - set(pages.known_page_paths()) - set(pages.PUBLIC_PATHS) == set()  # public pages open without a session anyway (8.3)
 
 
 @pytest.mark.parametrize("header, expected", [("hi-IN,hi;q=0.9,en;q=0.8", "hi"), ("gu", "gu"), ("en-IN,en;q=0.9,hi;q=0.8", "en"), ("fr-FR,fr;q=0.9,hi;q=0.5", "hi"), ("fr-FR", "en"), ("", "en"), ("gu-IN;q=0.9", "gu")])

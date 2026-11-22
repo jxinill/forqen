@@ -1,6 +1,7 @@
-"""Appearance: Light, Dark or Follow my device, saved per person (Settings → Account) and applied on every page.
+"""Appearance: Light, Dark or Follow my device, saved per person and applied on every page.
 
-Light is the default (docs/design/DESIGN.md). Home and the Assistant also have a quick switch between light and dark.
+Light is the default (docs/design/DESIGN.md). The only control is Settings → Preferences → Theme (Phase 8.3); pages
+before sign-in follow the device.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from forqen.errors import ForqenError
 from forqen.models.identity import APPEARANCES
 from forqen.services.auth import Principal
 
-from ..design.theme import SHOWN_MODE, choose_native_mode
+from ..design.theme import choose_native_mode
 
 LABELS = {"light": lt("appearance.light"), "dark": lt("appearance.dark"), "system": lt("appearance.system")}
 
@@ -41,13 +42,4 @@ def setting(services: AppServices, principal: Principal) -> None:
         save(services, principal, chosen)
 
 
-def switch_button(services: AppServices, principal: Principal, *, key: str) -> None:
-    """A quick switch between light and dark (Home and the Assistant); "Follow my device" becomes an explicit choice."""
-    dark_now = st.session_state.get(SHOWN_MODE, "light") == "dark"
-    label = tr("appearance.light_mode") if dark_now else tr("appearance.dark_mode")
-    icon = ":material/light_mode:" if dark_now else ":material/dark_mode:"
-    if st.button(label, icon=icon, key=key, help=tr("appearance.switch_help"), disabled=not principal.authenticated):
-        save(services, principal, "light" if dark_now else "dark")
-
-
-__all__ = ["LABELS", "save", "setting", "switch_button"]
+__all__ = ["LABELS", "save", "setting"]

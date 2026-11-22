@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen Settings and Account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer}
+a{text-decoration:none}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1100px; box-sizing: border-box; background: #F4EDE0; color: #14213D; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Settings" style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 24px 16px; border-right: 1px solid #E6DAC6; display: flex; flex-direction: column; gap: 2px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 10px; color: #56607A; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"></path></svg>Back to ForQen</a>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="padding: 18px 10px 6px; font-size: 13px; font-weight: 600; color: #6B7390">{{g.label}}</div>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="3">
+<button onClick="{{i.pick}}" aria-current="{{i.current}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 0; background: {{i.bg}}; color: #14213D; font-family: inherit; font-size: 15px; font-weight: {{i.weight}}; text-align: left">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.icon}}"></path></svg>{{i.label}}</button>
+</sc-for>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 40px clamp(16px, 4vw, 64px) 64px; display: flex; justify-content: center">
+<div style="width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 28px">
+<div>
+<h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em">{{page.title}}</h1>
+<p style="margin: 8px 0 0; font-size: 16px; color: #56607A">{{page.sub}}</p>
+</div>
+
+<sc-if value="{{isAccount}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 280px; max-width: 340px; display: flex; flex-direction: column; gap: 16px">
+<section style="border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow: hidden">
+<div style="padding: 28px 24px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<div style="position: relative">
+<div style="width: 104px; height: 104px; border-radius: 28px; background: #F6D9C2; color: #14213D; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800">J</div>
+<button aria-label="Change photo" style="position: absolute; right: -6px; bottom: -6px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #FFFBF4; background: #14213D; color: #F4EDE0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button>
+</div>
+<label style="width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name<input value="Jainil" style="height: 48px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 16px; color: #14213D"></label>
+<div style="width: 100%; font-size: 14px; color: #56607A">Email<br><span style="font-size: 15px; color: #14213D; font-weight: 600">jaini•••@gmail.com</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #E6DAC6">
+<button style="min-height: 52px; border: 0; border-right: 1px solid #E6DAC6; background: transparent; color: #56607A; font-family: inherit; font-size: 15px; font-weight: 600">Cancel</button>
+<button style="min-height: 52px; border: 0; background: transparent; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 800">Save</button>
+</div>
+</section>
+<section style="border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow: hidden">
+<button onClick="{{goSecurity}}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 20px; border: 0; border-bottom: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 700">Change password<span aria-hidden="true">›</span></button>
+<button style="width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 20px; border: 0; border-bottom: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 700">Sign out of all devices<span aria-hidden="true">›</span></button>
+<button style="width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 0 20px; border: 0; background: transparent; color: #14213D; font-family: inherit; font-size: 15px; font-weight: 700">Log out<span aria-hidden="true">›</span></button>
+</section>
+</div>
+
+<div style="flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #E6DAC6"><h2 style="margin: 0; font-size: 20px; font-weight: 800">Your businesses (2)</h2><button style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #14213D; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Join with a code</button></div>
+<sc-for list="{{businesses}}" as="b" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #EFE5D3">
+<span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: {{b.tile}}; display: flex; align-items: center; justify-content: center; font-weight: 800">{{b.initials}}</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">{{b.name}}</span><span style="display: block; font-size: 13px; color: #56607A">{{b.detail}}</span></span>
+<span style="font-size: 14px; color: #56607A">{{b.role}}</span>
+</div>
+</sc-for>
+</section>
+<section>
+<div style="padding-bottom: 10px; border-bottom: 1px solid #E6DAC6"><h2 style="margin: 0; font-size: 20px; font-weight: 800">How you sign in</h2></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #EFE5D3"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #E6ECF8; color: #2B4A8F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"></path></svg></span><span style="flex: 1"><span style="display: block; font-size: 16px; font-weight: 700">Email and password</span><span style="display: block; font-size: 13px; color: #56607A">Last changed 12 Oct 2026</span></span><button onClick="{{goSecurity}}" style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Change</button></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #EFE5D3"><span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E6DAC6; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #2B4A8F">G</span><span style="flex: 1"><span style="display: block; font-size: 16px; font-weight: 700">Google</span><span style="display: block; font-size: 13px; color: #56607A">Not connected</span></span><button style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Connect</button></div>
+</section>
+<section>
+<div style="padding-bottom: 10px; border-bottom: 1px solid #E6DAC6"><h2 style="margin: 0; font-size: 20px; font-weight: 800">Where you're signed in</h2></div>
+<sc-for list="{{sessions}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #EFE5D3">
+<span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #F4EDE0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="1.9" stroke-linecap="round"><path d="{{s.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 700">{{s.device}}</span><span style="display: block; font-size: 13px; color: #56607A">{{s.when}}</span></span>
+<sc-if value="{{s.current}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #E3F1E8; color: #1E7A46">This device</span></sc-if>
+<sc-if value="{{s.other}}" hint-placeholder-val="{{false}}"><button style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6DAC6; background: transparent; color: #14213D; font-family: inherit; font-size: 14px; font-weight: 700">Sign out</button></sc-if>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isRows}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">{{sec.title}}</h2>
+<div style="border-radius: 18px; background: #FFFBF4; border: 1px solid {{sec.border}}; padding: 0 22px">
+<sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid {{r.line}}">
+<div style="flex: 1 1 260px; min-width: 0"><div style="font-size: 16px; font-weight: 600; color: {{r.titleColor}}">{{r.title}}</div><div style="font-size: 14px; color: #56607A; margin-top: 3px; line-height: 1.45">{{r.desc}}</div></div>
+<sc-if value="{{r.isToggle}}" hint-placeholder-val="{{false}}"><button role="switch" aria-checked="{{r.on}}" aria-label="{{r.title}}" onClick="{{r.flip}}" style="position: relative; flex: none; width: 48px; height: 28px; border-radius: 999px; border: 0; background: {{r.trackBg}}; padding: 0"><span style="position: absolute; top: 3px; left: {{r.knob}}px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(20,33,61,0.3)"></span></button></sc-if>
+<sc-if value="{{r.isSelect}}" hint-placeholder-val="{{false}}"><label style="flex: none"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{r.title}}</span><select style="min-height: 42px; min-width: 180px; border-radius: 12px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 12px; font-family: inherit; font-size: 15px; font-weight: 600; color: #14213D"><sc-for list="{{r.options}}" as="o" hint-placeholder-count="2"><option>{{o}}</option></sc-for></select></label></sc-if>
+<sc-if value="{{r.isButton}}" hint-placeholder-val="{{false}}"><button style="flex: none; min-height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid {{r.btnBorder}}; background: {{r.btnBg}}; color: {{r.btnFg}}; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap">{{r.button}}</button></sc-if>
+<sc-if value="{{r.isValue}}" hint-placeholder-val="{{false}}"><span style="flex: none; font-size: 15px; font-weight: 600; color: #14213D">{{r.value}}</span></sc-if>
+<sc-if value="{{r.isTheme}}" hint-placeholder-val="{{false}}">
+<div role="radiogroup" aria-label="Appearance" style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="padding: 10px; border-radius: 16px; border: 2px solid {{t.border}}; background: #FFFFFF; font-family: inherit; text-align: left; display: flex; flex-direction: column; gap: 10px">
+<span style="display: block; height: 72px; border-radius: 10px; background: {{t.preview}}; position: relative; overflow: hidden"><span style="position: absolute; left: 10px; top: 10px; width: 40%; height: 8px; border-radius: 4px; background: {{t.bar}}"></span><span style="position: absolute; left: 10px; top: 26px; width: 70%; height: 30px; border-radius: 8px; background: {{t.card}}"></span></span>
+<span style="font-size: 14px; font-weight: 700; color: #14213D">{{t.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { page: 'account', theme: 'light', toggles: { reduceMotion: false, aiOn: false, names: false, history: true, cashAlert: true, billsAlert: true, priceAlert: true, stockAlert: true, attendanceAlert: true, sampleDemo: true } }; }
+  renderVals() {
+    var self = this;
+    var ic = {
+      user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+      lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
+      sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+      shop: 'M4 9l1-5h14l1 5M4 9h16v11H4zM9 20v-6h6v6',
+      people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5',
+      receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+      wallet: 'M3 7h18v12H3zM16 13h2M3 7l3-3h12',
+      bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0',
+      spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+      download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
+      shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+      help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01',
+      info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7h.01',
+      doc: 'M7 3h7l4 4v14H7zM14 3v4h4'
+    };
+    var navDef = [
+      ['Your account', [['account', 'Account', ic.user], ['security', 'Password and security', ic.lock], ['preferences', 'Preferences', ic.sliders]]],
+      ['Business', [['business', 'Business profile', ic.shop], ['members', 'Members and roles', ic.people], ['invoices', 'Invoices and payments', ic.receipt], ['payroll', 'Payroll', ic.wallet], ['alerts', 'Alerts', ic.bell]]],
+      ['Assistant', [['ai', 'Assistant and AI', ic.spark]]],
+      ['Data and privacy', [['data', 'Your data', ic.download], ['privacy', 'Privacy', ic.shield]]],
+      ['ForQen', [['help', 'Help and contact', ic.help], ['about', 'About ForQen', ic.info], ['legal', 'Terms and legal', ic.doc]]]
+    ];
+    var cur = this.state.page;
+    var groups = navDef.map(function (g) { return { label: g[0], items: g[1].map(function (i) { var on = i[0] === cur; return { label: i[1], icon: i[2], current: on ? 'page' : 'false', bg: on ? '#EADFCB' : 'transparent', weight: on ? 700 : 500, pick: function () { self.setState({ page: i[0] }); } }; }) }; });
+    var T = this.state.toggles;
+    var row = function (title, desc, extra) { return Object.assign({ title: title, desc: desc, line: '#EFE5D3', titleColor: '#14213D', isToggle: false, isSelect: false, isButton: false, isValue: false, isTheme: false, btnBg: 'transparent', btnFg: '#14213D', btnBorder: '#D8CCB6' }, extra); };
+    var tog = function (title, desc, key) { var on = !!T[key]; return row(title, desc, { isToggle: true, on: on, trackBg: on ? '#14213D' : '#D8CCB6', knob: on ? 23 : 3, flip: function () { var t = Object.assign({}, self.state.toggles); t[key] = !t[key]; self.setState({ toggles: t }); } }); };
+    var sel = function (title, desc, options) { return row(title, desc, { isSelect: true, options: options }); };
+    var btn = function (title, desc, label, danger, primary) { return row(title, desc, { isButton: true, button: label, btnBg: primary ? '#14213D' : 'transparent', btnFg: danger ? '#C42B1C' : (primary ? '#F4EDE0' : '#14213D'), btnBorder: danger ? '#E8B4AE' : (primary ? '#14213D' : '#D8CCB6'), titleColor: danger ? '#C42B1C' : '#14213D' }); };
+    var val = function (title, desc, value) { return row(title, desc, { isValue: true, value: value }); };
+    var sec = function (title, rows, danger) { rows[rows.length - 1] = Object.assign({}, rows[rows.length - 1], { line: 'transparent' }); return { title: title, rows: rows, border: danger ? '#E8B4AE' : '#E6DAC6' }; };
+    var pages = {
+      account: { title: 'Account', sub: 'Your profile, businesses and where you are signed in.' },
+      security: { title: 'Password and security', sub: 'Keep your account safe.', sections: [
+        sec('Password', [btn('Change password', 'At least 10 characters. Changing it signs you out everywhere else.', 'Change', false, true), val('Forgot your password?', 'Ask your business owner to reset it. Owners can reset it from the server.', '')]),
+        sec('Sign in', [btn('Google', 'Use your Google account to sign in. ForQen only receives your name and email.', 'Connect'), btn('Sign out of all other devices', 'Useful if you used a shared computer.', 'Sign out others')]),
+        sec('Account activity', [btn('Recent sign ins', 'Successful and failed sign ins to your account in the last 30 days.', 'View')])
+      ] },
+      preferences: { title: 'Preferences', sub: 'How ForQen looks and feels for you.', sections: [
+        sec('Appearance', [row('Theme', 'Choose how ForQen looks. Follow my device switches with your phone or laptop.', { isTheme: true }), sel('Text size', 'Make text larger across ForQen.', ['Default', 'Large', 'Extra large']), tog('Reduce motion', 'Turn off glows and animations.', 'reduceMotion')]),
+        sec('Language and region', [sel('Language', 'For menus, answers and WhatsApp messages you send.', ['English', 'हिन्दी', 'ગુજરાતી']), sel('Large amounts', 'How big numbers are shortened in cards.', ['₹9.86 lakh', '₹9,85,875 (full)']), sel('Start page', 'What opens when you sign in.', ['Home', 'Assistant', 'To do'])])
+      ] },
+      business: { title: 'Business profile', sub: 'Details used on invoices, the CA pack and across ForQen. Owners only.', sections: [
+        sec('Business', [btn('Name and logo', 'Sahayak Charge', 'Edit'), sel('Business type', 'Changes the suggestions you see first.', ['Trader or wholesaler', 'Shop or retail', 'Restaurant or food', 'Manufacturer', 'Services']), val('City and state', 'Used for GST on invoices.', 'Vadodara, Gujarat'), sel('Financial year starts', 'Used for reports and invoice numbering.', ['April', 'January'])]),
+        sec('Tax and bank', [btn('GSTIN', 'Optional. Needed to show GST on invoices.', 'Add'), btn('Bank account', 'Printed on invoices for bank transfers.', 'Add'), btn('UPI ID', 'Adds a UPI QR code to invoices and reminders.', 'Add')])
+      ] },
+      members: { title: 'Members and roles', sub: 'Who can use this business, and what they can see.', sections: [
+        sec('People with access', [val('Jainil', 'Owner · you', 'Owner'), btn('Invite someone', 'Create an invite code to share on WhatsApp. It works once and expires in 7 days.', 'Create invite', false, true)]),
+        sec('What each role can see', [val('Owner', 'Everything, including payroll, members and deleting the business.', ''), val('Accountant', 'Money, payments, CA pack and payroll. Cannot manage members.', ''), val('Admin', 'Day to day work: sales, stock, team and tasks. No pay details.', ''), val('Viewer', 'Can look, cannot change anything.', '')])
+      ] },
+      invoices: { title: 'Invoices and payments', sub: 'How your invoices, quotations and reminders look.', sections: [
+        sec('Numbering', [val('Invoice prefix', 'Numbers run per financial year without gaps.', 'SC/2026-27/0001'), val('Quotation prefix', '', 'SCQ/2026-27/0001'), sel('Default payment terms', 'Used to set the due date.', ['15 days', '30 days', '45 days', '60 days'])]),
+        sec('Documents', [btn('Invoice notes', 'Printed at the bottom of every invoice.', 'Edit'), sel('Invoice language', 'You can still choose per invoice.', ['English', 'हिन्दी', 'ગુજરાતી']), sel('Reminder tone', 'The default for WhatsApp reminders.', ['Gentle', 'Firm', 'Final'])])
+      ] },
+      payroll: { title: 'Payroll', sub: 'Owners and accountants only.', sections: [
+        sec('Salary', [sel('Monthly salary is counted on', 'Shown on every payslip.', ['Calendar days', 'Fixed 30 days', 'Fixed 26 days']), sel('Salary day', 'Used for reminders and the cash forecast.', ['Last day of the month', '1st', '5th', '7th', '10th']), val('Statutory deductions', 'ForQen does not calculate PF, ESI, professional tax or TDS. Add them yourself and confirm with your CA.', '')])
+      ] },
+      alerts: { title: 'Alerts', sub: 'Choose what ForQen warns you about. Alerts appear inside ForQen only.', sections: [
+        sec('Money', [tog('Cash may run short', 'When your forecast drops below zero or your safety buffer in the next 30 days.', 'cashAlert'), tog('Bills due and overdue', 'Supplier bills due within 3 days or already overdue.', 'billsAlert'), sel('Safety buffer', 'The lowest balance you want to keep.', ['Not set', '₹25,000', '₹50,000', '₹1,00,000'])]),
+        sec('Stock and suppliers', [tog('Running low', 'Only for items with a reorder level.', 'stockAlert'), tog('Supplier price rises', 'When a cost goes up by 5% or more.', 'priceAlert')]),
+        sec('Team', [tog('Attendance not marked', 'Once a day, if yesterday was not marked.', 'attendanceAlert')])
+      ] },
+      ai: { title: 'Assistant and AI', sub: 'Every figure is calculated from your records. The AI only explains.', sections: [
+        sec('AI', [tog('Use AI to write explanations', 'When off, the assistant still answers common questions from your records, without AI.', 'aiOn'), tog('Share customer names with the AI', 'Off by default. Names are replaced with labels before anything is sent.', 'names')]),
+        sec('History', [tog('Save my questions', 'Saved with names hidden, so the owner can see what is asked. Deleted after 180 days.', 'history'), btn('Assistant activity', 'Questions, answers by type and feedback.', 'View'), btn('Clear my conversation history', 'Removes your saved conversations. Cannot be undone.', 'Clear', true)])
+      ] },
+      data: { title: 'Your data', sub: 'Your records belong to you.', sections: [
+        sec('Export', [btn('Export everything', 'A ZIP of spreadsheets, one per kind of record, with a guide to each file.', 'Export', false, true), btn('Recent imports', 'See and undo files you imported.', 'View')]),
+        sec('Sample business', [tog('Show sample business options', 'Offer the trader and restaurant samples to explore.', 'sampleDemo')]),
+        sec('Danger zone', [btn('Leave this business', 'You will lose access. Your account stays.', 'Leave', true), btn('Delete this business', 'Removes all its records for good. Backups are cleared within 30 days.', 'Delete business', true), btn('Delete my account', 'Removes your account and sign in. Not possible while you are the only owner of a business with other members.', 'Delete account', true)], true)
+      ] },
+      privacy: { title: 'Privacy', sub: 'In plain words: what we store and what we send.', sections: [
+        sec('Summary', [val('Stored on ForQen', 'Your records, uploads and settings, for your business only.', ''), val('Sent to our AI provider', 'Only summarised figures, and only if AI is on. Names hidden unless you choose to share them.', ''), val('Never sent', 'Task text, reminder text, notes, pay details.', '')]),
+        sec('More', [btn('Read the full privacy page', '', 'Open')])
+      ] },
+      help: { title: 'Help and contact', sub: 'We are here to help.', sections: [
+        sec('Get help', [btn('Help centre', 'Short guides for every section.', 'Open'), btn('Contact us', 'Write to us. We reply within one working day.', 'Contact'), btn('Report a problem', 'Tell us what went wrong. We never see your data unless you share it.', 'Report')]),
+        sec('Learn', [btn('Ask the assistant how', 'The assistant can explain how ForQen works.', 'Ask')])
+      ] },
+      about: { title: 'About ForQen', sub: 'Honest numbers for Indian small businesses.', sections: [
+        sec('Version', [val('ForQen', 'Your version', 'v2.2.0'), btn('What’s new', 'Recent changes in plain words.', 'View')])
+      ] },
+      legal: { title: 'Terms and legal', sub: '', sections: [
+        sec('Documents', [btn('Terms of use', '', 'Open'), btn('Privacy policy', '', 'Open'), btn('Open source notices', 'Fonts and libraries ForQen uses.', 'Open')])
+      ] }
+    };
+    var p = pages[cur];
+    var themes = [['light', 'Light', '#F4EDE0', '#14213D', '#FFFBF4'], ['dark', 'Dark', '#0A1226', '#F4EDE0', 'rgba(255,255,255,0.10)'], ['device', 'Follow my device', 'linear-gradient(90deg, #F4EDE0 50%, #0A1226 50%)', '#FFB070', 'rgba(143,168,232,0.5)']].map(function (t) { var on = t[0] === self.state.theme; return { label: t[1], preview: t[2], bar: t[3], card: t[4], on: on, border: on ? '#14213D' : '#E6DAC6', pick: function () { self.setState({ theme: t[0] }); } }; });
+    return {
+      groups: groups, page: p, themes: themes,
+      isAccount: cur === 'account', isRows: cur !== 'account',
+      sections: p.sections || [],
+      goSecurity: function () { self.setState({ page: 'security' }); },
+      businesses: [
+        { initials: 'SC', tile: '#F6D9C2', name: 'Sahayak Charge', detail: 'Vadodara, Gujarat · current', role: 'Owner' },
+        { initials: 'ST', tile: '#E6ECF8', name: 'Sample: Traders', detail: 'Sample business with synthetic data', role: 'Owner' }
+      ],
+      sessions: [
+        { icon: 'M3 5h18v11H3zM8 20h8M12 16v4', device: 'Edge on Windows', when: 'Active now', current: true, other: false },
+        { icon: 'M7 2h10v20H7zM11 18h2', device: 'Chrome on Android', when: 'Last active 2 days ago', current: false, other: true }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

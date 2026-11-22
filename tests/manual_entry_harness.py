@@ -25,7 +25,8 @@ def _page(module: str, user_id: str, business_id: str) -> None:
 
     services = get_services()
     ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
-    importlib.import_module(f"forqen.frontend.pages.{module}").render(services, ctx)
+    name, _, function = module.partition(":")  # "settings_screen:ai": one function of a module (Phase 8.3 Settings pages)
+    getattr(importlib.import_module(f"forqen.frontend.pages.{name}"), function or "render")(services, ctx)
 
 
 def run_page(module: str, user: str = "usr_demo_asha", business: str = "biz_demo_traders") -> AppTest:

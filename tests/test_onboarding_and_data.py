@@ -714,17 +714,16 @@ def test_streamlit_usage_statistics_are_off_as_the_privacy_page_says():
 def test_settings_shows_choices_to_owners_and_a_read_only_view_to_others():
     owner = sign_up()
     viewer = invite(owner.token, Role.VIEWER, "vik@example.com", "Vik")
-    at = open_page(run(token=owner.token), "settings")
+    at = open_page(run(token=owner.token), "settings-ai")  # Settings → Assistant and AI (Phase 8.3): a switch saves at once
     toggles = {t.label: t.value for t in at.toggle}
     assert toggles["Use AI to write explanations"] is False and "Share customer, supplier and staff names with the AI" in toggles
     next(t for t in at.toggle if t.label == "Use AI to write explanations").set_value(True)
-    next(b for b in at.button if b.label == "Save AI choices").click()
     run(at)
     assert ctx_for(owner.token).business.ai_enabled
     assert any(e.action == "business.choices_changed" for e in ctx_for(owner.token).audit_log().recent(10))
 
-    at = open_page(run(token=viewer.token), "settings")
-    assert not [t for t in at.toggle if t.label == "Use AI to write explanations"]
+    at = open_page(run(token=viewer.token), "settings-ai")
+    assert all(t.disabled for t in at.toggle if t.label == "Use AI to write explanations")
     assert "Only an Owner can change these." in text(at)
     page = text(open_page(at, "data"))
     assert "Only an Owner can export or delete" in page and "Prepare export" not in [b.label for b in at.button]
@@ -758,15 +757,14 @@ def test_the_financial_year_start_follows_the_business():
 
 def test_settings_saves_the_account_name_and_shows_the_email_read_only():
     owner = sign_up()
-    at = open_page(run(token=owner.token), "settings")
-    email = next(t for t in at.text_input if t.label == "Email")
-    assert email.disabled and email.value == "ravi@example.com"
+    at = open_page(run(token=owner.token), "settings")  # Settings → Account (Phase 8.3)
+    assert "ra•••@example.com" in text(at) and not [t for t in at.text_input if t.label == "Email"]  # shown masked, not editable
     next(t for t in at.text_input if t.label == "Your name").set_value("Ravi K. Sharma")
-    next(b for b in at.button if b.label == "Save name").click()
+    next(b for b in at.button if b.label == "Save").click()
     run(at)
     assert services().accounts.principal_for(owner.token).user.display_name == "Ravi K. Sharma"
     next(t for t in at.text_input if t.label == "Your name").set_value("   ")
-    next(b for b in at.button if b.label == "Save name").click()
+    next(b for b in at.button if b.label == "Save").click()
     run(at)
     assert "Enter your name" in text(at)
 
@@ -775,24 +773,27 @@ def test_settings_business_form_by_role():
     owner = sign_up()
     admin = invite(owner.token, Role.ADMIN, "asha@example.com", "Asha")
     viewer = invite(owner.token, Role.VIEWER, "vik@example.com", "Vik")
-    at = open_page(run(token=owner.token), "settings")
-    next(t for t in at.text_input if t.label == "City (optional)").set_value("Nashik")
+    def save_city(at, city):  # the City row's own Edit form (Settings → Business profile, Phase 8.3)
+        next(t for t in at.text_input if t.label == "City (optional)").set_value(city)
+        next(b for b in at.button if b.label == "Save" and b.proto.form_id == "fq_set_biz_city").click()
+        run(at)
+
+    at = open_page(run(token=owner.token), "settings-business")
+    save_city(at, "Nashik")
     next(s for s in at.selectbox if s.label == "Financial year starts in").set_value(1)
-    next(b for b in at.button if b.label == "Save business details").click()
     run(at)
     business = ctx_for(owner.token).business
     assert (business.city, business.fy_start_month) == ("Nashik", 1)
     assert any(link in str(at) for link in ("members",))  # the Owner manages the team
 
-    at = open_page(run(token=admin.token), "settings")
-    assert next(s for s in at.selectbox if s.label == "Financial year starts in").disabled  # Owner only
-    assert not [t for t in at.toggle if t.label == "Use AI to write explanations"]  # Owner only
-    next(t for t in at.text_input if t.label == "City (optional)").set_value("Pune")
-    next(b for b in at.button if b.label == "Save business details").click()
-    run(at)
+    at = open_page(run(token=admin.token), "settings-business")
+    assert not [s for s in at.selectbox if s.label == "Financial year starts in"]  # Owner only: shown as a value
+    save_city(at, "Pune")
     assert ctx_for(owner.token).business.city == "Pune" and ctx_for(owner.token).business.fy_start_month == 1
+    at = open_page(at, "settings-ai")
+    assert next(t for t in at.toggle if t.label == "Use AI to write explanations").disabled  # Owner only
 
-    at = open_page(run(token=viewer.token), "settings")
+    at = open_page(run(token=viewer.token), "settings-business")
     assert not [t for t in at.text_input if t.label == "Business name"]
     assert "Only an Owner or Admin can change these." in text(at)
 
@@ -816,7 +817,7 @@ def test_the_assistant_page_suggests_answers_and_starts_over():
     assert "New conversation" not in [b.label for b in at.button]  # nothing to clear yet
     at.chat_input[0].set_value("How much cash do I have?").run()
     assert not at.exception and bubbles(at) == 1
-    assert "Verified answer" in text(at) and "Show the numbers" in [e.label for e in at.expander]
+    assert "Verified answer" in text(at) and "Show the numbers" in [b.label for b in at.button]  # said in the (i); the quiet row (8.3)
     next(b for b in at.button if b.label == "New conversation").click()
     run(at)
     assert not bubbles(at) and "How can I help, Ravi?" in text(at)
