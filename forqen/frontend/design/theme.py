@@ -71,12 +71,15 @@ section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 
 [data-testid="stSidebarUserContent"] { padding: 0 12px 16px !important; min-height: calc(100dvh - 88px); box-sizing: border-box; display: flex; flex-direction: column; }
 [data-testid="stSidebarUserContent"] > div { flex: 1; display: flex; flex-direction: column; }
 [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1; gap: 4px; }
-/* The bell and the fold button, beside the logo. */
+/* The bell beside the logo, and the fold button beside the person (Phase 8.3): the sidebar's own icon set and stroke
+   (outlined, weight 300, 18px), navy in light mode and cream in dark, in matching soft round buttons. */
 .st-key-fq-side-head { position: absolute; top: 18px; right: 12px; z-index: 1000; width: auto !important; gap: 4px; flex-wrap: nowrap; }
-.st-key-fq-side-head [class*="st-key-fq-bell"] button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 10px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
-.st-key-fq-rail-toggle button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
-.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
-.st-key-fq-rail-toggle button [data-testid="stIconMaterial"] { font-size: 18px; }
+.st-key-fq-side-head [class*="st-key-fq-bell"] button, .st-key-fq-rail-toggle button {
+  width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0; border-radius: 50% !important; border: 0 !important;
+  background: var(--surface-sunk) !important; box-shadow: none !important; color: var(--text) !important; justify-content: center; }
+.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--border) !important; }
+.st-key-fq-side-head [class*="st-key-fq-bell"] button [data-testid="stIconMaterial"], .st-key-fq-rail-toggle button [data-testid="stIconMaterial"] {
+  font-size: 18px; color: var(--text); font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; margin: 0; }
 /* The business, one compact row under the logo. */
 .st-key-fq-side-business { gap: 0; margin: 0 0 12px; }
 .st-key-fq-side-business [data-baseweb="select"] > div { min-height: 40px; height: 40px; border: 0; background: transparent; padding-left: 4px; border-radius: 10px; }
@@ -101,7 +104,7 @@ section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 
 /* Settings and the person, at the bottom. */
 [data-testid="stLayoutWrapper"]:has(> .st-key-fq-side-foot), .st-key-fq-side-foot { margin-top: auto; }
 .st-key-fq-side-foot { gap: 4px; padding-top: 12px; border-top: 1px solid var(--fq-border); }
-.st-key-fq-side-user { gap: 8px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
+.st-key-fq-side-user { gap: 4px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
 .fq-side-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .fq-side-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fq-nav-soft); color: var(--fq-ink);
   display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
@@ -122,7 +125,7 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-side-name,
 section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-menu { display: none; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { justify-content: center; padding: 0; width: 40px; margin: 0 auto; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { display: none; }
-section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify-content: center; padding: 6px 0 0; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify-content: center; padding: 6px 0 0; flex-direction: column; gap: 8px; }
 .st-key-fq-side-card { display: none; }
 
 /* ---------- Cards: every bordered container and form (a subtle glow around, solid inside) ---------- */
@@ -374,7 +377,7 @@ input::placeholder, textarea::placeholder { color: var(--fq-muted) !important; -
 [data-testid="stLayoutWrapper"] [data-testid="stForm"], [data-testid="stExpander"] [data-testid="stForm"], [data-testid="stPopoverBody"] [data-testid="stForm"],
 [data-testid="stDialog"] [data-testid="stForm"] { box-shadow: none; }
 /* The small "?" beside a label is an icon, not a button. */
-[data-testid="stWidgetLabel"] button, [data-testid="stTooltipHoverTarget"] button { border: 0 !important; background: transparent !important;
+[data-testid="stWidgetLabel"] button { border: 0 !important; background: transparent !important;
   box-shadow: none !important; min-height: 0 !important; min-width: 0 !important; padding: 0 !important; }
 /* Segmented choices (Light / Dark / Follow my device): separate pills, all rounded. */
 [data-testid="stButtonGroup"] > div { gap: 6px; }

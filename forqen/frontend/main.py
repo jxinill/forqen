@@ -144,8 +144,8 @@ def _run() -> None:
                           position="hidden").run()  # fmt: skip
             return
 
-    # The sidebar, top to bottom: the bell and the fold button beside the logo, the business, the sections, then Settings
-    # and the person (placed at the bottom by the stylesheet). Folded, it shows icons only.
+    # The sidebar, top to bottom: the bell beside the logo, the business, the sections, then Settings and the person with
+    # the fold button (placed at the bottom by the stylesheet). Folded, it shows icons only.
     rail = bool(st.session_state.get(SESSION_RAIL))
     head_box = st.sidebar.container(horizontal=True, gap="small", vertical_alignment="center", key="fq-side-head")
     business_box = st.sidebar.container(key="fq-side-business")
@@ -165,7 +165,10 @@ def _run() -> None:
             st.session_state["fq_business_language"] = ctx.business.default_language
             set_language(principal.user.language or ctx.business.default_language)
         if principal.authenticated:
-            _sidebar_user(identity_box, services, principal, ctx)
+            _sidebar_user(identity_box, services, principal, ctx, rail=rail)
+        else:
+            with identity_box:
+                _rail_button(rail)
     except ForqenError as exc:
         st.error(exc.user_message, icon=":material/error:")
         st.stop()
@@ -188,7 +191,6 @@ def _run() -> None:
         with head_box:
             if ctx is not None:
                 bell(services, ctx)
-            _rail_button(rail)
         if ctx is not None:
             open_if_asked(services, ctx)
         if missing is None and is_unknown_address(known):
@@ -245,8 +247,9 @@ def initials(name: str) -> str:
     return "".join(w[0] for w in words[:2]).upper() or "?"
 
 
-def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
-    """The person at the bottom of the sidebar: initials, name, and a "⋯" menu with their email and Log out."""
+def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None, *, rail: bool = False) -> None:
+    """The person at the bottom of the sidebar: photo or initials, name, a "⋯" menu with their email and Log out, and the
+    fold button beside them."""
     name = principal.user.display_name
     with container, st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-side-user"):
         st.html(f'<div class="fq-side-person"><span class="fq-side-avatar" aria-hidden="true">{escape(initials(name))}</span>'
@@ -260,3 +263,4 @@ def _sidebar_user(container, services: AppServices, principal: Principal, ctx: B
                     if str(key).startswith("fq_"):
                         del st.session_state[key]
                 st.rerun()
+        _rail_button(rail)
