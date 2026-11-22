@@ -258,7 +258,7 @@ def test_thumbs_down_with_a_reason_is_saved_for_a_real_answer(tmp_path):
 
 
 def test_assistant_activity_is_shown_to_owners_only():
-    owner = run_page("settings")
+    owner = run_page("settings_screen:ai")
     assert "Assistant activity" in " ".join(m.value for m in owner.markdown) + str([h.proto for h in owner.get("html")])
-    viewer = run_page("settings", user="usr_demo_meera", business=KITCHEN)
+    viewer = run_page("settings_screen:ai", user="usr_demo_meera", business=KITCHEN)
     assert "Assistant activity" not in " ".join(m.value for m in viewer.markdown) + str([h.proto for h in viewer.get("html")])

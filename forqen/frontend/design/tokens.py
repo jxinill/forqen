@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from typing import Literal
 
-from forqen.models.identity import APPEARANCES  # light, dark, "system" (follows the device: prefers-color-scheme)
+from forqen.models.identity import APPEARANCES  # noqa: F401  (re-exported: light, dark, "system" — follows the device)
+
 
 Mode = Literal["light", "dark"]
 DEFAULT_APPEARANCE = "light"  # DESIGN.md: light reads well in a bright shop
@@ -290,6 +291,10 @@ NIGHT: dict[str, str] = {
     "pill-cream": CREAM,
     "pill-blue": PERIWINKLE,
     "pill-blue-ink": NIGHT_NAVY,
+    # Settings → Preferences → Theme: small previews of each mode, the same in both modes (Settings.dc.html).
+    "preview-light-bg": CREAM, "preview-light-bar": NAVY, "preview-light-card": CREAM_SURFACE,
+    "preview-dark-bg": NIGHT_NAVY, "preview-dark-bar": CREAM, "preview-dark-card": "rgba(255,255,255,0.10)",
+    "preview-device-bar": APRICOT, "preview-device-card": f"rgba({PERIWINKLE_RGB},0.5)",
 }
 
 # The error pages' pixel block sunset (Error.dc.html), in brand colours.

@@ -26,7 +26,7 @@ from .pages import build_navigation, is_unknown_address, known_page_paths, not_f
 from .pages.alerts_panel import bell, open_if_asked
 from .pages.sample_ui import SAMPLE_BANNER
 from .pages.shell import bottom_bar, draw_sidebar
-from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
+from .state import SESSION_BUSINESS_ID, SESSION_PAGES, SESSION_REMEMBERED, SESSION_SWITCH_TO, SESSION_TOKEN, SESSION_USER_ID, get_services
 
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
@@ -208,6 +208,7 @@ def _appearance(principal: Principal) -> None:
 def _signed_out_navigation(services: AppServices) -> None:
     """Without a session: Welcome at the root, Log in, Sign up (and join). Any page of the signed-in app shows Log in;
     an address the app does not have shows "Page not found"."""
+    st.session_state.pop(SESSION_PAGES, None)  # a session that ended without Log out leaves the app's pages behind
     language = account.signed_out_language()
     set_language(language)
     apply_theme("system")  # before sign-in: the browser's own preference
@@ -218,14 +219,18 @@ def _signed_out_navigation(services: AppServices) -> None:
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:", url_path="login")
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",
                      url_path="signup")  # fmt: skip
-    st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup}
+    from .pages import PUBLIC_PATHS, public_pages
+
+    public = public_pages(lambda render, title, icon, path: st.Page(render, title=str(title), icon=f":material/{icon}:", url_path=path),
+                          services, signed_in=False)  # fmt: skip
+    st.session_state["fq_auth_pages"] = {"welcome": welcome, "login": login, "signup": signup, **{p.url_path: p for p in public}}
     deep = [st.Page(lambda: account.render_sign_in(services, deep_link=True), title=tr("main.sign_in"), icon=":material/login:", url_path=path)
-            for path in known_page_paths() if path not in ("login", "signup", "welcome")]  # fmt: skip
+            for path in known_page_paths() if path not in ("login", "signup", "welcome", *PUBLIC_PATHS)]  # fmt: skip
     from .pages.error_page import render as error_page
 
-    known = {"welcome", "login", "signup", *known_page_paths()}
+    known = {"welcome", "login", "signup", *PUBLIC_PATHS, *known_page_paths()}
     missing = not_found_page(known, lambda: error_page("not_found", on_home=lambda: st.switch_page(welcome)))
-    current = st.navigation([welcome, login, signup, *deep, *([missing] if missing else [])], position="hidden")
+    current = st.navigation([welcome, login, signup, *public, *deep, *([missing] if missing else [])], position="hidden")
     if missing is None and is_unknown_address(known):
         error_page("not_found", on_home=lambda: st.switch_page(welcome))
     else:

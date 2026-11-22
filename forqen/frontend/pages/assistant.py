@@ -34,7 +34,7 @@ from forqen.errors import ForqenError
 from forqen.services.question_log import FEEDBACK_REASONS
 from forqen.services.auth import BusinessContext
 
-from ..design.components import empty_state, page_header
+from ..design.components import empty_state
 from ..design.formatting import md, neutral_answer_text, safe_markdown
 from ..state import page_link, scoped_key, switch_to
 
@@ -180,7 +180,13 @@ def copy_button(text: str, *, label: str, copied: str, show_label: bool = False)
     words = f'<span class="l">{escape(label)}</span>' if show_label else ""
     return (f'<button type="button" class="fq-copy{" with-label" if show_label else ""}" aria-label="{escape(label)}" title="{escape(label)}" '
             f'data-copy="{escape(text, quote=True)}" data-label="{escape(label)}" data-copied="{escape(copied)}">'
-            f'<span class="i a">{COPY_ICON}</span><span class="i b">{CHECK_ICON}</span>{words}</button>{COPY_SCRIPT}')  # fmt: skip
+            f'<span class="i a">{COPY_ICON}</span><span class="i b">{CHECK_ICON}</span>{words}</button>')  # fmt: skip
+
+
+def copy_script() -> None:
+    """The one small script behind every copy button, in an element of its own: never next to text a person typed."""
+    with st.container(key="fq-copy-script"):
+        st.html(COPY_SCRIPT, unsafe_allow_javascript=True)
 
 
 def info_icon(text: str) -> str:
@@ -197,7 +203,7 @@ def answer_actions(services: AppServices, ctx: BusinessContext, chat: list[dict[
     chosen = message.get("feedback")
     row = st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"fq-answer-actions-{n}")
     with row:
-        st.html(copy_button(answer.text, label=tr("assistant.copy"), copied=tr("assistant.copied")), width="content", unsafe_allow_javascript=True)
+        st.html(copy_button(answer.text, label=tr("assistant.copy"), copied=tr("assistant.copied")), width="content")
         if log_id is not None:
             for value, icon, helptext in (("up", "thumb_up", tr("assistant.helpful")), ("down", "thumb_down", tr("assistant.not_helpful"))):
                 with st.container(width="content", key=f"fq-fb-{'on' if chosen == value else 'off'}-{value}-{n}"):
@@ -315,7 +321,7 @@ def _empty_state(services: AppServices, ctx: BusinessContext, chat: list[dict[st
     note = (tr("assistant.ai_explanations_are_on_summarised_figures") if services.ai.available and ctx.business.ai_enabled else
             tr("assistant.ai_explanations_are_off_answers_come"))  # fmt: skip
     st.caption(note)
-    page_link("settings", tr("assistant.ai_and_privacy_settings"), ":material/tune:")
+    page_link("settings-ai", tr("assistant.ai_and_privacy_settings"), ":material/tune:")
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -337,6 +343,7 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         if not chat:
             _empty_state(services, ctx, chat)
             return
+        copy_script()
         for n, message in enumerate(chat):
             if message["role"] == "user":
                 st.html(f'<div class="fq-user-bubble">{escape(message["text"])}</div>')  # the question exactly as typed

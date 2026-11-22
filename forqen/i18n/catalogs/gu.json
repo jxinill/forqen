@@ -16295,6 +16295,10 @@
 "status": "to review",
 "text": "પાસવર્ડ ભૂલી ગયા? તમારા બિઝનેસ માલિકને રીસેટ કરવા કહો."
 },
+"login.forgot_link": {
+"status": "to review",
+"text": "પાસવર્ડ ભૂલી ગયા?"
+},
 "login.headline_1": {
 "status": "to review",
 "text": "ફરી સ્વાગત છે."
@@ -17363,6 +17367,178 @@
 "status": "to review",
 "text": "સ્ટેટમેન્ટ (PDF) કે આવક અને ખર્ચની CSV કે Excel ફાઇલ અપલોડ કરો."
 },
+"password.art_sub": {
+"status": "to review",
+"text": "તમારા રેકોર્ડ જેમ હતા તેમ જ રહે છે. ફક્ત પાસવર્ડ બદલાય છે."
+},
+"password.ask_owner": {
+"status": "to review",
+"text": "તમારા માલિક સેટિંગ્સ, સભ્યો અને ભૂમિકાઓમાંથી તમારો પાસવર્ડ રીસેટ કરી શકે. આગલી વાર લૉગ ઇન કરશો ત્યારે નવો પાસવર્ડ પસંદ કરશો. જે માલિક અંદર જઈ શકતા નથી, તેમનો પાસવર્ડ ForQen ની આ નકલ ચલાવનાર વ્યક્તિ રીસેટ કરી શકે."
+},
+"password.ask_owner_title": {
+"status": "to review",
+"text": "તમારા વ્યવસાય માલિકને રીસેટ કરવા કહો"
+},
+"password.changed": {
+"status": "to review",
+"text": "તમારો પાસવર્ડ બદલાયો. બાકીના બધા ડિવાઇસમાંથી તમે સાઇન આઉટ થયા."
+},
+"password.check_length": {
+"status": "to review",
+"text": "ઓછામાં ઓછા {n} અક્ષર"
+},
+"password.check_match": {
+"status": "to review",
+"text": "બંને પાસવર્ડ મેળ ખાય છે"
+},
+"password.check_mixed": {
+"status": "to review",
+"text": "કોઈ અંક કે ચિહ્ન (ભલામણ)"
+},
+"password.confirm": {
+"status": "to review",
+"text": "પાસવર્ડ ફરી"
+},
+"password.confirm_placeholder": {
+"status": "to review",
+"text": "ફરીથી લખો"
+},
+"password.current": {
+"status": "to review",
+"text": "હાલનો પાસવર્ડ"
+},
+"password.done_sub": {
+"status": "to review",
+"text": "તમે બધે સાઇન આઉટ થયા. નવા પાસવર્ડથી લૉગ ઇન કરો."
+},
+"password.done_title": {
+"status": "to review",
+"text": "પાસવર્ડ બદલાયો"
+},
+"password.done_word": {
+"status": "to review",
+"text": "પૂરું"
+},
+"password.email": {
+"status": "to review",
+"text": "ઇમેઇલ સરનામું"
+},
+"password.expired_sub": {
+"status": "to review",
+"text": "તમારું ખાતું સુરક્ષિત રાખવા રીસેટ લિંક એક જ વાર અને ફક્ત 30 મિનિટ ચાલે છે. નવી લિંક માંગો."
+},
+"password.expired_title": {
+"status": "to review",
+"text": "આ લિંક જૂની થઈ ગઈ"
+},
+"password.new": {
+"status": "to review",
+"text": "નવો પાસવર્ડ"
+},
+"password.new_placeholder": {
+"status": "to review",
+"text": "ઓછામાં ઓછા {n} અક્ષર"
+},
+"password.no_access": {
+"status": "to review",
+"text": "એ ઇમેઇલ સુધી પહોંચ નથી? તમારા વ્યવસાય માલિકને સભ્યો અને ભૂમિકાઓમાંથી પાસવર્ડ રીસેટ કરવા કહો."
+},
+"password.not_yet": {
+"status": "to review",
+"text": "હજી નહીં"
+},
+"password.request_sub": {
+"status": "to review",
+"text": "જે ઇમેઇલથી સાઇન ઇન કરો છો તે લખો. નવો પાસવર્ડ સેટ કરવાની લિંક અમે મોકલીશું."
+},
+"password.request_sub_no_email": {
+"status": "to review",
+"text": "ForQen ની આ નકલ હજી ઇમેઇલ મોકલી શકતી નથી, તેથી રીસેટ લિંક મોકલી શકાતી નથી."
+},
+"password.request_title": {
+"status": "to review",
+"text": "પાસવર્ડ ભૂલી ગયા?"
+},
+"password.reset_for": {
+"status": "to review",
+"text": "{email} માટે"
+},
+"password.reset_title": {
+"status": "to review",
+"text": "નવો પાસવર્ડ સેટ કરો"
+},
+"password.send_again": {
+"status": "to review",
+"text": "ફરીથી મોકલો"
+},
+"password.send_link": {
+"status": "to review",
+"text": "રીસેટ લિંક મોકલો"
+},
+"password.sent_spam": {
+"status": "to review",
+"text": "હજી નથી આવ્યું? સ્પૅમ જુઓ. 60 સેકંડ પછી નવી લિંક માંગી શકો."
+},
+"password.sent_sub": {
+"status": "to review",
+"text": "જો કોઈ ખાતું {email} વાપરે છે, તો રીસેટ લિંક મોકલાઈ રહી છે. લિંક એક વાર ચાલે છે અને 30 મિનિટમાં પૂરી થાય છે."
+},
+"password.sent_title": {
+"status": "to review",
+"text": "તમારો ઇમેઇલ જુઓ"
+},
+"password.side_done_1": {
+"status": "to review",
+"text": "બધું તૈયાર."
+},
+"password.side_done_2": {
+"status": "to review",
+"text": "ફરી સ્વાગત છે"
+},
+"password.side_expired_1": {
+"status": "to review",
+"text": "કોઈ વાંધો નહીં."
+},
+"password.side_expired_2": {
+"status": "to review",
+"text": "નવી લિંક લો"
+},
+"password.side_request_1": {
+"status": "to review",
+"text": "અંદર જઈ શકતા નથી?"
+},
+"password.side_request_2": {
+"status": "to review",
+"text": "બે મિનિટમાં પાછા"
+},
+"password.side_reset_1": {
+"status": "to review",
+"text": "બસ થઈ ગયું."
+},
+"password.side_reset_2": {
+"status": "to review",
+"text": "નવો પાસવર્ડ પસંદ કરો"
+},
+"password.side_sent_1": {
+"status": "to review",
+"text": "તમારું ઇનબૉક્સ જુઓ."
+},
+"password.side_sent_2": {
+"status": "to review",
+"text": "અમે લિંક મોકલી છે"
+},
+"password.signs_out_everywhere": {
+"status": "to review",
+"text": "આનાથી બધા ડિવાઇસમાંથી સાઇન આઉટ થશે."
+},
+"password.signs_out_others": {
+"status": "to review",
+"text": "આનાથી બાકીના બધા ડિવાઇસમાંથી સાઇન આઉટ થશે."
+},
+"password.update": {
+"status": "to review",
+"text": "પાસવર્ડ બદલો"
+},
 "payments.add_bill": {
 "status": "to review",
 "text": "બિલ ઉમેરો"
@@ -18002,6 +18178,678 @@
 "product_photo.use_original": {
 "status": "to review",
 "text": "મૂળ ફોટો જ રાખો"
+},
+"public.about": {
+"status": "to review",
+"text": "અમારા વિશે"
+},
+"public.about_h1": {
+"status": "to review",
+"text": "ભારતના દરેક નાના વ્યવસાય માટે સાચા આંકડા."
+},
+"public.about_h2": {
+"status": "to review",
+"text": "સરળ શબ્દોમાં પૂછો. સાચું જાણો."
+},
+"public.all_legal_pages": {
+"status": "to review",
+"text": "બધાં કાનૂની પેજ"
+},
+"public.back_to_forqen": {
+"status": "to review",
+"text": "ForQen પર પાછા"
+},
+"public.belief_fair": {
+"status": "to review",
+"text": "નાના બજેટ માટે યોગ્ય"
+},
+"public.belief_fair_text": {
+"status": "to review",
+"text": "ચલાવવામાં લગભગ કોઈ ખર્ચ ન થાય તેવું બનાવ્યું છે, જેથી નાનામાં નાની દુકાન માટે પણ પોસાય."
+},
+"public.belief_honest": {
+"status": "to review",
+"text": "ફક્ત સાચા આંકડા"
+},
+"public.belief_honest_text": {
+"status": "to review",
+"text": "દરેક આંકડો તમારા રેકોર્ડમાંથી આવે છે અને તપાસાય છે. AI સમજાવે છે, ક્યારેય આંકડો બનાવતું નથી."
+},
+"public.belief_plain": {
+"status": "to review",
+"text": "સરળ શબ્દો"
+},
+"public.belief_plain_text": {
+"status": "to review",
+"text": "અંગ્રેજી, હિન્દી કે ગુજરાતી. રૂપિયા લાખ અને કરોડમાં. હિસાબની અઘરી ભાષા નહીં."
+},
+"public.belief_private": {
+"status": "to review",
+"text": "શરૂઆતથી ખાનગી"
+},
+"public.belief_private_text": {
+"status": "to review",
+"text": "AI સુધી કંઈ પહોંચે તે પહેલાં ગ્રાહકોનાં નામ છુપાવાય છે. તમારો ડેટા તમારો છે, નિકાસ કરો કે કાઢી નાખો."
+},
+"public.built_by": {
+"status": "to review",
+"text": "જૈનિલ મજમુંદારે બનાવ્યું"
+},
+"public.connect_linkedin": {
+"status": "to review",
+"text": "LinkedIn પર જોડાઓ"
+},
+"public.contact": {
+"status": "to review",
+"text": "સંપર્ક"
+},
+"public.contact_h1": {
+"status": "to review",
+"text": "સાચી વ્યક્તિ સાથે વાત કરો."
+},
+"public.contact_h2": {
+"status": "to review",
+"text": "અમે દરેક સંદેશ વાંચીએ છીએ."
+},
+"public.contact_lead": {
+"status": "to review",
+"text": "પ્રશ્નો, વિચારો, કંઈ ચાલતું નથી, કે બસ નમસ્તે કહેવું છે. અમને લખો, સ્થાપક પોતે જવાબ આપશે."
+},
+"public.contact_us": {
+"status": "to review",
+"text": "અમારો સંપર્ક કરો"
+},
+"public.copied": {
+"status": "to review",
+"text": "કૉપિ થઈ ગયું ✓"
+},
+"public.copy_email": {
+"status": "to review",
+"text": "ઇમેઇલ કૉપિ કરો"
+},
+"public.copyright": {
+"status": "to review",
+"text": "© 2026 ForQen. ભારત માટે બનેલું."
+},
+"public.create_free": {
+"status": "to review",
+"text": "મફત ખાતું બનાવો"
+},
+"public.email_us": {
+"status": "to review",
+"text": "અમને ઇમેઇલ કરો"
+},
+"public.explore_sample": {
+"status": "to review",
+"text": "એક સેમ્પલ વ્યવસાય જુઓ →"
+},
+"public.export_delete": {
+"status": "to review",
+"text": "તમારો ડેટા નિકાસ કરો કે કાઢી નાખો"
+},
+"public.faster_here": {
+"status": "to review",
+"text": "કદાચ તમારો જવાબ અહીં ઝડપથી મળે"
+},
+"public.founder": {
+"status": "to review",
+"text": "ForQen ના સ્થાપક"
+},
+"public.go_forgot-password": {
+"status": "to review",
+"text": "નવી લિંક મોકલો"
+},
+"public.go_login": {
+"status": "to review",
+"text": "લૉગ ઇન"
+},
+"public.go_signup": {
+"status": "to review",
+"text": "ખાતું બનાવો"
+},
+"public.guide_add_data": {
+"status": "to review",
+"text": "ડેટા ઉમેરો"
+},
+"public.guide_add_data_text": {
+"status": "to review",
+"text": "તમારા રેકોર્ડ લાવો: બેંક સ્ટેટમેન્ટ, Tally, સપ્લાયર બિલનો ફોટો, કે સ્પ્રેડશીટ. સાચવતાં પહેલાં તમે બધું તપાસો છો."
+},
+"public.guide_assistant": {
+"status": "to review",
+"text": "આસિસ્ટન્ટ"
+},
+"public.guide_assistant_text": {
+"status": "to review",
+"text": "સરળ શબ્દોમાં પૂછો. જવાબ તમારા રેકોર્ડમાંથી આવે છે; તેની પાછળના આંકડા જોવા 'આંકડા બતાવો' ખોલો."
+},
+"public.guide_home": {
+"status": "to review",
+"text": "હોમ"
+},
+"public.guide_home_text": {
+"status": "to review",
+"text": "એક નજરે તમારો દિવસ: શું તમારી રાહ જુએ છે, મુખ્ય આંકડા, આવતા-જતા પૈસા, અને આજે શું બાકી છે."
+},
+"public.guide_money": {
+"status": "to review",
+"text": "પૈસા"
+},
+"public.guide_money_text": {
+"status": "to review",
+"text": "આવક, ખર્ચ અને નફો, તમારી બેંક અને રોકડ, રોકડ અનુમાન, માહિતી, મેટ્રિક્સ અને તમારા CA માટે પૅક."
+},
+"public.guide_payments": {
+"status": "to review",
+"text": "ચુકવણી"
+},
+"public.guide_payments_text": {
+"status": "to review",
+"text": "કોણે તમને પૈસા આપવાના છે અને પહેલાં કોને ફોન કરવો, તમારે ચૂકવવાનાં બિલ, અને તમારા ઇન્વૉઇસ અને ક્વોટેશન."
+},
+"public.guide_sales": {
+"status": "to review",
+"text": "વેચાણ"
+},
+"public.guide_sales_text": {
+"status": "to review",
+"text": "તમે શું અને કોને વેચ્યું: ઑર્ડર, ગ્રાહકો, સૌથી વધુ વેચાતાં અને કોણે ખરીદવાનું બંધ કર્યું."
+},
+"public.guide_settings": {
+"status": "to review",
+"text": "સેટિંગ્સ"
+},
+"public.guide_settings_text": {
+"status": "to review",
+"text": "તમારું ખાતું અને પાસવર્ડ, થીમ, વ્યવસાયની વિગતો, સભ્યો, અલર્ટ, AI ના વિકલ્પો અને તમારો ડેટા."
+},
+"public.guide_stock": {
+"status": "to review",
+"text": "પ્રોડક્ટ અને સ્ટોક"
+},
+"public.guide_stock_text": {
+"status": "to review",
+"text": "તમારી પાસે શું છે, શું ઓછું થઈ રહ્યું છે, ખરીદી, ગણતરી, સપ્લાયરના ભાવ અને એક્સપાયરી."
+},
+"public.guide_team": {
+"status": "to review",
+"text": "ટીમ"
+},
+"public.guide_team_text": {
+"status": "to review",
+"text": "તમારો સ્ટાફ, દરેક વ્યક્તિ માટે એક ટૅપમાં હાજરી, અને માલિક અને એકાઉન્ટન્ટ માટે પગારપત્રક."
+},
+"public.have_a_question": {
+"status": "to review",
+"text": "કોઈ પ્રશ્ન છે?"
+},
+"public.help": {
+"status": "to review",
+"text": "મદદ"
+},
+"public.help_h1": {
+"status": "to review",
+"text": "સહાય કેન્દ્ર."
+},
+"public.help_h2": {
+"status": "to review",
+"text": "દરેક વિભાગની ટૂંકી માર્ગદર્શિકા."
+},
+"public.how_checked": {
+"status": "to review",
+"text": "ForQen આંકડા કેવી રીતે તપાસે છે"
+},
+"public.in_short": {
+"status": "to review",
+"text": "ટૂંકમાં"
+},
+"public.last_updated": {
+"status": "to review",
+"text": "છેલ્લે બદલાયું {day}"
+},
+"public.legal": {
+"status": "to review",
+"text": "કાનૂની"
+},
+"public.legal_ai_checked_h": {
+"status": "to review",
+"text": "જવાબ કેવી રીતે તપાસાય છે"
+},
+"public.legal_ai_checked_p": {
+"status": "to review",
+"text": "AI ના જવાબનો દરેક આંકડો ગણેલા આંકડા સાથે સરખાવાય છે. જો કોઈ મેળ ન ખાય, તો AI નું લખાણ બતાવાતું નથી અને તમને તપાસેલા આંકડા દેખાય છે."
+},
+"public.legal_ai_desc": {
+"status": "to review",
+"text": "આંકડા કેવી રીતે ગણાય છે અને AI શું કરી શકે"
+},
+"public.legal_ai_limits_h": {
+"status": "to review",
+"text": "મર્યાદાઓ"
+},
+"public.legal_ai_limits_p": {
+"status": "to review",
+"text": "આંકડા દાખલ કરેલા રેકોર્ડ જેટલા જ સાચા હોય. ForQen તમારા માટે GST, PF, ESI કે TDS ભરતું નથી. આ તમારા CA સાથે પાકું કરો."
+},
+"public.legal_ai_maths_h": {
+"status": "to review",
+"text": "ગણતરી કોણ કરે છે"
+},
+"public.legal_ai_maths_p": {
+"status": "to review",
+"text": "કુલ, બાકી, અનુમાન અને સ્ટોક ForQen પોતે ગણે છે, દર વખતે એક જ રીતે. જે આંકડા પર તમે આધાર રાખો છો તે AI ક્યારેય ગણતું નથી."
+},
+"public.legal_ai_off_h": {
+"status": "to review",
+"text": "જ્યારે AI બંધ હોય"
+},
+"public.legal_ai_off_p": {
+"status": "to review",
+"text": "સામાન્ય પ્રશ્નોના જવાબ હજી પણ સીધા તમારા રેકોર્ડમાંથી મળે છે, AI વિના."
+},
+"public.legal_ai_short": {
+"status": "to review",
+"text": "ForQen નો કોડ દરેક આંકડો તમારા રેકોર્ડમાંથી ગણે છે. AI ફક્ત સમજૂતી લખે છે, અને તમને દેખાય તે પહેલાં તેનો જવાબ સાચા આંકડા સાથે તપાસાય છે."
+},
+"public.legal_ai_title": {
+"status": "to review",
+"text": "AI અને આંકડા"
+},
+"public.legal_aup_desc": {
+"status": "to review",
+"text": "ForQen વાપરતી વખતે શું મનાઈ છે"
+},
+"public.legal_aup_not_h": {
+"status": "to review",
+"text": "મનાઈ છે"
+},
+"public.legal_aup_not_p": {
+"status": "to review",
+"text": "એવો ડેટા રાખવો જે રાખવાનો તમને અધિકાર નથી, એવા સંદેશા મોકલવા જે લોકોએ સ્વીકાર્યા નથી, બીજા વ્યવસાયો સુધી પહોંચવાનો પ્રયત્ન કરવો, કે સેવા પર વધુ ભાર નાખવો."
+},
+"public.legal_aup_short": {
+"status": "to review",
+"text": "ForQen ને સાચા વ્યવસાયના કામ માટે વાપરો, અને જેમની વિગતો તમે રાખો છો તેમનો આદર કરો."
+},
+"public.legal_aup_title": {
+"status": "to review",
+"text": "સ્વીકાર્ય ઉપયોગ"
+},
+"public.legal_aup_wrong_h": {
+"status": "to review",
+"text": "જો કંઈ ખોટું થાય"
+},
+"public.legal_aup_wrong_p": {
+"status": "to review",
+"text": "જે ખાતું બીજાને જોખમમાં મૂકે, તેને અમે રોકી શકીએ. અમે જણાવીશું કેમ અને કેવી રીતે સુધારવું."
+},
+"public.legal_contact_desc": {
+"status": "to review",
+"text": "ગોપનીયતા, ડેટા કે આ શરતો વિશે અમને લખો"
+},
+"public.legal_contact_next_h": {
+"status": "to review",
+"text": "આગળ શું થાય છે"
+},
+"public.legal_contact_next_p": {
+"status": "to review",
+"text": "અમે ખાતરી આપીએ છીએ કે સંદેશ મળ્યો, તેની તપાસ કરીએ છીએ, અને જણાવીએ છીએ કે અમે શું કર્યું."
+},
+"public.legal_contact_reach_h": {
+"status": "to review",
+"text": "અમારા સુધી કેવી રીતે પહોંચવું"
+},
+"public.legal_contact_reach_p": {
+"status": "to review",
+"text": "contact.jainilm@gmail.com પર ઇમેઇલ કરો. તમારો પાસવર્ડ ક્યારેય ન મોકલો; અમે ક્યારેય માંગીશું નહીં."
+},
+"public.legal_contact_short": {
+"status": "to review",
+"text": "ગોપનીયતા, તમારા ડેટા, દુરુપયોગ કે આ શરતો વિશે contact.jainilm@gmail.com પર લખો. જે ઇમેઇલથી સાઇન ઇન કરો છો તે પણ લખો."
+},
+"public.legal_contact_title": {
+"status": "to review",
+"text": "પ્રશ્નો અને ફરિયાદો"
+},
+"public.legal_doc_sub": {
+"status": "to review",
+"text": "પહેલાં સરળ શબ્દોમાં. પૂરો લખાણ નીચે."
+},
+"public.legal_opensource_desc": {
+"status": "to review",
+"text": "ForQen જે સૉફ્ટવેર અને ફૉન્ટથી બનેલું છે"
+},
+"public.legal_opensource_fonts_h": {
+"status": "to review",
+"text": "ફૉન્ટ"
+},
+"public.legal_opensource_fonts_p": {
+"status": "to review",
+"text": "Inter અને Noto Sans (દેવનાગરી અને ગુજરાતી), SIL Open Font License હેઠળ."
+},
+"public.legal_opensource_short": {
+"status": "to review",
+"text": "ForQen ઓપન સોર્સ સૉફ્ટવેરથી બનેલું છે. તેને બનાવનારાઓનો આભાર."
+},
+"public.legal_opensource_software_h": {
+"status": "to review",
+"text": "સૉફ્ટવેર"
+},
+"public.legal_opensource_software_p": {
+"status": "to review",
+"text": "Python, Streamlit, SQLite, pandas, openpyxl, ReportLab, HarfBuzz અને ONNX Runtime, દરેક પોતાના લાઇસન્સ હેઠળ."
+},
+"public.legal_opensource_title": {
+"status": "to review",
+"text": "ઓપન સોર્સ સૂચનાઓ"
+},
+"public.legal_privacy_ai_h": {
+"status": "to review",
+"text": "AI ને શું જાય છે"
+},
+"public.legal_privacy_ai_p": {
+"status": "to review",
+"text": "ફક્ત સારાંશ આંકડા, અને ફક્ત ત્યારે જ્યારે AI ચાલુ હોય. માલિક શેર કરવાનું પસંદ ન કરે ત્યાં સુધી નામ લેબલથી બદલાય છે. નોંધ, કામનું લખાણ અને પગારની વિગતો ક્યારેય મોકલાતી નથી."
+},
+"public.legal_privacy_collect_h": {
+"status": "to review",
+"text": "અમે શું લઈએ છીએ"
+},
+"public.legal_privacy_collect_p": {
+"status": "to review",
+"text": "તમારું નામ, ઇમેઇલ અને પાસવર્ડ (ગૂંચવીને રખાય છે, ક્યારેય વાંચી શકાતો નથી). તમે ઉમેરો તે વ્યવસાય રેકોર્ડ અને ફાઇલો. તમારું ખાતું સુરક્ષિત રાખવા સાઇન ઇનની મૂળભૂત પ્રવૃત્તિ."
+},
+"public.legal_privacy_desc": {
+"status": "to review",
+"text": "અમે શું રાખીએ છીએ, AI ને શું મોકલીએ છીએ, અને તમારા વિકલ્પો"
+},
+"public.legal_privacy_keep_h": {
+"status": "to review",
+"text": "રાખવું અને કાઢી નાખવું"
+},
+"public.legal_privacy_keep_p": {
+"status": "to review",
+"text": "સાચવેલા પ્રશ્નો 180 દિવસ પછી કાઢી નખાય છે. જ્યારે તમે કોઈ વ્યવસાય કાઢી નાખો, ત્યારે તેના રેકોર્ડ દૂર થાય છે અને બૅકઅપ 30 દિવસમાં સાફ થાય છે."
+},
+"public.legal_privacy_rights_h": {
+"status": "to review",
+"text": "તમારા અધિકારો"
+},
+"public.legal_privacy_rights_p": {
+"status": "to review",
+"text": "તમે સેટિંગ્સમાંથી તમારો ડેટા જોઈ, સુધારી, નિકાસ કે કાઢી શકો, અથવા અમને લખી શકો. કોઈ ફરિયાદ હોય તો અમારો સંપર્ક કરો, અમે જવાબ આપીશું."
+},
+"public.legal_privacy_short": {
+"status": "to review",
+"text": "અમે તમારા રેકોર્ડ ફક્ત તમારા માટે ForQen ચલાવવા રાખીએ છીએ. AI ને કંઈ પણ જાય તે પહેલાં ગ્રાહકોનાં નામ છુપાવાય છે. અમે તમારો ડેટા વેચતા નથી અને જાહેરાત બતાવતા નથી."
+},
+"public.legal_privacy_title": {
+"status": "to review",
+"text": "ગોપનીયતા નીતિ"
+},
+"public.legal_privacy_use_h": {
+"status": "to review",
+"text": "અમે તેનો ઉપયોગ કેવી રીતે કરીએ છીએ"
+},
+"public.legal_privacy_use_p": {
+"status": "to review",
+"text": "ફક્ત તમારા આંકડા બતાવવા, તમારા પ્રશ્નોના જવાબ આપવા અને સેવા ચાલુ રાખવા. જાહેરાત માટે ક્યારેય નહીં."
+},
+"public.legal_privacy_who_h": {
+"status": "to review",
+"text": "બીજું કોણ જુએ છે"
+},
+"public.legal_privacy_who_p": {
+"status": "to review",
+"text": "તમે બોલાવો તે સભ્યો, તમે આપો તે ભૂમિકા સાથે. અમારા હોસ્ટિંગ અને AI પ્રદાતા ડેટા ફક્ત ForQen ચલાવવા પ્રોસેસ કરે છે. કાયદો જરૂરી બનાવે ત્યારે જ અમે અધિકારીઓ સાથે ડેટા શેર કરીએ છીએ."
+},
+"public.legal_sub": {
+"status": "to review",
+"text": "ForQen વાપરવા વિશે જાણવા જેવી મહત્ત્વની વાતો"
+},
+"public.legal_terms_account_h": {
+"status": "to review",
+"text": "તમારું ખાતું"
+},
+"public.legal_terms_account_p": {
+"status": "to review",
+"text": "તમારો પાસવર્ડ ખાનગી રાખો. તમારા ખાતામાં જે થાય તેની જવાબદારી તમારી છે. માલિક નક્કી કરે છે કે વ્યવસાય બીજું કોણ જોઈ શકે અને દરેક ભૂમિકા શું કરી શકે."
+},
+"public.legal_terms_advice_h": {
+"status": "to review",
+"text": "આંકડા અને સલાહ"
+},
+"public.legal_terms_advice_p": {
+"status": "to review",
+"text": "ForQen તમારા રેકોર્ડમાંથી આંકડા ગણે છે અને AI તેને સમજાવે છે. આ ટૅક્સ, કાનૂની કે નાણાકીય સલાહ નથી. GST રિટર્ન, PF અને TDS જેવી કાયદેસર બાબતો કોઈ લાયક વ્યાવસાયિક સાથે પાકી કરો."
+},
+"public.legal_terms_changes_h": {
+"status": "to review",
+"text": "આ શરતોમાં ફેરફાર"
+},
+"public.legal_terms_changes_p": {
+"status": "to review",
+"text": "જો અમે આ શરતોમાં કોઈ મહત્ત્વનો ફેરફાર કરીશું, તો તે લાગુ થાય તે પહેલાં ForQen માં તમને જણાવીશું."
+},
+"public.legal_terms_data_h": {
+"status": "to review",
+"text": "તમારો ડેટા"
+},
+"public.legal_terms_data_p": {
+"status": "to review",
+"text": "તમે ઉમેરો તે રેકોર્ડ તમારા છે. તમે ક્યારેય પણ સેટિંગ્સમાંથી બધું નિકાસ કરી શકો કે તમારો વ્યવસાય કાઢી નાખી શકો."
+},
+"public.legal_terms_desc": {
+"status": "to review",
+"text": "ForQen વાપરતી વખતે તમે જે શરતો સ્વીકારો છો"
+},
+"public.legal_terms_fair_h": {
+"status": "to review",
+"text": "યોગ્ય ઉપયોગ"
+},
+"public.legal_terms_fair_p": {
+"status": "to review",
+"text": "ForQen નો દુરુપયોગ ન કરો, તેને તોડવાનો પ્રયત્ન ન કરો, અને તેનાથી સ્પૅમ કે એવા સંદેશા ન મોકલો જે લોકોએ સ્વીકાર્યા નથી."
+},
+"public.legal_terms_short": {
+"status": "to review",
+"text": "ForQen ને તમારા કાયદેસર વ્યવસાય માટે વાપરો. તમારા રેકોર્ડ તમારા જ રહે છે. આંકડા તમે દાખલ કરેલી વિગતોમાંથી ગણાય છે, તેથી ટૅક્સ ભરતાં કે ચૂકવતાં પહેલાં મહત્ત્વના આંકડા તમારા CA સાથે તપાસો."
+},
+"public.legal_terms_title": {
+"status": "to review",
+"text": "ઉપયોગની શરતો"
+},
+"public.legal_terms_who_h": {
+"status": "to review",
+"text": "ForQen કોણ વાપરી શકે"
+},
+"public.legal_terms_who_p": {
+"status": "to review",
+"text": "ભારતમાં વ્યવસાય ચલાવનાર કે તેમાં કામ કરનાર કોઈ પણ વ્યક્તિ જેની ઉંમર 18 કે વધુ હોય. જો તમે કોઈ વ્યવસાય માટે ForQen વાપરો, તો તમે ખાતરી આપો છો કે તમે તેના વતી કામ કરી શકો."
+},
+"public.log_in": {
+"status": "to review",
+"text": "લૉગ ઇન"
+},
+"public.love_to_hear": {
+"status": "to review",
+"text": "તમારી પાસેથી સાંભળીને અમને આનંદ થશે."
+},
+"public.mission": {
+"status": "to review",
+"text": "અમારું મિશન"
+},
+"public.mission_text": {
+"status": "to review",
+"text": "દરેક દુકાન, વેપારી અને નાના કારખાનાના માલિકને તેમના પૈસા, સ્ટોક અને ટીમનું સ્પષ્ટ ચિત્ર આપવું, જેથી તેઓ અંદાજને બદલે વિશ્વાસથી નિર્ણય લઈ શકે."
+},
+"public.mock_ask": {
+"status": "to review",
+"text": "તમારા વ્યવસાય વિશે કંઈ પણ પૂછો…"
+},
+"public.mock_cash": {
+"status": "to review",
+"text": "હાથમાં રોકડ"
+},
+"public.mock_cash_value": {
+"status": "to review",
+"text": "₹4.20 લાખ"
+},
+"public.mock_follow": {
+"status": "to review",
+"text": " 3 કામ તમારી રાહ જુએ છે."
+},
+"public.mock_greeting": {
+"status": "to review",
+"text": "સુપ્રભાત."
+},
+"public.mock_late": {
+"status": "to review",
+"text": "મહેતા ટ્રેડર્સ 18 દિવસ મોડા"
+},
+"public.mock_late_value": {
+"status": "to review",
+"text": "₹42,500"
+},
+"public.mock_left": {
+"status": "to review",
+"text": "6 બાકી"
+},
+"public.mock_low": {
+"status": "to review",
+"text": "કૉપર વાયર ઓછો થઈ રહ્યો છે"
+},
+"public.mock_owed": {
+"status": "to review",
+"text": "ગ્રાહકો પાસે બાકી"
+},
+"public.mock_owed_value": {
+"status": "to review",
+"text": "₹1.86 લાખ"
+},
+"public.never_password": {
+"status": "to review",
+"text": "તમારો પાસવર્ડ ક્યારેય ન મોકલો. અમે ક્યારેય માંગીશું નહીં."
+},
+"public.on_this_page": {
+"status": "to review",
+"text": "આ પેજ પર"
+},
+"public.open_email_app": {
+"status": "to review",
+"text": "તમારી ઇમેઇલ ઍપમાં ખોલો"
+},
+"public.open_sample": {
+"status": "to review",
+"text": "સેમ્પલ વ્યવસાય ખોલો"
+},
+"public.open_source": {
+"status": "to review",
+"text": "ઓપન સોર્સ સૂચનાઓ"
+},
+"public.our_story": {
+"status": "to review",
+"text": "અમારી વાર્તા"
+},
+"public.privacy": {
+"status": "to review",
+"text": "ગોપનીયતા"
+},
+"public.questions_about_page": {
+"status": "to review",
+"text": "આ પેજ વિશે પ્રશ્ન? {email} પર લખો."
+},
+"public.quick_data": {
+"status": "to review",
+"text": "તમારો ડેટા નિકાસ કરો કે કાઢી નાખો"
+},
+"public.quick_help": {
+"status": "to review",
+"text": "સહાય કેન્દ્ર"
+},
+"public.quick_legal": {
+"status": "to review",
+"text": "ગોપનીયતા અને શરતો"
+},
+"public.quick_password": {
+"status": "to review",
+"text": "પાસવર્ડ ભૂલી ગયા"
+},
+"public.report_misuse": {
+"status": "to review",
+"text": "દુરુપયોગની જાણ કરો"
+},
+"public.sample_business": {
+"status": "to review",
+"text": "સેમ્પલ વ્યવસાય"
+},
+"public.see_it": {
+"status": "to review",
+"text": "તમારા આંકડા સાથે જુઓ"
+},
+"public.see_it_text": {
+"status": "to review",
+"text": "તમારા વ્યવસાય સાથે મફત શરૂ કરો, અથવા પહેલાં કોઈ સેમ્પલ વેપારી કે રેસ્ટોરન્ટ જુઓ. કોઈ પણ ફોન કે લૅપટૉપના બ્રાઉઝરમાં ચાલે છે. કંઈ ઇન્સ્ટૉલ કરવાનું નથી."
+},
+"public.still_stuck": {
+"status": "to review",
+"text": "હજી અટક્યા છો?"
+},
+"public.story_1": {
+"status": "to review",
+"text": "ForQen 2026 માં એક સરળ વિચારથી શરૂ થયું. ભારતમાં નાના વ્યવસાયના માલિક પોતાના વ્યવસાય વિશે સીધો પ્રશ્ન પૂછી શકે, જેમ કે \"મને કોણે પૈસા આપવાના છે?\", અને સેકંડોમાં સાચો જવાબ મેળવે."
+},
+"public.story_2": {
+"status": "to review",
+"text": "મોટા ભાગના માલિકો પોતાનો વ્યવસાય નોટબુક, WhatsApp ચેટ અને Excel ફાઇલોમાં રાખે છે. ForQen તેને એક જગ્યાએ લાવે છે, અંગ્રેજી, હિન્દી કે ગુજરાતીમાં, અને રૂપિયા તમે ગણો તેમ બતાવે છે."
+},
+"public.story_3": {
+"status": "to review",
+"text": "દરેક આંકડો તમારા પોતાના રેકોર્ડમાંથી ગણાય છે. AI ફક્ત સમજાવે છે. જે આંકડો તપાસી ન શકાય, તે અમે બતાવતા નથી."
+},
+"public.terms": {
+"status": "to review",
+"text": "શરતો"
+},
+"public.tip_1": {
+"status": "to review",
+"text": "તમારા વ્યવસાયનું નામ અને જે ઇમેઇલથી સાઇન ઇન કરો છો"
+},
+"public.tip_2": {
+"status": "to review",
+"text": "તમે કયા પેજ પર હતા અને શું થવાની અપેક્ષા હતી"
+},
+"public.tip_3": {
+"status": "to review",
+"text": "શક્ય હોય તો એક સ્ક્રીનશૉટ"
+},
+"public.try_free": {
+"status": "to review",
+"text": "ForQen મફત અજમાવો"
+},
+"public.view_aup": {
+"status": "to review",
+"text": "સ્વીકાર્ય ઉપયોગ જુઓ"
+},
+"public.view_opensource": {
+"status": "to review",
+"text": "ઓપન સોર્સ સૂચનાઓ જુઓ"
+},
+"public.view_privacy": {
+"status": "to review",
+"text": "ગોપનીયતા નીતિ જુઓ"
+},
+"public.view_terms": {
+"status": "to review",
+"text": "ઉપયોગની શરતો જુઓ"
+},
+"public.what_we_believe": {
+"status": "to review",
+"text": "અમે શું માનીએ છીએ"
+},
+"public.when_you_write": {
+"status": "to review",
+"text": "લખતી વખતે આ જણાવવું મદદરૂપ છે"
 },
 "registry.admin_ai": {
 "status": "to review",
@@ -19847,6 +20695,30 @@
 "status": "to review",
 "text": "તે ઈમેલનું કોઈ એકાઉન્ટ નથી."
 },
+"services.accounts.photo_choose": {
+"status": "to review",
+"text": "ફોટો પસંદ કરો."
+},
+"services.accounts.photo_kind": {
+"status": "to review",
+"text": "PNG, JPG અથવા WEBP ફોટો પસંદ કરો."
+},
+"services.accounts.photo_too_big": {
+"status": "to review",
+"text": "આ ફોટો 2 MB કરતાં મોટો છે. નાનો ફોટો પસંદ કરો."
+},
+"services.accounts.reset_email_body": {
+"status": "to review",
+"text": "કોઈએ તમારા ForQen ખાતાનો પાસવર્ડ રીસેટ કરવા કહ્યું છે. નવો પસંદ કરવા 30 મિનિટમાં આ લિંક ખોલો:\n\n{link}\n\nઆ લિંક એક જ વાર ચાલે છે. જો તમે નથી માંગ્યું, તો આ ઇમેઇલ અવગણો; તમારો પાસવર્ડ બદલાશે નહીં."
+},
+"services.accounts.reset_email_subject": {
+"status": "to review",
+"text": "તમારો ForQen પાસવર્ડ રીસેટ કરો"
+},
+"services.accounts.reset_link_expired": {
+"status": "to review",
+"text": "આ લિંક જૂની થઈ ગઈ છે અથવા પહેલેથી વપરાઈ ગઈ છે. નવી લિંક માંગો."
+},
 "services.accounts.that_email_and_password_do_not": {
 "status": "to review",
 "text": "તે ઈમેલ અને પાસવર્ડ મળતા નથી, કે ઘણા પ્રયત્નો પછી એકાઉન્ટ થોડી વાર માટે લોક છે. તપાસો અને થોડી મિનિટ પછી ફરી પ્રયત્ન કરો. પાસવર્ડ ભૂલી ગયા હો તો તમારા બિઝનેસના Owner પાસે રીસેટ કરાવો."
@@ -20690,6 +21562,606 @@
 "settings.your_name_was_saved": {
 "status": "to review",
 "text": "તમારું નામ સેવ થયું."
+},
+"settings_screen.a_browser": {
+"status": "to review",
+"text": "એક વેબ બ્રાઉઝર"
+},
+"settings_screen.about_desc": {
+"status": "to review",
+"text": "અમારું મિશન, અમારી વાર્તા અને અમે શું માનીએ."
+},
+"settings_screen.about_forqen": {
+"status": "to review",
+"text": "ForQen વિશે"
+},
+"settings_screen.about_sub": {
+"status": "to review",
+"text": "ભારતીય નાના વ્યવસાયો માટે સાચા આંકડા."
+},
+"settings_screen.account": {
+"status": "to review",
+"text": "ખાતું"
+},
+"settings_screen.account_activity": {
+"status": "to review",
+"text": "ખાતાની પ્રવૃત્તિ"
+},
+"settings_screen.account_sub": {
+"status": "to review",
+"text": "તમારી પ્રોફાઇલ, વ્યવસાય અને તમે ક્યાં સાઇન ઇન છો."
+},
+"settings_screen.active_now": {
+"status": "to review",
+"text": "હમણાં સક્રિય"
+},
+"settings_screen.activity_desc": {
+"status": "to review",
+"text": "પૂછાયેલા પ્રશ્નો, જવાબ કેવી રીતે લખાયા, અને પ્રતિભાવ. નામ છુપાયેલાં રહે."
+},
+"settings_screen.add": {
+"status": "to review",
+"text": "ઉમેરો"
+},
+"settings_screen.ai": {
+"status": "to review",
+"text": "AI"
+},
+"settings_screen.ai_sub": {
+"status": "to review",
+"text": "દરેક આંકડો તમારા રેકોર્ડમાંથી ગણાય છે. AI ફક્ત સમજાવે છે."
+},
+"settings_screen.alerts": {
+"status": "to review",
+"text": "અલર્ટ"
+},
+"settings_screen.appearance": {
+"status": "to review",
+"text": "દેખાવ"
+},
+"settings_screen.ask": {
+"status": "to review",
+"text": "પૂછો"
+},
+"settings_screen.ask_the_assistant": {
+"status": "to review",
+"text": "આસિસ્ટન્ટને પૂછો"
+},
+"settings_screen.ask_the_assistant_desc": {
+"status": "to review",
+"text": "આસિસ્ટન્ટ સમજાવી શકે કે ForQen શું કરે છે."
+},
+"settings_screen.assistant_and_ai": {
+"status": "to review",
+"text": "આસિસ્ટન્ટ અને AI"
+},
+"settings_screen.back_to_forqen": {
+"status": "to review",
+"text": "ForQen પર પાછા"
+},
+"settings_screen.bank_account": {
+"status": "to review",
+"text": "બેંક ખાતું"
+},
+"settings_screen.bank_desc": {
+"status": "to review",
+"text": "બેંક ટ્રાન્સફર માટે ઇન્વૉઇસ પર છપાય છે."
+},
+"settings_screen.business": {
+"status": "to review",
+"text": "વ્યવસાય"
+},
+"settings_screen.business_name": {
+"status": "to review",
+"text": "નામ"
+},
+"settings_screen.business_profile": {
+"status": "to review",
+"text": "વ્યવસાય પ્રોફાઇલ"
+},
+"settings_screen.business_sub": {
+"status": "to review",
+"text": "ઇન્વૉઇસ, CA પૅક અને આખા ForQen માં વપરાતી વિગતો."
+},
+"settings_screen.business_type_desc": {
+"status": "to review",
+"text": "તમને પહેલાં દેખાતાં સૂચનો બદલે છે."
+},
+"settings_screen.cancel": {
+"status": "to review",
+"text": "રદ કરો"
+},
+"settings_screen.change": {
+"status": "to review",
+"text": "બદલો"
+},
+"settings_screen.change_password": {
+"status": "to review",
+"text": "પાસવર્ડ બદલો"
+},
+"settings_screen.change_password_desc": {
+"status": "to review",
+"text": "ઓછામાં ઓછા 10 અક્ષર. બદલવાથી બાકી બધે સાઇન આઉટ થશે."
+},
+"settings_screen.change_photo": {
+"status": "to review",
+"text": "ફોટો બદલો"
+},
+"settings_screen.choose_a_photo": {
+"status": "to review",
+"text": "ફોટો પસંદ કરો"
+},
+"settings_screen.city_and_state": {
+"status": "to review",
+"text": "શહેર અને રાજ્ય"
+},
+"settings_screen.city_desc": {
+"status": "to review",
+"text": "તમારા વ્યવસાય સાથે દેખાય છે; રાજ્ય ઇન્વૉઇસ પર GST માટે વપરાય છે."
+},
+"settings_screen.connected": {
+"status": "to review",
+"text": "જોડાયેલું"
+},
+"settings_screen.contact": {
+"status": "to review",
+"text": "સંપર્ક"
+},
+"settings_screen.contact_desc": {
+"status": "to review",
+"text": "અમને લખો. અમે દરેક સંદેશ વાંચીએ છીએ."
+},
+"settings_screen.contact_us": {
+"status": "to review",
+"text": "અમારો સંપર્ક કરો"
+},
+"settings_screen.current": {
+"status": "to review",
+"text": "હાલનો"
+},
+"settings_screen.days": {
+"status": "to review",
+"text": "{n} દિવસ"
+},
+"settings_screen.demo_no_account": {
+"status": "to review",
+"text": "ડેમો મોડમાં ખાતાં નથી. સાઇડબારમાં ડેમો વપરાશકર્તા બદલો."
+},
+"settings_screen.documents": {
+"status": "to review",
+"text": "દસ્તાવેજો"
+},
+"settings_screen.due_now": {
+"status": "to review",
+"text": "મળતાં જ ચૂકવવાનું"
+},
+"settings_screen.edit": {
+"status": "to review",
+"text": "ફેરફાર કરો"
+},
+"settings_screen.email": {
+"status": "to review",
+"text": "ઇમેઇલ"
+},
+"settings_screen.email_and_password": {
+"status": "to review",
+"text": "ઇમેઇલ અને પાસવર્ડ"
+},
+"settings_screen.event_failure": {
+"status": "to review",
+"text": "નિષ્ફળ સાઇન ઇન"
+},
+"settings_screen.event_lockout": {
+"status": "to review",
+"text": "નિષ્ફળ સાઇન ઇન પછી 15 મિનિટ માટે બંધ"
+},
+"settings_screen.event_success": {
+"status": "to review",
+"text": "સાઇન ઇન થયું"
+},
+"settings_screen.forgot_desc_email": {
+"status": "to review",
+"text": "નવો પાસવર્ડ સેટ કરવાની લિંક અમે ઇમેઇલ કરી શકીએ."
+},
+"settings_screen.forgot_desc_owner": {
+"status": "to review",
+"text": "તમારા વ્યવસાય માલિકને રીસેટ કરવા કહો. માલિક તેને સભ્યો અને ભૂમિકાઓમાંથી રીસેટ કરી શકે."
+},
+"settings_screen.forgot_your_password": {
+"status": "to review",
+"text": "પાસવર્ડ ભૂલી ગયા?"
+},
+"settings_screen.fy_desc": {
+"status": "to review",
+"text": "રિપોર્ટ અને ઇન્વૉઇસ નંબર માટે વપરાય છે."
+},
+"settings_screen.get_help": {
+"status": "to review",
+"text": "મદદ મેળવો"
+},
+"settings_screen.google_connected": {
+"status": "to review",
+"text": "{email} તરીકે જોડાયેલું"
+},
+"settings_screen.google_how_to_connect": {
+"status": "to review",
+"text": "જોડાયેલું નથી. જોડવા માટે, લૉગ ઇન પેજ પર આ જ ઇમેઇલથી Google વડે સાઇન ઇન કરો."
+},
+"settings_screen.google_not_connected": {
+"status": "to review",
+"text": "જોડાયેલું નથી"
+},
+"settings_screen.group_account": {
+"status": "to review",
+"text": "તમારું ખાતું"
+},
+"settings_screen.group_assistant": {
+"status": "to review",
+"text": "આસિસ્ટન્ટ"
+},
+"settings_screen.group_business": {
+"status": "to review",
+"text": "વ્યવસાય"
+},
+"settings_screen.group_data": {
+"status": "to review",
+"text": "ડેટા અને ગોપનીયતા"
+},
+"settings_screen.group_forqen": {
+"status": "to review",
+"text": "ForQen"
+},
+"settings_screen.gstin_desc": {
+"status": "to review",
+"text": "વૈકલ્પિક. ઇન્વૉઇસ પર GST બતાવવા જરૂરી."
+},
+"settings_screen.help_and_contact": {
+"status": "to review",
+"text": "મદદ અને સંપર્ક"
+},
+"settings_screen.help_centre": {
+"status": "to review",
+"text": "સહાય કેન્દ્ર"
+},
+"settings_screen.help_centre_desc": {
+"status": "to review",
+"text": "દરેક વિભાગ માટે ટૂંકી માર્ગદર્શિકા."
+},
+"settings_screen.help_sub": {
+"status": "to review",
+"text": "અમે મદદ માટે અહીં છીએ."
+},
+"settings_screen.hide": {
+"status": "to review",
+"text": "છુપાવો"
+},
+"settings_screen.history": {
+"status": "to review",
+"text": "ઇતિહાસ"
+},
+"settings_screen.how_you_sign_in": {
+"status": "to review",
+"text": "તમે કેવી રીતે સાઇન ઇન કરો છો"
+},
+"settings_screen.invoice_notes": {
+"status": "to review",
+"text": "ઇન્વૉઇસ નોંધ"
+},
+"settings_screen.invoice_notes_desc": {
+"status": "to review",
+"text": "દરેક ઇન્વૉઇસના તળિયે છપાય છે."
+},
+"settings_screen.invoices": {
+"status": "to review",
+"text": "ઇન્વૉઇસ અને ચુકવણી"
+},
+"settings_screen.invoices_sub": {
+"status": "to review",
+"text": "તમારા ઇન્વૉઇસ અને ક્વોટેશનના નંબર અને તેના પર શું લખાય."
+},
+"settings_screen.join_with_a_code": {
+"status": "to review",
+"text": "કોડથી જોડાઓ"
+},
+"settings_screen.language_and_region": {
+"status": "to review",
+"text": "ભાષા"
+},
+"settings_screen.language_desc": {
+"status": "to review",
+"text": "મેનૂ, જવાબ અને તમે મોકલો તે WhatsApp સંદેશાઓ માટે."
+},
+"settings_screen.last_active_days": {
+"status": "to review",
+"text": "છેલ્લે {n} દિવસ પહેલાં સક્રિય"
+},
+"settings_screen.last_active_hours": {
+"status": "to review",
+"text": "છેલ્લે {n} કલાક પહેલાં સક્રિય"
+},
+"settings_screen.last_active_minutes": {
+"status": "to review",
+"text": "છેલ્લે {n} મિનિટ પહેલાં સક્રિય"
+},
+"settings_screen.last_changed": {
+"status": "to review",
+"text": "છેલ્લે બદલ્યો {day}"
+},
+"settings_screen.last_day": {
+"status": "to review",
+"text": "મહિનાનો છેલ્લો દિવસ"
+},
+"settings_screen.learn": {
+"status": "to review",
+"text": "શીખો"
+},
+"settings_screen.legal_name_and_address": {
+"status": "to review",
+"text": "કાનૂની નામ અને સરનામું"
+},
+"settings_screen.log_out": {
+"status": "to review",
+"text": "લૉગ આઉટ"
+},
+"settings_screen.logo": {
+"status": "to review",
+"text": "લોગો"
+},
+"settings_screen.logo_and_address": {
+"status": "to review",
+"text": "લોગો અને સરનામું"
+},
+"settings_screen.logo_desc": {
+"status": "to review",
+"text": "તમારા ઇન્વૉઇસ અને ક્વોટેશન પર છપાય છે."
+},
+"settings_screen.members": {
+"status": "to review",
+"text": "સભ્યો અને ભૂમિકાઓ"
+},
+"settings_screen.name_saved": {
+"status": "to review",
+"text": "તમારું નામ સાચવ્યું."
+},
+"settings_screen.never_changed": {
+"status": "to review",
+"text": "જોડાયા પછી બદલ્યો નથી"
+},
+"settings_screen.no_sign_ins": {
+"status": "to review",
+"text": "છેલ્લા 30 દિવસમાં કોઈ સાઇન ઇન નથી."
+},
+"settings_screen.not_connected": {
+"status": "to review",
+"text": "જોડાયેલું નથી"
+},
+"settings_screen.not_set": {
+"status": "to review",
+"text": "સેટ નથી"
+},
+"settings_screen.numbering": {
+"status": "to review",
+"text": "નંબર"
+},
+"settings_screen.open": {
+"status": "to review",
+"text": "ખોલો"
+},
+"settings_screen.open_source_desc": {
+"status": "to review",
+"text": "ForQen માં વપરાતા ફૉન્ટ અને લાઇબ્રેરી."
+},
+"settings_screen.open_source_notices": {
+"status": "to review",
+"text": "ઓપન સોર્સ સૂચનાઓ"
+},
+"settings_screen.owner_only_tax": {
+"status": "to review",
+"text": "લોગો, સરનામું, ટેક્સ અને બેંક વિગતો ફક્ત માલિક બદલી શકે."
+},
+"settings_screen.password": {
+"status": "to review",
+"text": "પાસવર્ડ"
+},
+"settings_screen.payment_terms": {
+"status": "to review",
+"text": "ચુકવણીની સામાન્ય શરત"
+},
+"settings_screen.payment_terms_desc": {
+"status": "to review",
+"text": "નવા ઇન્વૉઇસની નિયત તારીખ નક્કી કરવા."
+},
+"settings_screen.payroll": {
+"status": "to review",
+"text": "પગારપત્રક"
+},
+"settings_screen.payroll_owner_only": {
+"status": "to review",
+"text": "આ ફક્ત માલિક બદલી શકે."
+},
+"settings_screen.payroll_sub": {
+"status": "to review",
+"text": "પગાર કેવી રીતે ગણાય. ફક્ત માલિક અને એકાઉન્ટન્ટ."
+},
+"settings_screen.photo_removed": {
+"status": "to review",
+"text": "તમારો ફોટો દૂર કર્યો."
+},
+"settings_screen.photo_rules": {
+"status": "to review",
+"text": "PNG, JPG અથવા WEBP, 2 MB સુધી. તેને ચોરસ કાપીને 256 પિક્સેલ કરાય છે."
+},
+"settings_screen.photo_saved": {
+"status": "to review",
+"text": "તમારો ફોટો સાચવ્યો."
+},
+"settings_screen.preferences": {
+"status": "to review",
+"text": "પસંદગીઓ"
+},
+"settings_screen.preferences_sub": {
+"status": "to review",
+"text": "ForQen તમને કેવું દેખાય અને લાગે."
+},
+"settings_screen.prefix_desc": {
+"status": "to review",
+"text": "નંબર દરેક નાણાકીય વર્ષમાં ખાલી જગ્યા વિના ચાલે છે."
+},
+"settings_screen.privacy_policy": {
+"status": "to review",
+"text": "ગોપનીયતા નીતિ"
+},
+"settings_screen.proration": {
+"status": "to review",
+"text": "માસિક પગાર શેના આધારે ગણાય"
+},
+"settings_screen.proration_desc": {
+"status": "to review",
+"text": "દરેક પગાર સ્લિપ પર દેખાય છે."
+},
+"settings_screen.recent_sign_ins": {
+"status": "to review",
+"text": "તાજેતરના સાઇન ઇન"
+},
+"settings_screen.recent_sign_ins_desc": {
+"status": "to review",
+"text": "છેલ્લા 30 દિવસમાં તમારા ખાતામાં સફળ અને નિષ્ફળ સાઇન ઇન."
+},
+"settings_screen.remove_photo": {
+"status": "to review",
+"text": "ફોટો દૂર કરો"
+},
+"settings_screen.salary": {
+"status": "to review",
+"text": "પગાર"
+},
+"settings_screen.salary_day": {
+"status": "to review",
+"text": "પગારનો દિવસ"
+},
+"settings_screen.salary_day_desc": {
+"status": "to review",
+"text": "રિમાઇન્ડર અને રોકડ અનુમાન માટે."
+},
+"settings_screen.sample_business": {
+"status": "to review",
+"text": "કૃત્રિમ ડેટાવાળો સેમ્પલ વ્યવસાય"
+},
+"settings_screen.save": {
+"status": "to review",
+"text": "સાચવો"
+},
+"settings_screen.save_photo": {
+"status": "to review",
+"text": "ફોટો સાચવો"
+},
+"settings_screen.security": {
+"status": "to review",
+"text": "પાસવર્ડ અને સુરક્ષા"
+},
+"settings_screen.security_sub": {
+"status": "to review",
+"text": "તમારું ખાતું સુરક્ષિત રાખો."
+},
+"settings_screen.sign_in": {
+"status": "to review",
+"text": "સાઇન ઇન"
+},
+"settings_screen.sign_out": {
+"status": "to review",
+"text": "સાઇન આઉટ"
+},
+"settings_screen.sign_out_all_devices": {
+"status": "to review",
+"text": "બધા ડિવાઇસમાંથી સાઇન આઉટ કરો"
+},
+"settings_screen.sign_out_others": {
+"status": "to review",
+"text": "બાકીના બધા ડિવાઇસમાંથી સાઇન આઉટ કરો"
+},
+"settings_screen.sign_out_others_button": {
+"status": "to review",
+"text": "બાકીમાંથી સાઇન આઉટ"
+},
+"settings_screen.sign_out_others_desc": {
+"status": "to review",
+"text": "જો તમે વહેંચાયેલું કમ્પ્યુટર વાપર્યું હોય તો ઉપયોગી."
+},
+"settings_screen.signed_out_others": {
+"status": "to review",
+"text": "{n} અન્ય સત્રોમાંથી સાઇન આઉટ કર્યું."
+},
+"settings_screen.signed_out_there": {
+"status": "to review",
+"text": "{device} માંથી સાઇન આઉટ કર્યું."
+},
+"settings_screen.statutory": {
+"status": "to review",
+"text": "કાયદેસર કપાત"
+},
+"settings_screen.statutory_desc": {
+"status": "to review",
+"text": "ForQen PF, ESI, વ્યવસાય વેરો કે TDS ગણતું નથી. જાતે ઉમેરો અને તમારા CA સાથે ખાતરી કરો."
+},
+"settings_screen.tax_and_bank": {
+"status": "to review",
+"text": "ટેક્સ અને બેંક"
+},
+"settings_screen.terms_and_legal": {
+"status": "to review",
+"text": "શરતો અને કાનૂની"
+},
+"settings_screen.terms_of_use": {
+"status": "to review",
+"text": "ઉપયોગની શરતો"
+},
+"settings_screen.theme": {
+"status": "to review",
+"text": "થીમ"
+},
+"settings_screen.theme_desc": {
+"status": "to review",
+"text": "ForQen કેવું દેખાય તે પસંદ કરો. 'મારા ડિવાઇસ પ્રમાણે' તમારા ફોન કે લૅપટૉપ સાથે બદલાય."
+},
+"settings_screen.this_device": {
+"status": "to review",
+"text": "આ ડિવાઇસ"
+},
+"settings_screen.upi_desc": {
+"status": "to review",
+"text": "ઇન્વૉઇસ અને રિમાઇન્ડરમાં UPI QR કોડ ઉમેરે છે."
+},
+"settings_screen.upi_id": {
+"status": "to review",
+"text": "UPI ID"
+},
+"settings_screen.version": {
+"status": "to review",
+"text": "આવૃત્તિ"
+},
+"settings_screen.view": {
+"status": "to review",
+"text": "જુઓ"
+},
+"settings_screen.what_each_role_can_see": {
+"status": "to review",
+"text": "દરેક ભૂમિકા શું જોઈ શકે"
+},
+"settings_screen.where_signed_in": {
+"status": "to review",
+"text": "તમે ક્યાં સાઇન ઇન છો"
+},
+"settings_screen.your_businesses": {
+"status": "to review",
+"text": "તમારા વ્યવસાય ({n})"
+},
+"settings_screen.your_name": {
+"status": "to review",
+"text": "તમારું નામ"
+},
+"settings_screen.your_version": {
+"status": "to review",
+"text": "તમે વાપરો છો તે આવૃત્તિ"
 },
 "setup.a_few_details_so_forqen_fits": {
 "status": "to review",

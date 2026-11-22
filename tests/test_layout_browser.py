@@ -28,7 +28,9 @@ websockets = pytest.importorskip("websockets")
 ROOT = Path(__file__).resolve().parent.parent
 CHECKS = (Path(__file__).parent / "browser" / "layout_checks.js").read_text(encoding="utf-8")
 EMAIL = "layout.owner@example.test"
-PAGES = ["home", "settings", "payments-pay", "team-payroll", "sales-orders", "money-bank", "stock-counts", "settings-alerts"]
+PAGES = ["home", "payments-pay", "team-payroll", "sales-orders", "money-bank", "stock-counts", "assistant",
+         "settings", "settings-security", "settings-preferences", "settings-business", "settings-alerts"]  # Settings last: its own sidebar (8.3)
+PUBLIC = ("/", "/signup", "/about", "/contact", "/legal", "/help", "/forgot-password")  # open without signing in
 BROWSERS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -154,7 +156,7 @@ async def _check(url: str, password: str, width: int, height: int, mobile: bool,
             page = _Page(ws)
             await page.send("Page.enable")
             await page.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
-            for path in ("/", "/signup"):  # signed out: welcome, then the sign-up form
+            for path in PUBLIC:  # signed out: welcome, sign up and the public pages
                 await page.send("Page.navigate", {"url": url + path})
                 await asyncio.sleep(1.5)
                 await page.settle()

@@ -103,7 +103,7 @@ def test_every_section_tab_opens_with_its_parts():
     for url_path, parts in EXPECTED.items():
         open_page(at, url_path)
         page = text(at)
-        assert "fq-section-head" in page or "fq-headline" in page, url_path  # the section's heading
+        assert "fq-section-head" in page or "fq-headline" in page or "fq-set-head" in page, url_path  # the section's heading (Settings: its own, 8.3)
         for part in parts:
             assert part in page, (url_path, part)
 

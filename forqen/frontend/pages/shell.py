@@ -22,7 +22,7 @@ from forqen.services.auth import BusinessContext
 
 from ..design.components import headline, plain_page
 from ..state import SESSION_PAGES, register_pages
-from .sections import ADD_DATA, ALL_SECTIONS, SECTIONS, SETTINGS, Section, Tab, old_addresses, section_visible
+from .sections import ADD_DATA, ALL_SECTIONS, SECTIONS, SETTINGS, SETTINGS_GROUPS, Section, Tab, old_addresses, section_visible
 
 SESSION_CREATE = "fq_create"  # the "+ New" choice a page opens its form for, once
 SESSION_OPEN_ALERTS = "fq_open_alerts"  # open the alerts panel on the next page (the old Alerts address)
@@ -141,6 +141,15 @@ def _tab_page(services: AppServices, ctx: BusinessContext | None, section: Secti
                 plain_page()
             tab.render(s, c)
             return
+        if section is SETTINGS:  # its own screen: a plain heading, the grouped list in the sidebar (Settings.dc.html)
+            settings_heading(services, ctx, tab)
+            with inner_page():
+                tab.render(s, c)
+            if tab.key == "members":
+                from .settings_screen import role_table
+
+                role_table()
+            return
         section_heading(services, ctx, section, tab, tabs=tab not in section.hidden)
         if tab.plain:
             plain_page()
@@ -205,6 +214,12 @@ def section_heading(services: AppServices, ctx: BusinessContext | None, section:
                     st.page_link(pages[t.url_path], label=str(t.title))
 
 
+def settings_heading(services: AppServices, ctx: BusinessContext | None, tab: Tab) -> None:
+    """A Settings page's heading: its name and a plain line about it."""
+    sub = _subtitle(services, ctx, tab)
+    st.html(f'<div class="fq-set-head"><h1>{escape(str(tab.title))}</h1>' + (f"<p>{escape(sub)}</p>" if sub else "") + "</div>")
+
+
 def new_menu(ctx: BusinessContext, *, key: str = "fq-new") -> None:
     """ "+ New": the quick create menu (Money mockup), each item only for a role that may create it."""
     items = create_items(ctx)
@@ -229,11 +244,33 @@ def draw_sidebar(box, foot, nav: Navigation, current: str, *, rail: bool = False
     """The labelled sidebar: one link per section, the open one marked, Settings at the bottom (in `foot`). Folded to a
     rail, each link shows only its icon, with its name as the tooltip."""
     active = nav.owner.get(current, "home" if current in ("", "home") else "")
+    if active == SETTINGS.key:
+        _settings_sidebar(box, nav, current, rail=rail)
+        return
     for key, label, icon, address in nav.entries:
         if address not in nav.pages:
             continue
         with (foot if key == SETTINGS.key else box), st.container(key=f"fq-nav-{'on' if key == active else 'off'}-{key}"):
             st.page_link(nav.pages[address], label=label, icon=f":material/{icon}:", help=label if rail else None)
+
+
+def _settings_sidebar(box, nav: Navigation, current: str, *, rail: bool) -> None:
+    """Settings' own list: "Back to ForQen", then the groups (Your account, Business, Assistant, Data and privacy, ForQen),
+    each item only for a reader allowed to open it."""
+    tabs = {t.key: t for t in SETTINGS.tabs}
+    with box, st.container(key="fq-settings-nav"):
+        with st.container(key="fq-set-back"):
+            st.page_link(nav.pages["home"], label=tr("settings_screen.back_to_forqen"), icon=":material/arrow_back:",
+                         help=tr("settings_screen.back_to_forqen") if rail else None)  # fmt: skip
+        for label, keys in SETTINGS_GROUPS:
+            shown = [tabs[k] for k in keys if nav.owner.get(tabs[k].url_path) == SETTINGS.key]
+            if not shown:
+                continue
+            st.html(f'<p class="fq-set-group">{escape(str(label))}</p>')
+            for tab in shown:
+                with st.container(key=f"fq-nav-{'on' if tab.url_path == current else 'off'}-set-{tab.key}"):
+                    st.page_link(nav.pages[tab.url_path], label=str(tab.title), icon=f":material/{tab.icon or 'settings'}:",
+                                 help=str(tab.title) if rail else None)  # fmt: skip
 
 
 def bottom_bar(nav: Navigation, current: str) -> None:

@@ -54,13 +54,13 @@ def test_invalid_configuration_shows_friendly_error(monkeypatch):
 
 def _profile_page(user_id: str, business_id: str) -> None:
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages import settings
+    from forqen.frontend.pages import settings_screen
     from forqen.frontend.state import get_services
 
     apply_theme()
     services = get_services()
     ctx = services.access.open_business(services.auth.sign_in(user_id), business_id)
-    settings.render(services, ctx)
+    settings_screen.business(services, ctx)  # Settings → Business profile (Phase 8.3)
 
 
 def test_viewer_sees_the_business_details_read_only():
@@ -73,12 +73,12 @@ def test_owner_can_save_business_details_and_validation_errors_are_shown():
     at = _run(AppTest.from_function(_profile_page, args=("usr_demo_asha", "biz_demo_traders"), default_timeout=30))
     name = next(t for t in at.text_input if t.label == "Business name")
     name.set_value("X")
-    next(b for b in at.button if b.label == "Save business details").click()
+    next(b for b in at.button if b.label == "Save" and b.proto.form_id == "fq_set_biz_name").click()
     _run(at)
     assert "Business name" in at.error[0].value
 
     next(t for t in at.text_input if t.label == "Business name").set_value("Demo Traders India")
-    next(b for b in at.button if b.label == "Save business details").click()
+    next(b for b in at.button if b.label == "Save" and b.proto.form_id == "fq_set_biz_name").click()
     _run(at)
     assert not at.error
     assert next(t for t in at.text_input if t.label == "Business name").value == "Demo Traders India"

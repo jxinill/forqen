@@ -87,6 +87,9 @@ def _start(services: AppServices, token: str) -> None:
     for key in (SESSION_TOKEN, SESSION_BUSINESS_ID):
         st.session_state.pop(key, None)
     st.session_state[SESSION_TOKEN] = token
+    from forqen.services.security.devices import device_name
+
+    services.accounts.label_session(token, device_name(st.context.headers.get("User-Agent")))  # "Edge on Windows", for Settings
     principal = services.accounts.principal_for(token)
     choose_native_mode(principal.user.appearance if principal else None)  # the first signed-in page already in their mode
     st.query_params.pop("lang", None)
@@ -121,7 +124,9 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *,
             else:
                 _start(services, signed_in.token)
         google_button(services, mode="login")
-        st.html(f'<p class="fq-login-forgot">{escape(tr("login.forgot"))}</p><div class="fq-login-rule"></div>')
+        with st.container(horizontal=True, horizontal_alignment="center", key="fq-login-forgot"):
+            _auth_page_link("forgot-password", tr("login.forgot_link"))
+        st.html('<div class="fq-login-rule"></div>')
         with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small", key="fq-login-links-1"):
             st.html(f'<span class="fq-login-q">{escape(tr("login.new_here"))}</span>', width="content")
             _auth_page_link("signup", tr("login.create"))

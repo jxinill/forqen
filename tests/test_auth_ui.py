@@ -76,7 +76,7 @@ def test_without_a_session_only_the_sign_in_page_exists(real_mode):
     assert {"Log in", "Create account →"} <= {b.label for b in at.button}
     assert "View as demo user" not in page
     login = text(open_auth_page(at, "login"))
-    assert "Ask your business owner to reset it" in login and "Forgot password?" not in login.replace("Forgot your password?", "")
+    assert "Forgot your password?" in [str(getattr(p.proto, "label", "")) for p in at.get("page_link")]  # Phase 8.3: a link to the reset page
     assert "fq_pages" not in at.session_state  # no protected page was even built for this run
     assert [b.label for b in at.button if b.label == "Log out"] == []
 
@@ -156,7 +156,9 @@ def test_every_protected_page_needs_a_session(real_mode):
     protected = set(signed_in.session_state["fq_pages"])
     assert {"", "finance", "finance-import", "sales", "members", "data", "privacy", "settings"} <= protected  # "" = Home
     signed_out = run()
-    assert set(signed_out.session_state["fq_auth_pages"]) == {"welcome", "login", "signup"}
+    from forqen.frontend.pages import PUBLIC_PATHS
+
+    assert set(signed_out.session_state["fq_auth_pages"]) == {"welcome", "login", "signup", *PUBLIC_PATHS}  # and the public pages (8.3)
     assert not protected & {"welcome", "login", "signup"} and "fq_pages" not in signed_out.session_state
 
 

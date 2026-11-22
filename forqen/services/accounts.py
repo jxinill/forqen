@@ -9,6 +9,12 @@
 * Invites: an Owner creates a single-use code for a role, valid for 7 days, stored only as a hash; it can be revoked.
 * Only Owners manage members (Permission.MEMBERS_MANAGE). A business always keeps at least one Owner.
 * Events are recorded without secrets: sign-in events in `security_events`, business events in the audit log.
+* Phase 8.3: each session keeps a short device name ("Edge on Windows") so people can see where they are signed in and
+  end any other session. A profile photo is a 256 px square file in the data folder (profile_photos), rebuilt from its
+  pixels only; the old file is deleted when it is replaced. Forgot password: a random link, stored only as its SHA-256,
+  works once and for 30 minutes; it can be asked for again only after 60 seconds, requests are limited per email and per
+  network address, and the answer is the same whether or not an account exists. Without an email service nothing is
+  sent (forqen/services/email.py) and the page tells people to ask their business owner.
 """
 
 from __future__ import annotations
@@ -34,6 +40,7 @@ from forqen.models.business import BusinessProfileInput
 from forqen.models.identity import APPEARANCES, Permission, Role, User
 
 from .auth import BusinessContext, Principal
+from .email import NO_EMAIL, EmailSender
 from .security.passwords import (
     PRODUCTION,
     ScryptParams,
@@ -55,6 +62,31 @@ SIGN_IN_FAILED = (lt("services.accounts.that_email_and_password_do_not"))  # fmt
 INVITE_INVALID = lt("services.accounts.that_invite_code_is_not_valid")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read out
+RESET_LIFETIME = timedelta(minutes=30)
+RESET_RESEND_AFTER = timedelta(seconds=60)
+RESET_PER_EMAIL = (5, timedelta(hours=1))  # at most 5 links an hour for one email
+RESET_PER_ADDRESS = (10, timedelta(hours=1))  # and 10 requests an hour from one network address
+PHOTO_MAX_BYTES = 2 * 1024 * 1024
+PHOTO_SIDE = 256
+PHOTO_FORMATS = ("PNG", "JPEG", "WEBP")
+
+
+@dataclass(frozen=True)
+class SessionInfo:
+    """One place the person is signed in. `ref` is a position in this list, used by the page to end a session; the
+    session's own token never leaves the server."""
+
+    ref: int
+    device: str
+    created_at: datetime
+    last_active_at: datetime
+    current: bool
+
+
+def mask_email(email: str) -> str:
+    """ja•••@gmail.com: enough to recognise your own address, not enough to read someone else's."""
+    local, _, domain = (email or "").partition("@")
+    return f"{local[:2]}•••@{domain}" if domain else "•••"
 
 
 @dataclass(frozen=True)
@@ -128,7 +160,7 @@ class RateLimit:
 
 class AccountService:
     def __init__(self, db: Database, settings: Settings, *, params: ScryptParams = PRODUCTION,
-                 clock: Callable[[], datetime] | None = None) -> None:  # fmt: skip
+                 clock: Callable[[], datetime] | None = None, email: EmailSender = NO_EMAIL) -> None:  # fmt: skip
         self._db = db
         self._repo = AccountRepository(db)
         self._businesses = BusinessRepository(db)
@@ -140,6 +172,11 @@ class AccountService:
         # App-wide limits (one app process serves everyone, so these windows see every attempt; they restart with the app).
         self._sign_ins = RateLimit(settings.sign_in_attempts_per_minute, timedelta(minutes=1))
         self._sign_ups = RateLimit(settings.sign_ups_per_hour, timedelta(hours=1))
+        self._email = email
+        self._photos = settings.database_path.parent / "profile_photos"  # the data folder, next to the database
+        self._reset_windows: dict[str, RateLimit] = {}
+        self._reset_last: dict[str, datetime] = {}
+        self._reset_lock = threading.Lock()
 
     def _limit(self, window: RateLimit, kind: str, message: str) -> None:
         if not window.allow(self._clock()):
@@ -379,6 +416,165 @@ class AccountService:
         self._repo.delete_sessions_of(found.user.id)
         self._repo.add_event("password_reset", user_id=found.user.id, details="by the server reset tool")
         return temporary
+
+
+    # ------------------------------------------------------------------ where you are signed in (Phase 8.3)
+
+    def label_session(self, token: str | None, device: str) -> None:
+        """Remember a short device name for this session ("Edge on Windows"), shown in Settings."""
+        if token:
+            self._repo.set_session_device(_hash(token), device)
+
+    def sessions(self, principal: Principal, token: str | None) -> list[SessionInfo]:
+        """Every place this person is signed in, most recent first; `current` marks this browser tab."""
+        mine = _hash(token) if token else None
+        return [SessionInfo(n, row.device, datetime.fromisoformat(row.created_at), datetime.fromisoformat(row.last_active_at), row.token_hash == mine)
+                for n, row in enumerate(self._repo.sessions_list(principal.user.id))]  # fmt: skip
+
+    def end_session(self, principal: Principal, token: str | None, ref: int) -> bool:
+        """Sign out one of this person's other sessions, chosen by its position in `sessions()`."""
+        rows = self._repo.sessions_list(principal.user.id)
+        if not 0 <= ref < len(rows) or (token and rows[ref].token_hash == _hash(token)):
+            return False
+        ended = self._repo.delete_session(rows[ref].token_hash)
+        if ended:
+            self._repo.add_event("session_ended", user_id=principal.user.id, details=f"signed out {rows[ref].device or 'a session'} from Settings")
+        return ended
+
+    def sign_out_others(self, principal: Principal, token: str | None) -> int:
+        """End every session of this person except this one."""
+        ended = self._repo.delete_sessions_of(principal.user.id, except_hash=_hash(token) if token else None)
+        self._repo.add_event("sessions_ended", user_id=principal.user.id, details=f"{ended} other session(s) ended from Settings")
+        return ended
+
+    def sign_out_everywhere(self, principal: Principal) -> int:
+        """End every session of this person, this one included."""
+        ended = self._repo.delete_sessions_of(principal.user.id)
+        self._repo.add_event("sessions_ended", user_id=principal.user.id, details=f"signed out everywhere ({ended} session(s))")
+        return ended
+
+    def password_changed_at(self, principal: Principal) -> datetime | None:
+        changed = self._repo.password_changed_at(principal.user.id)
+        return datetime.fromisoformat(changed) if changed else None
+
+    def recent_sign_ins(self, principal: Principal, days: int = 30):
+        """This person's successful and failed sign-ins in the last `days` days."""
+        since = iso(self._clock() - timedelta(days=days))
+        return [e for e in self._repo.events_of(principal.user.id, since) if e.event in ("login_success", "login_failure", "lockout")]
+
+    # ------------------------------------------------------------------ profile photo (Phase 8.3)
+
+    def photo(self, principal: Principal) -> bytes | None:
+        name = self._repo.photo(principal.user.id)
+        path = self._photos / name if name else None
+        return path.read_bytes() if path and path.is_file() else None
+
+    def set_photo(self, principal: Principal, data: bytes) -> None:
+        """PNG, JPEG or WEBP up to 2 MB, cropped square and resized to 256 px, saved as PNG from its pixels only (no
+        location or camera details). The old photo's file is deleted."""
+        import io
+
+        from PIL import Image, ImageOps, UnidentifiedImageError
+
+        if not data:
+            raise ValidationError(tr("services.accounts.photo_choose"))
+        if len(data) > PHOTO_MAX_BYTES:
+            raise ValidationError(tr("services.accounts.photo_too_big"))
+        try:
+            image = Image.open(io.BytesIO(data))
+            if image.format not in PHOTO_FORMATS:
+                raise ValidationError(tr("services.accounts.photo_kind"))
+            if image.width * image.height > 40_000_000:
+                raise ValidationError(tr("services.accounts.photo_kind"))
+            image.load()
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+            raise ValidationError(tr("services.accounts.photo_kind")) from exc
+        square = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGBA"), (PHOTO_SIDE, PHOTO_SIDE), centering=(0.5, 0.5))
+        clean = Image.frombytes("RGBA", square.size, square.tobytes())  # only the pixels
+        out = io.BytesIO()
+        clean.save(out, "PNG", optimize=True)
+        self._photos.mkdir(parents=True, exist_ok=True)
+        name = f"{principal.user.id}-{secrets.token_hex(6)}.png"
+        (self._photos / name).write_bytes(out.getvalue())
+        old = self._repo.set_photo(principal.user.id, name)
+        self._delete_photo_file(old)
+        self._repo.add_event("photo_changed", user_id=principal.user.id)
+
+    def remove_photo(self, principal: Principal) -> None:
+        self._delete_photo_file(self._repo.set_photo(principal.user.id, ""))
+
+    def _delete_photo_file(self, name: str) -> None:
+        if name and "/" not in name and "\\" not in name and ".." not in name:
+            (self._photos / name).unlink(missing_ok=True)
+
+    # ------------------------------------------------------------------ forgot password (Phase 8.3)
+
+    @property
+    def email_available(self) -> bool:
+        """True when an email service is set up, so reset links can be sent."""
+        return bool(getattr(self._email, "available", False))
+
+    def _reset_allowed(self, key: str, limit: tuple[int, timedelta], now: datetime) -> bool:
+        with self._reset_lock:
+            window = self._reset_windows.setdefault(key, RateLimit(*limit))
+        return window.allow(now)
+
+    def request_reset(self, email: str, address: str, link_base: str) -> datetime:
+        """Ask for a reset link. Always answers the same way, whether or not an account uses `email`: it returns when the
+        next link may be asked for (60 seconds on). A link is made and sent only for a real account with a password,
+        within the limits, and when an email service is set up."""
+        now = self._clock()
+        email = normalise_email(email)
+        resend_at = now + RESET_RESEND_AFTER
+        with self._reset_lock:
+            last = self._reset_last.get(email)
+            too_soon = last is not None and now - last < RESET_RESEND_AFTER
+            if not too_soon:
+                self._reset_last[email] = now
+        if too_soon:
+            return last + RESET_RESEND_AFTER
+        if not (self._reset_allowed(f"email:{email}", RESET_PER_EMAIL, now) and self._reset_allowed(f"ip:{address}", RESET_PER_ADDRESS, now)):
+            self._repo.add_event("rate_limited", email=email, details="password reset")
+            return resend_at
+        self._repo.delete_old_resets(iso(now - timedelta(days=1)))
+        found = self._repo.credentials_by_email(email)
+        if found is None or not found.password_hash or not self.email_available:
+            self._repo.add_event("reset_requested", email=email, details="no link sent")
+            return resend_at
+        token = secrets.token_urlsafe(32)
+        self._repo.create_reset(_hash(token), found.user.id, iso(now), iso(now + RESET_LIFETIME))
+        link = f"{link_base.rstrip('/')}/reset-password?token={token}"
+        try:
+            self._email.send(found.user.email, tr("services.accounts.reset_email_subject"), tr("services.accounts.reset_email_body", link=link))
+        except Exception:  # noqa: BLE001  (never tell the page; the log has it)
+            logger.warning("A password reset email could not be sent.", exc_info=True)
+        self._repo.add_event("reset_requested", user_id=found.user.id, details="link sent")
+        return resend_at
+
+    def reset_link_email(self, token: str) -> str | None:
+        """The masked email a still usable link is for, or None (unknown, used or expired)."""
+        row = self._repo.reset(_hash(token or ""))
+        if row is None or row.used_at or datetime.fromisoformat(row.expires_at) <= self._clock():
+            return None
+        found = self._repo.credentials_by_id(row.user_id)
+        return mask_email(found.user.email) if found else None
+
+    def reset_with_link(self, token: str, new_password: str) -> None:
+        """Set a new password from a reset link: once only, within 30 minutes. Signs the person out everywhere."""
+        now = self._clock()
+        row = self._repo.reset(_hash(token or ""))
+        if row is None or row.used_at or datetime.fromisoformat(row.expires_at) <= now:
+            raise PermissionDeniedError(tr("services.accounts.reset_link_expired"))
+        found = self._repo.credentials_by_id(row.user_id)
+        if found is None:
+            raise PermissionDeniedError(tr("services.accounts.reset_link_expired"))
+        check_password_rules(new_password, found.user.email)
+        if not self._repo.use_reset(row.token_hash, iso(now)):
+            raise PermissionDeniedError(tr("services.accounts.reset_link_expired"))
+        self._repo.set_password(found.user.id, hash_password(new_password, self._params), must_change=False)
+        ended = self._repo.delete_sessions_of(found.user.id)
+        self._repo.delete_resets_of(found.user.id)
+        self._repo.add_event("password_reset", user_id=found.user.id, details=f"by email link; {ended} session(s) ended")
 
     # ------------------------------------------------------------------ invites
 
