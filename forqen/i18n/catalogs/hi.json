@@ -16199,6 +16199,10 @@
 "status": "to review",
 "text": "लॉग इन"
 },
+"main.account_menu": {
+"status": "to review",
+"text": "आपका अकाउंट"
+},
 "main.business": {
 "status": "to review",
 "text": "बिज़नेस"
@@ -16223,6 +16227,10 @@
 "status": "to review",
 "text": "डेमो मोड, सुरक्षित नहीं, सिर्फ़ नकली डेटा"
 },
+"main.fold_sidebar": {
+"status": "to review",
+"text": "साइडबार छोटा करें"
+},
 "main.forqen": {
 "status": "to review",
 "text": "ForQen"
@@ -16246,6 +16254,10 @@
 "main.no_demo_users_exist_set_forqen": {
 "status": "to review",
 "text": "कोई डेमो यूज़र नहीं है। .env में FORQEN_SEED_DEMO_DATA=true करें, data/forqen.db हटाएं और रीस्टार्ट करें।"
+},
+"main.open_sidebar": {
+"status": "to review",
+"text": "साइडबार खोलें"
 },
 "main.set_up_your_business": {
 "status": "to review",

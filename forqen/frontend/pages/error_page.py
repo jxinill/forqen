@@ -13,6 +13,8 @@ from typing import Literal
 
 import streamlit as st
 
+from ..design.brand import logo_html
+
 Kind = Literal["not_found", "error"]
 COLUMNS, ROWS = 26, 16
 
@@ -46,6 +48,7 @@ def pixel_sunset() -> str:
 def render(kind: Kind, *, on_home=None, on_assistant=None, on_retry=None) -> None:
     """The error page. The callbacks move the person on; a missing one hides its button."""
     first = "not_found" if kind == "not_found" else "error"
+    st.html(f'<div class="fq-error-logo">{logo_html(size=28)}</div>')  # the shared logo (design/brand.py)
     st.html(pixel_sunset())
     with st.container(key="fq-error-card"):
         st.html(f'<div class="fq-error-code">{escape(tr(f"error_page.{first}_code"))}</div>'

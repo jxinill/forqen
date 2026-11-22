@@ -9,11 +9,13 @@ import logging
 import streamlit as st
 
 from forqen.app_factory import AppServices
-from forqen.config import PROJECT_ROOT
 from forqen.errors import ForqenError
 from forqen.services.auth import BusinessContext, Principal
 
-from .design.components import badge, sidebar_label
+from html import escape
+
+from .design.brand import MARK_LIGHT
+from .design.components import badge
 from .design.formatting import md
 from .design.theme import apply_theme, choose_native_mode
 from forqen.assistant.core.periods import financial_year
@@ -28,8 +30,8 @@ from .state import SESSION_BUSINESS_ID, SESSION_REMEMBERED, SESSION_SWITCH_TO, S
 
 DEMO_BANNER = lt("main.demo_mode_not_secure_synthetic_data")
 
-BRAND = PROJECT_ROOT / "assets" / "brand"
-MARK = BRAND / "forqen-mark.svg"  # the apricot brand mark (tools/build_theme.py); the word "ForQen" beside it comes from the stylesheet
+MARK = MARK_LIGHT  # the ForQen mark (design/brand.py): the browser tab and Streamlit's own header; the stylesheet swaps it in dark mode
+SESSION_RAIL = "fq_sidebar_rail"  # the sidebar folded to icons only (desktop)
 logger = logging.getLogger("forqen.frontend")
 
 
@@ -58,7 +60,6 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
 def _sidebar_business(container, services: AppServices, principal: Principal) -> BusinessContext | None:
     options = services.access.accessible_businesses(principal)
     with container:
-        sidebar_label(tr("main.business"))
         if not options:
             st.caption(tr("main.no_businesses_available"))
             return None
@@ -82,7 +83,7 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
         if st.session_state.get(remembered_key) != ctx.business.id:
             services.access.remember_business(principal, ctx.business.id)
             st.session_state[remembered_key] = ctx.business.id
-        st.caption(f"{md(ctx.business.location)} · {ctx.role.label}")
+        st.html(f'<p class="fq-side-meta">{escape(ctx.business.location)} · {escape(ctx.role.label)}</p>')
     return ctx
 
 
@@ -143,11 +144,17 @@ def _run() -> None:
                           position="hidden").run()  # fmt: skip
             return
 
-    bell_box = st.sidebar.container(key="fq-side-bell")  # beside the logo (placed by the stylesheet)
+    # The sidebar, top to bottom: the bell and the fold button beside the logo, the business, the sections, then Settings
+    # and the person (placed at the bottom by the stylesheet). Folded, it shows icons only.
+    rail = bool(st.session_state.get(SESSION_RAIL))
+    head_box = st.sidebar.container(horizontal=True, gap="small", vertical_alignment="center", key="fq-side-head")
+    business_box = st.sidebar.container(key="fq-side-business")
     nav_box = st.sidebar.container(key="fq-nav")
-    side_card = st.sidebar.container(key="fq-side-card")
-    business_box = side_card.container()
-    identity_box = side_card.container()
+    foot_box = st.sidebar.container(key="fq-side-foot")
+    settings_box = foot_box.container(key="fq-nav-foot")
+    identity_box = foot_box.container(key="fq-side-identity")
+    if rail:
+        st.sidebar.html('<span class="fq-rail-on" aria-hidden="true"></span>')
 
     try:
         if principal is None:
@@ -176,11 +183,13 @@ def _run() -> None:
         known = set(nav.pages)
         missing = not_found_page(known, not_found)  # an address the app does not have: "Page not found" at that address
         current = st.navigation([*nav.pages.values(), *([missing] if missing else [])], position="hidden")
-        draw_sidebar(nav_box, nav, current.url_path)
+        draw_sidebar(nav_box, settings_box, nav, current.url_path, rail=rail)
         bottom_bar(nav, current.url_path)
-        if ctx is not None:
-            with bell_box:
+        with head_box:
+            if ctx is not None:
                 bell(services, ctx)
+            _rail_button(rail)
+        if ctx is not None:
             open_if_asked(services, ctx)
         if missing is None and is_unknown_address(known):
             not_found()  # an address that cannot be a page name at all
@@ -221,13 +230,33 @@ def _signed_out_navigation(services: AppServices) -> None:
         current.run()
 
 
+def _rail_button(rail: bool) -> None:
+    """The small, quiet button that folds the sidebar to icons and opens it again (desktop; phones use the bottom bar)."""
+    def flip() -> None:
+        st.session_state[SESSION_RAIL] = not rail
+
+    with st.container(width="content", key="fq-rail-toggle"):
+        st.button("", icon=":material/left_panel_open:" if rail else ":material/left_panel_close:", key="fq_rail_button",
+                  help=tr("main.open_sidebar") if rail else tr("main.fold_sidebar"), on_click=flip, type="tertiary")  # fmt: skip
+
+
+def initials(name: str) -> str:
+    words = [w for w in name.split() if w[:1].isalnum()]
+    return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None) -> None:
-    with container:
-        st.markdown(f"**{md(principal.user.display_name)}**")
-        st.caption(md(principal.user.email) + (tr("main.in_this_business", label=ctx.role.label) if ctx else ""))
-        if st.button(tr("main.log_out"), icon=":material/logout:", key="fq_log_out", width="stretch"):
-            services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
-            for key in list(st.session_state):
-                if str(key).startswith("fq_"):
-                    del st.session_state[key]
-            st.rerun()
+    """The person at the bottom of the sidebar: initials, name, and a "⋯" menu with their email and Log out."""
+    name = principal.user.display_name
+    with container, st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-side-user"):
+        st.html(f'<div class="fq-side-person"><span class="fq-side-avatar" aria-hidden="true">{escape(initials(name))}</span>'
+                f'<span class="fq-side-name">{escape(name)}</span></div>', width="stretch")  # fmt: skip
+        with st.container(width="content", key="fq-side-menu"), st.popover("", icon=":material/more_horiz:", help=tr("main.account_menu")):
+            st.markdown(f"**{md(name)}**")
+            st.caption(md(principal.user.email) + (tr("main.in_this_business", label=ctx.role.label) if ctx else ""))
+            if st.button(tr("main.log_out"), icon=":material/logout:", key="fq_log_out", width="stretch"):
+                services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
+                for key in list(st.session_state):
+                    if str(key).startswith("fq_"):
+                        del st.session_state[key]
+                st.rerun()

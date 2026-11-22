@@ -17,6 +17,7 @@ from forqen.models.business import BusinessProfile
 from forqen.models.languages import Language
 from forqen.models.money import format_inr
 from forqen.models.dates import long_date, long_month
+from forqen.models.pdf_brand import brand_footer
 from forqen.models.pdf_fonts import pdf_language, pdf_paragraph, register_fonts
 
 from .payroll import STATUTORY_NOTE, ItemKind, PayLine, PayType, Proration, days_text, month_label, month_start
@@ -86,7 +87,7 @@ def _build(line: PayLine, month: str, business: BusinessProfile, proration: Pror
     if assumption:
         story += [_p(from_english(assumption), 8.5, color=MUTED), Spacer(1, 2 * mm)]
     story += [_p(str(STATUTORY_NOTE), 8.5, color=MUTED), Spacer(1, 2 * mm), _p(tr("payslip.prepared_by"), 8, color=MUTED)]
-    doc.build(story)
+    doc.build(story, onFirstPage=brand_footer, onLaterPages=brand_footer)
     return buffer.getvalue()
 
 

@@ -15,10 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from forqen.frontend.design.tokens import APRICOT, RADII, streamlit_theme  # noqa: E402
+from forqen.frontend.design.tokens import RADII, streamlit_theme  # noqa: E402
 
 CONFIG = ROOT / ".streamlit" / "config.toml"
-MARK = ROOT / "assets" / "brand" / "forqen-mark.svg"
 
 FONT_FACES = """font = "Inter, 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif"
 
@@ -73,16 +72,9 @@ def config_text() -> str:
     return f"{header}{base.replace(chr(10) + '[theme.sidebar]', chr(10) + FONT_FACES + chr(10) + '[theme.sidebar]')}\n{_section('theme.light', 'light')}\n{_section('theme.dark', 'dark')}{REST}"
 
 
-def mark_svg() -> str:
-    """The brand mark: an apricot rounded square (Welcome, Login and Home mockups)."""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
-            f'<rect width="64" height="64" rx="20" fill="{APRICOT}"/></svg>\n')  # fmt: skip
-
-
 def main() -> None:
     CONFIG.write_text(config_text(), encoding="utf-8")
-    MARK.write_text(mark_svg(), encoding="utf-8")
-    print(f"Wrote {CONFIG.relative_to(ROOT)} and {MARK.relative_to(ROOT)}")
+    print(f"Wrote {CONFIG.relative_to(ROOT)} (the logo files come from tools/make_brand_assets.py)")
 
 
 if __name__ == "__main__":

@@ -48,26 +48,79 @@ hr { border-color: var(--fq-border); }
 .fq-eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fq-muted); margin: 0 0 6px; }
 .fq-brand-word { text-transform: none; letter-spacing: normal; }
 
-/* ---------- Sidebar ---------- */
+/* ---------- The logo (design/brand.py): the starburst cut out of a circle, in the page's own colours ---------- */
+.fq-logo { display: inline-flex; align-items: center; gap: 10px; }
+.fq-logo-mark { position: relative; display: inline-block; flex: none; border-radius: 50%; background: var(--fq-logo-circle, var(--fq-ink)); }
+.fq-logo-mark::after { content: ""; position: absolute; inset: 18%; background: var(--fq-logo-star, var(--fq-canvas));
+  -webkit-mask: var(--fq-starburst) center / contain no-repeat; mask: var(--fq-starburst) center / contain no-repeat; }
+.fq-logo-word { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-logo-circle, var(--fq-ink)); line-height: 1; }
+[data-testid="stSidebarLogo"], [data-testid="stHeaderLogo"] { content: var(--fq-logo-img); border-radius: 50%; }
+
+/* ---------- Sidebar (Phase 8.2): calm, one icon set, 40px rows on the 4px grid ---------- */
 section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 1px solid var(--fq-border); }
 @media (min-width: 768px) {
-  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; max-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"]:has(.fq-rail-on) { width: 72px !important; min-width: 72px !important; max-width: 72px !important; }
+  [data-testid="stSidebarCollapseButton"] { display: none !important; }  /* desktop folds to a rail with its own button */
 }
-[data-testid="stSidebarHeader"] [data-testid="stSidebarLogo"] { border-radius: 10px; box-shadow: var(--fq-glow-logo); }
+[data-testid="stSidebarHeader"] { padding: 20px 16px 12px 20px; height: auto; min-height: 0; }
 [data-testid="stSidebarHeader"] > :first-child { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; }
-[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 21px; font-weight: 800;
-  letter-spacing: -0.02em; color: var(--fq-ink); }
-[data-testid="stSidebarNav"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px; margin: 2px 4px;
-  display: flex; align-items: center; }
-[data-testid="stSidebarNav"] a span { color: var(--fq-ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
-[data-testid="stSidebarNav"] a:hover { background: var(--fq-surface-2); }
-[data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--fq-nav-active-bg); }
-[data-testid="stSidebarNav"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; }
-[data-testid="stSidebarNav"] a[aria-current="page"] span, [data-testid="stSidebarNav"] a[aria-current="page"] p {
-  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
-[data-testid="stNavSectionHeader"] { color: var(--fq-muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-[data-testid="stSidebarNavSeparator"] { border-color: var(--fq-border); }
-.st-key-fq-side-card { background: var(--fq-surface); border: 1px solid var(--fq-border); border-radius: var(--fq-radius-card); padding: 12px 14px 6px; }
+[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-ink); }
+[data-testid="stSidebarLogo"] { width: 28px !important; height: 28px !important; box-shadow: none; }
+[data-testid="stSidebarContent"] { padding: 0 !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+[data-testid="stSidebarUserContent"] { padding: 0 12px 16px !important; min-height: calc(100dvh - 88px); box-sizing: border-box; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div { flex: 1; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1; gap: 4px; }
+/* The bell and the fold button, beside the logo. */
+.st-key-fq-side-head { position: absolute; top: 18px; right: 12px; z-index: 1000; width: auto !important; gap: 4px; flex-wrap: nowrap; }
+.st-key-fq-side-head [class*="st-key-fq-bell"] button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 10px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
+.st-key-fq-rail-toggle button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fq-muted); }
+.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+.st-key-fq-rail-toggle button [data-testid="stIconMaterial"] { font-size: 18px; }
+/* The business, one compact row under the logo. */
+.st-key-fq-side-business { gap: 0; margin: 0 0 12px; }
+.st-key-fq-side-business [data-baseweb="select"] > div { min-height: 40px; height: 40px; border: 0; background: transparent; padding-left: 4px; border-radius: 10px; }
+.st-key-fq-side-business [data-baseweb="select"] > div:hover { background: var(--fq-nav-hover); }
+.st-key-fq-side-business [data-baseweb="select"] div { font-size: 15px; font-weight: 600; color: var(--fq-ink); }
+.fq-side-meta { margin: -6px 0 0 8px; font-size: 12px; color: var(--fq-muted); line-height: 16px; }
+/* The sections: 40px rows, thin 18px icons, a soft pill for the open one. */
+.st-key-fq-nav, .st-key-fq-nav-foot { gap: 2px; }
+[class*="st-key-fq-nav-o"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] > div { min-height: 40px; height: 40px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { min-height: 40px; height: 40px; padding: 0 10px; margin: 0; gap: 12px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: flex-start; background: transparent; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 500; text-align: left; white-space: nowrap; line-height: 20px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { font-size: 18px; width: 18px; color: var(--fq-muted);
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
+[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-soft); }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p { font-weight: 600; color: var(--fq-ink) !important; }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { color: var(--fq-ink); }
+/* Settings and the person, at the bottom. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-fq-side-foot), .st-key-fq-side-foot { margin-top: auto; }
+.st-key-fq-side-foot { gap: 4px; padding-top: 12px; border-top: 1px solid var(--fq-border); }
+.st-key-fq-side-user { gap: 8px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
+.fq-side-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fq-side-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fq-nav-soft); color: var(--fq-ink);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.fq-side-name { font-size: 14px; font-weight: 500; color: var(--fq-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-key-fq-side-menu button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; justify-content: center;
+  background: transparent !important; color: var(--fq-muted); box-shadow: none !important; }
+.st-key-fq-side-menu button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
+.st-key-fq-side-menu button [data-testid="stIconMaterial"] { font-size: 18px; margin: 0; }
+.st-key-fq-side-menu button [data-testid="stIconMaterial"] ~ *, .st-key-fq-side-menu button > div > :not(:first-child) { display: none; }  /* no chevron on the "⋯" */
+.st-key-fq-side-identity { gap: 4px; }
+/* Folded to a rail: icons only, centred; the name of each shows as its tooltip. */
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] > :first-child::after { content: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] { padding: 20px 0 12px; justify-content: center; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarUserContent"] { padding: 0 8px 16px !important; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-head { position: static; flex-direction: column; margin: 0 auto 8px; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-business,
+section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-side-name,
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-menu { display: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { justify-content: center; padding: 0; width: 40px; margin: 0 auto; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { display: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify-content: center; padding: 6px 0 0; }
+.st-key-fq-side-card { display: none; }
 
 /* ---------- Cards: every bordered container and form (a subtle glow around, solid inside) ---------- */
 [class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], [class*="st-key-adm_task_"], [class*="st-key-adm_rem_"],
@@ -293,8 +346,8 @@ _PAGES_CSS = """
 .stApp:has(.fq-night-page) .block-container { max-width: 1440px; padding-left: clamp(20px, 5vw, 72px); padding-right: clamp(20px, 5vw, 72px); }
 .stApp:has(.fq-night-page) [data-testid="stHeader"] img { display: none; }  /* the night header has its own logo */
 .fq-night-logo { display: flex; align-items: center; gap: 10px; }
-.fq-mark { display: inline-block; width: 32px; height: 32px; border-radius: 10px; background: var(--fq-accent); box-shadow: var(--fq-night-pill-glow); }
-.fq-night-word { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-night-ink); }
+.stApp:has(.fq-night-page) .fq-logo { --fq-logo-circle: var(--fq-night-ink); --fq-logo-star: var(--fq-night-bg); }
+.stApp:has(.fq-night-page) .fq-logo-word { font-size: 22px; }
 .st-key-fq-night-header-welcome { margin: 0 0 8px; padding: 12px 16px 12px 20px; border-radius: var(--fq-radius-card); border: 1px solid var(--fq-night-line);
   background: var(--fq-night-glass); backdrop-filter: blur(16px); }
 .stApp:has(.fq-night-page) [data-testid="stButtonGroup"] > div { gap: 4px; padding: 4px; border-radius: var(--fq-radius-pill); background: var(--fq-night-pill-bg);
@@ -393,6 +446,7 @@ body:has(.fq-pixels) [data-testid="stDialog"] { display: none; }  /* our page sa
 .fq-px.deep-b { background: var(--fq-pixel-deep-b); }
 .st-key-fq-error-card { position: relative; z-index: 1; max-width: 640px; margin-top: 8vh; padding: 28px 32px 32px; border-radius: 28px;
   background: var(--fq-scrim); backdrop-filter: blur(6px); gap: 16px; }
+.fq-error-logo { position: relative; z-index: 1; margin: 8px 0 0; }
 .fq-error-code { font-family: var(--fq-font-mono); font-size: 18px; color: var(--fq-muted); }
 .fq-headline.fq-error-headline { font-size: clamp(64px, 9vw, 132px); line-height: .95; margin: 8px 0 12px; }
 p.fq-error-sub { margin: 0; font-size: 20px; line-height: 1.45; color: var(--fq-muted) !important; max-width: 520px; }
@@ -488,21 +542,7 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 
 _SECTIONS_CSS = """
 /* ================= Phase 8.1: the sidebar, a section's heading and tabs, "+ New", the bell and its panel ================= */
-/* The sidebar (Home mockup): labelled links, the open section in navy, Settings apart at the bottom. */
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a { border-radius: var(--fq-radius-row); min-height: var(--fq-touch); padding: 0 12px;
-  margin: 0 4px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; background: transparent; }
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 600; text-align: left; }
-[class*="st-key-fq-nav-"] [data-testid="stPageLink"] a span { color: var(--fq-ink); }
-[class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-surface-2); }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-active-bg); }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p, [class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a span {
-  color: var(--fq-nav-active-ink) !important; font-weight: 800; }
-.st-key-fq-nav { gap: 2px; }
-.st-key-fq-nav [data-testid="stElementContainer"]:has(.fq-nav-gap) { margin-top: 10px; }
-.fq-nav-gap { border-top: 1px solid var(--fq-border); margin: 0 12px; }
-
 /* The bell beside the logo, with the unread count as a red pill. */
-.st-key-fq-side-bell, .st-key-fq-side-bell-unread { position: absolute; top: 8px; right: 50px; z-index: 1000; width: auto !important; }
 [class*="st-key-fq-bell"] button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 14px;
   background: var(--fq-surface); border: 1px solid var(--fq-border); position: relative; }
 [class*="st-key-fq-bell"] button [data-testid="stMarkdownContainer"] { position: absolute; top: -7px; right: -7px; }
@@ -729,9 +769,13 @@ def resolve(appearance: str | None) -> str:
 
 def _variables(appearance: str) -> str:
     """CSS variables for the appearance; "system" picks light or dark from the browser's preference."""
+    from .brand import logo_variables
+
     if appearance == "system":
-        return f":root {{ {css_variables('light')} }}\n@media (prefers-color-scheme: dark) {{ :root {{ {css_variables('dark')} }} }}"
-    return f":root {{ {css_variables('dark' if appearance == 'dark' else 'light')} }}"
+        return (f":root {{ {css_variables('light')} {logo_variables('light')} }}\n"
+                f"@media (prefers-color-scheme: dark) {{ :root {{ {css_variables('dark')} {logo_variables('dark')} }} }}")  # fmt: skip
+    mode = "dark" if appearance == "dark" else "light"
+    return f":root {{ {css_variables(mode)} {logo_variables(mode)} }}"
 
 
 def _language_rules(language: str) -> str:

@@ -21,6 +21,7 @@ from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate
 
 from forqen.models.business import BusinessProfile
 from forqen.models.dates import long_date
+from forqen.models.pdf_brand import brand_footer
 from forqen.models.pdf_fonts import pdf_language, pdf_paragraph, register_fonts
 from forqen.models.wording import quantity_noun
 from forqen.models.money import format_inr
@@ -186,7 +187,7 @@ def _render(doc: BillingDoc, business: BusinessProfile, logo: bytes | None, amou
     for heading, text in ((tr("pdf.terms"), doc.terms), (tr("pdf.notes"), "\n".join(t for t in (doc.notes, business.invoice_notes if doc.kind is DocKind.INVOICE else "") if t))):
         if text:
             story += [_p(heading, size=9, bold=True), _p(text, size=8.5, color=MUTED), Spacer(1, 3 * mm)]
-    pdf.build(story)
+    pdf.build(story, onFirstPage=brand_footer, onLaterPages=brand_footer)
     return buffer.getvalue()
 
 
