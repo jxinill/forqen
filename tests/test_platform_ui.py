@@ -151,7 +151,7 @@ def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_fi
     assert not at.exception
     page = text(at)
     assert "Verified figures" in page and "no AI was used" in page  # …answered on the Assistant page
-    assert "Show the numbers" in [e.label for e in at.expander]
+    assert "Show the numbers" in [b.label for b in at.button]  # the quiet row under the answer (Phase 8.3)
 
 
 def test_document_review_from_the_home_attachment_and_import():
@@ -292,15 +292,21 @@ def _fallback_answer() -> None:
                              models_contacted=("main-model", "spare-model"))  # fmt: skip
     services = SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI))
     _render_answer(answer, services, shared_names=False)
+    import streamlit as st
+
+    from forqen.frontend.pages.assistant import info_icon, info_text
+
+    st.html(info_icon(info_text(answer, services, False)))  # the (i) under the answer
 
 
 def test_an_ai_answer_names_no_provider_and_no_model():
+    """Phase 8.3: no chip and no footer; how the answer was written and what was sent sit in the (i) tooltip."""
     at = AppTest.from_function(_fallback_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     shown, captions = html(at), " ".join(c.value for c in at.caption)
     assert "AI written · checked against your records" in shown
-    assert "Sent to our AI provider: your question and summarised figures (names hidden)" in captions
+    assert "Sent to our AI provider: your question and summarised figures (names hidden)" in shown
     for word in ("Google", "Gemini", "spare-model", "main-model"):
         assert word not in shown and word not in captions
 
@@ -322,18 +328,26 @@ def _rejected_answer() -> None:
     answer = AssistantAnswer("How much revenue?", offline_text(results, reason, heading="The AI's answer could not be verified"),
                              AnswerMode.AI_REJECTED, results, ("₹7.3 lakh",), provider_label="Google Gemini · m",
                              error=reason, model="m", rejected_text="Revenue was about ₹7.3 lakh last month.")  # fmt: skip
-    _render_answer(answer, SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI)), shared_names=False)
+    services = SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI))
+    _render_answer(answer, services, shared_names=False)
+    import streamlit as st
+
+    from forqen.frontend.pages.assistant import info_icon, info_text, show_numbers
+
+    st.html(info_icon(info_text(answer, services, False)))
+    show_numbers(answer)  # as opened from "Show the numbers"
 
 
 def test_a_rejected_ai_answer_is_not_shown_only_the_verified_figures_with_a_label():
     at = AppTest.from_function(_rejected_answer, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert "Verified figures, the AI answer could not be checked" in html(at)
+    assert "The AI&#x27;s wording did not match your records" in html(at) or "The AI's wording did not match your records" in html(at)  # the one gentle line
+    assert "Verified figures, the AI answer could not be checked" in html(at)  # in the (i)
     assert "AI written" not in html(at)
     main = " ".join(m.value for m in at.markdown)
     assert "Revenue: ₹7,34,793" in main and "Revenue was about" not in main  # the AI text is not in the answer
     details = at.expander[-1]
     assert details.label == "Rejected AI answer (not verified, not used)"
-    assert at.code[0].value == "Revenue was about ₹7.3 lakh last month."  # only in the details, marked as rejected
-    assert "Sent to our AI provider" in " ".join(c.value for c in at.caption)  # the data did go to the AI
+    assert at.code[0].value == "Revenue was about ₹7.3 lakh last month."  # only behind Show the numbers, marked as rejected
+    assert "Sent to our AI provider" in html(at)  # the data did go to the AI (said in the (i))

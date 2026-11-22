@@ -2603,6 +2603,10 @@
 "status": "to review",
 "text": "AI और प्राइवेसी सेटिंग"
 },
+"assistant.ai_answer_did_not_match": {
+"status": "to review",
+"text": "AI का जवाब आपके रिकॉर्ड से मेल नहीं खाया, इसलिए ये जाँचे हुए आँकड़े हैं।"
+},
 "assistant.ai_explanations_are_off_answers_come": {
 "status": "to review",
 "text": "AI बंद है: जवाब सिर्फ़ आपके जांचे हुए रिकॉर्ड से आते हैं, और किसी AI सेवा को कुछ नहीं जाता।"
@@ -2795,6 +2799,14 @@
 "status": "to review",
 "text": "बाकी {amount} स्टॉक की बढ़त से नहीं समझ आता।"
 },
+"assistant.copied": {
+"status": "to review",
+"text": "कॉपी हो गया"
+},
+"assistant.copy": {
+"status": "to review",
+"text": "कॉपी करें"
+},
 "assistant.estimate": {
 "status": "to review",
 "text": "अनुमान"
@@ -2894,6 +2906,10 @@
 "assistant.helpful": {
 "status": "to review",
 "text": "काम का"
+},
+"assistant.hide_the_numbers": {
+"status": "to review",
+"text": "आँकड़े छिपाएँ"
 },
 "assistant.hint_best_products": {
 "status": "to review",
@@ -3142,6 +3158,10 @@
 "assistant.rejected_because_these_figures_could_not": {
 "status": "to review",
 "text": "नकारा गया क्योंकि ये आंकड़े आपके रिकॉर्ड से नहीं मिले: {unverified}। यह सिर्फ़ समस्या जांचने के लिए दिखाया है; इस पर भरोसा न करें।"
+},
+"assistant.retry": {
+"status": "to review",
+"text": "फिर से पूछें"
 },
 "assistant.saved_you_can_choose_another_reason": {
 "status": "to review",

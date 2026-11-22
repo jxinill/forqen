@@ -633,15 +633,52 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .st-key-fq-topic-cards .stButton button p { text-align: left !important; font-size: 13px; font-weight: 500; color: var(--fq-muted); }
 .st-key-fq-topic-cards .stButton button [data-testid="stMarkdownContainer"], .st-key-fq-topic-cards .stButton button > div { width: 100%; text-align: left; justify-content: flex-start; }
 .st-key-fq-topic-cards .stButton button p strong { display: block; font-size: 16px; font-weight: 700; color: var(--fq-ink); margin-bottom: 6px; }
-.fq-user-bubble { margin: 18px 0 18px auto; max-width: 80%; width: fit-content; padding: 12px 18px; border-radius: 20px 20px 6px 20px;
-  background: var(--fq-user-bubble); color: var(--fq-user-bubble-ink); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-[class*="st-key-fq-answer-card"] { padding: 20px 22px; border-radius: var(--fq-radius-hero); background: var(--fq-surface); border: 1px solid var(--fq-border);
-  box-shadow: var(--fq-glow-subtle); gap: 14px; }
-[class*="st-key-fq-answer-card"] [data-testid="stMarkdownContainer"] p { font-size: 16px; line-height: 1.6; }
-.fq-helpful { font-size: 13px; color: var(--fq-muted); }
+/* Phase 8.3: like a chat. The question in a light bubble, the answer as plain text, a quiet row of actions under it. */
+.st-key-fq-assistant { padding-bottom: 32px; }
+.stApp:has(.st-key-fq-assistant) .block-container { padding-bottom: 180px; }  /* the last answer never hides behind the follow up box */
+.fq-user-bubble { margin: 24px 0 8px auto; max-width: 80%; width: fit-content; padding: 12px 18px; border-radius: 20px 20px 6px 20px;
+  background: var(--surface-sunk); color: var(--text); font-size: 16px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+[class*="st-key-fq-answer-"]:not([class*="st-key-fq-answer-actions-"]) { gap: 10px; }
+[class*="st-key-fq-answer-"] [data-testid="stMarkdownContainer"] p, [class*="st-key-fq-answer-"] [data-testid="stMarkdownContainer"] li {
+  font-size: 16px; line-height: 1.65; color: var(--text); }
+.fq-answer-note { margin: 0; font-size: 14px; color: var(--text-muted); }
+[class*="st-key-fq-answer-actions-"] { gap: 2px !important; margin-top: -2px; flex-wrap: wrap; }
+[class*="st-key-fq-answer-actions-"] .stButton button { min-height: 36px !important; height: 36px; min-width: 36px; padding: 0 8px; border: 0 !important;
+  border-radius: 10px; background: transparent !important; box-shadow: none !important; color: var(--text-muted) !important; font-weight: 500; font-size: 14px; }
+[class*="st-key-fq-answer-actions-"] .stButton button:hover { background: var(--fq-nav-hover) !important; color: var(--text) !important; }
+[class*="st-key-fq-answer-actions-"] .stButton button p { font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+[class*="st-key-fq-answer-actions-"] [data-testid="stIconMaterial"] { font-size: 18px; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
+[class*="st-key-fq-fb-on-"] .stButton button { color: var(--text) !important; background: var(--surface-sunk) !important; }
+[class*="st-key-fq-fb-on-"] [data-testid="stIconMaterial"] { font-variation-settings: "FILL" 1, "wght" 300, "GRAD" 0, "opsz" 20; }
+.fq-copy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 8px; border: 0;
+  border-radius: 10px; background: transparent; color: var(--text-muted); font: inherit; cursor: pointer; }
+.fq-copy:hover { background: var(--fq-nav-hover); color: var(--text); }
+.msr.fq-thin { font-size: 18px; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
+.fq-copy .i { display: inline-flex; } .fq-copy .i.b { display: none; }
+.fq-copy.done .i.a { display: none; } .fq-copy.done .i.b { display: inline-flex; color: var(--good); }
+.fq-copy:focus-visible, .fq-info:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.fq-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px;
+  color: var(--text-muted); cursor: help; }
+.fq-info:hover, .fq-info:focus { color: var(--text); background: var(--fq-nav-hover); }
+.fq-info::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content;
+  max-width: min(320px, 80vw); padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  box-shadow: var(--fq-glow-subtle); font-size: 13px; line-height: 1.45; font-weight: 500; white-space: normal; opacity: 0; pointer-events: none;
+  transition: opacity .12s; z-index: 50; }
+.fq-info:hover::after, .fq-info:focus::after { opacity: 1; }
+[class*="st-key-fq-numbers-"] { padding: 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border); gap: 10px; }
+/* The question boxes: one border (--input-border), the --focus ring on focus, nothing else orange. */
+[data-testid="stChatInput"] { border: 1px solid var(--input-border) !important; background: var(--surface) !important; }
+[data-testid="stChatInput"]:focus-within { border-color: var(--input-border) !important; box-shadow: 0 0 0 3px var(--focus) !important; }
+[data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb], [data-testid="stChatInput"] textarea {
+  border: 0 !important; box-shadow: none !important; outline: none !important; }
+.st-key-fq-strong-card-question [data-testid="stChatInput"] { border: 0 !important; box-shadow: none !important; }
+.st-key-fq-strong-card-question:focus-within { box-shadow: var(--fq-glow-strong), 0 0 0 3px var(--focus) !important; }
 
 /* ================= Phones ================= */
 @media (max-width: 640px) {
+  /* Phase 8.3: the phone header is solid, so text never scrolls under the logo; the follow up box sits above the bottom bar. */
+  [data-testid="stHeader"] { background: var(--bg) !important; }
+  .stApp:has(.st-key-fq-bottom-bar) [data-testid="stBottom"] > div { padding-bottom: 72px !important; }
   .fq-headline { font-size: 32px; }
   .fq-headline.fq-night-headline { font-size: 40px; }
   .fq-headline.fq-error-headline { font-size: 56px; }

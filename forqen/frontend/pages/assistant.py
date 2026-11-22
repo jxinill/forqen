@@ -2,8 +2,10 @@
 
 Empty: a centred two tone heading, the big question box (Attach a file, the apricot send button), quick question chips
 and topic tabs (Money, Sales, Stock, Staff and tasks) showing only questions the person may ask. Conversation: the
-question, the answer card, and the follow up box pinned to the bottom. Each answer shows a small label saying how it was written, the answer
-itself, the supporting figures behind "Show the numbers", and thumbs up or down. Questions asked from the Home card or
+question in a light bubble, the answer as plain text, and the follow up box pinned to the bottom (Phase 8.3: like a chat).
+Under each answer a quiet row: copy, thumbs up, thumbs down, retry, "Show the numbers", and an (i) whose tooltip says how
+the answer was written and what was sent. One short line appears only when the AI's answer failed the number check and
+the verified figures are shown instead. Questions asked from the Home card or
 another page arrive here through PENDING and are answered on this page. The assistant's logic is unchanged: this module
 only displays it. Each question is recorded in the question log (names hidden; forqen/assistant/question_log.py), and a
 one-time notice tells each user so.
@@ -38,13 +40,13 @@ from ..state import page_link, scoped_key, switch_to
 
 PENDING = "fq_pending_prompt"  # a question asked elsewhere (Home, Financial insights), answered on this page
 INBOX = "fq_doc_inbox"  # an attached document, reviewed on Documents & Imports
-CHIPS = {
-    AnswerMode.TEMPLATE: (lt("assistant.verified_answer"), "success"),
-    AnswerMode.OFFLINE: (lt("assistant.verified_figures"), "neutral"),
-    AnswerMode.AI: (lt("assistant.ai_written_checked_against_your_records"), "primary"),
-    AnswerMode.AI_GENERAL: (lt("assistant.general_explanation_no_business_data_used"), "neutral"),
-    AnswerMode.AI_ERROR: (lt("assistant.verified_figures_ai_unavailable"), "warning"),
-    AnswerMode.AI_REJECTED: (lt("assistant.verified_figures_the_ai_answer_could"), "danger"),
+HOW_WRITTEN = {  # the first sentence of the (i) tooltip under an answer
+    AnswerMode.TEMPLATE: lt("assistant.verified_answer"),
+    AnswerMode.OFFLINE: lt("assistant.verified_figures"),
+    AnswerMode.AI: lt("assistant.ai_written_checked_against_your_records"),
+    AnswerMode.AI_GENERAL: lt("assistant.general_explanation_no_business_data_used"),
+    AnswerMode.AI_ERROR: lt("assistant.verified_figures_ai_unavailable"),
+    AnswerMode.AI_REJECTED: lt("assistant.verified_figures_the_ai_answer_could"),
 }
 BASIS = {"verified": lt("assistant.from_your_records"), "provided": lt("assistant.stated_by_you"), "estimate": lt("assistant.estimate")}
 
@@ -73,52 +75,68 @@ def attach(files: list[Any]) -> None:
     switch_to("add-data")
 
 
-def chip(answer: AssistantAnswer) -> str:
-    label, tone = str(CHIPS[answer.mode][0]), CHIPS[answer.mode][1]
-    return f'<span class="fq-chip {tone}">{escape(label)}</span>'
+def info_text(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> str:
+    """What the (i) under an answer says: how it was written, and what (if anything) was sent to the AI."""
+    parts = [str(HOW_WRITTEN[answer.mode]) + "."]
+    if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
+        parts.append(tr("assistant.sent_to_our_ai_provider_your") + ("" if shared_names else tr("assistant.names_hidden"))
+                     + tr("assistant.individual_transactions_were_not_sent"))  # fmt: skip
+    elif answer.mode in (AnswerMode.TEMPLATE, AnswerMode.OFFLINE):
+        parts.append(tr("assistant.written_from_your_records_nothing_sent"))
+    return " ".join(parts)
 
 
 def render_answer(answer: AssistantAnswer, services: AppServices, shared_names: bool) -> None:
-    st.html(chip(answer))
+    """The answer as plain text (a rejected AI answer: one gentle line, then the verified figures) and its page links."""
+    if answer.mode is AnswerMode.AI_REJECTED:
+        st.html(f'<p class="fq-answer-note">{escape(tr("assistant.ai_answer_did_not_match"))}</p>')
     st.markdown(safe_markdown(neutral_answer_text(answer.text, answer.error)))  # a rejected AI answer: the verified figures
     links = [r.link for r in answer.results if r.link]
     if links:
         with st.container(horizontal=True, wrap=True, gap="small", key=f"fq-strong-btn-links-{id(answer)}"):
             for url_path, label, params in links:
                 page_link(url_path, label, ":material/arrow_forward:", dict(params))
-    if answer.results:
-        with st.expander(tr("assistant.show_the_numbers"), icon=":material/table_chart:"):
-            for result in answer.results:
-                st.markdown(f"**{md(localize(result.title))}**" + (f" · {md(localize(result.period))}" if result.period else ""))
-                if result.error:
-                    st.error(md(result.error), icon=":material/error:")
-                if result.facts:
-                    st.dataframe(pd.DataFrame([{tr("assistant.figure"): localize(f.label), tr("assistant.value"): localize(f.value), tr("assistant.basis"): str(BASIS[f.kind])} for f in result.facts]),
-                                 hide_index=True, width="stretch")  # fmt: skip
-                if result.rows:
-                    st.dataframe(pd.DataFrame([{column_name(k): localize(v) if isinstance(v, str) else v for k, v in row.items()} for row in result.rows]), hide_index=True, width="stretch")
-                for item in result.missing:
-                    st.caption(tr("assistant.missing", item=md(localize(item))))
-                notes = [tr("assistant.source", source=md(localize(result.source))) if result.source else "", tr("assistant.how_it_is_worked_out", calculation=localize(result.calculation))
-                         if result.calculation else ""]  # fmt: skip
-                if any(notes):
-                    st.caption("  \n".join(n for n in notes if n))
-    if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
-        with st.expander(tr("assistant.rejected_ai_answer_not_verified_not"), icon=":material/block:"):
-            st.caption(tr("assistant.rejected_because_these_figures_could_not", unverified=md(', '.join(answer.unverified))))  # fmt: skip
-            st.code(answer.rejected_text, language=None, wrap_lines=True)
-    if (answer.is_ai_written or answer.mode is AnswerMode.AI_REJECTED) and services.ai.external:
-        st.caption(tr("assistant.sent_to_our_ai_provider_your")
-                   + ("" if shared_names else tr("assistant.names_hidden")) + tr("assistant.individual_transactions_were_not_sent"))
-    elif answer.mode in (AnswerMode.TEMPLATE, AnswerMode.OFFLINE):
-        st.caption(tr("assistant.written_from_your_records_nothing_sent"))
+
+
+def show_numbers(answer: AssistantAnswer) -> None:
+    """The figures behind an answer (opened from "Show the numbers" in the action row)."""
+    with st.container(key=f"fq-numbers-{id(answer)}"):
+        for result in answer.results:
+            st.markdown(f"**{md(localize(result.title))}**" + (f" · {md(localize(result.period))}" if result.period else ""))
+            if result.error:
+                st.error(md(result.error), icon=":material/error:")
+            if result.facts:
+                st.dataframe(pd.DataFrame([{tr("assistant.figure"): localize(f.label), tr("assistant.value"): localize(f.value), tr("assistant.basis"): str(BASIS[f.kind])} for f in result.facts]),
+                             hide_index=True, width="stretch")  # fmt: skip
+            if result.rows:
+                st.dataframe(pd.DataFrame([{column_name(k): localize(v) if isinstance(v, str) else v for k, v in row.items()} for row in result.rows]), hide_index=True, width="stretch")
+            for item in result.missing:
+                st.caption(tr("assistant.missing", item=md(localize(item))))
+            notes = [tr("assistant.source", source=md(localize(result.source))) if result.source else "", tr("assistant.how_it_is_worked_out", calculation=localize(result.calculation))
+                     if result.calculation else ""]  # fmt: skip
+            if any(notes):
+                st.caption("  \n".join(n for n in notes if n))
+        if answer.mode is AnswerMode.AI_REJECTED and answer.rejected_text:
+            with st.expander(tr("assistant.rejected_ai_answer_not_verified_not"), icon=":material/block:"):
+                st.caption(tr("assistant.rejected_because_these_figures_could_not", unverified=md(', '.join(answer.unverified))))  # fmt: skip
+                st.code(answer.rejected_text, language=None, wrap_lines=True)
 
 
 def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], question: str) -> None:
     question = question.strip()[:2000]
-    share_names = ctx.business.share_names
     history = [ChatMessage(m["role"], m["text"] if m["role"] == "user" else m["answer"].text) for m in chat]
     chat.append({"role": "user", "text": question})
+    chat.append(_reply(services, ctx, history, question))
+
+
+def _retry(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], n: int) -> None:
+    """Ask the question before answer `n` again, with the same conversation before it; the new answer takes its place."""
+    history = [ChatMessage(m["role"], m["text"] if m["role"] == "user" else m["answer"].text) for m in chat[: n - 1]]
+    chat[n] = _reply(services, ctx, history, chat[n - 1]["text"])
+
+
+def _reply(services: AppServices, ctx: BusinessContext, history: list[ChatMessage], question: str) -> dict[str, Any]:
+    share_names = ctx.business.share_names
     selected = st.session_state.get("fq_home_period")  # Home's reporting period, when the question names none
     default_period = getattr(selected, "value", selected) or None
     started = time.monotonic()
@@ -129,7 +147,7 @@ def _answer(services: AppServices, ctx: BusinessContext, chat: list[dict[str, An
         log_id = services.questions.record(ctx, build_entry(services.assistant, ctx, answer, int((time.monotonic() - started) * 1000)))
     except Exception:  # noqa: BLE001
         logger.warning("Could not record the question in the question log.", exc_info=True)
-    chat.append({"role": "assistant", "answer": answer, "shared_names": share_names, "log_id": log_id})
+    return {"role": "assistant", "answer": answer, "shared_names": share_names, "log_id": log_id}
 
 
 def _save_feedback(services: AppServices, ctx: BusinessContext, message: dict[str, Any], value: str, reason: str = "") -> None:
@@ -142,29 +160,68 @@ def _save_feedback(services: AppServices, ctx: BusinessContext, message: dict[st
     st.toast(tr("assistant.thanks_your_feedback_was_saved"), icon=":material/check_circle:")
 
 
-def feedback_row(services: AppServices, ctx: BusinessContext, message: dict[str, Any]) -> None:
-    """Thumbs up or down under an answer; thumbs down offers quick reasons. Saved with the question log entry."""
+COPY_SCRIPT = """<script>(() => {
+  if (window.fqCopyReady) return; window.fqCopyReady = true;
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.fq-copy'); if (!button) return;
+    const done = () => { button.classList.add('done'); const label = button.querySelector('.l'); if (label) label.textContent = button.dataset.copied;
+      button.setAttribute('aria-label', button.dataset.copied);
+      setTimeout(() => { button.classList.remove('done'); if (label) label.textContent = button.dataset.label; button.setAttribute('aria-label', button.dataset.label); }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(button.dataset.copy).then(done, () => {});
+  });
+})();</script>"""
+# Icons from the app's own icon font (Streamlit strips inline SVG from HTML): outlined, weight 300, like the sidebar.
+COPY_ICON = '<span class="msr fq-thin" aria-hidden="true">content_copy</span>'
+CHECK_ICON = '<span class="msr fq-thin" aria-hidden="true">check</span>'
+
+
+def copy_button(text: str, *, label: str, copied: str, show_label: bool = False) -> str:
+    """A real copy-to-clipboard button (one small shared script; the text is escaped into an attribute)."""
+    words = f'<span class="l">{escape(label)}</span>' if show_label else ""
+    return (f'<button type="button" class="fq-copy{" with-label" if show_label else ""}" aria-label="{escape(label)}" title="{escape(label)}" '
+            f'data-copy="{escape(text, quote=True)}" data-label="{escape(label)}" data-copied="{escape(copied)}">'
+            f'<span class="i a">{COPY_ICON}</span><span class="i b">{CHECK_ICON}</span>{words}</button>{COPY_SCRIPT}')  # fmt: skip
+
+
+def info_icon(text: str) -> str:
+    """A small (i) whose tooltip carries the details (keyboard focus shows it too)."""
+    return (f'<span class="fq-info" tabindex="0" role="note" aria-label="{escape(text)}" data-tip="{escape(text)}">'
+            '<span class="msr fq-thin" aria-hidden="true">info</span></span>')  # fmt: skip
+
+
+def answer_actions(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]], n: int) -> None:
+    """The quiet row under an answer: copy, thumbs up, thumbs down, retry, Show the numbers, and the (i)."""
+    message = chat[n]
+    answer: AssistantAnswer = message["answer"]
     log_id = message.get("log_id")
-    if log_id is None:
-        return
     chosen = message.get("feedback")
-    row = st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"fq-feedback-{log_id}")
-    row.space("stretch")
-    row.html(f'<span class="fq-helpful">{escape(tr("assistant.was_this_helpful"))}</span>', width="content")
-    if row.button("", icon=":material/thumb_up:", key=f"fq_fb_up_{log_id}", help=tr("assistant.helpful"),
-                  type="primary" if chosen == "up" else "secondary"):  # fmt: skip
-        _save_feedback(services, ctx, message, "up")
-        st.rerun()
-    if row.button("", icon=":material/thumb_down:", key=f"fq_fb_down_{log_id}", help=tr("assistant.not_helpful"),
-                  type="primary" if chosen == "down" else "secondary"):  # fmt: skip
-        _save_feedback(services, ctx, message, "down")
-        st.rerun()
-    if chosen == "down":
-        st.caption(tr("assistant.what_went_wrong") if not message.get("reason") else tr("assistant.saved_you_can_choose_another_reason", message=message['reason']))
+    row = st.container(horizontal=True, gap="small", vertical_alignment="center", key=f"fq-answer-actions-{n}")
+    with row:
+        st.html(copy_button(answer.text, label=tr("assistant.copy"), copied=tr("assistant.copied")), width="content", unsafe_allow_javascript=True)
+        if log_id is not None:
+            for value, icon, helptext in (("up", "thumb_up", tr("assistant.helpful")), ("down", "thumb_down", tr("assistant.not_helpful"))):
+                with st.container(width="content", key=f"fq-fb-{'on' if chosen == value else 'off'}-{value}-{n}"):
+                    if st.button("", icon=f":material/{icon}:", key=f"fq_fb_{value}_{log_id}", help=helptext, type="tertiary"):
+                        _save_feedback(services, ctx, message, value)
+                        st.rerun()
+        if n >= 1 and chat[n - 1].get("role") == "user":
+            if st.button("", icon=":material/refresh:", key=f"fq_retry_{n}_{log_id}", help=tr("assistant.retry"), type="tertiary"):
+                with st.spinner(tr("assistant.reading_your_verified_records")):
+                    _retry(services, ctx, chat, n)
+                st.rerun()
+        if answer.results:
+            opened = bool(message.get("numbers"))
+            if st.button(tr("assistant.hide_the_numbers") if opened else tr("assistant.show_the_numbers"), key=f"fq_numbers_{n}_{log_id}", type="tertiary"):
+                message["numbers"] = not opened
+                st.rerun()
+        st.html(info_icon(info_text(answer, services, message.get("shared_names", False))), width="content")
+    if message.get("numbers") and answer.results:
+        show_numbers(answer)
+    if chosen == "down" and log_id is not None:
+        st.caption(tr("assistant.what_went_wrong") if not message.get("reason") else tr("assistant.saved_you_can_choose_another_reason", message=message["reason"]))
         reasons = st.container(horizontal=True, wrap=True, gap="small", key=f"fq-feedback-reasons-{log_id}")
         for reason in FEEDBACK_REASONS:
-            if reasons.button(reason, key=f"fq_fb_reason_{log_id}_{reason}",
-                              type="primary" if message.get("reason") == reason else "secondary"):  # fmt: skip
+            if reasons.button(reason, key=f"fq_fb_reason_{log_id}_{reason}", type="primary" if message.get("reason") == reason else "secondary"):
                 _save_feedback(services, ctx, message, "down", reason)
                 st.rerun()
 
@@ -284,11 +341,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             if message["role"] == "user":
                 st.html(f'<div class="fq-user-bubble">{escape(message["text"])}</div>')  # the question exactly as typed
             else:
-                with st.container(key=f"fq-answer-card-{n}"):
+                with st.container(key=f"fq-answer-{n}"):
                     render_answer(message["answer"], services, message.get("shared_names", False))
-                    feedback_row(services, ctx, message)
+                    answer_actions(services, ctx, chat, n)
     _take(services, ctx, chat, _question_box("fq_assistant_chat", tr("assistant.ask_a_follow_up")))  # pinned to the bottom
 
 
-__all__ = ["CHIPS", "PENDING", "ask", "attach", "chat_key", "chip", "feedback_row", "log_notice", "notice_text", "render",
-           "render_answer", "suggested_prompts"]
+__all__ = ["HOW_WRITTEN", "PENDING", "answer_actions", "ask", "attach", "chat_key", "copy_button", "info_icon", "info_text", "log_notice",
+           "notice_text", "render", "render_answer", "show_numbers", "suggested_prompts"]

@@ -109,15 +109,19 @@ def _error_answer() -> None:
 
     from forqen.assistant.core import AnswerMode, AssistantAnswer, ToolResult
     from forqen.config import AIProviderName
+    import streamlit as st
+
     from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.pages.assistant import render_answer as _render_answer
+    from forqen.frontend.pages.assistant import info_icon, info_text, render_answer as _render_answer
 
     apply_theme()
     answer = AssistantAnswer("How did I do?", "Verified figures.", AnswerMode.AI_ERROR,
                              (ToolResult("finance.get_financial_summary", "Financial summary", "Last month"),),
                              error="Gemini is temporarily unavailable (HTTP 503). Try again shortly.",
                              error_detail="HTTP 503 UNAVAILABLE: The model is overloaded.")  # fmt: skip
-    _render_answer(answer, SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI)), shared_names=False)
+    services = SimpleNamespace(ai=SimpleNamespace(external=True, name=AIProviderName.GEMINI))
+    _render_answer(answer, services, shared_names=False)
+    st.html(info_icon(info_text(answer, services, False)))  # the (i) under the answer
 
 
 @pytest.mark.slow
