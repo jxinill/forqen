@@ -32,17 +32,36 @@ def test_dashboard_without_finance_records_invents_no_figures():
     at = _run(AppTest.from_file(APP, default_timeout=30))
     assert not at.error
     assert len(at.metric) == 0  # no made-up numbers
-    business = at.selectbox(key=SESSION_BUSINESS_ID)
     names = {business_id: profile.name for business_id, profile in DEMO_BUSINESSES}
     ashas = sorted(names[b] for user, b, _ in DEMO_MEMBERSHIPS if user == "usr_demo_asha")
-    assert business.options == ashas and "Demo New Shop" in ashas
+    assert switcher_names(at) == ashas and "Demo New Shop" in ashas
+
+
+def switcher_names(at: AppTest) -> list[str]:
+    """The businesses in the sidebar's switcher menu (Phase 8.4: a button with a menu, not a text box)."""
+    return [b.label for b in at.sidebar.button if str(b.key or "").startswith("fq_biz_pick_")]
+
+
+def current_business(at: AppTest) -> str:
+    return next(b.label for b in at.sidebar.button if str(b.key or "").startswith("fq_biz_pick_") and b.help)
+
+
+def test_the_business_switcher_is_a_button_with_a_menu():
+    at = _run(AppTest.from_file(APP, default_timeout=30))
+    assert not [s for s in at.sidebar.selectbox if s.key == SESSION_BUSINESS_ID]  # no editable text box
+    first = current_business(at)
+    other = next(n for n in switcher_names(at) if n != first)
+    next(b for b in at.sidebar.button if b.label == other).click()
+    _run(at)
+    assert current_business(at) == other and at.session_state[SESSION_BUSINESS_ID] != ""
+    assert "Join a business with a code" in [b.label for b in at.sidebar.button]
 
 
 def test_switching_demo_user_changes_visible_businesses():
     at = _run(AppTest.from_file(APP, default_timeout=30))
     at.selectbox(key=SESSION_USER_ID).set_value("usr_demo_neha")
     _run(at)
-    assert at.selectbox(key=SESSION_BUSINESS_ID).options == ["Demo Textiles LLP"]
+    assert switcher_names(at) == ["Demo Textiles LLP"]
     assert not at.error
 
 

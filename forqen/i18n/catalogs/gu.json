@@ -16367,6 +16367,10 @@
 "status": "to review",
 "text": "અકાઉન્ટ બનાવો"
 },
+"main.current_business": {
+"status": "to review",
+"text": "તમે જે વ્યવસાયમાં છો"
+},
 "main.demo_mode_not_secure": {
 "status": "to review",
 "text": "ડેમો મોડ · સુરક્ષિત નથી"
@@ -16391,6 +16395,10 @@
 "status": "to review",
 "text": " · આ બિઝનેસમાં {label}"
 },
+"main.join_with_code": {
+"status": "to review",
+"text": "કોડથી કોઈ વ્યવસાયમાં જોડાઓ"
+},
 "main.log_out": {
 "status": "to review",
 "text": "લોગ આઉટ"
@@ -16407,6 +16415,10 @@
 "status": "to review",
 "text": "સાઇડબાર ખોલો"
 },
+"main.sample_data": {
+"status": "to review",
+"text": "સેમ્પલ ડેટા"
+},
 "main.set_up_your_business": {
 "status": "to review",
 "text": "તમારો બિઝનેસ સેટ કરો"
@@ -16418,6 +16430,10 @@
 "main.something_unexpected_went_wrong_the_details": {
 "status": "to review",
 "text": "કંઈક અણધાર્યું ખોટું થયું. માહિતી લોગમાં છે. ચાલુ રાખવા પેજ રીલોડ કરો."
+},
+"main.switch_business": {
+"status": "to review",
+"text": "વ્યવસાય બદલો: {name}"
 },
 "main.switches_between_synthetic_users_to_show": {
 "status": "to review",
@@ -22234,6 +22250,14 @@
 "shell.create_something": {
 "status": "to review",
 "text": "બનાવો"
+},
+"shell.group_business": {
+"status": "to review",
+"text": "વ્યવસાય"
+},
+"shell.group_today": {
+"status": "to review",
+"text": "આજે"
 },
 "shell.more": {
 "status": "to review",

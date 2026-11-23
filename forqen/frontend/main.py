@@ -58,6 +58,8 @@ def _sidebar_identity(container, services: AppServices) -> Principal:
 
 
 def _sidebar_business(container, services: AppServices, principal: Principal) -> BusinessContext | None:
+    """The business switcher (Shell.dc.html): a real button with the business's initials, name and "city · role"; it opens
+    a menu with every business (a tick on the current one) and "Join a business with a code". Escape closes the menu."""
     options = services.access.accessible_businesses(principal)
     with container:
         if not options:
@@ -65,26 +67,55 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             return None
         names = {business.id: business.name for business, _ in options}
         if (pending := st.session_state.pop(SESSION_SWITCH_TO, None)) in names:
-            st.session_state[SESSION_BUSINESS_ID] = pending  # set by a page (a new sample business, an accepted invite)
+            st.session_state[SESSION_BUSINESS_ID] = pending  # set by a page (a new sample business, an accepted invite) or the menu
         if st.session_state.get(SESSION_BUSINESS_ID) not in names:
             # New session (e.g. after a restart) or a business the user can no longer access:
             # reopen the business they last used rather than whichever sorts first.
             preferred = services.access.preferred_business(principal)
             st.session_state[SESSION_BUSINESS_ID] = preferred if preferred in names else options[0][0].id
-        st.selectbox(
-            tr("main.business"),
-            list(names),
-            key=SESSION_BUSINESS_ID,
-            format_func=names.__getitem__,
-            label_visibility="collapsed",
-        )
         ctx = services.access.open_business(principal, st.session_state[SESSION_BUSINESS_ID])
         remembered_key = f"{SESSION_REMEMBERED}_{principal.user.id}"
         if st.session_state.get(remembered_key) != ctx.business.id:
             services.access.remember_business(principal, ctx.business.id)
             st.session_state[remembered_key] = ctx.business.id
-        st.html(f'<p class="fq-side-meta">{escape(ctx.business.location)} · {escape(ctx.role.label)}</p>')
+        business = ctx.business
+        sub = " · ".join(x for x in (business.location, tr("main.sample_data") if business.is_sample else str(ctx.role.label)) if x)
+        with st.container(key="fq-biz-switch"):
+            st.html(f'<div class="fq-biz-card" aria-hidden="true"><span class="tile">{escape(initials(business.name))}</span>'
+                    f'<span class="txt"><b>{escape(business.name)}</b><small>{escape(sub)}</small></span>'
+                    '<span class="msr chev">unfold_more</span></div>')  # fmt: skip
+            with st.popover(tr("main.switch_business", name=business.name), key="fq_biz_menu"):
+                for n, (other, _) in enumerate(options):
+                    current = other.id == business.id
+                    with st.container(key=f"fq-biz-{'on' if current else 'off'}-{n}"):
+                        st.button(other.name, key=f"fq_biz_pick_{n}", width="stretch", on_click=_pick_business, args=(other.id,),
+                                  help=tr("main.current_business") if current else None)  # fmt: skip
+                st.html('<div class="fq-biz-rule" aria-hidden="true"></div>')
+                with st.container(key="fq-biz-join"):
+                    if st.button(tr("main.join_with_code"), key="fq_biz_join_open", width="stretch", icon=":material/group_add:"):
+                        st.session_state["fq_biz_join"] = not st.session_state.get("fq_biz_join", False)
+                    if st.session_state.get("fq_biz_join"):
+                        _join_form(services, principal)
     return ctx
+
+
+def _pick_business(business_id: str) -> None:
+    st.session_state[SESSION_SWITCH_TO] = business_id
+
+
+def _join_form(services: AppServices, principal: Principal) -> None:
+    with st.form("fq_biz_join_form", border=False, clear_on_submit=True):
+        code = st.text_input(tr("settings.invite_code"), placeholder=tr("settings.fq_xxxx_xxxx_xxxx"))
+        joined = st.form_submit_button(tr("settings.join"), type="primary")
+    if joined:
+        try:
+            business_id = services.accounts.join_with_invite(principal, code)
+        except ForqenError as exc:
+            st.error(exc.user_message, icon=":material/error:")
+        else:
+            st.session_state[SESSION_SWITCH_TO] = business_id
+            st.session_state["fq_biz_join"] = False
+            st.rerun()
 
 
 FRIENDLY_ERROR = lt("main.something_unexpected_went_wrong_the_details")
@@ -144,11 +175,12 @@ def _run() -> None:
                           position="hidden").run()  # fmt: skip
             return
 
-    # The sidebar, top to bottom: the bell beside the logo, the business, the sections, then Settings and the person with
-    # the fold button (placed at the bottom by the stylesheet). Folded, it shows icons only.
+    # The sidebar (Shell.dc.html), top to bottom: the bell beside the logo, the business switcher, "New", the sections in two
+    # groups (they scroll), then Settings and the person with the fold button (always visible at the bottom).
     rail = bool(st.session_state.get(SESSION_RAIL))
     head_box = st.sidebar.container(horizontal=True, gap="small", vertical_alignment="center", key="fq-side-head")
     business_box = st.sidebar.container(key="fq-side-business")
+    new_box = st.sidebar.container(key="fq-side-new")
     nav_box = st.sidebar.container(key="fq-nav")
     foot_box = st.sidebar.container(key="fq-side-foot")
     settings_box = foot_box.container(key="fq-nav-foot")
@@ -187,6 +219,11 @@ def _run() -> None:
         missing = not_found_page(known, not_found)  # an address the app does not have: "Page not found" at that address
         current = st.navigation([*nav.pages.values(), *([missing] if missing else [])], position="hidden")
         draw_sidebar(nav_box, settings_box, nav, current.url_path, rail=rail)
+        if ctx is not None:
+            from .pages.shell import new_menu
+
+            with new_box:
+                new_menu(ctx, key="fq-side-newmenu")
         bottom_bar(nav, current.url_path)
         with head_box:
             if ctx is not None:
@@ -253,19 +290,18 @@ def initials(name: str) -> str:
 
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None, *, rail: bool = False) -> None:
-    """The person at the bottom of the sidebar: photo or initials, name, a "⋯" menu with their email and Log out, and the
-    fold button beside them."""
+    """The person at the bottom of the sidebar: photo or initials, name and role, and the fold button on the right.
+    Log out is in Settings → Account."""
     name = principal.user.display_name
+    photo = services.accounts.photo(principal) if principal.authenticated else None
+    if photo:
+        import base64
+
+        avatar = f'<img class="fq-side-avatar" src="data:image/png;base64,{base64.b64encode(photo).decode("ascii")}" alt="">'
+    else:
+        avatar = f'<span class="fq-side-avatar" aria-hidden="true">{escape(initials(name))}</span>'
+    role = str(ctx.role.label) if ctx else ""
     with container, st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-side-user"):
-        st.html(f'<div class="fq-side-person"><span class="fq-side-avatar" aria-hidden="true">{escape(initials(name))}</span>'
-                f'<span class="fq-side-name">{escape(name)}</span></div>', width="stretch")  # fmt: skip
-        with st.container(width="content", key="fq-side-menu"), st.popover("", icon=":material/more_horiz:", help=tr("main.account_menu")):
-            st.markdown(f"**{md(name)}**")
-            st.caption(md(principal.user.email) + (tr("main.in_this_business", label=ctx.role.label) if ctx else ""))
-            if st.button(tr("main.log_out"), icon=":material/logout:", key="fq_log_out", width="stretch"):
-                services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
-                for key in list(st.session_state):
-                    if str(key).startswith("fq_"):
-                        del st.session_state[key]
-                st.rerun()
+        st.html(f'<div class="fq-side-person">{avatar}<span class="fq-side-who"><b class="fq-side-name">{escape(name)}</b>'
+                f'<small>{escape(role)}</small></span></div>', width="stretch")  # fmt: skip
         _rail_button(rail)

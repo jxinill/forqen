@@ -28,7 +28,7 @@ url = "app/static/fonts/InterVariable.woff2"
 weight = "100 900"
 
 [theme.sidebar]
-backgroundColor = "#F4EDE0"
+backgroundColor = "#EFE6D6"
 
 [theme.light]
 primaryColor = "#FFB070"
@@ -40,7 +40,7 @@ borderColor = "#E6DAC6"
 baseRadius = "14px"
 
 [theme.light.sidebar]
-backgroundColor = "#F4EDE0"
+backgroundColor = "#EFE6D6"
 
 [theme.dark]
 primaryColor = "#FFB070"
@@ -52,7 +52,7 @@ borderColor = "#26335A"
 baseRadius = "14px"
 
 [theme.dark.sidebar]
-backgroundColor = "#0A1226"
+backgroundColor = "#0D1630"
 
 # A local prototype (no HTTPS, and demo mode has no login), so only accept connections from this computer.
 [server]

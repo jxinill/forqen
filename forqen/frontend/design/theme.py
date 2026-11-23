@@ -56,77 +56,108 @@ hr { border-color: var(--fq-border); }
 .fq-logo-word { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-logo-circle, var(--fq-ink)); line-height: 1; }
 [data-testid="stSidebarLogo"], [data-testid="stHeaderLogo"] { content: var(--fq-logo-img); border-radius: 50%; }
 
-/* ---------- Sidebar (Phase 8.2): calm, one icon set, 40px rows on the 4px grid ---------- */
-section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 1px solid var(--fq-border); }
+/* ---------- Sidebar (Phase 8.4, Shell.dc.html): 264px, a little darker than the page, a thin right border. The logo and
+   the bell; the business switcher; "New"; Today and Business; then Settings and the person, always visible: the sections
+   scroll between them. 36px rows, 14.5px labels, 18px outlined icons. ---------- */
+section[data-testid="stSidebar"] { background: var(--fq-sidebar); border-right: 1px solid var(--border); }
 @media (min-width: 768px) {
-  section[data-testid="stSidebar"][aria-expanded="true"] { width: 248px !important; min-width: 248px !important; max-width: 248px !important; }
+  section[data-testid="stSidebar"][aria-expanded="true"] { width: 264px !important; min-width: 264px !important; max-width: 264px !important; }
   section[data-testid="stSidebar"][aria-expanded="true"]:has(.fq-rail-on) { width: 72px !important; min-width: 72px !important; max-width: 72px !important; }
   [data-testid="stSidebarCollapseButton"] { display: none !important; }  /* desktop folds to a rail with its own button */
 }
-[data-testid="stSidebarHeader"] { padding: 20px 16px 12px 20px; height: auto; min-height: 0; }
+[data-testid="stSidebarHeader"] { padding: 18px 18px 10px; height: auto; min-height: 0; }
 [data-testid="stSidebarHeader"] > :first-child { display: flex; align-items: center; gap: 10px; background: transparent; border: 0; }
-[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--fq-ink); }
+[data-testid="stSidebarHeader"] > :first-child::after { content: "ForQen"; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 [data-testid="stSidebarLogo"] { width: 28px !important; height: 28px !important; box-shadow: none; }
-[data-testid="stSidebarContent"] { padding: 0 !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
-[data-testid="stSidebarUserContent"] { padding: 0 12px 16px !important; min-height: calc(100dvh - 88px); box-sizing: border-box; display: flex; flex-direction: column; }
-[data-testid="stSidebarUserContent"] > div { flex: 1; display: flex; flex-direction: column; }
-[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1; gap: 4px; }
-/* The bell beside the logo, and the fold button beside the person (Phase 8.3): the sidebar's own icon set and stroke
-   (outlined, weight 300, 18px), navy in light mode and cream in dark, in matching soft round buttons. */
-.st-key-fq-side-head { position: absolute; top: 18px; right: 12px; z-index: 1000; width: auto !important; gap: 4px; flex-wrap: nowrap; }
+[data-testid="stSidebarContent"] { padding: 0 !important; overflow: hidden !important; display: flex; flex-direction: column; height: 100dvh; }
+[data-testid="stSidebarUserContent"] { padding: 0 12px 12px !important; flex: 1 1 auto; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { flex: 1 1 auto; min-height: 0; gap: 0; }
+/* The sections scroll; the header and the bottom stay (nothing is cut off on a short window). */
+[data-testid="stLayoutWrapper"]:has(> .st-key-fq-nav), .st-key-fq-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+/* The bell: a plain 32px icon button with a red count. */
+.st-key-fq-side-head { position: absolute; top: 16px; right: 14px; z-index: 1000; width: auto !important; gap: 4px; flex-wrap: nowrap; }
 .st-key-fq-side-head [class*="st-key-fq-bell"] button, .st-key-fq-rail-toggle button {
-  width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0; border-radius: 50% !important; border: 0 !important;
-  background: var(--surface-sunk) !important; box-shadow: none !important; color: var(--text) !important; justify-content: center; }
-.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--border) !important; }
+  width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0; border-radius: 8px !important;
+  border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--text) !important; justify-content: center; }
+.st-key-fq-rail-toggle button:hover, .st-key-fq-side-head [class*="st-key-fq-bell"] button:hover { background: var(--fq-nav-hover) !important; }
 .st-key-fq-side-head [class*="st-key-fq-bell"] button [data-testid="stIconMaterial"], .st-key-fq-rail-toggle button [data-testid="stIconMaterial"] {
   font-size: 18px; color: var(--text); font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; margin: 0; }
-/* The business, one compact row under the logo. */
-.st-key-fq-side-business { gap: 0; margin: 0 0 12px; }
-.st-key-fq-side-business [data-baseweb="select"] > div { min-height: 40px; height: 40px; border: 0; background: transparent; padding-left: 4px; border-radius: 10px; }
-.st-key-fq-side-business [data-baseweb="select"] > div:hover { background: var(--fq-nav-hover); }
-.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) { min-height: 40px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 10px !important; }
-.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input):hover { background: var(--fq-nav-hover) !important; }
-.st-key-fq-side-business [data-testid="stSelectbox"] div:has(> input) > input { padding-left: 8px; font-size: 15px; font-weight: 600; color: var(--fq-ink); -webkit-text-fill-color: var(--fq-ink); }
-.st-key-fq-side-business [data-baseweb="select"] div { font-size: 15px; font-weight: 600; color: var(--fq-ink); }
-.fq-side-meta { margin: -6px 0 0 8px; font-size: 12px; color: var(--fq-muted); line-height: 16px; }
-/* The sections: 40px rows, thin 18px icons, a soft pill for the open one. */
-.st-key-fq-nav, .st-key-fq-nav-foot { gap: 2px; }
-[class*="st-key-fq-nav-o"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] > div { min-height: 40px; height: 40px; }
-[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { min-height: 40px; height: 40px; padding: 0 10px; margin: 0; gap: 12px; border-radius: 10px;
+.st-key-fq-side-head [class*="st-key-fq-bell"] button p { min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+.st-key-fq-side-head [class*="st-key-fq-bell"] button [data-testid="stMarkdownContainer"] { top: -2px; right: -3px; }
+/* The business switcher: a real button (the popover's own, laid over the card) with a menu. */
+.st-key-fq-side-business { gap: 0; margin: 2px 0 0; }
+.st-key-fq-biz-switch { position: relative; }
+.fq-biz-card { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.fq-biz-card .tile { flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--surface-sunk); color: var(--text); display: flex;
+  align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.fq-biz-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fq-biz-card .txt b { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fq-biz-card .txt small { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fq-biz-card .chev { flex: none; font-size: 18px; color: var(--text-muted); }
+.st-key-fq-biz-switch > [data-testid="stElementContainer"]:has([data-testid="stPopover"]), .st-key-fq-biz-switch [data-testid="stPopover"] {
+  position: absolute !important; inset: 0; width: 100% !important; height: 100%; margin: 0; z-index: 2; }
+.st-key-fq-biz-switch [data-testid="stPopover"] > div, .st-key-fq-biz-switch [data-testid="stPopover"] > div > button {
+  width: 100% !important; height: 100% !important; min-height: 0 !important; }
+.st-key-fq-biz-switch [data-testid="stPopover"] > div > button { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 12px;
+  color: transparent !important; padding: 0; }
+.st-key-fq-biz-switch [data-testid="stPopover"] > div > button * { opacity: 0; }
+.st-key-fq-biz-switch [data-testid="stPopover"] > div > button:hover { background: var(--fq-nav-hover) !important; }
+.st-key-fq-biz-switch [data-testid="stPopover"] > div > button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+[class*="st-key-fq-biz-o"] .stButton button { min-height: 40px; justify-content: flex-start; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  padding: 0 8px; font-weight: 500; font-size: 14px; color: var(--text); }
+[class*="st-key-fq-biz-o"] .stButton button:hover, .st-key-fq-biz-join .stButton button:hover { background: var(--fq-nav-hover) !important; }
+[class*="st-key-fq-biz-on-"] .stButton button { font-weight: 600; }
+[class*="st-key-fq-biz-on-"] .stButton button::after { content: "✓"; margin-left: auto; color: var(--good); font-weight: 800; }
+.fq-biz-rule { height: 1px; background: var(--border); margin: 6px 0; }
+.st-key-fq-biz-join .stButton button { min-height: 36px; justify-content: flex-start; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  padding: 0 8px; font-weight: 500; font-size: 14px; color: var(--text-muted); }
+/* "New" under the switcher. */
+.st-key-fq-side-new { margin: 12px 0 6px; }
+.st-key-fq-side-new [data-testid="stPopover"], .st-key-fq-side-new [data-testid="stPopover"] > div, .st-key-fq-side-new [class*="st-key-fq-side-newmenu"] { width: 100% !important; }
+.st-key-fq-side-new [data-testid="stPopover"] > div > button { width: 100%; min-height: 38px !important; border-radius: 10px; border: 1px solid var(--input-border) !important;
+  background: var(--surface) !important; color: var(--text) !important; box-shadow: none !important; font-size: 14px; font-weight: 600; justify-content: center; }
+.st-key-fq-side-new [data-testid="stPopover"] > div > button p { font-weight: 600; }
+.st-key-fq-side-new [data-testid="stLayoutWrapper"], .st-key-fq-side-new .st-key-fq-side-newmenu, .st-key-fq-side-new [data-testid="stElementContainer"] { width: 100% !important; }
+.st-key-fq-side-new [data-testid="stPopover"] > div > button [data-testid="stIconMaterial"] ~ div:last-child:not(:has(p)),
+.st-key-fq-side-new [data-testid="stPopover"] > div > button svg:last-child { display: none; }  /* no chevron on "New" */
+[class*="st-key-fq-biz-o"] .stButton button > div, .st-key-fq-biz-join .stButton button > div { width: 100%; justify-content: flex-start; }
+[class*="st-key-fq-biz-o"] .stButton button p, .st-key-fq-biz-join .stButton button p { text-align: left !important; }
+/* The sections, in two groups: 36px rows, 14.5px labels, the open one a soft highlight in 600. */
+.fq-nav-group { margin: 12px 10px 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.st-key-fq-nav, .st-key-fq-nav-foot { gap: 1px !important; }
+[class*="st-key-fq-nav-o"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"], [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] > div { min-height: 36px; height: 36px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { min-height: 36px !important; height: 36px; padding: 0 10px; margin: 0; gap: 10px; border-radius: 8px;
   display: flex; align-items: center; justify-content: flex-start; background: transparent; }
-[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { color: var(--fq-ink); font-size: 15px; font-weight: 500; text-align: left; white-space: nowrap; line-height: 20px; }
-[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { font-size: 18px; width: 18px; color: var(--fq-muted);
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { color: var(--text); font-size: 14.5px; font-weight: 500; text-align: left; white-space: nowrap; line-height: 20px; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { font-size: 18px; width: 18px; color: var(--text);
   font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
 [class*="st-key-fq-nav-off-"] [data-testid="stPageLink"] a:hover { background: var(--fq-nav-hover); }
 [class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a { background: var(--fq-nav-soft); }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p { font-weight: 600; color: var(--fq-ink) !important; }
-[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { color: var(--fq-ink); }
-/* Settings and the person, at the bottom. */
-[data-testid="stLayoutWrapper"]:has(> .st-key-fq-side-foot), .st-key-fq-side-foot { margin-top: auto; }
-.st-key-fq-side-foot { gap: 4px; padding-top: 12px; border-top: 1px solid var(--fq-border); }
-.st-key-fq-side-user { gap: 4px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
+[class*="st-key-fq-nav-on-"] [data-testid="stPageLink"] a p { font-weight: 600; color: var(--text) !important; }
+[class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a:focus-visible { outline: 3px solid var(--focus); outline-offset: -1px; }
+/* Settings and the person: always at the bottom. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-fq-side-foot), .st-key-fq-side-foot { flex: none; margin-top: 0; }
+.st-key-fq-side-foot { gap: 2px; padding-top: 8px; border-top: 1px solid var(--border); }
+.st-key-fq-side-user { gap: 6px; padding: 6px 0 0 8px; flex-wrap: nowrap !important; }
 .fq-side-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.fq-side-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--fq-nav-soft); color: var(--fq-ink);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
-.fq-side-name { font-size: 14px; font-weight: 500; color: var(--fq-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-key-fq-side-menu button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0 !important; justify-content: center;
-  background: transparent !important; color: var(--fq-muted); box-shadow: none !important; }
-.st-key-fq-side-menu button:hover { background: var(--fq-nav-hover) !important; color: var(--fq-ink); }
-.st-key-fq-side-menu button [data-testid="stIconMaterial"] { font-size: 18px; margin: 0; }
-.st-key-fq-side-menu button [data-testid="stIconMaterial"] ~ *, .st-key-fq-side-menu button > div > :not(:first-child) { display: none; }  /* no chevron on the "⋯" */
+.fq-side-avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--surface-sunk); color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.fq-side-who { display: flex; flex-direction: column; min-width: 0; }
+.fq-side-name { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fq-side-who small { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-key-fq-side-identity { gap: 4px; }
 /* Folded to a rail: icons only, centred; the name of each shows as its tooltip. */
 section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] > :first-child::after { content: none; }
-section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] { padding: 20px 0 12px; justify-content: center; }
-section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarUserContent"] { padding: 0 8px 16px !important; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarHeader"] { padding: 18px 0 10px; justify-content: center; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) [data-testid="stSidebarUserContent"] { padding: 0 8px 12px !important; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-head { position: static; flex-direction: column; margin: 0 auto 8px; }
-section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-business,
-section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-side-name,
-section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-menu { display: none; }
+section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-business, section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-new,
+section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-side-who, section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-nav-group { display: none; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a { justify-content: center; padding: 0; width: 40px; margin: 0 auto; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) [class*="st-key-fq-nav-o"] [data-testid="stPageLink"] a p { display: none; }
 section[data-testid="stSidebar"]:has(.fq-rail-on) .st-key-fq-side-user { justify-content: center; padding: 6px 0 0; flex-direction: column; gap: 8px; }
-.st-key-fq-side-card { display: none; }
+@media (min-width: 768px) { .st-key-fq-section-actions .st-key-fq-new { display: none; } }  /* "New" lives in the sidebar on wider screens */
 
 /* ---------- Cards: every bordered container and form (a subtle glow around, solid inside) ---------- */
 [class*="st-key-fq-card"], [class*="st-key-fq_alerts_card"], [class*="st-key-adm_task_"], [class*="st-key-adm_rem_"],
