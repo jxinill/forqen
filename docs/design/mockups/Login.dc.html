@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Forqen log in</title>
+<title>ForQen log in</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,12 +22,8 @@ input:focus{outline:3px solid rgba(255,176,112,0.6);outline-offset:1px}
 <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(rgba(255,255,255,0.07) 0.8px, transparent 1.2px) 0 0 / 4px 4px; pointer-events: none"></div>
 
 <header style="position: relative; padding: 24px clamp(20px, 5vw, 72px) 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
-<div style="display: flex; align-items: center; gap: 10px"><div style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 22px rgba(255,140,90,0.55)"></div><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Forqen</span></div>
-<div role="group" aria-label="Language" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,0.25); border: 1px solid rgba(244,237,224,0.12)">
-<sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
-<button aria-pressed="{{l.on}}" onClick="{{l.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; font-family: inherit; font-size: 14px; font-weight: 600; background: {{l.bg}}; color: {{l.fg}}">{{l.label}}</button>
-</sc-for>
-</div>
+<div style="display: flex; align-items: center; gap: 10px"><div style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 22px rgba(255,140,90,0.55)"></div><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+
 </header>
 
 <main style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px; padding: 40px clamp(20px, 5vw, 72px) 64px; box-sizing: border-box">
@@ -70,9 +66,9 @@ class Component extends DCLogic {
   renderVals() {
     var self = this;
     var T = {
-      en: { h1a: 'Welcome back.', h1b: 'Your numbers are waiting.', sub: 'Sign in to see what needs you today, from money owed to stock running low.', q1: 'Who owes me money?', q2: 'What is running low?', q3: 'Will I run short this month?', title: 'Log in', email: 'Email address', password: 'Password', show: 'Show', hide: 'Hide', showLabel: 'Show or hide password', submit: 'Log in', forgot: 'Forgot your password? Ask your business owner to reset it.', newHere: 'New to Forqen?', create: 'Create an account', invite: 'Have an invite code?', inviteLink: 'Join a team', error: 'That email and password don’t match. Check them and try again.', track: '-0.035em', trackSm: '-0.02em' },
-      hi: { h1a: 'फिर से स्वागत है।', h1b: 'आपके आंकड़े तैयार हैं।', sub: 'साइन इन करके देखिए आज किस पर ध्यान देना है, बकाया पैसे से लेकर कम होते स्टॉक तक।', q1: 'मेरे पैसे किस पर बाकी हैं?', q2: 'कौन सा स्टॉक कम है?', q3: 'क्या इस महीने पैसे कम पड़ेंगे?', title: 'लॉग इन', email: 'ईमेल', password: 'पासवर्ड', show: 'दिखाएं', hide: 'छिपाएं', showLabel: 'पासवर्ड दिखाएं या छिपाएं', submit: 'लॉग इन करें', forgot: 'पासवर्ड भूल गए? अपने बिज़नेस मालिक से रीसेट करवाइए।', newHere: 'Forqen पर नए हैं?', create: 'अकाउंट बनाइए', invite: 'इनवाइट कोड है?', inviteLink: 'टीम से जुड़िए', error: 'ईमेल और पासवर्ड मेल नहीं खाते। एक बार जांच कर फिर कोशिश कीजिए।', track: 'normal', trackSm: 'normal' },
-      gu: { h1a: 'ફરી સ્વાગત છે.', h1b: 'તમારા આંકડા તૈયાર છે.', sub: 'સાઇન ઇન કરીને જુઓ આજે શેના પર ધ્યાન આપવાનું છે, બાકી પૈસાથી લઈને ઓછા થતા સ્ટોક સુધી.', q1: 'મારા પૈસા કોની પાસે બાકી છે?', q2: 'કયો સ્ટોક ઓછો છે?', q3: 'આ મહિને પૈસા ઓછા પડશે?', title: 'લૉગ ઇન', email: 'ઇમેઇલ', password: 'પાસવર્ડ', show: 'બતાવો', hide: 'છુપાવો', showLabel: 'પાસવર્ડ બતાવો અથવા છુપાવો', submit: 'લૉગ ઇન કરો', forgot: 'પાસવર્ડ ભૂલી ગયા? તમારા બિઝનેસ માલિકને રીસેટ કરવા કહો.', newHere: 'Forqen પર નવા છો?', create: 'એકાઉન્ટ બનાવો', invite: 'ઇન્વાઇટ કોડ છે?', inviteLink: 'ટીમમાં જોડાઓ', error: 'ઇમેઇલ અને પાસવર્ડ મેળ ખાતા નથી. એકવાર તપાસીને ફરી પ્રયત્ન કરો.', track: 'normal', trackSm: 'normal' }
+      en: { h1a: 'Welcome back.', h1b: 'Your numbers are waiting.', sub: 'Sign in to see what needs you today, from money owed to stock running low.', q1: 'Who owes me money?', q2: 'What is running low?', q3: 'Will I run short this month?', title: 'Log in', email: 'Email address', password: 'Password', show: 'Show', hide: 'Hide', showLabel: 'Show or hide password', submit: 'Log in', forgot: 'Forgot your password? Ask your business owner to reset it.', newHere: 'New to ForQen?', create: 'Create an account', invite: 'Have an invite code?', inviteLink: 'Join a team', error: 'That email and password don’t match. Check them and try again.', track: '-0.035em', trackSm: '-0.02em' },
+      hi: { h1a: 'फिर से स्वागत है।', h1b: 'आपके आंकड़े तैयार हैं।', sub: 'साइन इन करके देखिए आज किस पर ध्यान देना है, बकाया पैसे से लेकर कम होते स्टॉक तक।', q1: 'मेरे पैसे किस पर बाकी हैं?', q2: 'कौन सा स्टॉक कम है?', q3: 'क्या इस महीने पैसे कम पड़ेंगे?', title: 'लॉग इन', email: 'ईमेल', password: 'पासवर्ड', show: 'दिखाएं', hide: 'छिपाएं', showLabel: 'पासवर्ड दिखाएं या छिपाएं', submit: 'लॉग इन करें', forgot: 'पासवर्ड भूल गए? अपने बिज़नेस मालिक से रीसेट करवाइए।', newHere: 'ForQen पर नए हैं?', create: 'अकाउंट बनाइए', invite: 'इनवाइट कोड है?', inviteLink: 'टीम से जुड़िए', error: 'ईमेल और पासवर्ड मेल नहीं खाते। एक बार जांच कर फिर कोशिश कीजिए।', track: 'normal', trackSm: 'normal' },
+      gu: { h1a: 'ફરી સ્વાગત છે.', h1b: 'તમારા આંકડા તૈયાર છે.', sub: 'સાઇન ઇન કરીને જુઓ આજે શેના પર ધ્યાન આપવાનું છે, બાકી પૈસાથી લઈને ઓછા થતા સ્ટોક સુધી.', q1: 'મારા પૈસા કોની પાસે બાકી છે?', q2: 'કયો સ્ટોક ઓછો છે?', q3: 'આ મહિને પૈસા ઓછા પડશે?', title: 'લૉગ ઇન', email: 'ઇમેઇલ', password: 'પાસવર્ડ', show: 'બતાવો', hide: 'છુપાવો', showLabel: 'પાસવર્ડ બતાવો અથવા છુપાવો', submit: 'લૉગ ઇન કરો', forgot: 'પાસવર્ડ ભૂલી ગયા? તમારા બિઝનેસ માલિકને રીસેટ કરવા કહો.', newHere: 'ForQen પર નવા છો?', create: 'એકાઉન્ટ બનાવો', invite: 'ઇન્વાઇટ કોડ છે?', inviteLink: 'ટીમમાં જોડાઓ', error: 'ઇમેઇલ અને પાસવર્ડ મેળ ખાતા નથી. એકવાર તપાસીને ફરી પ્રયત્ન કરો.', track: 'normal', trackSm: 'normal' }
     };
     var cur = this.state.lang;
     var t = T[cur];
