@@ -2671,6 +2671,10 @@
 "status": "to review",
 "text": "જવાબ તમારા પોતાના રેકોર્ડમાંથી આવે છે."
 },
+"assistant.any_language": {
+"status": "to review",
+"text": "તમે અંગ્રેજી, હિન્દી કે ગુજરાતીમાં લખી શકો છો."
+},
 "assistant.ask_a_follow_up": {
 "status": "to review",
 "text": "આગળ પૂછો"
@@ -2799,6 +2803,26 @@
 "status": "to review",
 "text": "બાકીના {amount} સ્ટોકના વધારાથી સમજાતા નથી."
 },
+"assistant.chip_cash": {
+"status": "to review",
+"text": "શું રોકડ ઓછી પડશે?"
+},
+"assistant.chip_low": {
+"status": "to review",
+"text": "શું ઓછું થઈ રહ્યું છે?"
+},
+"assistant.chip_owes": {
+"status": "to review",
+"text": "મને કોણે પૈસા આપવાના છે?"
+},
+"assistant.chip_sales": {
+"status": "to review",
+"text": "આ મહિનાનું વેચાણ"
+},
+"assistant.composer_placeholder": {
+"status": "to review",
+"text": "તમારા પૈસા, વેચાણ, સ્ટોક કે ટીમ વિશે પૂછો"
+},
 "assistant.copied": {
 "status": "to review",
 "text": "કૉપિ થઈ ગયું"
@@ -2834,6 +2858,10 @@
 "assistant.got_it": {
 "status": "to review",
 "text": "સમજાઈ ગયું"
+},
+"assistant.greeting": {
+"status": "to review",
+"text": "{greeting}, {name}"
 },
 "assistant.help.calculation": {
 "status": "to review",
@@ -2991,6 +3019,10 @@
 "status": "to review",
 "text": " (નામ છુપાયેલાં)"
 },
+"assistant.new_chat": {
+"status": "to review",
+"text": "નવી વાતચીત"
+},
 "assistant.new_conversation": {
 "status": "to review",
 "text": "નવી વાતચીત"
@@ -3002,6 +3034,10 @@
 "assistant.not_helpful": {
 "status": "to review",
 "text": "કામનું નથી"
+},
+"assistant.only_explains": {
+"status": "to review",
+"text": "દરેક આંકડો તમારા રેકોર્ડમાંથી ગણાય છે. AI ફક્ત સમજાવે છે."
 },
 "assistant.opening.all_records": {
 "status": "to review",
@@ -3158,6 +3194,10 @@
 "assistant.rejected_because_these_figures_could_not": {
 "status": "to review",
 "text": "નકાર્યો કારણ કે આ આંકડા તમારા રેકોર્ડ સાથે મળ્યા નહીં: {unverified}. આ ફક્ત સમસ્યા તપાસવા બતાવ્યું છે; એના પર ભરોસો ન કરો."
+},
+"assistant.reply_placeholder": {
+"status": "to review",
+"text": "ForQen ને જવાબ આપો"
 },
 "assistant.retry": {
 "status": "to review",

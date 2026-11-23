@@ -2671,6 +2671,10 @@
 "status": "to review",
 "text": "जवाब आपके अपने रिकॉर्ड से आते हैं।"
 },
+"assistant.any_language": {
+"status": "to review",
+"text": "आप अंग्रेज़ी, हिंदी या गुजराती में लिख सकते हैं।"
+},
 "assistant.ask_a_follow_up": {
 "status": "to review",
 "text": "आगे पूछिए"
@@ -2799,6 +2803,26 @@
 "status": "to review",
 "text": "बाकी {amount} स्टॉक की बढ़त से नहीं समझ आता।"
 },
+"assistant.chip_cash": {
+"status": "to review",
+"text": "क्या नकदी कम पड़ेगी?"
+},
+"assistant.chip_low": {
+"status": "to review",
+"text": "क्या कम हो रहा है?"
+},
+"assistant.chip_owes": {
+"status": "to review",
+"text": "मुझे किसने पैसे देने हैं?"
+},
+"assistant.chip_sales": {
+"status": "to review",
+"text": "इस महीने की बिक्री"
+},
+"assistant.composer_placeholder": {
+"status": "to review",
+"text": "अपने पैसे, बिक्री, स्टॉक या टीम के बारे में पूछें"
+},
 "assistant.copied": {
 "status": "to review",
 "text": "कॉपी हो गया"
@@ -2834,6 +2858,10 @@
 "assistant.got_it": {
 "status": "to review",
 "text": "समझ गया"
+},
+"assistant.greeting": {
+"status": "to review",
+"text": "{greeting}, {name}"
 },
 "assistant.help.calculation": {
 "status": "to review",
@@ -2991,6 +3019,10 @@
 "status": "to review",
 "text": " (नाम छिपे)"
 },
+"assistant.new_chat": {
+"status": "to review",
+"text": "नई बातचीत"
+},
 "assistant.new_conversation": {
 "status": "to review",
 "text": "नई बातचीत"
@@ -3002,6 +3034,10 @@
 "assistant.not_helpful": {
 "status": "to review",
 "text": "काम का नहीं"
+},
+"assistant.only_explains": {
+"status": "to review",
+"text": "हर आँकड़ा आपके रिकॉर्ड से गिना जाता है। AI केवल समझाता है।"
 },
 "assistant.opening.all_records": {
 "status": "to review",
@@ -3158,6 +3194,10 @@
 "assistant.rejected_because_these_figures_could_not": {
 "status": "to review",
 "text": "नकारा गया क्योंकि ये आंकड़े आपके रिकॉर्ड से नहीं मिले: {unverified}। यह सिर्फ़ समस्या जांचने के लिए दिखाया है; इस पर भरोसा न करें।"
+},
+"assistant.reply_placeholder": {
+"status": "to review",
+"text": "ForQen को जवाब दें"
 },
 "assistant.retry": {
 "status": "to review",

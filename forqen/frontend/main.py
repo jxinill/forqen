@@ -84,11 +84,11 @@ def _sidebar_business(container, services: AppServices, principal: Principal) ->
             st.html(f'<div class="fq-biz-card" aria-hidden="true"><span class="tile">{escape(initials(business.name))}</span>'
                     f'<span class="txt"><b>{escape(business.name)}</b><small>{escape(sub)}</small></span>'
                     '<span class="msr chev">unfold_more</span></div>')  # fmt: skip
-            with st.popover(tr("main.switch_business", name=business.name), key="fq_biz_menu"):
+            with st.popover(tr("main.switch_business", name=md(business.name)), key="fq_biz_menu"):
                 for n, (other, _) in enumerate(options):
                     current = other.id == business.id
                     with st.container(key=f"fq-biz-{'on' if current else 'off'}-{n}"):
-                        st.button(other.name, key=f"fq_biz_pick_{n}", width="stretch", on_click=_pick_business, args=(other.id,),
+                        st.button(md(other.name), key=f"fq_biz_pick_{n}", width="stretch", on_click=_pick_business, args=(other.id,),
                                   help=tr("main.current_business") if current else None)  # fmt: skip
                 st.html('<div class="fq-biz-rule" aria-hidden="true"></div>')
                 with st.container(key="fq-biz-join"):
@@ -209,7 +209,10 @@ def _run() -> None:
         st.html(f'<div class="fq-demo-banner fq-sample-banner" role="note">{SAMPLE_BANNER}</div>')  # on every page
     if (not services.settings.demo_mode and ctx is not None and not ctx.business.setup_done
             and ctx.can(Permission.DATA_CONTROL)):  # fmt: skip
-        # A new business: its Owner sets it up first (name, type, financial year, the AI choice).
+        # A new business: its Owner sets it up first (name, type, financial year, the AI choice). Settings is not open yet,
+        # so Log out sits in the sidebar until then.
+        with identity_box:
+            _log_out_button(services)
         st.navigation([st.Page(lambda: setup.render(services, ctx), title=tr("main.set_up_your_business"), icon=":material/storefront:",
                                url_path="setup", default=True)], position="hidden").run()  # fmt: skip
         return
@@ -287,6 +290,15 @@ def _rail_button(rail: bool) -> None:
 def initials(name: str) -> str:
     words = [w for w in name.split() if w[:1].isalnum()]
     return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
+def _log_out_button(services: AppServices) -> None:
+    if st.button(tr("main.log_out"), icon=":material/logout:", key="fq_log_out", width="stretch", type="tertiary"):
+        services.accounts.sign_out(st.session_state.get(SESSION_TOKEN))
+        for key in list(st.session_state):
+            if str(key).startswith("fq_"):
+                del st.session_state[key]
+        st.rerun()
 
 
 def _sidebar_user(container, services: AppServices, principal: Principal, ctx: BusinessContext | None, *, rail: bool = False) -> None:

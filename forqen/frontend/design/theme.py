@@ -417,7 +417,6 @@ input::placeholder, textarea::placeholder { color: var(--fq-muted) !important; -
 .stButton button, .stDownloadButton button, .stFormSubmitButton button, [data-testid="stPopover"] > div > button, [data-testid="stLinkButton"] a {
   white-space: nowrap; min-width: max-content; }
 [data-testid="stLinkButton"] a p { white-space: nowrap; }
-.st-key-fq-topic-cards .stButton button, .st-key-fq-topic-cards .stButton button p { white-space: normal; min-width: 0; }
 
 /* ---------- Home for a new business (Phase 8.2) ---------- */
 .fq-start-head .r { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
@@ -646,24 +645,6 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 .stApp:has(.st-key-fq-assistant) [data-testid="stBottomBlockContainer"] { max-width: 760px; margin: 0 auto; }
 .stApp:has(.st-key-fq-assistant) [data-testid="stBottom"] > div { background: var(--fq-fade); }
 .stApp:has(.st-key-fq-assistant) [data-testid="stBottom"] [data-testid="stChatInput"] { box-shadow: var(--fq-glow-strong); border-radius: var(--fq-radius-card); }
-.fq-assistant-title span { font-size: 15px; font-weight: 700; color: var(--fq-muted); }
-.fq-headline.fq-assistant-headline { text-align: center; font-size: clamp(34px, 4vw, 48px); line-height: 1.1; margin: 48px 0 6px; }
-.fq-headline.fq-assistant-headline .two { font-size: .6em; letter-spacing: var(--fq-headline-tracking-small); display: inline-block; line-height: 1.3; }
-.st-key-fq-strong-card-question { max-width: 720px; width: 100%; margin: 0 auto; padding: 12px !important; border-radius: var(--fq-radius-hero) !important; }
-.st-key-fq-strong-card-question [data-testid="stChatInput"] { border: 0; background: transparent; box-shadow: none; }
-.st-key-fq-strong-card-question [data-testid="stChatInput"] > div, .st-key-fq-strong-card-question [data-testid="stChatInput"] textarea { background: transparent !important; }
-.st-key-fq-strong-card-question [data-testid="stChatInput"] textarea { min-height: 72px; font-size: 17px; }
-.st-key-fq-assistant-quick { max-width: 760px; margin: 0 auto; }
-.st-key-fq-assistant-quick .stButton button { min-height: 38px; border-radius: var(--fq-radius-pill); background: var(--fq-chip-bg); font-weight: 600; }
-.st-key-fq-assistant-topics { margin-top: 40px; gap: 16px; }
-.st-key-fq-topic-cards { gap: 14px; }
-.st-key-fq-topic-cards > [data-testid="stElementContainer"] { flex: 1 1 260px; }
-@media (min-width: 900px) { .st-key-fq-topic-cards > [data-testid="stElementContainer"] { max-width: calc((100% - 28px) / 3); } }
-.st-key-fq-topic-cards .stButton button { width: 100%; min-height: 96px; padding: 18px; border-radius: var(--fq-radius-card); background: var(--fq-surface);
-  box-shadow: var(--fq-glow-subtle); justify-content: flex-start; align-items: flex-start; text-align: left; }
-.st-key-fq-topic-cards .stButton button p { text-align: left !important; font-size: 13px; font-weight: 500; color: var(--fq-muted); }
-.st-key-fq-topic-cards .stButton button [data-testid="stMarkdownContainer"], .st-key-fq-topic-cards .stButton button > div { width: 100%; text-align: left; justify-content: flex-start; }
-.st-key-fq-topic-cards .stButton button p strong { display: block; font-size: 16px; font-weight: 700; color: var(--fq-ink); margin-bottom: 6px; }
 /* Phase 8.3: like a chat. The question in a light bubble, the answer as plain text, a quiet row of actions under it. */
 .st-key-fq-assistant { padding-bottom: 32px; }
 .stApp:has(.st-key-fq-assistant) .block-container { padding-bottom: 180px; }  /* the last answer never hides behind the follow up box */
@@ -703,8 +684,6 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
 [data-testid="stChatInput"]:focus-within { border-color: var(--input-border) !important; box-shadow: 0 0 0 3px var(--focus) !important; }
 [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb], [data-testid="stChatInput"] textarea {
   border: 0 !important; box-shadow: none !important; outline: none !important; }
-.st-key-fq-strong-card-question [data-testid="stChatInput"] { border: 0 !important; box-shadow: none !important; }
-.st-key-fq-strong-card-question:focus-within { box-shadow: var(--fq-glow-strong), 0 0 0 3px var(--focus) !important; }
 
 /* ================= Phones ================= */
 @media (max-width: 640px) {
@@ -1262,6 +1241,54 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-set-group { display: none;
   .fq-pub-story .tilt { transform: none; }
   .st-key-fq-pub-top { gap: 8px 14px !important; }
 }
+
+/* ================= Phase 8.4: the Assistant like Claude (Shell.dc.html) ================= */
+.st-key-fq-newchat { max-width: 720px; margin: 12vh auto 0; align-items: center; gap: 28px !important; }
+.fq-newchat-title { margin: 0; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 38px; font-weight: 700;
+  letter-spacing: -0.03em; color: var(--text); text-align: center; }
+.st-key-fq-composer-first { width: 100%; }
+.st-key-fq-composer-first [data-testid="stChatInput"] textarea { min-height: 56px; }
+.fq-newchat-note { margin: 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+.st-key-fq-assistant-chips { gap: 8px !important; justify-content: center; }
+.st-key-fq-assistant-chips .stButton button { min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border) !important; background: var(--surface);
+  color: var(--text); font-size: 14px; font-weight: 500; box-shadow: none; }
+.st-key-fq-assistant-chips .stButton button:hover { border-color: var(--input-border) !important; background: var(--input); }
+.st-key-fq-assistant-chips .stButton button [data-testid="stIconMaterial"] { font-size: 16px; color: var(--text-muted); font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; }
+/* The composer: radius 22px, ONE 1px border, a soft shadow; on focus the border darkens and a soft ring shows. */
+[data-testid="stChatInput"] { border-radius: 22px !important; border: 1px solid var(--input-border) !important; background: var(--surface) !important;
+  box-shadow: var(--fq-glow-subtle) !important; }
+[data-testid="stChatInput"]:focus-within { border-color: var(--text-muted) !important; box-shadow: 0 0 0 3px var(--focus), var(--fq-glow-subtle) !important; }
+.stApp:has(.st-key-fq-assistant) [data-testid="stBottom"] [data-testid="stChatInput"] { box-shadow: var(--fq-glow-subtle) !important; border-radius: 22px !important; }
+.stApp:has(.st-key-fq-assistant) [data-testid="stBottom"] [data-testid="stChatInput"]:focus-within { box-shadow: 0 0 0 3px var(--focus), var(--fq-glow-subtle) !important; }
+[data-testid="stChatInputSubmitButton"] { width: 34px; height: 34px; border-radius: 10px !important; background: var(--fq-accent) !important; color: var(--fq-on-accent) !important;
+  box-shadow: none !important; }
+[data-testid="stChatInputSubmitButton"]:disabled { background: var(--border) !important; color: var(--text-muted) !important; }
+[data-testid="stChatInputSubmitButton"]:disabled svg { color: var(--text-muted) !important; fill: var(--text-muted) !important; }
+[data-testid="stChatInputFileUploadButton"] button, [data-testid="stChatInput"] [data-testid="stChatInputFileUploadButton"] { border-radius: 10px; color: var(--text-muted); }
+/* The conversation: a bar with the first question and New chat; the answer beside the small mark. */
+.st-key-fq-chat-top { position: sticky; top: 0; z-index: 5; padding: 12px 0; margin-bottom: 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.fq-chat-title { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.st-key-fq-chat-top .stButton button { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--input-border) !important; background: transparent; font-weight: 600; }
+[class*="st-key-fq-answer-line-"] { gap: 14px !important; flex-wrap: nowrap !important; align-items: flex-start; }
+.fq-answer-mark { display: inline-flex; margin-top: 2px; }
+[class*="st-key-fq-answer-line-"] > [data-testid="stLayoutWrapper"], [class*="st-key-fq-answer-line-"] > [class*="st-key-fq-answer-"] { flex: 1 1 auto; min-width: 0; }
+.fq-user-bubble { max-width: 75%; border-radius: 18px; font-size: 16px; font-weight: 400; }
+.st-key-fq-scroll-newest { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* The note under the pinned composer (its words come from the page, see .fq-composer-note). */
+.st-key-fq-chat-thread { max-width: 760px; width: 100%; margin: 0 auto; gap: 28px !important; padding-top: 16px; }
+@media (min-width: 768px) {
+  .stApp:has(.st-key-fq-assistant) [data-testid="stBottomBlockContainer"] { max-width: 824px; padding-left: 32px !important; padding-right: 32px !important; }
+}
+@media (max-width: 767px) {
+  .st-key-fq-newchat { margin-top: 4vh; gap: 20px !important; }
+  .fq-newchat-title { font-size: 28px; gap: 10px; flex-wrap: wrap; }
+  .fq-newchat-title .fq-logo-mark { width: 28px !important; height: 28px !important; }
+  .st-key-fq-chat-thread { gap: 20px !important; }
+}
+[data-testid="stChatInput"] > div { background: transparent !important; border-radius: 21px !important; }
+.fq-composer-note { display: none; }
+.stApp:has(.fq-composer-note) [data-testid="stBottomBlockContainer"]::after { content: var(--fq-composer-note-text, ""); display: block; margin-top: 8px;
+  text-align: center; font-size: 12px; color: var(--text-muted); }
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser

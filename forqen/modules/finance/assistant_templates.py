@@ -490,6 +490,7 @@ INTENTS = (
         r"(?:will|am) (?:i|we)(?: going to)? (?:run|be) (?:short of|out of|low on) (?:cash|money)",
         r"(?:will|do) (?:i|we) have enough (?:cash|money)",
         r"(?:is|are) (?:there|we) (?:any )?(?:cash shortfall|shortfall)s? coming",
+        r"will (?:my |the )?(?:cash|money) run (?:short|out|low)",  # the Assistant's suggestion (Phase 8.4)
     ), (FORECAST,), run_short, period=PeriodUse.NONE),
     Intent("finance.lowest_balance", (
         rf"what(?:'s| is| will be) {MY}lowest (?:bank )?balance(?: next month| in the next 30 days| this coming month)?",

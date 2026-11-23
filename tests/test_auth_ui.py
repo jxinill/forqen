@@ -15,6 +15,7 @@ from forqen.models.identity import Role
 from forqen.services.accounts import AccountService
 from forqen.services.auth import AccessControl
 from forqen.services.security.passwords import ScryptParams
+from tests.sidebar import log_out, person, switcher_names
 
 APP = str(PROJECT_ROOT / "app.py")
 CHEAP = ScryptParams(n=2**10, r=8, p=1)
@@ -92,17 +93,16 @@ def test_signed_in_the_sidebar_shows_the_user_their_role_and_only_their_business
     _, _, ravi, _ = real_mode
     at = run(ravi.token)
     page = text(at)
-    assert "Ravi Kumar" in page and "Owner in this business" in page
-    business = next(s for s in at.selectbox if s.label == "Business")
-    assert list(business.options) == ["Ravi Hardware"]  # not Priya's, not the demo ones
-    assert "View as demo user" not in page and any(b.label == "Log out" for b in at.button)
+    assert person(at) == ("Ravi Kumar", "Owner")
+    assert switcher_names(at) == ["Ravi Hardware"]  # not Priya's, not the demo ones
+    assert "View as demo user" not in page
 
 
 def test_log_out_ends_the_session_on_the_server(real_mode):
     accounts, _, ravi, _ = real_mode
     at = run(ravi.token)
-    next(b for b in at.button if b.label == "Log out").click().run()
-    assert "Your business," in text(at)
+    log_out(at)
+    assert "Welcome back." in text(at)  # Settings → Account → Log out opens Log in
     assert accounts.principal_for(ravi.token) is None
 
 

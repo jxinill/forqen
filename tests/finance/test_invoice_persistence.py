@@ -18,6 +18,7 @@ from forqen.errors import PermissionDeniedError
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 from forqen.modules.finance.models import InvoiceDraft, InvoiceStatus, PaymentDraft
 from forqen.modules.finance.service import FinanceService
+from tests.sidebar import pick_business
 
 TODAY = date(2026, 10, 9)
 
@@ -156,9 +157,11 @@ def test_full_app_restart_keeps_business_and_shows_invoices(settings, monkeypatc
     first.run()
     services, asha = restart(settings)
     alphabetical_first = services.access.accessible_businesses(asha)[0][0].id
-    assert first.selectbox(key="fq_business_id").value == alphabetical_first  # nothing remembered yet
+    assert first.session_state["fq_business_id"] == alphabetical_first  # nothing remembered yet
     assert alphabetical_first != "biz_demo_traders"  # so the switch below is a real change
-    first.selectbox(key="fq_business_id").set_value("biz_demo_traders").run()
+    traders = services.access.open_business(asha, "biz_demo_traders").business.name
+    pick_business(first, traders)  # the sidebar's business switcher menu
+    assert first.session_state["fq_business_id"] == "biz_demo_traders"
 
     services, asha = restart(settings)
     services.finance.create_invoice(
@@ -169,5 +172,5 @@ def test_full_app_restart_keeps_business_and_shows_invoices(settings, monkeypatc
     second = AppTest.from_file(app, default_timeout=30)
     second.run()
     assert not second.exception
-    assert second.selectbox(key="fq_business_id").value == "biz_demo_traders"
+    assert second.session_state["fq_business_id"] == "biz_demo_traders"
     st.cache_resource.clear()

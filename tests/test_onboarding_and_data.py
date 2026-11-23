@@ -36,6 +36,7 @@ from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.models.identity import Role
 from forqen.onboarding import show_checklist, steps
 from forqen.samples import SAMPLES, create_sample
+from tests.sidebar import switcher_names
 
 APP = str(PROJECT_ROOT / "app.py")
 PASSWORD = "harbour-lantern-42"
@@ -357,7 +358,7 @@ def test_explore_a_sample_business_creates_a_separate_marked_business():
     for url_path in ("", "finance", "sales", "settings"):
         page = text(open_page(at, url_path))
         assert "SAMPLE BUSINESS" in page and "synthetic" in page, url_path  # marked on every page
-    assert any(o.startswith("Sample: ") for s in at.selectbox for o in s.options)  # and in the switcher
+    assert SAMPLES["traders"][0] in switcher_names(at)  # and in the switcher
 
 
 def test_the_real_business_offers_a_sample_not_demo_data():
@@ -813,14 +814,16 @@ def test_the_assistant_page_suggests_answers_and_starts_over():
     import_examples(ctx_for(owner.token))
     at = open_page(run(token=owner.token), "assistant")
     page = text(at)
-    assert "How can I help, Ravi?" in page and not bubbles(at)  # the empty state (Assistant.dc.html)
-    assert "New conversation" not in [b.label for b in at.button]  # nothing to clear yet
+    assert "Ravi" in page and "Good " in page and not bubbles(at)  # the new chat screen (Shell.dc.html)
+    assert [b.label for b in at.button if str(b.key or "").startswith("fq_assistant_chip_")] == [
+        "Who owes me money?", "What is running low?", "Will cash run short?", "Sales this month"]
+    assert "New chat" not in [b.label for b in at.button]  # nothing to clear yet
     at.chat_input[0].set_value("How much cash do I have?").run()
     assert not at.exception and bubbles(at) == 1
     assert "Verified answer" in text(at) and "Show the numbers" in [b.label for b in at.button]  # said in the (i); the quiet row (8.3)
-    next(b for b in at.button if b.label == "New conversation").click()
+    next(b for b in at.button if b.label == "New chat").click()
     run(at)
-    assert not bubbles(at) and "How can I help, Ravi?" in text(at)
+    assert not bubbles(at) and "Good " in text(at)
 
 
 def test_a_question_asked_on_home_is_answered_on_the_assistant_page():
