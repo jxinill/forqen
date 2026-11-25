@@ -94,15 +94,21 @@ Always paired with a word or an icon ("Urgent", "Important"), never colour alone
 8. Fluted glass stripes only on the Assistant hero card, the welcome page and the log in page.
 
 ## Type
-- Inter for English, Noto Sans Devanagari for Hindi, Noto Sans Gujarati for Gujarati.
+- The interface is in English (Inter). Assistant answers and documents in Hindi or Gujarati use Noto Sans Devanagari
+  and Noto Sans Gujarati (already in the font stack).
 - Tabular numbers wherever figures appear.
 - Headline style (inspired by Mobbin): Inter Display, extra bold, letter spacing about
   -0.035em, two tone (first line in text colour, the follow up in secondary colour).
   Use it on: welcome, sign in, sign up and setup pages; the Home greeting; the Assistant
   empty screen; main page titles (smaller); empty states; error pages; big ₹ figures.
   Never on tables, lists, form labels, buttons, alerts, chart labels, notes or answers.
-- In Hindi and Gujarati keep the large size but normal letter spacing.
 - At most one big headline per screen.
+
+## Layout (Phase 8.4, docs/design/mockups/Shell.dc.html)
+- Sidebar 264px, a little darker than the page, a thin right border; groups Today and Business; 36px rows.
+- Every page: title and a one line subtitle, actions on the right of the title, tabs, then content cards. No text under
+  the last card: an explanation goes in the (i) beside the title.
+- Tables: sentence case headers, no column that is all zero, "Not set" in the muted colour for an empty cell.
 
 ## Shape and spacing
 - Corners: Assistant hero 22px, cards 20px, inputs and buttons 14px, pills fully round.

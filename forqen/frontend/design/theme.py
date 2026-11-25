@@ -1392,6 +1392,20 @@ dl.fq-summary dd { color: var(--text); font-weight: 600; margin: 0; }
   .st-key-fq-set-profile { max-width: 520px; }
   .st-key-fq-set-links { max-width: 520px; }
 }
+
+/* ================= Phase 8.4: 1024px (a laptop or tablet with the sidebar open) ================= */
+@media (max-width: 1180px) {
+  /* Team: the today and salary cards go under the people instead of squeezing beside them. */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-fq-team-cards) { flex-wrap: wrap !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-fq-team-cards) > [data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; }
+  /* To do: the filter and "Assigned to" on their own lines; each row's buttons only as wide as they need. */
+  [data-testid="stHorizontalBlock"]:has(.st-key-adm_task_filter), [data-testid="stHorizontalBlock"]:has(.st-key-adm_rem_filter) { flex-wrap: wrap !important; }
+  [data-testid="stHorizontalBlock"]:has(.st-key-adm_task_filter) > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has(.st-key-adm_rem_filter) > [data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; }
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-adm_done_"]), [data-testid="stHorizontalBlock"]:has([class*="st-key-adm_rdone_"]) { flex-wrap: wrap !important; gap: 8px !important; }
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-adm_done_"]) > [data-testid="stColumn"],
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-adm_rdone_"]) > [data-testid="stColumn"] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+}
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
