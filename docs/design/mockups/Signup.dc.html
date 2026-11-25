@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen sign up and business setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer;font-family:inherit}
+a{color:#14213D;text-decoration:none}
+input:focus,select:focus{outline:3px solid rgba(255,176,112,0.6);outline-offset:1px}
+.opt:hover{border-color:#B9AC94}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1000px; box-sizing: border-box; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #14213D; background: #F4EDE0">
+
+<section style="position: relative; overflow: hidden; flex: 0 1 460px; min-height: 420px; box-sizing: border-box; background: #0A1226; color: #F4EDE0; padding: 48px 48px; display: flex; flex-direction: column; gap: 40px; background-image: radial-gradient(520px 360px at 0% 110%, rgba(255,107,91,0.55), transparent 70%), radial-gradient(480px 320px at 100% -10%, rgba(43,74,143,0.85), transparent 70%)">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: #FFB070; box-shadow: 0 0 22px rgba(255,140,90,0.55)"></span><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<li style="display: flex; gap: 14px; align-items: flex-start; padding: 10px 0">
+<span style="flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid {{s.ring}}; background: {{s.fill}}; color: {{s.numColor}}; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{s.mark}}</span>
+<span><span style="display: block; font-size: 16px; font-weight: 700; color: {{s.color}}">{{s.label}}</span><span style="display: block; margin-top: 2px; font-size: 14px; color: #AEB6CB">{{s.sub}}</span></span>
+</li>
+</sc-for>
+</ol>
+<p style="margin: auto 0 0; font-size: 14px; line-height: 1.6; color: #C9D2E6">Your records stay yours. You can export or delete everything at any time from Settings.</p>
+</section>
+
+<main style="flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 40px clamp(20px, 5vw, 80px); display: flex; flex-direction: column">
+<div style="display: flex; justify-content: flex-end; font-size: 15px; color: #56607A; gap: 6px">Already have an account? <a href="#" style="font-weight: 700">Log in</a></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 0">
+<div style="width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{is.account}}" hint-placeholder-val="{{true}}">
+<form onSubmit="{{next}}" style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Create your account</h1><p style="margin: 8px 0 0; font-size: 16px; color: #56607A">Takes about two minutes.</p></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name<input autocomplete="name" placeholder="For example: Jainil" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Work email<input type="email" autocomplete="email" placeholder="you@business.in" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Password<input type="password" autocomplete="new-password" placeholder="At least 10 characters" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #3A4460"><input type="checkbox" style="width: 20px; height: 20px; margin: 1px 0 0; accent-color: #14213D">I agree to the <a href="#" style="font-weight: 700; text-decoration: underline">Terms of use</a> and <a href="#" style="font-weight: 700; text-decoration: underline">Privacy policy</a>.</label>
+<button type="submit" style="min-height: 52px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-size: 16px; font-weight: 800">Continue</button>
+<div style="display: flex; align-items: center; gap: 12px; color: #7A8299; font-size: 13px"><span style="flex: 1; height: 1px; background: #E6DAC6"></span>Got an invite code from your employer?<span style="flex: 1; height: 1px; background: #E6DAC6"></span></div>
+<button type="button" onClick="{{goJoin}}" style="min-height: 48px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFBF4; color: #14213D; font-size: 15px; font-weight: 700">Join a team instead</button>
+</form>
+</sc-if>
+
+<sc-if value="{{is.business}}" hint-placeholder-val="{{false}}">
+<form onSubmit="{{next}}" style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Tell us about your business</h1><p style="margin: 8px 0 0; font-size: 16px; color: #56607A">This sets up rupee formats, GST and the suggestions you see first.</p></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Business name<input placeholder="As it appears on your invoices" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<div style="font-size: 14px; font-weight: 600">What kind of business is it?</div>
+<div role="radiogroup" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+<button type="button" class="opt" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 14px; border-radius: 14px; border: 2px solid {{t.border}}; background: {{t.bg}}; color: #14213D; font-size: 15px; font-weight: 600; text-align: left"><span aria-hidden="true" style="font-size: 20px">{{t.emoji}}</span>{{t.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">City<input placeholder="Vadodara" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">State<select style="min-height: 52px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 12px; font-family: inherit; font-size: 16px"><option>Gujarat</option><option>Maharashtra</option><option>Rajasthan</option><option>Karnataka</option><option>Delhi</option></select></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">GSTIN <span style="font-weight: 400; color: #7A8299">Optional, you can add it later</span><input placeholder="24ABCDE1234F1Z5" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px; text-transform: uppercase"></label>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{back}}" style="min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid #D8CCB6; background: transparent; color: #14213D; font-size: 15px; font-weight: 700">Back</button><button type="submit" style="flex: 1; min-height: 52px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-size: 16px; font-weight: 800">Continue</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{is.records}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Where are your records today?</h1><p style="margin: 8px 0 0; font-size: 16px; color: #56607A">Pick one to start. You can add more later from Add data.</p></div>
+<sc-for list="{{sources}}" as="r" hint-placeholder-count="4">
+<button class="opt" onClick="{{r.pick}}" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; border: 2px solid {{r.border}}; background: {{r.bg}}; color: #14213D; text-align: left">
+<span style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: {{r.tile}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1"><span style="display: block; font-size: 16px; font-weight: 700">{{r.title}}</span><span style="display: block; margin-top: 2px; font-size: 14px; color: #56607A">{{r.desc}}</span></span>
+</button>
+</sc-for>
+<div style="display: flex; gap: 10px"><button onClick="{{back}}" style="min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid #D8CCB6; background: transparent; color: #14213D; font-size: 15px; font-weight: 700">Back</button><button onClick="{{next}}" style="flex: 1; min-height: 52px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-size: 16px; font-weight: 800">Continue</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{is.team}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Bring your team in</h1><p style="margin: 8px 0 0; font-size: 16px; color: #56607A">Optional. Share a code on WhatsApp. Each person picks their own password.</p></div>
+<div style="border-radius: 18px; background: #FFFBF4; border: 1px solid #E6DAC6; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Their role<select style="min-height: 48px; border-radius: 12px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 12px; font-family: inherit; font-size: 15px"><option>Admin: day to day work, no pay details</option><option>Accountant: money, payments and payroll</option><option>Viewer: can look, cannot change</option></select></label>
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #F4EDE0; border: 1px dashed #B9AC94"><span style="flex: 1; font-size: 22px; font-weight: 800; letter-spacing: 0.18em; font-family: ui-monospace, monospace">FQ7K2M</span><button style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #14213D; color: #F4EDE0; font-size: 14px; font-weight: 700">Copy</button></div>
+<p style="margin: 0; font-size: 13px; color: #56607A">Works once and expires in 7 days.</p>
+</div>
+<div style="display: flex; gap: 10px"><button onClick="{{back}}" style="min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid #D8CCB6; background: transparent; color: #14213D; font-size: 15px; font-weight: 700">Back</button><button onClick="{{next}}" style="flex: 1; min-height: 52px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-size: 16px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Finish and open ForQen</button></div>
+<button onClick="{{next}}" style="align-self: center; border: 0; background: transparent; color: #56607A; font-size: 15px; font-weight: 600; text-decoration: underline">Skip for now</button>
+</div>
+</sc-if>
+
+<sc-if value="{{is.join}}" hint-placeholder-val="{{false}}">
+<form onSubmit="{{joined}}" style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Join your team</h1><p style="margin: 8px 0 0; font-size: 16px; color: #56607A">Enter the 6 letter code your business owner sent you.</p></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Invite code<input maxlength="6" placeholder="FQ7K2M" style="min-height: 60px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: ui-monospace, monospace; font-size: 24px; letter-spacing: 0.3em; text-transform: uppercase"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name<input style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Email<input type="email" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Password<input type="password" placeholder="At least 10 characters" style="min-height: 50px; border-radius: 14px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 0 16px; font-family: inherit; font-size: 16px"></label>
+<button type="submit" style="min-height: 52px; border-radius: 14px; border: 0; background: #14213D; color: #F4EDE0; font-size: 16px; font-weight: 800">Join team</button>
+<button type="button" onClick="{{back}}" style="align-self: center; border: 0; background: transparent; color: #56607A; font-size: 15px; font-weight: 600; text-decoration: underline">I'm setting up my own business</button>
+</form>
+</sc-if>
+
+<sc-if value="{{is.done}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="width: 56px; height: 56px; border-radius: 16px; background: #E3F1E8; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E7A46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">You're all set</h1><p style="margin: 8px 0 0; font-size: 16px; line-height: 1.6; color: #56607A">Next, add your first file. ForQen reads Excel, CSV and Tally exports, checks every row and shows you what it found before saving anything.</p></div>
+<button onClick="{{restart}}" style="min-height: 52px; border-radius: 14px; border: 0; background: #FFB070; color: #14213D; font-size: 16px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.40)">Add my first file</button>
+<button onClick="{{restart}}" style="min-height: 48px; border-radius: 14px; border: 1px solid #D8CCB6; background: transparent; color: #14213D; font-size: 15px; font-weight: 700">Look around the sample business first</button>
+</div>
+</sc-if>
+
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, type: 'trader', source: 'excel', join: false }; }
+  renderVals() {
+    var self = this, S = this.state;
+    var order = ['account', 'business', 'records', 'team', 'done'];
+    var cur = S.join ? 'join' : order[S.step];
+    var stepDefs = [['Your account', 'Name, email and password'], ['Your business', 'Name, type and city'], ['Your records', 'Where to start'], ['Your team', 'Optional'], ['Start', 'Open ForQen']];
+    var steps = stepDefs.map(function (d, i) {
+      var done = !S.join && i < S.step, on = !S.join && i === S.step;
+      return { label: d[0], sub: d[1], mark: done ? '✓' : String(i + 1), ring: done || on ? '#FFB070' : 'rgba(244,237,224,0.3)', fill: done ? '#FFB070' : 'transparent', numColor: done ? '#14213D' : (on ? '#FFB070' : '#AEB6CB'), color: on || done ? '#F4EDE0' : '#AEB6CB' };
+    });
+    var go = function (n) { return function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ step: n, join: false }); }; };
+    var types = [['trader', '📦', 'Trader or wholesaler'], ['shop', '🏪', 'Shop or retail'], ['food', '🍽️', 'Restaurant or food'], ['maker', '🏭', 'Manufacturer'], ['service', '🛠️', 'Services'], ['other', '✳️', 'Something else']];
+    var src = [['excel', 'Excel or CSV files', 'Sales, purchases, stock lists or bank statements', '#E3F1E8', 'M4 4h16v16H4zM4 9h16M4 14h16M10 4v16'], ['tally', 'Tally', 'Export day book or ledgers from Tally and upload them', '#E6ECF8', 'M4 19V5M4 19h16M8 15l3-4 3 2 5-7'], ['book', 'A notebook or bills on paper', 'Type in your customers, suppliers and stock in a few minutes', '#FBEFD9', 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11'], ['fresh', 'Starting fresh', 'Create your first invoice and add records as you go', '#FFE3CC', 'M12 5v14M5 12h14']];
+    return {
+      steps: steps,
+      is: { account: cur === 'account', business: cur === 'business', records: cur === 'records', team: cur === 'team', done: cur === 'done', join: cur === 'join' },
+      next: go(Math.min(S.step + 1, 4)), back: S.join ? go(0) : go(Math.max(S.step - 1, 0)),
+      goJoin: function () { self.setState({ join: true }); },
+      joined: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ join: false, step: 4 }); },
+      restart: go(0),
+      types: types.map(function (t) { var on = S.type === t[0]; return { emoji: t[1], label: t[2], on: on ? 'true' : 'false', border: on ? '#14213D' : '#E6DAC6', bg: on ? '#FFFFFF' : '#FFFBF4', pick: function () { self.setState({ type: t[0] }); } }; }),
+      sources: src.map(function (r) { var on = S.source === r[0]; return { title: r[1], desc: r[2], tile: r[3], icon: r[4], border: on ? '#14213D' : '#E6DAC6', bg: on ? '#FFFFFF' : '#FFFBF4', pick: function () { self.setState({ source: r[0] }); } }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ForQen To do</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap">
+<style>
+body{margin:0}
+button{cursor:pointer;font-family:inherit}
+a{color:inherit;text-decoration:none}
+.row:hover{background:#FFFFFF}
+.nav:hover{background:#EADFCB}
+input:focus,textarea:focus,select:focus{outline:3px solid rgba(255,176,112,0.45);outline-offset:0}
+</style>
+</helmet>
+<div style="width: 100%; height: 1000px; box-sizing: border-box; display: flex; background: #F4EDE0; color: #14213D; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<aside aria-label="Main" style="flex: none; width: 264px; box-sizing: border-box; background: #EFE6D6; border-right: 1px solid #E6DAC6; display: flex; flex-direction: column; padding: 14px 12px 12px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px"><span style="width: 28px; height: 28px; border-radius: 8px; background: #14213D; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: #FFB070"></span></span><span style="flex: 1; font-size: 17px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #E0D4BF; border-radius: 12px; background: #F7F0E4"><span style="width: 32px; height: 32px; border-radius: 8px; background: #F6D9C2; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800">SC</span><span style="flex: 1"><span style="display: block; font-size: 14px; font-weight: 600">Sahayak Charge</span><span style="display: block; font-size: 12px; color: #56607A">Vadodara, Gujarat · Owner</span></span></div>
+<nav style="margin-top: 12px; display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="9">
+<sc-if value="{{n.isLabel}}" hint-placeholder-val="{{false}}"><div style="padding: 12px 10px 4px; font-size: 12px; font-weight: 600; color: #7A8299">{{n.label}}</div></sc-if>
+<sc-if value="{{n.isItem}}" hint-placeholder-val="{{true}}"><a class="nav" href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px; background: {{n.bg}}; font-size: 14.5px; font-weight: {{n.weight}}; color: #14213D">{{n.label}}<span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #C42B1C">{{n.badge}}</span></a></sc-if>
+</sc-for>
+</nav>
+</aside>
+
+<main style="flex: 1; min-width: 0; overflow-y: auto">
+<div style="max-width: 1040px; margin: 0 auto; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div><h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">To do</h1><p style="margin: 6px 0 0; font-size: 15px; color: #56607A">Tasks for you and your team. ForQen adds follow ups for late payments and low stock.</p></div>
+<button onClick="{{focusAdd}}" style="min-height: 42px; padding: 0 18px; border-radius: 12px; border: 0; background: #FFB070; color: #14213D; font-size: 15px; font-weight: 800; box-shadow: 0 8px 24px rgba(255,140,90,0.35)">Add task</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div role="tablist" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #EADFCB">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: {{t.bg}}; color: #14213D; font-size: 14px; font-weight: {{t.weight}}; box-shadow: {{t.shadow}}">{{t.label}} <span style="color: #56607A; font-weight: 500">{{t.count}}</span></button></sc-for>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #56607A">Show
+<select style="min-height: 36px; border-radius: 10px; border: 1px solid #D8CCB6; background: #FFFBF4; padding: 0 10px; font-family: inherit; font-size: 14px; color: #14213D"><option>Everyone</option><option>Jainil</option><option>Ravi</option><option>Meena</option></select></label>
+</div>
+
+<form onSubmit="{{add}}" style="display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 16px; border: 1px solid #D8CCB6; background: #FFFBF4">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A8299" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+<input id="newtask" aria-label="New task" value="{{draft}}" onInput="{{onDraft}}" placeholder="Add a task, for example: Call Mehta Traders about payment" style="flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: #14213D; outline: none">
+<select aria-label="Due" style="min-height: 36px; border-radius: 10px; border: 1px solid #E6DAC6; background: #FFFFFF; padding: 0 8px; font-family: inherit; font-size: 13px; color: #14213D"><option>Today</option><option>Tomorrow</option><option>This week</option><option>No date</option></select>
+<button type="submit" style="min-height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #14213D; color: #F4EDE0; font-size: 14px; font-weight: 700">Add</button>
+</form>
+
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section>
+<h2 style="margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: {{g.color}}">{{g.label}}<span style="font-size: 12px; padding: 2px 8px; border-radius: 999px; background: {{g.countBg}}; color: {{g.color}}">{{g.count}}</span></h2>
+<div style="border-radius: 18px; background: #FFFBF4; border: 1px solid #E6DAC6; overflow: hidden">
+<sc-for list="{{g.tasks}}" as="k" hint-placeholder-count="3">
+<div class="row" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid {{k.line}}; background: {{k.bg}}">
+<button role="checkbox" aria-checked="{{k.done}}" aria-label="Mark done" onClick="{{k.toggle}}" style="flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid {{k.ring}}; background: {{k.fill}}; color: #FFFFFF; font-size: 12px; font-weight: 800; padding: 0; display: flex; align-items: center; justify-content: center">{{k.tick}}</button>
+<button onClick="{{k.open}}" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: left; color: #14213D">
+<span style="display: block; font-size: 15px; font-weight: 500; text-decoration: {{k.strike}}; color: {{k.titleColor}}">{{k.title}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+<sc-if value="{{k.hasLink}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #E6ECF8; color: #2B4A8F; font-weight: 600">{{k.link}}</span></sc-if>
+<sc-if value="{{k.auto}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #F4EDE0; color: #56607A">Added by ForQen</span></sc-if>
+</span>
+</button>
+<span style="flex: none; font-size: 13px; font-weight: 600; color: {{k.dueColor}}">{{k.due}}</span>
+<span title="{{k.who}}" style="flex: none; width: 28px; height: 28px; border-radius: 50%; background: {{k.avatar}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">{{k.initial}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+<aside aria-label="Task details" style="flex: none; width: 320px; border-radius: 20px; background: #FFFBF4; border: 1px solid #E6DAC6; box-shadow: 0 0 40px rgba(255,107,91,0.12); padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px"><h2 style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 800">{{sel.title}}</h2><button onClick="{{close}}" aria-label="Close" style="flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #56607A; font-size: 18px">×</button></div>
+<div style="display: grid; grid-template-columns: 96px 1fr; gap: 10px 8px; font-size: 14px; align-items: center">
+<span style="color: #56607A">Assigned to</span><span style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; border-radius: 50%; background: {{sel.avatar}}; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{sel.initial}}</span>{{sel.who}}</span>
+<span style="color: #56607A">Due</span><span style="color: {{sel.dueColor}}; font-weight: 600">{{sel.dueLong}}</span>
+<span style="color: #56607A">Linked to</span><span>{{sel.linkLong}}</span>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #56607A">Notes<textarea rows="4" placeholder="Add a note for your team" style="border-radius: 12px; border: 1px solid #D8CCB6; background: #FFFFFF; padding: 10px 12px; font-family: inherit; font-size: 14px; color: #14213D; resize: vertical"></textarea></label>
+<p style="margin: 0; font-size: 12px; color: #7A8299">Task text and notes are never sent to the AI.</p>
+<div style="display: flex; gap: 8px"><button onClick="{{selToggle}}" style="flex: 1; min-height: 42px; border-radius: 12px; border: 0; background: #14213D; color: #F4EDE0; font-size: 14px; font-weight: 700">{{selDoneLabel}}</button><button style="min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid #E8B4AE; background: transparent; color: #C42B1C; font-size: 14px; font-weight: 700">Delete</button></div>
+</aside>
+</sc-if>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'open', sel: 2, draft: '', tasks: [
+      { id: 1, title: 'Call Patil Construction about 5 late invoices', group: 'overdue', due: '2 Nov', dueLong: 'Monday, 2 November', who: 'Jainil', initial: 'J', avatar: '#F6D9C2', link: '₹4,37,572 overdue', auto: true, done: false },
+      { id: 2, title: 'Reorder copper wire from Shree Metals', group: 'overdue', due: '20 Nov', dueLong: 'Friday, 20 November', who: 'Ravi', initial: 'R', avatar: '#DCE4F5', link: 'Copper wire · 6 left', auto: true, done: false },
+      { id: 3, title: 'Send quotation to Desai & Sons', group: 'today', due: 'Today', dueLong: 'Today', who: 'Meena', initial: 'M', avatar: '#E3F1E8', link: '', auto: false, done: false },
+      { id: 4, title: 'Mark attendance for Saturday', group: 'today', due: 'Today', dueLong: 'Today', who: 'Jainil', initial: 'J', avatar: '#F6D9C2', link: '', auto: true, done: false },
+      { id: 5, title: 'Pay rent to Shah Estates', group: 'week', due: 'Thu', dueLong: 'Thursday, 26 November', who: 'Jainil', initial: 'J', avatar: '#F6D9C2', link: 'Bill · ₹45,000', auto: false, done: false },
+      { id: 6, title: 'Check GST invoice numbers with CA', group: 'week', due: 'Fri', dueLong: 'Friday, 27 November', who: 'Meena', initial: 'M', avatar: '#E3F1E8', link: '', auto: false, done: false },
+      { id: 7, title: 'Upload October bank statement', group: 'done', due: 'Done', dueLong: 'Done on 18 November', who: 'Ravi', initial: 'R', avatar: '#DCE4F5', link: '', auto: false, done: true }
+    ] };
+  }
+  renderVals() {
+    var self = this;
+    var S = this.state;
+    var upd = function (id, f) { self.setState({ tasks: S.tasks.map(function (t) { return t.id === id ? Object.assign({}, t, f(t)) : t; }) }); };
+    var open = S.tasks.filter(function (t) { return !t.done; }), done = S.tasks.filter(function (t) { return t.done; });
+    var defs = S.tab === 'done' ? [['done', 'Done', '#1E7A46', '#E3F1E8']] : [['overdue', 'Overdue', '#C42B1C', '#FBE9E6'], ['today', 'Today', '#14213D', '#EADFCB'], ['week', 'This week', '#14213D', '#EADFCB']];
+    var pool = S.tab === 'done' ? done : S.tab === 'mine' ? open.filter(function (t) { return t.who === 'Jainil'; }) : open;
+    var groups = defs.map(function (d) {
+      var list = S.tab === 'done' ? pool : pool.filter(function (t) { return t.group === d[0]; });
+      return { label: d[1], color: d[2], countBg: d[3], count: list.length, tasks: list.map(function (t, i) {
+        return { title: t.title, due: t.due, who: t.who, initial: t.initial, avatar: t.avatar, link: t.link, hasLink: !!t.link, auto: t.auto, done: t.done ? 'true' : 'false',
+          line: i === 0 ? 'transparent' : '#EFE5D3', bg: t.id === S.sel ? '#FFFFFF' : 'transparent',
+          ring: t.done ? '#1E7A46' : '#B9AC94', fill: t.done ? '#1E7A46' : 'transparent', tick: t.done ? '✓' : '',
+          strike: t.done ? 'line-through' : 'none', titleColor: t.done ? '#7A8299' : '#14213D',
+          dueColor: t.group === 'overdue' && !t.done ? '#C42B1C' : '#56607A',
+          toggle: function () { upd(t.id, function (x) { return { done: !x.done }; }); },
+          open: function () { self.setState({ sel: t.id }); } };
+      }) };
+    }).filter(function (g) { return g.count > 0; });
+    var s = S.tasks.filter(function (t) { return t.id === S.sel; })[0];
+    var tab = function (k, label, count) { var on = S.tab === k; return { label: label, count: count, on: on, bg: on ? '#FFFBF4' : 'transparent', weight: on ? 700 : 500, shadow: on ? '0 1px 3px rgba(20,33,61,0.12)' : 'none', pick: function () { self.setState({ tab: k }); } }; };
+    var navItems = [['l', 'Today'], ['Home'], ['Assistant'], ['To do', '4'], ['l', 'Business'], ['Money'], ['Payments'], ['Sales'], ['Products and stock'], ['Team'], ['Add data']];
+    return {
+      nav: navItems.map(function (n) { var lab = n[0] === 'l'; var name = lab ? n[1] : n[0]; var on = name === 'To do'; return { isLabel: lab, isItem: !lab, label: name, badge: lab ? '' : (n[1] || ''), current: on ? 'page' : 'false', bg: on ? '#E3D6BF' : 'transparent', weight: on ? 600 : 500 }; }),
+      tabs: [tab('open', 'Open', open.length), tab('mine', 'Mine', open.filter(function (t) { return t.who === 'Jainil'; }).length), tab('done', 'Done', done.length)],
+      groups: groups,
+      draft: S.draft,
+      onDraft: function (e) { self.setState({ draft: e.target.value }); },
+      add: function (e) { if (e && e.preventDefault) e.preventDefault(); if (!S.draft.trim()) return; var id = Date.now(); self.setState({ draft: '', sel: id, tasks: [{ id: id, title: S.draft.trim(), group: 'today', due: 'Today', dueLong: 'Today', who: 'Jainil', initial: 'J', avatar: '#F6D9C2', link: '', auto: false, done: false }].concat(S.tasks) }); },
+      focusAdd: function () { try { document.getElementById('newtask').focus(); } catch (e) {} },
+      hasSel: !!s,
+      sel: s ? { title: s.title, who: s.who, initial: s.initial, avatar: s.avatar, dueLong: s.dueLong, dueColor: s.group === 'overdue' && !s.done ? '#C42B1C' : '#14213D', linkLong: s.link || 'Nothing' } : { title: '', who: '', initial: '', avatar: '', dueLong: '', dueColor: '', linkLong: '' },
+      selDoneLabel: s && s.done ? 'Mark as not done' : 'Mark as done',
+      selToggle: function () { if (s) upd(s.id, function (x) { return { done: !x.done }; }); },
+      close: function () { self.setState({ sel: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
