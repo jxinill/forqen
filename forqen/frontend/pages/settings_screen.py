@@ -203,7 +203,7 @@ def _how_you_sign_in(services: AppServices, principal: Principal) -> None:
         line = st.container(horizontal=True, vertical_alignment="center", key="fq-set-signin-password")
         line.html(f'<div class="fq-set-item"><span class="tile msr">lock</span><span class="txt"><b>{escape(S("email_and_password"))}</b>'
                   f'<small>{escape(S("last_changed", day=long_date(changed.date())) if changed else S("never_changed"))}</small></span></div>', width="stretch")  # fmt: skip
-        with line.container(width="content"):
+        with line.container(width="content", key="fq-set-change-link"):  # plain text, no page icon
             page_link("settings-security", S("change"))
         linked = [email for provider, email in services.accounts.linked_providers(principal) if provider == "google"]
         if linked or getattr(services, "google", None) is not None:

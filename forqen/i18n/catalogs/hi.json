@@ -1143,6 +1143,10 @@
 "status": "to review",
 "text": "हर एडवांस"
 },
+"admin.payroll.edit": {
+"status": "to review",
+"text": "बदलें"
+},
 "admin.payroll.effective_from": {
 "status": "to review",
 "text": "किस तारीख से लागू"
@@ -1298,6 +1302,10 @@
 "admin.payroll.not_marked": {
 "status": "to review",
 "text": "नहीं लगी"
+},
+"admin.payroll.not_set": {
+"status": "to review",
+"text": "तय नहीं"
 },
 "admin.payroll.not_set_up": {
 "status": "to review",
@@ -1498,6 +1506,18 @@
 "admin.payroll.staff_advance_payroll": {
 "status": "to review",
 "text": "स्टाफ़ एडवांस (पेरोल)"
+},
+"admin.payroll.summary_last_day": {
+"status": "to review",
+"text": "महीने का आखिरी दिन"
+},
+"admin.payroll.summary_pay_day": {
+"status": "to review",
+"text": "वेतन का दिन"
+},
+"admin.payroll.summary_proration": {
+"status": "to review",
+"text": "मासिक वेतन इसके अनुसार"
 },
 "admin.payroll.sunday": {
 "status": "to review",

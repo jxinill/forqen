@@ -1362,6 +1362,34 @@ p.fq-panel-more { margin: 0; font-size: 13px; color: var(--text-muted); }
   .st-key-fq-home .st-key-fq-start-foot > * { flex: 1 1 100% !important; width: 100% !important; min-width: 0; }
   .st-key-fq-home .st-key-fq-start-foot .stButton button { padding: 0 12px; font-size: 14px; }
 }
+
+/* ================= Phase 8.4: clean pages ================= */
+/* A settings summary card (e.g. Payroll settings): label and value pairs, with Edit on the right of the title. */
+.st-key-fq-pay-settings { padding: 18px 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); gap: 10px !important; margin-top: 8px; }
+.st-key-fq-pay-settings-head .stButton button { min-height: 34px; padding: 0 12px; border-radius: 10px; }
+dl.fq-summary { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0 !important; padding: 0 !important; font-size: 14px; }
+dl.fq-summary dt { color: var(--text-muted); margin: 0; }
+dl.fq-summary dd { color: var(--text); font-weight: 600; margin: 0; }
+@media (max-width: 640px) { dl.fq-summary { grid-template-columns: 1fr; gap: 2px; } dl.fq-summary dd { margin-bottom: 8px; } }
+.fq-section .fq-info { width: 28px; height: 28px; margin-left: 4px; vertical-align: middle; }
+/* A page's explanation: the (i) beside the title, or at the right of a tab's first line inside a section. */
+.fq-title-row .fq-info { width: 32px; height: 32px; margin-left: 6px; align-self: center; }
+.fq-page-info { display: flex; justify-content: flex-end; margin: -8px 0 -28px; position: relative; z-index: 1; pointer-events: none; }
+.fq-page-info .fq-info { pointer-events: auto; }
+/* Account: "Join with a code" without a dropdown arrow; "Change" as plain text without the page's icon. */
+.st-key-fq-set-join [data-testid="stPopover"] button [data-testid="stIconMaterial"], .st-key-fq-set-join [data-testid="stPopover"] button svg { display: none; }
+.st-key-fq-set-change-link [data-testid="stPageLink"] a [data-testid="stIconMaterial"], .st-key-fq-set-change-link [data-testid="stPageLink"] a img { display: none; }
+/* Account: the links in the profile card start at the left, with the arrow at the right. */
+.st-key-fq-set-links .stButton button > div, .st-key-fq-set-links [data-testid="stPageLink"] a > div { flex: 1 1 auto; justify-content: flex-start; text-align: left; }
+.st-key-fq-set-links .stButton button p, .st-key-fq-set-links [data-testid="stPageLink"] a p { text-align: left; }
+.st-key-fq-set-links .stButton button::after, .st-key-fq-set-links [data-testid="stPageLink"] a::after { flex: none !important; }
+/* Account below 1180px: the profile card above the lists, so nothing in it is squeezed or cut off. */
+@media (max-width: 1180px) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-fq-set-profile) { flex-wrap: wrap !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-fq-set-profile) > [data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; }
+  .st-key-fq-set-profile { max-width: 520px; }
+  .st-key-fq-set-links { max-width: 520px; }
+}
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser

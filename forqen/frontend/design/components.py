@@ -60,10 +60,15 @@ def headline(first: str, second: str = "", *, level: int = 1, size: str = "") ->
 SECTION_HEADING: ContextVar[bool] = ContextVar("fq_section_heading", default=False)
 
 
-def page_header(title: str, subtitle: str | None = None, *, eyebrow: str | None = None, badge_html: str = "") -> None:
-    """A page's own heading. Inside a section (Phase 8.1) the section's heading and tabs stand in for it."""
+def page_header(title: str, subtitle: str | None = None, *, eyebrow: str | None = None, badge_html: str = "", info: str = "") -> None:
+    """A page's own heading. Inside a section (Phase 8.1) the section's heading and tabs stand in for it. `info` is the page's
+    explanation: a small (i) beside the title (inside a section, at the right of the tab's first line), never a caption at the
+    bottom of the page (Phase 8.4)."""
     if SECTION_HEADING.get():
+        if info:
+            _render(f'<div class="fq-page-info">{info_tip(info)}</div>')
         return
+    badge_html += info_tip(info) if info else ""
     parts = ['<div class="fq-header">']
     if eyebrow:
         parts.append(f'<p class="fq-eyebrow">{brand_safe(eyebrow)}</p>')
@@ -79,8 +84,15 @@ def notice(message: str, *, title: str | None = None, tone: Literal["warning", "
     _render(f'<div class="fq-notice {tone}"><div>{heading}{escape(message)}</div></div>')
 
 
-def section_title(text: str, *, badge_html: str = "") -> None:
-    _render(f'<div class="fq-section">{escape(text)}{badge_html}</div>')
+def info_tip(text: str) -> str:
+    """A small (i) whose tooltip carries an explanation (keyboard focus shows it too)."""
+    return (f'<span class="fq-info" tabindex="0" role="note" aria-label="{escape(text)}" data-tip="{escape(text)}">'
+            '<span class="msr fq-thin" aria-hidden="true">info</span></span>')  # fmt: skip
+
+
+def section_title(text: str, *, badge_html: str = "", info: str = "") -> None:
+    """A section's title; `info` goes in a small (i) beside it rather than in a caption under it."""
+    _render(f'<div class="fq-section">{escape(text)}{badge_html}{info_tip(info) if info else ""}</div>')
 
 
 def _module_card(spec: ModuleSpec) -> str:
