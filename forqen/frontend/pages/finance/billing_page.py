@@ -36,7 +36,7 @@ from forqen.modules.finance.pdf import render_pdf
 from forqen.modules.finance.reminders import Language, invoice_message
 from forqen.services.auth import BusinessContext
 
-from ...design.components import empty_state, notice, page_header, section_title
+from ...design.components import empty_state, notice, page_header
 from ...design.formatting import md
 from ...state import flash, show_flash
 from .common import can_edit, finance_eyebrow, money, share_file_button
@@ -294,8 +294,11 @@ def _section(services: AppServices, ctx: BusinessContext, kind: DocKind, search:
 
 def render(services: AppServices, ctx: BusinessContext | None, *, only: DocKind | None = None, search: str = "") -> None:
     """Invoices and quotations; `only` shows one kind (Payments → Invoices and quotations chooses it with a switch)."""
+    numbering = "" if ctx is None else tr("finance.billing_page.invoices_are_numbered_0001_and_quotations", invoice_prefix=ctx.business.invoice_prefix,
+                                          fy=financial_year_label(services.billing.today(), ctx.business.fy_start_month),
+                                          quotation_prefix=ctx.business.quotation_prefix)  # fmt: skip
     page_header(tr("finance.billing_page.create_invoices"), tr("finance.billing_page.invoices_and_quotations_with_your_details"),
-                eyebrow=finance_eyebrow(ctx))  # fmt: skip
+                eyebrow=finance_eyebrow(ctx), info=numbering)  # fmt: skip
     if ctx is None:
         empty_state(tr("finance.billing_page.no_business_selected"), tr("finance.billing_page.you_are_not_a_member_of"))
         return
@@ -311,9 +314,6 @@ def render(services: AppServices, ctx: BusinessContext | None, *, only: DocKind 
             _section(services, ctx, DocKind.INVOICE)
         with quotations:
             _section(services, ctx, DocKind.QUOTATION)
-    section_title(tr("finance.billing_page.about_numbers"))
-    fy = financial_year_label(services.billing.today(), ctx.business.fy_start_month)
-    st.caption(tr("finance.billing_page.invoices_are_numbered_0001_and_quotations", invoice_prefix=ctx.business.invoice_prefix, fy=fy, quotation_prefix=ctx.business.quotation_prefix))  # fmt: skip
 
 
 __all__ = ["render"]

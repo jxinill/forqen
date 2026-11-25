@@ -247,9 +247,14 @@ def draw_sidebar(box, foot, nav: Navigation, current: str, *, rail: bool = False
     if active == SETTINGS.key:
         _settings_sidebar(box, nav, current, rail=rail)
         return
+    groups = {"home": "today", "assistant": "today", "todo": "today"}  # the rest are the Business group (Shell.dc.html)
+    shown_group = ""
     for key, label, icon, address in nav.entries:
         if address not in nav.pages:
             continue
+        if key != SETTINGS.key and (group := groups.get(key, "business")) != shown_group:
+            shown_group = group
+            box.html(f'<p class="fq-nav-group">{escape(tr(f"shell.group_{group}"))}</p>')
         with (foot if key == SETTINGS.key else box), st.container(key=f"fq-nav-{'on' if key == active else 'off'}-{key}"):
             st.page_link(nav.pages[address], label=label, icon=f":material/{icon}:", help=label if rail else None)
 

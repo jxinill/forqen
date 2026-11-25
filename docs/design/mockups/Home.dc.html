@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Forqen Home</title>
+<title>ForQen Home</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -19,7 +19,7 @@ a{text-decoration:none}
 <div style="width: 100%; min-height: 1120px; box-sizing: border-box; background-color: {{k.bg}}; background-image: {{k.glowTop}}; background-repeat: no-repeat; color: {{k.text}}; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap">
 
 <nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070; box-shadow: {{k.logoGlow}}"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">Forqen</span></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 20px"><div style="width: 30px; height: 30px; border-radius: 10px; background: #FFB070; box-shadow: {{k.logoGlow}}"></div><span style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em">ForQen</span></div>
 <sc-for list="{{nav}}" as="n" hint-placeholder-count="8">
 <a href="#" aria-current="{{n.current}}" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: {{n.weight}}; background: {{n.bg}}; color: {{n.fg}}">{{n.label}}<span style="font-size: 12px; font-weight: 700; color: {{n.badgeFg}}">{{n.badge}}</span></a>
 </sc-for>

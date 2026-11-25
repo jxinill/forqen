@@ -19,7 +19,6 @@ from forqen.modules.inventory.expiry import DEFAULT_WINDOW_DAYS, ESTIMATE_LABEL,
 from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, section_title
-from ...design.formatting import md
 from ...state import flash, page_link, show_flash
 from ..sample_ui import sample_notice
 from .common import can_edit, demo_banner, inventory_eyebrow, money, qty
@@ -90,7 +89,8 @@ def by_batch(p: ProductBatches) -> None:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    page_header(tr("inventory.expiry_page.expiry"), tr("inventory.expiry_page.expired_and_expiring_stock_by_batch"), eyebrow=inventory_eyebrow(ctx))
+    page_header(tr("inventory.expiry_page.expiry"), tr("inventory.expiry_page.expired_and_expiring_stock_by_batch"), eyebrow=inventory_eyebrow(ctx),
+                info=tr("inventory.expiry_page.products_without_expiry_dates_are_never"))  # fmt: skip
     if ctx is None:
         st.info(tr("inventory.expiry_page.you_are_not_a_member_of"), icon=":material/info:")
         return
@@ -127,7 +127,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         for p in products:
             with st.expander(tr("inventory.expiry_page.in_batch", product_name=p.product_name, estimated=quantity_noun(qty(p.estimated), p.unit), batches=len(p.batches), value='es' if len(p.batches) != 1 else '')):
                 by_batch(p)
-    st.caption(md(tr("inventory.expiry_page.products_without_expiry_dates_are_never")))
 
 
 __all__ = ["by_batch", "render"]

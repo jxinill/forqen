@@ -33,6 +33,7 @@ from forqen.assistant.question_log import build_entry
 from forqen.errors import ForqenError
 from forqen.services.question_log import FEEDBACK_REASONS
 from forqen.services.auth import BusinessContext
+from forqen.models.identity import Permission
 
 from ..design.components import empty_state
 from ..design.formatting import md, neutral_answer_text, safe_markdown
@@ -245,37 +246,6 @@ def log_notice(services: AppServices, ctx: BusinessContext) -> None:
             st.rerun()
 
 
-def suggested_prompts(services: AppServices, ctx: BusinessContext) -> list[str]:
-    from .home import ordered_prompts
-
-    return ordered_prompts(services, ctx)
-
-
-TOPICS = {"money": lt("assistant.topic_money"), "sales": lt("assistant.topic_sales"), "stock": lt("assistant.topic_stock"),
-          "team": lt("assistant.topic_team")}  # fmt: skip
-QUICK_CHIPS = 5
-
-
-def _hint(prompt: str) -> str:
-    """A short line under a topic card's question (blank for a question without one)."""
-    for key, hint in HINTS.items():
-        if tr(key) == prompt:
-            return tr(hint)
-    return ""
-
-
-HINTS = {
-    "home.analyse_my_financial_performance": "assistant.hint_performance", "home.explain_my_revenue_and_expenses": "assistant.hint_revenue_expenses",
-    "home.review_my_outstanding_invoices": "assistant.hint_outstanding", "home.identify_unusual_transactions": "assistant.hint_unusual",
-    "home.which_products_sold_best_last_month": "assistant.hint_best_products", "home.which_customers_stopped_buying": "assistant.hint_stopped_buying",
-    "home.which_days_are_busiest": "assistant.hint_busiest_days", "home.why_are_my_sales_higher_than": "assistant.hint_sales_vs_revenue",
-    "home.what_is_running_low": "assistant.hint_running_low", "home.do_i_have_dead_stock": "assistant.hint_dead_stock",
-    "home.what_is_my_stock_worth": "assistant.hint_stock_worth", "home.why_did_i_make_a_loss": "assistant.hint_loss",
-    "home.what_is_due_today": "assistant.hint_due_today", "home.what_tasks_are_overdue": "assistant.hint_tasks_overdue",
-    "home.which_reminders_are_coming_up": "assistant.hint_reminders",
-}  # fmt: skip
-
-
 def _question_box(key: str, placeholder: str) -> Any:
     """The question box with Attach a file and the apricot send button."""
     return st.chat_input(placeholder, accept_file=True, file_type=["csv", "xlsx", "pdf"], max_chars=2000, key=key)
@@ -293,35 +263,43 @@ def _take(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]
         st.rerun()
 
 
-def _empty_state(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]]) -> None:
-    from .home import prompts_by_topic
+# The new chat screen's suggestions (Shell.dc.html): (question, icon, the permission it needs).
+SUGGESTIONS = (
+    (lt("assistant.chip_owes"), "currency_rupee", Permission.FINANCE_VIEW),
+    (lt("assistant.chip_low"), "inventory_2", Permission.INVENTORY_VIEW),
+    (lt("assistant.chip_cash"), "trending_down", Permission.FINANCE_VIEW),
+    (lt("assistant.chip_sales"), "bar_chart", Permission.SALES_VIEW),
+)
 
-    st.html(f'<h1 class="fq-headline fq-assistant-headline">{escape(tr("assistant.how_can_i_help", name=ctx.principal.user.first_name))}<br>'
-            f'<span class="two">{escape(tr("assistant.answers_come_from_your_records"))}</span></h1>')  # fmt: skip
-    with st.container(key="fq-strong-card-question"):
-        submitted = _question_box("fq_assistant_first", tr("assistant.ask_about_your_money_sales_stock_staff"))
-    _take(services, ctx, chat, submitted)
-    quick = st.container(horizontal=True, wrap=True, gap="small", horizontal_alignment="center", key="fq-assistant-quick")
-    for prompt in suggested_prompts(services, ctx)[:QUICK_CHIPS]:
-        if quick.button(prompt, key=f"fq_assistant_prompt_{prompt}"):
-            _answer(services, ctx, chat, prompt)
-            st.rerun()
-    topics = {name: prompts for name, prompts in prompts_by_topic(services, ctx).items() if prompts}  # only what this person may ask
-    if topics:
-        with st.container(key="fq-assistant-topics"):
-            chosen = st.segmented_control(tr("assistant.question_topics"), list(topics), default=next(iter(topics)), label_visibility="collapsed",
-                                          format_func=lambda t: str(TOPICS[t]), key="fq_assistant_topic")  # fmt: skip
-            cards = st.container(horizontal=True, wrap=True, gap="medium", key="fq-topic-cards")
-            for prompt in topics.get(chosen or next(iter(topics)), []):
-                hint = _hint(prompt)
-                label = f"**{prompt}**" + (f"  \n{hint}" if hint else "")
-                if cards.button(label, key=f"fq_topic_card_{prompt}"):
-                    _answer(services, ctx, chat, prompt)
-                    st.rerun()
-    note = (tr("assistant.ai_explanations_are_on_summarised_figures") if services.ai.available and ctx.business.ai_enabled else
-            tr("assistant.ai_explanations_are_off_answers_come"))  # fmt: skip
-    st.caption(note)
-    page_link("settings-ai", tr("assistant.ai_and_privacy_settings"), ":material/tune:")
+
+def suggestions(ctx: BusinessContext) -> list[tuple[str, str]]:
+    """The suggestions this person may ask: (question, icon)."""
+    return [(str(question), icon) for question, icon, needed in SUGGESTIONS if ctx.can(needed)]
+SCROLL_TO_NEWEST = """<script>(() => { const go = () => { const m = window.document.querySelector('[data-testid="stMain"]');
+  if (m) m.scrollTo({top: m.scrollHeight, behavior: 'smooth'}); }; setTimeout(go, 150); setTimeout(go, 700); })();</script>"""
+
+
+def greeting_line(ctx: BusinessContext) -> str:
+    from .home import _greeting
+
+    return tr("assistant.greeting", greeting=_greeting(), name=ctx.principal.user.first_name)
+
+
+def _empty_state(services: AppServices, ctx: BusinessContext, chat: list[dict[str, Any]]) -> None:
+    """A new chat: the greeting with the mark, one composer, four suggestions and the language line."""
+    from ..design.brand import logo_html
+
+    with st.container(key="fq-newchat"):
+        st.html(f'<h1 class="fq-newchat-title">{logo_html(size=34, word=False)}<span>{escape(greeting_line(ctx))}</span></h1>')
+        with st.container(key="fq-composer-first"):
+            submitted = _question_box("fq_assistant_first", tr("assistant.composer_placeholder"))
+        _take(services, ctx, chat, submitted)
+        chips = st.container(horizontal=True, wrap=True, gap="small", horizontal_alignment="center", key="fq-assistant-chips")
+        for n, (question, icon) in enumerate(suggestions(ctx)):
+            if chips.button(question, icon=f":material/{icon}:", key=f"fq_assistant_chip_{n}"):
+                _answer(services, ctx, chat, question)
+                st.rerun()
+        st.html(f'<p class="fq-newchat-note">{escape(tr("assistant.any_language"))}</p>')
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -330,29 +308,37 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
         return
     chat: list[dict[str, Any]] = st.session_state.setdefault(chat_key(ctx), [])
     with st.container(key="fq-assistant"):
-        top = st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-assistant-top")
-        top.html(f'<div class="fq-assistant-title"><span>{escape(tr("assistant.assistant"))}</span></div>', width="content")
-        top.space("stretch")
-        with top:
-            if chat and st.button(tr("assistant.new_conversation"), icon=":material/add:", key="fq_new_chat"):
-                chat.clear()
-                st.rerun()
         log_notice(services, ctx)
         if pending := st.session_state.pop(PENDING, None):
             _answer(services, ctx, chat, str(pending))
         if not chat:
             _empty_state(services, ctx, chat)
             return
+        top = st.container(horizontal=True, vertical_alignment="center", gap="small", key="fq-chat-top")
+        top.html(f'<span class="fq-chat-title">{escape(chat[0]["text"])}</span>', width="stretch")
+        with top:
+            if st.button(tr("assistant.new_chat"), key="fq_new_chat"):
+                chat.clear()
+                st.rerun()
         copy_script()
-        for n, message in enumerate(chat):
-            if message["role"] == "user":
-                st.html(f'<div class="fq-user-bubble">{escape(message["text"])}</div>')  # the question exactly as typed
-            else:
-                with st.container(key=f"fq-answer-{n}"):
-                    render_answer(message["answer"], services, message.get("shared_names", False))
-                    answer_actions(services, ctx, chat, n)
-    _take(services, ctx, chat, _question_box("fq_assistant_chat", tr("assistant.ask_a_follow_up")))  # pinned to the bottom
+        from ..design.brand import logo_html
+
+        with st.container(key="fq-chat-thread"):  # one 760px column, like the composer under it
+            for n, message in enumerate(chat):
+                if message["role"] == "user":
+                    st.html(f'<div class="fq-user-bubble">{escape(message["text"])}</div>')  # the question exactly as typed
+                else:
+                    line = st.container(horizontal=True, gap="small", key=f"fq-answer-line-{n}")
+                    line.html(f'<span class="fq-answer-mark">{logo_html(size=28, word=False)}</span>', width="content")
+                    with line, st.container(key=f"fq-answer-{n}"):
+                        render_answer(message["answer"], services, message.get("shared_names", False))
+                        answer_actions(services, ctx, chat, n)
+        with st.container(key="fq-scroll-newest"):
+            st.html(SCROLL_TO_NEWEST, unsafe_allow_javascript=True)  # the newest message, never under the composer
+    _take(services, ctx, chat, _question_box("fq_assistant_chat", tr("assistant.reply_placeholder")))  # pinned to the bottom
+    note = tr("assistant.only_explains").replace("\\", "").replace('"', "'").replace("<", "")
+    st.html(f'<p class="fq-composer-note"></p><style>:root {{ --fq-composer-note-text: "{note}"; }}</style>')  # shown under the composer
 
 
-__all__ = ["HOW_WRITTEN", "PENDING", "answer_actions", "ask", "attach", "chat_key", "copy_button", "info_icon", "info_text", "log_notice",
-           "notice_text", "render", "render_answer", "show_numbers", "suggested_prompts"]
+__all__ = ["HOW_WRITTEN", "PENDING", "SUGGESTIONS", "greeting_line", "suggestions", "answer_actions", "ask", "attach", "chat_key", "copy_button", "info_icon", "info_text", "log_notice",
+           "notice_text", "render", "render_answer", "show_numbers"]

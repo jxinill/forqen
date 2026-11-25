@@ -6,6 +6,7 @@ from forqen.i18n import tr
 
 
 from datetime import date
+from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -21,7 +22,6 @@ from forqen.modules.admin.payroll import (
     UNMARKED_SHOWN,
     unmarked_groups,
     ADVANCE_NOTE,
-    DEFAULT_PRORATION,
     STATUTORY_NOTE,
     WEEKDAYS,
     AdvanceDraft,
@@ -31,7 +31,6 @@ from forqen.modules.admin.payroll import (
     PaySetupDraft,
     PayType,
     PayrollMonth,
-    Proration,
     days_text,
     month_key,
     month_label,
@@ -45,7 +44,7 @@ from forqen.services.auth import BusinessContext
 
 from ...design.components import empty_state, notice, page_header, plain_page, section_title
 from ...design.formatting import md
-from ...state import flash, show_flash
+from ...state import flash, show_flash, switch_to
 from ..finance.common import money, share_file_button
 from .common import admin_eyebrow
 
@@ -73,9 +72,29 @@ def _months(today: date) -> list[str]:
 
 
 def _rows(view: PayrollMonth) -> list[dict]:
-    return [{tr("admin.payroll.name"): x.staff_name, tr("admin.payroll.paid_days"): days_text(x.paid_days), tr("admin.payroll.gross"): money(x.gross_paise), tr("admin.payroll.net"): money(x.net_paise), tr("admin.payroll.paid"): _paid_text(x), tr("admin.payroll.additions"): money(x.additions_paise),
+    rows = [{tr("admin.payroll.name"): x.staff_name, tr("admin.payroll.paid_days"): days_text(x.paid_days), tr("admin.payroll.gross"): money(x.gross_paise), tr("admin.payroll.net"): money(x.net_paise), tr("admin.payroll.paid"): _paid_text(x), tr("admin.payroll.additions"): money(x.additions_paise),
              tr("admin.payroll.deductions"): money(x.deductions_paise), tr("admin.payroll.advance_recovered"): money(x.advance_recovered_paise), tr("admin.payroll.advance_left"): money(x.advance_balance_paise),
              tr("admin.payroll.not_marked"): len(x.unmarked)} for x in view.lines]  # fmt: skip
+    return drop_empty_columns(rows, {tr("admin.payroll.additions"): [x.additions_paise for x in view.lines],
+                                     tr("admin.payroll.deductions"): [x.deductions_paise for x in view.lines],
+                                     tr("admin.payroll.advance_recovered"): [x.advance_recovered_paise for x in view.lines],
+                                     tr("admin.payroll.advance_left"): [x.advance_balance_paise for x in view.lines],
+                                     tr("admin.payroll.not_marked"): [len(x.unmarked) for x in view.lines]})  # fmt: skip
+
+
+def drop_empty_columns(rows: list[dict], numbers: dict[str, list[int]]) -> list[dict]:
+    """Leave out a column whose figures are all zero (a column of ₹0 says nothing)."""
+    empty = {name for name, values in numbers.items() if not any(values)}
+    return [{k: v for k, v in r.items() if k not in empty} for r in rows]
+
+
+def _muted(frame: pd.DataFrame):
+    """"Not set" and "Not set up" cells in the muted colour, so what is filled in stands out."""
+    from ...design.charts import mode
+    from ...design.tokens import THEME
+
+    blank, muted = {tr("admin.payroll.not_set"), tr("admin.payroll.not_set_up")}, THEME[mode()]["text-muted"]  # the reader's mode
+    return frame.style.map(lambda v: f"color: {muted}" if v in blank else "")
 
 
 def _paid_text(x: PayLine) -> str:
@@ -88,14 +107,14 @@ def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMon
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     label = month_label(view.month)
     rule = view.proration.label + (tr("admin.payroll.the_default") if view.proration_is_default else "")
-    st.caption(tr("admin.payroll.monthly_salary_is_prorated_by", value=tr("admin.payroll.finalised") if view.finalised else tr("admin.payroll.draft"), lower=rule.lower()))
+    rule_text = tr("admin.payroll.monthly_salary_is_prorated_by", value=tr("admin.payroll.finalised") if view.finalised else tr("admin.payroll.draft"), lower=rule.lower())
     if not view.lines:
         empty_state(tr("admin.payroll.no_pay_set_up_for_this"), tr("admin.payroll.set_up_pay_below_then_come"), glyph="₹")
         return
     amounts = [v for x in view.lines for v in (x.gross_paise, x.net_paise, x.additions_paise, x.deductions_paise, x.advance_recovered_paise, x.advance_balance_paise)]
     with money_view(amounts):
         row = st.container(horizontal=True, wrap=True, gap="medium", key="fq-metrics-payroll")
-        row.metric(tr("admin.payroll.gross"), money(view.gross_paise), border=True)
+        row.metric(tr("admin.payroll.gross"), money(view.gross_paise), border=True, help=rule_text)
         row.metric(tr("admin.payroll.net_payable"), money(view.net_paise), border=True)
         row.metric(tr("admin.payroll.left_to_pay") if view.finalised else tr("admin.payroll.people"), money(view.unpaid_paise) if view.finalised else len(view.lines), border=True)
         st.dataframe(pd.DataFrame(_rows(view)), hide_index=True, width="stretch",
@@ -112,8 +131,7 @@ def _month_section(services: AppServices, ctx: BusinessContext, view: PayrollMon
 
 def _draft_actions(services: AppServices, ctx: BusinessContext, view: PayrollMonth, edit: bool, label: str) -> None:
     if view.unmarked:
-        section_title(tr("admin.payroll.days_not_marked", unmarked=len(view.unmarked)))
-        st.caption(tr("admin.payroll.draft_figures_count_these_days_and"))
+        section_title(tr("admin.payroll.days_not_marked", unmarked=len(view.unmarked)), info=tr("admin.payroll.draft_figures_count_these_days_and"))
         groups = unmarked_groups(view.unmarked)
         shown = st.container() if len(groups) <= UNMARKED_SHOWN else st.expander(tr("admin.payroll.people_with_days_not_marked", people=sum(len(g[0]) for g in groups)), icon=":material/event_busy:")
         with shown:
@@ -147,8 +165,7 @@ def _payment_actions(services: AppServices, ctx: BusinessContext, view: PayrollM
     if edit:
         suggestions = services.payroll.suggestions(ctx, view.month)
         if suggestions:
-            section_title(tr("admin.payroll.already_in_finance"))
-            st.caption(tr("admin.payroll.these_salary_transactions_match_what_is"))
+            section_title(tr("admin.payroll.already_in_finance"), info=tr("admin.payroll.these_salary_transactions_match_what_is"))
             for s in suggestions:
                 t = s.transaction
                 st.markdown(f"{t.day:%d %b %Y} · {money(t.amount_paise)} · {md(t.description)} → **{md(s.who)}**")
@@ -159,8 +176,7 @@ def _payment_actions(services: AppServices, ctx: BusinessContext, view: PayrollM
                     _do(lambda x=s: services.payroll.reject_link(ctx, view.month, x.transaction.id), tr("admin.payroll.noted"))
         unpaid = [x for x in view.lines if x.unpaid_paise > 0]
         if unpaid:
-            section_title(tr("admin.payroll.record_payment"))
-            st.caption(tr("admin.payroll.this_adds_an_expense_in_finance"))
+            section_title(tr("admin.payroll.record_payment"), info=tr("admin.payroll.this_adds_an_expense_in_finance"))
             with st.form(f"{KEY}_pay_{view.month}", border=False):
                 people = {0: tr("admin.payroll.everyone", unpaid_paise=money(view.unpaid_paise)), **{x.staff_id: f"{x.staff_name} ({money(x.unpaid_paise)})" for x in unpaid}}
                 who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
@@ -187,7 +203,7 @@ def _payment_actions(services: AppServices, ctx: BusinessContext, view: PayrollM
 
 
 def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -> None:
-    section_title(tr("admin.payroll.payslips"))
+    section_title(tr("admin.payroll.payslips"), info=tr("admin.payroll.whatsapp_opens_with_the_message_filled"))
     people = {x.staff_id or -n: x for n, x in enumerate(view.lines, 1)}
     pick = st.selectbox(tr("admin.payroll.payslip_for"), list(people), format_func=lambda k: str(people[k].staff_name), key=f"{KEY}_slip_{view.month}")
     line = people[pick]
@@ -202,12 +218,10 @@ def _payslips(services: AppServices, ctx: BusinessContext, view: PayrollMonth) -
     message = payslip_message(language, line, view.month, ctx.business.name)
     text = st.text_area(tr("admin.payroll.whatsapp_message"), message, key=f"{KEY}_msg_{pick}_{language.value}_{line.paid_paise}", height=90)  # a payment refreshes it
     st.link_button(tr("admin.payroll.open_in_whatsapp"), whatsapp_link("", text), icon=":material/chat:", key=f"{KEY}_wa_{pick}")
-    st.caption(tr("admin.payroll.whatsapp_opens_with_the_message_filled"))
 
 
 def _advances(services: AppServices, ctx: BusinessContext, staff) -> None:
-    section_title(tr("admin.payroll.advances"))
-    st.caption(ADVANCE_NOTE)
+    section_title(tr("admin.payroll.advances"), info=str(ADVANCE_NOTE))
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     balances = services.payroll.advance_balances(ctx)
     if balances:
@@ -263,7 +277,8 @@ def _advance_links(services: AppServices, ctx: BusinessContext, names: dict[int,
 
 
 def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
-    section_title(tr("admin.payroll.pay_setup"))
+    section_title(tr("admin.payroll.pay_setup"), info=tr("admin.payroll.paid_through_payroll_pay_advances_and", staff=count_noun(
+        len(staff), tr("admin.payroll.active_staff_member"), tr("admin.payroll.active_staff_members"))))
     edit = ctx.can(Permission.PAYROLL_EDIT) and not ctx.business.is_sample
     today = services.payroll.today()
     setups = services.payroll.setups(ctx)
@@ -272,15 +287,19 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
         for person in staff:
             own = [s for s in setups if s.staff_id == person.id]
             current = setup_on(own, today) or (own[-1] if own else None)
-            rows.append({tr("admin.payroll.name"): person.name, tr("admin.payroll.pay"): money(current.amount_paise) if current else tr("admin.payroll.not_set_up"), tr("admin.payroll.type"): current.pay_type.label if current else "",
-                         tr("admin.payroll.weekly_off"): ", ".join(WEEKDAYS[d][:3] for d in current.weekly_off) if current else "", tr("admin.payroll.from"): current.effective_from if current else None,
-                         tr("admin.payroll.bank_or_upi"): current.payment_details if current else "", tr("admin.payroll.changes"): max(0, len(own) - 1)})  # fmt: skip
+            unset = tr("admin.payroll.not_set")
+            rows.append({tr("admin.payroll.name"): person.name, tr("admin.payroll.pay"): money(current.amount_paise) if current else tr("admin.payroll.not_set_up"),
+                         tr("admin.payroll.type"): str(current.pay_type.label) if current else unset,
+                         tr("admin.payroll.weekly_off"): (", ".join(WEEKDAYS[d][:3] for d in current.weekly_off) or unset) if current else unset,
+                         tr("admin.payroll.from"): f"{current.effective_from:%d %b %Y}" if current else unset,
+                         tr("admin.payroll.bank_or_upi"): (current.payment_details or unset) if current else unset,
+                         tr("admin.payroll.changes"): max(0, len(own) - 1)})  # fmt: skip
+    rows = drop_empty_columns(rows, {tr("admin.payroll.changes"): [r[tr("admin.payroll.changes")] for r in rows]})
     if rows:
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={tr("admin.payroll.from"): st.column_config.DateColumn(tr("admin.payroll.from"), format="DD MMM YYYY")})
+        st.dataframe(_muted(pd.DataFrame(rows)), hide_index=True, width="stretch")
     if not edit or not staff:
         return
     with st.expander(tr("admin.payroll.set_or_change_pay"), icon=":material/edit:"):
-        st.caption(tr("admin.payroll.a_change_from_a_new_date"))
         people = {s.id: s.name for s in staff}
         with st.form(f"{KEY}_setup", border=False):
             who = st.selectbox(tr("admin.payroll.who"), list(people), format_func=people.get)
@@ -288,7 +307,7 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
             kind = left.radio(tr("admin.payroll.pay_type"), list(PayType), format_func=lambda p: str(p.label))
             amount = right.text_input(tr("admin.payroll.amount_in_rupees_per_month_or"))
             off = st.multiselect(tr("admin.payroll.weekly_off_days"), range(7), format_func=lambda d: str(WEEKDAYS[d]))
-            start = st.date_input(tr("admin.payroll.effective_from"), value=today, format="DD/MM/YYYY")
+            start = st.date_input(tr("admin.payroll.effective_from"), value=today, format="DD/MM/YYYY", help=tr("admin.payroll.a_change_from_a_new_date"))
             details = st.text_input(tr("admin.payroll.bank_or_upi_details_optional_never"), max_chars=200)
             saved = st.form_submit_button(tr("admin.payroll.save_pay"), type="primary")
         if saved:
@@ -297,19 +316,17 @@ def _pay_setup(services: AppServices, ctx: BusinessContext, staff) -> None:
 
 def _settings(services: AppServices, ctx: BusinessContext) -> None:
     proration, is_default, pay_day = services.payroll.settings(ctx)
-    section_title(tr("admin.payroll.payroll_settings"))
-    st.caption(tr("admin.payroll.monthly_salary_is_prorated_by_it", lower=proration.label.lower(), value=tr("admin.payroll.the_default") if is_default else '', value2=tr("admin.payroll.day_of_the_month", pay_day=pay_day) if pay_day else tr("admin.payroll.the_last_day_of_the_month")))  # fmt: skip
-    if ctx.role is not Role.OWNER or ctx.business.is_sample:
-        return
-    with st.expander(tr("admin.payroll.change_owner_only"), icon=":material/tune:"):
-        with st.form(f"{KEY}_settings", border=False):
-            choices = [None, *Proration]
-            rule = st.selectbox(tr("admin.payroll.how_monthly_salary_is_prorated"), choices, index=0 if is_default else choices.index(proration),
-                                format_func=lambda p: str(tr("admin.payroll.the_default_2", label=DEFAULT_PRORATION.label) if p is None else p.label))  # fmt: skip
-            day = st.number_input(tr("admin.payroll.pay_day_of_the_month_blank"), min_value=1, max_value=31, value=pay_day, step=1)
-            saved = st.form_submit_button(tr("admin.payroll.save_settings"))
-        if saved:
-            _do(lambda: services.payroll.save_settings(ctx, rule, None if day is None else int(day)), tr("admin.payroll.payroll_settings_saved"))
+    with st.container(key="fq-pay-settings"):
+        head = st.container(horizontal=True, vertical_alignment="center", key="fq-pay-settings-head")
+        head.html(f'<h2 class="fq-panel-title">{escape(tr("admin.payroll.payroll_settings"))}</h2>', width="stretch")
+        if ctx.role is Role.OWNER and not ctx.business.is_sample:
+            with head:
+                if st.button(tr("admin.payroll.edit"), key=f"{KEY}_settings_edit", icon=":material/edit:"):
+                    switch_to("settings-payroll")
+        rule = str(proration.label) + (tr("admin.payroll.the_default") if is_default else "")
+        day = str(pay_day) if pay_day else tr("admin.payroll.summary_last_day")
+        st.html(f'<dl class="fq-summary"><dt>{escape(tr("admin.payroll.summary_proration"))}</dt><dd>{escape(rule)}</dd>'
+                f'<dt>{escape(tr("admin.payroll.summary_pay_day"))}</dt><dd>{escape(day)}</dd></dl>')  # fmt: skip
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
@@ -333,4 +350,3 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     _advances(services, ctx, staff)
     _pay_setup(services, ctx, staff)
     _settings(services, ctx)
-    st.caption(tr("admin.payroll.paid_through_payroll_pay_advances_and", staff=count_noun(len(staff), tr("admin.payroll.active_staff_member"), tr("admin.payroll.active_staff_members"))))

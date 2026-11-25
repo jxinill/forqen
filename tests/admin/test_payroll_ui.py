@@ -72,7 +72,8 @@ def text(at: AppTest) -> str:
 def test_the_payroll_page_shows_the_note_and_the_month_to_the_owner():
     at = run("payroll")
     assert "notice(STATUTORY_NOTE" in inspect.getsource(payroll_page)  # a notice is raw HTML, which AppTest does not expose
-    assert "days still to come" in text(at) and [m for m in at.metric if m.label == "Net payable"]
+    tips = " ".join(getattr(h.proto, "body", "") for h in at.get("html"))  # explanations sit in the (i) beside a title (Phase 8.4)
+    assert "days still to come" in tips and [m for m in at.metric if m.label == "Net payable"]
 
 
 @pytest.mark.parametrize("role", ["admin", "viewer"])

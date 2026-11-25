@@ -72,7 +72,7 @@ THEME: dict[str, dict[str, str]] = {
 ALIASES: dict[str, str] = {
     "canvas": "bg", "surface": "surface", "surface-solid": "surface", "surface-2": "bg", "border": "border",
     "border-strong": "input-border", "ink": "text", "muted": "text-muted", "link": "link", "input-bg": "input", "input-ink": "text",
-    "sidebar": "bg", "accent": "accent", "strong": "btn-navy", "danger": "urgent", "warning": "important", "success": "good",
+    "accent": "accent", "strong": "btn-navy", "danger": "urgent", "warning": "important", "success": "good",
     "focus-ring": "focus", "chart-1": "text", "chart-title": "text", "chart-label": "text-muted", "tab-on-bg": "btn-navy",
     "hero-input-ink": "text",
 }  # fmt: skip
@@ -93,11 +93,11 @@ LIGHT: dict[str, str] = {
     "link-hover": DUSK,
     "input-bg": _L["input"],
     "input-ink": _L["text"],
-    "sidebar": _L["bg"],
+    "sidebar": "#EFE6D6",  # a little darker than the page (Shell.dc.html)
     "nav-active-bg": NAVY,
     "nav-active-ink": CREAM,
-    "nav-hover": "rgba(20,33,61,0.05)",  # the sidebar: a light tint on hover
-    "nav-soft": _L["surface-sunk"],  # the open section: a soft filled pill (Settings.dc.html)
+    "nav-hover": _L["surface-sunk"],  # the sidebar: a light tint on hover (Shell.dc.html)
+    "nav-soft": "#E3D6BF",  # the open section: a soft highlight
     "hero": f"radial-gradient(460px 270px at 75% 130%, {CORAL} 0%, transparent 62%), "
             f"radial-gradient(420px 260px at 0% -20%, {DUSK} 0%, transparent 62%), {NAVY}",
     "hero-solid": NAVY,
@@ -170,7 +170,7 @@ DARK: dict[str, str] = {
     "link-hover": "#B5C6F2",
     "input-bg": _D["input"],
     "input-ink": _D["text"],
-    "sidebar": _D["bg"],
+    "sidebar": "#0D1630",  # a little lighter than the night page, darker than a card
     "nav-active-bg": f"rgba({APRICOT_RGB},0.16)",
     "nav-active-ink": APRICOT,
     "nav-hover": "rgba(244,237,224,0.05)",

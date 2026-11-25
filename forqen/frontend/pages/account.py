@@ -6,7 +6,7 @@ URL, a cookie or the browser's storage). Reloading or opening a new tab asks the
 
 from __future__ import annotations
 
-from forqen.i18n import DEFAULT_LANGUAGE, LANGUAGES, lt, set_language, tr
+from forqen.i18n import lt, tr
 
 import streamlit as st
 
@@ -24,40 +24,9 @@ from .google_sign_in import google_button, render_link
 from .google_sign_in import message as google_message
 from ..state import SESSION_BUSINESS_ID, SESSION_TOKEN, flash, show_flash
 
-SIGNED_OUT_LANGUAGE = "fq_signed_out_language"
-
-
-def browser_language(accept_language: str) -> str:
-    """Hindi or Gujarati when the browser's own first preference among the languages ForQen has is one of them, else English."""
-    for part in (accept_language or "").split(","):
-        code = part.split(";")[0].strip().lower().split("-")[0]
-        if code in LANGUAGES:
-            return code
-    return DEFAULT_LANGUAGE
-
-
-def signed_out_language() -> str:
-    """The language chosen before signing in: this tab's choice, kept in the address so a reload keeps it; else the browser's."""
-    chosen = st.session_state.get(SIGNED_OUT_LANGUAGE) or st.query_params.get("lang", "")
-    if chosen in LANGUAGES:
-        st.session_state[SIGNED_OUT_LANGUAGE] = chosen  # kept for the tab: moving to Log in or Sign up drops the address's ?lang
-        return chosen
-    return browser_language(st.context.headers.get("Accept-Language", ""))
-
-
-def choose_language(chosen: str) -> None:
-    """A language picked before signing in: kept for this tab (and in the address, so a reload keeps it)."""
-    if chosen in LANGUAGES:
-        st.session_state[SIGNED_OUT_LANGUAGE] = chosen
-        st.query_params["lang"] = chosen
-        st.rerun()
-
-
-def language_picker() -> None:
-    """English, हिन्दी, ગુજરાતી in the night header of the sign in and sign up pages."""
-    current = signed_out_language()
-    set_language(current)
-    night.header(current, on_language=choose_language, key="fq-night-header-auth")
+def auth_header() -> None:
+    """The logo in the night header of the sign in and sign up pages (no language switch: ForQen is in English)."""
+    night.header(key="fq-night-header-auth")
 
 
 def _auth_page_link(name: str, label: str, *, query: dict[str, str] | None = None) -> None:
@@ -90,14 +59,13 @@ def _start(services: AppServices, token: str) -> None:
     services.accounts.label_session(token, device_name(st.context.headers.get("User-Agent")))  # "Edge on Windows", for Settings
     principal = services.accounts.principal_for(token)
     choose_native_mode(principal.user.appearance if principal else None)  # the first signed-in page already in their mode
-    st.query_params.pop("lang", None)
     st.rerun()
 
 
 def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *, deep_link: bool = False) -> None:
     """Log in (Login.dc.html): the questions people ask on the left, the cream card on the right."""
     night.scene("login")
-    language_picker()
+    auth_header()
     left, right = st.columns([1.15, 1], gap="large", vertical_alignment="center")
     with left:
         _night_intro(tr("login.headline_1"), tr("login.headline_2"), tr("login.sub"), pills=True)
@@ -136,7 +104,7 @@ def render_sign_in(services: AppServices, ctx: BusinessContext | None = None, *,
 def render_sign_up(services: AppServices, ctx: BusinessContext | None = None) -> None:
     """Create an account, or join a team with an invite code, in the same night style as Log in."""
     night.scene("login")
-    language_picker()
+    auth_header()
     left, right = st.columns([1, 1.15], gap="large", vertical_alignment="top")
     joining = st.query_params.get("join") == "1"
     with left:
@@ -176,8 +144,6 @@ def _sign_up_form(services: AppServices, joining: bool) -> None:
             return
         try:
             signed_in = services.accounts.sign_up(email, name, password, business=business, invite_code=code or "")
-            if st.session_state.get(SIGNED_OUT_LANGUAGE) in LANGUAGES:  # the language they chose before signing up stays theirs
-                services.accounts.set_language(signed_in.principal, st.session_state[SIGNED_OUT_LANGUAGE])
         except ForqenError as exc:
             st.error(exc.user_message, icon=":material/error:")
         else:

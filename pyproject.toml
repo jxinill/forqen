@@ -1,6 +1,6 @@
 [project]
 name = "forqen"
-version = "2.3.0"
+version = "2.3.1"
 description = "AI-powered business operating platform for Indian SMBs"
 requires-python = ">=3.12"
 

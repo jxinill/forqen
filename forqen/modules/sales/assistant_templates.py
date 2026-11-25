@@ -134,6 +134,7 @@ INTENTS = (
         r"how many orders did (?:i|we) (?:get|receive|have|take)",
         rf"what (?:is|was) {MY}average order value",
         rf"(?:show )?{MY}sales summary",
+        rf"(?:show )?{MY}sales",  # "Sales this month", the Assistant's suggestion (Phase 8.4); the period is taken out first
     ), (SUMMARY,), sales_summary),
     Intent("sales.best_products", (
         r"(?:which|what) products? (?:sold|sell|sells) (?:the )?best",

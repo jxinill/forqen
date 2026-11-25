@@ -248,7 +248,7 @@ def test_the_one_time_notice_is_shown_until_dismissed(tmp_path):
 
 def test_thumbs_down_with_a_reason_is_saved_for_a_real_answer(tmp_path):
     at = run_page("assistant")
-    click(at, "Analyse my financial performance.")
+    click(at, "Who owes me money?")
     down = next(b for b in at.button if str(b.key).startswith("fq_fb_down_"))
     down.click().run()
     click(at, "Wrong period")

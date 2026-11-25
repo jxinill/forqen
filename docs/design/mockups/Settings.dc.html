@@ -165,13 +165,13 @@ class Component extends DCLogic {
     var pages = {
       account: { title: 'Account', sub: 'Your profile, businesses and where you are signed in.' },
       security: { title: 'Password and security', sub: 'Keep your account safe.', sections: [
-        sec('Password', [btn('Change password', 'At least 10 characters. Changing it signs you out everywhere else.', 'Change', false, true), val('Forgot your password?', 'Ask your business owner to reset it. Owners can reset it from the server.', '')]),
+        sec('Password', [btn('Change password', 'At least 10 characters. Changing it signs you out everywhere else.', 'Change', false, true), btn('Forgot your password?', 'Get a reset link by email. No access to your email? Your owner can reset it from Members and roles.', 'Send link')]),
         sec('Sign in', [btn('Google', 'Use your Google account to sign in. ForQen only receives your name and email.', 'Connect'), btn('Sign out of all other devices', 'Useful if you used a shared computer.', 'Sign out others')]),
         sec('Account activity', [btn('Recent sign ins', 'Successful and failed sign ins to your account in the last 30 days.', 'View')])
       ] },
       preferences: { title: 'Preferences', sub: 'How ForQen looks and feels for you.', sections: [
         sec('Appearance', [row('Theme', 'Choose how ForQen looks. Follow my device switches with your phone or laptop.', { isTheme: true }), sel('Text size', 'Make text larger across ForQen.', ['Default', 'Large', 'Extra large']), tog('Reduce motion', 'Turn off glows and animations.', 'reduceMotion')]),
-        sec('Language and region', [sel('Language', 'For menus, answers and WhatsApp messages you send.', ['English', 'हिन्दी', 'ગુજરાતી']), sel('Large amounts', 'How big numbers are shortened in cards.', ['₹9.86 lakh', '₹9,85,875 (full)']), sel('Start page', 'What opens when you sign in.', ['Home', 'Assistant', 'To do'])])
+        sec('Language and region', [val('Language', 'ForQen is in English. Write to the assistant in English, Hindi or Gujarati and it replies in the same language.', ''), sel('Large amounts', 'How big numbers are shortened in cards.', ['₹9.86 lakh', '₹9,85,875 (full)']), sel('Start page', 'What opens when you sign in.', ['Home', 'Assistant', 'To do'])])
       ] },
       business: { title: 'Business profile', sub: 'Details used on invoices, the CA pack and across ForQen. Owners only.', sections: [
         sec('Business', [btn('Name and logo', 'Sahayak Charge', 'Edit'), sel('Business type', 'Changes the suggestions you see first.', ['Trader or wholesaler', 'Shop or retail', 'Restaurant or food', 'Manufacturer', 'Services']), val('City and state', 'Used for GST on invoices.', 'Vadodara, Gujarat'), sel('Financial year starts', 'Used for reports and invoice numbering.', ['April', 'January'])]),
@@ -207,7 +207,7 @@ class Component extends DCLogic {
         sec('More', [btn('Read the full privacy page', '', 'Open')])
       ] },
       help: { title: 'Help and contact', sub: 'We are here to help.', sections: [
-        sec('Get help', [btn('Help centre', 'Short guides for every section.', 'Open'), btn('Contact us', 'Write to us. We reply within one working day.', 'Contact'), btn('Report a problem', 'Tell us what went wrong. We never see your data unless you share it.', 'Report')]),
+        sec('Get help', [btn('Help centre', 'Short guides for every section.', 'Open'), btn('Contact us', 'Email contact.jainilm@gmail.com or connect on LinkedIn.', 'Contact'), btn('Report a problem', 'Tell us what went wrong. We never see your data unless you share it.', 'Report')]),
         sec('Learn', [btn('Ask the assistant how', 'The assistant can explain how ForQen works.', 'Ask')])
       ] },
       about: { title: 'About ForQen', sub: 'Honest numbers for Indian small businesses.', sections: [

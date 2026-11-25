@@ -116,9 +116,10 @@ def test_no_key_is_missing(language):
 
 def test_the_missing_key_report_lists_a_planted_key(temporary_catalogs):
     english = review.read_catalog("en")
-    english["planted.key"] = "Only in English"
+    english["tool_text.planted_key"] = "Only in English"  # a word answers use: Hindi and Gujarati must have it
+    english["home.planted_key"] = "Only in English"  # an interface word: English only (Phase 8.4)
     review.write_catalog("en", english)
-    assert review.missing_keys("hi") == ["planted.key"] == review.missing_keys("gu")
+    assert review.missing_keys("hi") == ["tool_text.planted_key"] == review.missing_keys("gu")
 
 
 @pytest.mark.parametrize("language", ["hi", "gu"])
@@ -128,9 +129,9 @@ def test_placeholders_agree_with_english(language):
 
 def test_a_placeholder_the_translation_invents_is_broken(temporary_catalogs):
     hindi = review.read_catalog("hi")
-    hindi["home.hello"] = {"text": "नमस्ते, {nam}", "status": "to review"}
+    hindi["data_control.forqen_export_of"] = {"text": "{nam} का ForQen एक्सपोर्ट", "status": "to review"}
     review.write_catalog("hi", hindi)
-    assert "home.hello" in review.broken_placeholders("hi")
+    assert "data_control.forqen_export_of" in review.broken_placeholders("hi")
 
 
 def test_a_translation_may_drop_only_an_english_plural_ending():
@@ -151,21 +152,14 @@ def test_digits_stay_latin(language):
     assert [k for k, v in review.read_catalog(language).items() if INDIAN_DIGITS.search(v["text"])] == []
 
 
-def test_every_language_names_the_compact_amount_words():
-    with in_language("hi"):
-        assert "लाख" in tr("finance.charts.lakh")
-    with in_language("gu"):
-        assert "લાખ" in tr("finance.charts.lakh")
-
-
 # ------------------------------------------------------------------ choosing the language
 
 
 def test_a_key_missing_from_a_language_falls_back_to_english(temporary_catalogs):
     hindi = review.read_catalog("hi")
-    del hindi["home.hello"]
+    del hindi["data_control.forqen_export_of"]
     review.write_catalog("hi", hindi)
-    assert tr("home.hello", lang="hi", name="Asha") == "Hello, Asha"
+    assert tr("data_control.forqen_export_of", lang="hi", name="Asha") == "ForQen export of Asha"
 
 
 def test_an_unknown_language_is_english():
@@ -180,14 +174,14 @@ def test_an_unknown_key_is_an_error_not_a_blank():
 
 
 def test_lazy_text_follows_the_current_language():
-    text = lt("home.ai_on")
+    text = lt("dates.month_1")
     assert isinstance(text, Lazy)
-    assert str(text) == "AI on"
+    assert str(text) == "January"
     with in_language("hi"):
-        assert str(text) == "AI चालू"
-        assert f"{text}" == "AI चालू"
+        assert str(text) == "जनवरी"
+        assert f"{text}" == "जनवरी"
     with in_language("gu"):
-        assert str(text) == "AI ચાલુ"
+        assert str(text) == "જાન્યુઆરી"
 
 
 def test_in_english_holds_for_documents_whatever_the_setting():
@@ -233,10 +227,12 @@ def test_the_spreadsheet_has_every_key_and_the_six_columns(temporary_catalogs, t
     count = review.export_review(path, FORQEN)
     rows = list(load_workbook(path, read_only=True).active.iter_rows(values_only=True))
     assert rows[0] == ("key", "English", "Hindi", "Gujarati", "where it appears", "status")
-    assert len(rows) - 1 == count == len(review.read_catalog("en"))
+    assert len(rows) - 1 == count == len(review.translated_keys())  # only the words answers and documents use (Phase 8.4)
     by_key = {r[0]: r for r in rows[1:]}
-    assert by_key["home.ask"][1:4] == ("Ask", "पूछें", "પૂછો")
-    assert "home.py" in by_key["home.ask"][4] and by_key["home.ask"][5] == "to review"
+    row = by_key["data_control.forqen_export_of"]
+    assert row[1] == "ForQen export of {name}" and row[2] and row[3] and row[2] != row[1]  # Hindi and Gujarati are filled in
+    assert "data_control.py" in row[4] and row[5] in ("to review", "reviewed")
+    assert "home.money_in_and_out" not in by_key  # the interface is English only
 
 
 def _correct(path: Path, key: str, column: str, text: str, status: str | None = None) -> None:
@@ -256,10 +252,10 @@ def _correct(path: Path, key: str, column: str, text: str, status: str | None = 
 def test_a_correction_comes_back_into_the_catalog(temporary_catalogs, tmp_path):
     path = tmp_path / "review.xlsx"
     review.export_review(path, FORQEN)
-    _correct(path, "home.ai_on", "Gujarati", "AI ચાલુ છે")
+    _correct(path, "dates.month_1", "Gujarati", "જાન્યુઆરી મહિનો")
     report = review.apply_review(path)
     assert report["changed"] == 1 and report["refused"] == 0
-    assert review.read_catalog("gu")["home.ai_on"] == {"text": "AI ચાલુ છે", "status": "to review"}
+    assert review.read_catalog("gu")["dates.month_1"] == {"text": "જાન્યુઆરી મહિનો", "status": "to review"}
 
 
 def test_reviewing_only_gujarati_leaves_hindi_waiting_and_survives_the_next_export(temporary_catalogs, tmp_path):
@@ -267,23 +263,23 @@ def test_reviewing_only_gujarati_leaves_hindi_waiting_and_survives_the_next_expo
 
     path = tmp_path / "review.xlsx"
     review.export_review(path, FORQEN)
-    _correct(path, "home.ai_on", "Gujarati", "AI ચાલુ છે", "reviewed")
+    _correct(path, "dates.month_1", "Gujarati", "જાન્યુઆરી મહિનો", "reviewed")
     assert review.apply_review(path, languages=("gu",))["changed"] == 1
-    assert review.read_catalog("gu")["home.ai_on"]["status"] == "reviewed"
-    assert review.read_catalog("hi")["home.ai_on"]["status"] == "to review"
+    assert review.read_catalog("gu")["dates.month_1"]["status"] == "reviewed"
+    assert review.read_catalog("hi")["dates.month_1"]["status"] == "to review"
     review.export_review(path, FORQEN)
     rows = load_workbook(path, read_only=True).active.iter_rows(values_only=True)
-    assert next(r for r in rows if r[0] == "home.ai_on")[5] == "hi: to review; gu: reviewed"
+    assert next(r for r in rows if r[0] == "dates.month_1")[5] == "hi: to review; gu: reviewed"
     assert review.apply_review(path)["changed"] == 0  # the next round changes nothing by itself
 
 
 def test_a_correction_with_a_broken_placeholder_is_refused(temporary_catalogs, tmp_path):
     path = tmp_path / "review.xlsx"
     review.export_review(path, FORQEN)
-    _correct(path, "home.hello", "Hindi", "नमस्ते, {nam}")
-    before = review.read_catalog("hi")["home.hello"]
+    _correct(path, "data_control.forqen_export_of", "Hindi", "{nam} का ForQen एक्सपोर्ट")
+    before = review.read_catalog("hi")["data_control.forqen_export_of"]
     assert review.apply_review(path)["refused"] == 1
-    assert review.read_catalog("hi")["home.hello"] == before
+    assert review.read_catalog("hi")["data_control.forqen_export_of"] == before
 
 
 def test_exporting_and_applying_unchanged_changes_nothing(temporary_catalogs, tmp_path):
@@ -332,14 +328,6 @@ def test_money_keeps_latin_digits_indian_grouping_and_the_rupee_sign(language):
 
 def test_the_language_names_are_each_in_their_own_script():
     assert LANGUAGES == {"en": "English", "hi": "हिन्दी", "gu": "ગુજરાતી"}
-
-
-def test_the_privacy_page_says_the_english_version_is_the_reference():
-    for language, word in (("hi", "अंग्रेज़ी"), ("gu", "અંગ્રેજી")):
-        assert word in tr("privacy.english_is_the_reference", lang=language)
-    from forqen.frontend.pages import privacy
-
-    assert "privacy.english_is_the_reference" in Path(privacy.__file__).read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ layout at phone width

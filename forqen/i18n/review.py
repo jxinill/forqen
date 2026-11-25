@@ -36,10 +36,32 @@ def placeholders(text: str) -> set[str]:
     return set(PLACEHOLDER.findall(text))
 
 
+PACKAGE = Path(__file__).resolve().parents[1]
+# Words the Assistant finds by their English text (forqen/i18n/tool_words.py and from_english), and documents' own words.
+ANSWER_PREFIXES = ("tool_text.", "tool_note.", "tool.", "units.", "dates.", "whatsapp.", "words.", "money.")
+_DYNAMIC = re.compile(r"""(?:tr|lt)\(\s*f["']([a-z_][a-z0-9_.]*)\{""")
+
+
+def translated_keys(source: Path = PACKAGE) -> set[str]:
+    """The keys Hindi and Gujarati keep: what the Assistant and documents use (Phase 8.4). The interface is English only, so
+    a key counts when code outside the frontend names it (as a literal anywhere in that code, or under a key prefix it
+    builds, such as dates.month_{n})."""
+    english = read_catalog("en")
+    literals: set[str] = set()
+    prefixes: set[str] = set()
+    for path in source.rglob("*.py"):
+        if "frontend" in path.relative_to(source).parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        literals |= set(re.findall(r"[\"']([a-z_][a-z0-9_]*(?:\.[A-Za-z0-9_]+)+)[\"']", text))
+        prefixes |= set(_DYNAMIC.findall(text))
+    return {k for k in english if k in literals or k.startswith(ANSWER_PREFIXES) or any(k.startswith(p) for p in prefixes)}
+
+
 def missing_keys(language: str) -> list[str]:
-    """Every key in English with no text in this language."""
+    """Every key the Assistant and documents use with no text in this language."""
     catalog = read_catalog(language)
-    return sorted(k for k in read_catalog("en") if not text_of(catalog.get(k)))
+    return sorted(k for k in translated_keys() if not text_of(catalog.get(k)))
 
 
 def placeholder_problem(english: str, translation: str) -> bool:
@@ -73,7 +95,8 @@ def export_review(path: Path, source: Path) -> int:
     for cell in sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="1F2937")
-    for key in sorted(english):
+    keys = sorted(translated_keys())
+    for key in keys:
         status = _joined_status(hindi.get(key, {}).get("status") or "missing", gujarati.get(key, {}).get("status") or "missing")
         sheet.append((key, english[key], text_of(hindi.get(key)), text_of(gujarati.get(key)), ", ".join(used.get(key, ["(built from its key)"])[:3]), status))
     for column, width in zip("ABCDEF", (42, 60, 60, 60, 36, 12), strict=True):
@@ -85,7 +108,7 @@ def export_review(path: Path, source: Path) -> int:
     sheet.auto_filter.ref = sheet.dimensions
     path.parent.mkdir(parents=True, exist_ok=True)
     book.save(path)
-    return len(english)
+    return len(keys)
 
 
 def _joined_status(hindi: str, gujarati: str) -> str:

@@ -52,11 +52,19 @@ page receives as `--bg`, `--surface`, `--text` and so on. Older `--fq-<name>` va
 Change a value there, run `python tools/build_theme.py` (Streamlit's own widgets), and `tests/test_design_tokens.py`
 checks contrast in both modes. Never write a colour in a page or in theme.py.
 
+## Interface language
+The interface is English only (Phase 8.4): `main.py` sets English for every page whatever a person saved earlier. Add
+new interface text to `en.json` only. Hindi and Gujarati hold just the words the Assistant and documents use: anything
+named by code outside `forqen/frontend`, plus the prefixes in `review.ANSWER_PREFIXES` (words the Assistant finds by their
+English text). `review.translated_keys()` is the rule; `tests/test_i18n_pages.py` checks the catalogs match it. When
+backend code gets a new key, add its Hindi and Gujarati too (`tests/test_i18n.py::test_no_key_is_missing`).
+
 ## Add a setting
 Settings pages are in `forqen/frontend/pages/settings_screen.py`, listed in `SETTINGS` and `SETTINGS_GROUPS`
 (`forqen/frontend/pages/sections.py`). A setting is one `row(key, title, description)` inside a `card(title, key)`;
 put its control in the returned container. Only add a row when a real setting stands behind it, and let the service
-enforce who may change it.
+enforce who may change it. Explain a setting or a page with `info=` (a small (i) beside the title: `page_header`,
+`section_title`), never with a caption at the bottom of the page.
 
 ## Turn on password reset emails
 Nothing is chosen yet: choosing an email service means signing up with an outside company and adding its key to `.env`,

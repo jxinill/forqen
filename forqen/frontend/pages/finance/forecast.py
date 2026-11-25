@@ -247,7 +247,11 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
             st.caption(tr("finance.forecast.an_owner_or_accountant_can_add"))
         _planned(services, ctx)
         return
-    horizon = st.segmented_control(tr("finance.forecast.forecast_for"), HORIZONS, default=30, format_func=lambda d: str(f"{d} days"), key=f"{KEY}_horizon") or 30
+    today = services.forecast.today()
+    chosen = st.session_state.get(f"{KEY}_horizon") or 30
+    horizon = st.segmented_control(tr("finance.forecast.forecast_for"), HORIZONS, default=30, format_func=lambda d: str(f"{d} days"), key=f"{KEY}_horizon",
+                                   help=tr("finance.forecast.a_starting_balance_older_than_days", STALE_DAYS=STALE_DAYS, today=today,
+                                           value=today + timedelta(days=chosen - 1))) or 30  # fmt: skip
     settings = services.forecast.settings(ctx)
     everyday = st.toggle(tr("finance.forecast.include_estimated_everyday_sales_and_spendin_2"), value=settings.include_everyday, key=f"{KEY}_everyday")
     fc = services.forecast.forecast(ctx, horizon, include_everyday=everyday)
@@ -260,7 +264,6 @@ def render(services: AppServices, ctx: BusinessContext | None) -> None:
     _suggestions(services, ctx)
     if can_edit(ctx):
         _settings(services, ctx)
-    st.caption(tr("finance.forecast.a_starting_balance_older_than_days", STALE_DAYS=STALE_DAYS, today=services.forecast.today(), value=services.forecast.today() + timedelta(days=horizon - 1)))  # fmt: skip
 
 
 __all__ = ["render"]

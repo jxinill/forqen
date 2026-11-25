@@ -21,6 +21,7 @@ from forqen.models.business import BusinessProfileInput, BusinessType
 from forqen.models.identity import Role
 from forqen.modules.finance.importer import ParseOptions, build_plan, validate_rows
 from forqen.services.accounts import SIGN_IN_FAILED
+from tests.sidebar import log_out, person, switcher_names
 
 APP = str(PROJECT_ROOT / "app.py")
 PASSWORD = "harbour-lantern-42"
@@ -74,15 +75,10 @@ def answered(at: AppTest) -> int:
     return sum(getattr(h.proto, "body", "").count('class="fq-user-bubble"') for h in at.get("html"))
 
 
-def topic_questions(at: AppTest, topic: str) -> list[str]:
-    """The question cards under one topic tab on the Assistant page (only questions this person may ask)."""
+def suggestions(at: AppTest) -> list[str]:
+    """The suggestions on the Assistant's new chat screen (only questions this person may ask)."""
     open_page(at, "assistant")
-    try:
-        at.segmented_control(key="fq_assistant_topic").set_value(topic)
-    except (KeyError, ValueError):  # no such tab: this person may ask nothing on that topic
-        return []
-    run(at)
-    return [b.label for b in at.button if str(b.key or "").startswith("fq_topic_card_")]
+    return [b.label for b in at.button if str(b.key or "").startswith("fq_assistant_chip_")]
 
 
 def text(at: AppTest) -> str:
@@ -149,13 +145,12 @@ def test_sign_up_then_log_out_then_sign_in_through_the_pages():
     next(b for b in at.button if b.label == "Create account").click()
     run(at)
     page = text(at)
-    assert "Asha Patel" in page and md("asha@example.com") + " · Owner in this business" in page  # shown as plain text
-    assert [s for s in at.selectbox if s.label == "Business"][0].options == ["Asha Stores"]
+    assert person(at) == ("Asha Patel", "Owner") and "Asha Patel" in page
+    assert switcher_names(at) == ["Asha Stores"]
 
-    next(b for b in at.button if b.label == "Log out").click()
+    log_out(at)
     run(at)
     assert TOKEN not in at.session_state and not [b for b in at.button if b.label == "Log out"]
-    assert "Your business," in text(at)  # back on Welcome
     open_page(at, "login")
     assert "Welcome back." in text(at)
 
@@ -196,7 +191,7 @@ def test_viewer_permissions_hold():
     viewer = accounts.sign_up("meera@example.com", "Meera", PASSWORD, invite_code=code)
 
     at = run(token=viewer.token)
-    assert "Viewer in this business" in text(at)
+    assert person(at)[1] == "Viewer"
     open_page(at, "members")  # no Members page for a Viewer: the old address opens Settings
     assert at.session_state["fq_last_page"] == "settings"
     for url_path in ("finance-import", "sales-import"):  # a Viewer adds nothing: Add data is not theirs, the address opens Home
@@ -298,7 +293,7 @@ def test_the_assistant_answers_inventory_questions_on_a_signed_up_business():
     inventory.import_purchases(ctx, report, source_name="bills.csv", confirmed=True)
 
     at = run(token=token)
-    assert any("What is my stock worth?" in q for q in topic_questions(at, "stock"))  # inventory records, INVENTORY_VIEW
+    assert "What is running low?" in suggestions(at)  # INVENTORY_VIEW
     answer = text(ask(run(token=token), "What is my stock worth?"))
     assert "your stock is worth ₹30,800 at cost" in answer and "Verified answer" in answer  # 20 rolls × ₹1,540
     assert "DEMO DATA" not in answer
@@ -313,8 +308,8 @@ def test_admin_pages_empty_states_and_the_due_today_panel_on_a_signed_up_busines
 
     token = sign_up_owner()
     at = run(token=token)
-    # A brand-new business: Home previews what it will show instead of empty panels (Phase 8.2), and offers no admin questions.
-    assert "ll see here" in text(at) and "Nothing is due today or overdue." not in text(at)
+    # A brand-new business: the same Home, each card saying in one line that it has nothing yet (Phase 8.4).
+    assert "Nothing is due today or overdue." in text(at) and "Not yet" in text(at)
     assert not any(b.label in ADMIN_PROMPTS for b in at.button)
     for url_path, empty in {"admin-tasks": "No tasks yet", "admin-reminders": "No reminders yet", "admin-staff": "No staff yet"}.items():
         open_page(at, url_path)
@@ -326,7 +321,6 @@ def test_admin_pages_empty_states_and_the_due_today_panel_on_a_signed_up_busines
     admin.add_task(ctx, TaskDraft("Book gas cylinders", assignee_staff_id=cook, due_date=admin.today(), priority=Priority.HIGH))
     home = run(token=token)
     assert "Book gas cylinders" in [c.label for c in home.checkbox]  # the Home panel, with its title (shown here only)
-    assert all(any(str(p) in q for q in topic_questions(run(token=token), "team")) for p in ADMIN_PROMPTS)
     tasks = open_page(home, "admin-tasks")
     assert "Book gas cylinders" in text(tasks) and "DEMO DATA" not in text(tasks)
     answer = text(ask(run(token=token), "What is due today?"))

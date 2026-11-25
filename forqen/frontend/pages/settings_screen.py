@@ -203,7 +203,7 @@ def _how_you_sign_in(services: AppServices, principal: Principal) -> None:
         line = st.container(horizontal=True, vertical_alignment="center", key="fq-set-signin-password")
         line.html(f'<div class="fq-set-item"><span class="tile msr">lock</span><span class="txt"><b>{escape(S("email_and_password"))}</b>'
                   f'<small>{escape(S("last_changed", day=long_date(changed.date())) if changed else S("never_changed"))}</small></span></div>', width="stretch")  # fmt: skip
-        with line.container(width="content"):
+        with line.container(width="content", key="fq-set-change-link"):  # plain text, no page icon
             page_link("settings-security", S("change"))
         linked = [email for provider, email in services.accounts.linked_providers(principal) if provider == "google"]
         if linked or getattr(services, "google", None) is not None:
@@ -297,26 +297,7 @@ def preferences(services: AppServices, ctx: BusinessContext | None) -> None:
 
                         appearance.save(services, principal, code)
     with card(S("language_and_region"), "language"):
-        with row("language", tr("settings.language"), S("language_desc")):
-            if principal is not None and principal.authenticated:
-                _language_select(services, principal)
-
-
-def _language_select(services: AppServices, principal: Principal) -> None:
-    """This person's language; "" follows the business's default."""
-    from forqen.i18n import set_language
-
-    from .settings import BUSINESS_LANGUAGE
-
-    options = ["", *LANGUAGES]
-    current = principal.user.language if principal.user.language in options else ""
-    default = LANGUAGES.get(st.session_state.get(BUSINESS_LANGUAGE, "en"), "English")
-    chosen = st.selectbox(tr("settings.language"), options, index=options.index(current), key="fq_set_language", label_visibility="collapsed", width=240,
-                          format_func=lambda code: str(LANGUAGES.get(code) or tr("settings.language_business_default", name=default)))  # fmt: skip
-    if chosen != current:
-        services.accounts.set_language(principal, chosen)
-        set_language(chosen or st.session_state.get(BUSINESS_LANGUAGE, "en"))
-        _saved(tr("settings.language_saved"))
+        row("language", tr("settings.language"), S("language_explained"))  # an explanation, not a choice (Phase 8.4)
 
 
 # ------------------------------------------------------------------------------------------------------ Business profile
@@ -379,10 +360,10 @@ def business(services: AppServices, ctx: BusinessContext | None) -> None:
                          tr("settings.business_details_saved_the_change_is"))  # fmt: skip
             else:
                 value(str(MONTH_NAMES[b.fy_start_month - 1]))
-        with row("default-language", tr("settings.default_language"), tr("settings.default_language_help")):
+        with row("default-language", tr("settings.document_language"), tr("settings.document_language_help")):
             if owner:
                 codes = list(LANGUAGES)
-                chosen = st.selectbox(tr("settings.default_language"), codes, index=codes.index(b.default_language if b.default_language in codes else "en"),
+                chosen = st.selectbox(tr("settings.document_language"), codes, index=codes.index(b.default_language if b.default_language in codes else "en"),
                                       format_func=LANGUAGES.get, label_visibility="collapsed", key="fq_set_default_language", width=180)  # fmt: skip
                 if chosen != b.default_language:
                     _try(lambda: services.businesses.set_default_language(ctx, chosen), tr("settings.default_language_saved"))

@@ -34,22 +34,20 @@ def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     page = html(at)
-    assert "Ask anything about your business." in page and "Assistant" in page  # the Assistant card (Home.dc.html)
-    assert "Asha." in page and "fq-headline" in page  # the two tone greeting
-    assert "answers come from your verified records only" in page  # AI is off: said on the card
-    labels = [b.label for b in at.button]
-    # A business with no records yet (Phase 8.2): questions that work before data exists, no figure cards at all.
-    for prompt in ("How do I import my bank statement?", "What can ForQen do for my shop?"):
-        assert prompt in labels
-    assert "Ask" in labels and at.text_input(key="fq_home_question") is not None
-    assert "ll see here" in page  # the preview of what Home will show
-    assert 'class=\\"v\\">—</span>' not in page and "₹" not in page  # no invented numbers, and no cards of "—"
+    assert "Asha." in page and "fq-home-title" in page  # the two tone greeting (Shell.dc.html)
+    assert "Ask anything about your business" in [b.label for b in at.button]  # the ask bar, which opens the Assistant
+    # A business with no records yet has the same Home (Phase 8.4): the four cards say "Not yet", never an invented number.
+    for label in ("Cash in hand", "Customers owe you", "You owe suppliers", "Sales this month"):
+        assert label in page
+    assert page.count("Not yet") == 4 and "₹" not in page and ">—<" not in page
+    assert "Add your bank balance to see it" in page and "No invoices" in page and "No supplier bills yet" in page
+    assert "Your money in and out shows here once you add transactions." in page  # one short line, never an empty card
+    assert "Needs attention" in page
 
 
-def _home_with_data(period: str) -> None:
+def _home_with_data() -> None:
     from datetime import date
 
-    import streamlit as st
 
     from forqen.frontend.design.theme import apply_theme
     from forqen.frontend.pages import home
@@ -61,16 +59,12 @@ def _home_with_data(period: str) -> None:
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
     if services.finance.data_state(ctx).is_empty:
         services.finance.load_demo_data(ctx, months=3)  # last month and the month before are enough to compare
-    st.session_state.setdefault("fq_home_period", period)
     home.render(services, ctx)
 
 
 @pytest.mark.slow
-def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
-    from forqen.assistant.core.periods import PeriodName
-    from forqen.modules.finance.calculations import TransactionFilter
-
-    at = AppTest.from_function(_home_with_data, args=(PeriodName.LAST_MONTH,), default_timeout=30)
+def test_home_cards_show_the_same_figures_as_the_money_pages():
+    at = AppTest.from_function(_home_with_data, default_timeout=30)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     page = html(at)
@@ -83,15 +77,11 @@ def test_home_kpis_follow_the_selected_period_and_compare_only_with_real_data():
     services = build_services()
     services.finance._clock = lambda: date(2026, 10, 9)
     ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
-    sept = services.finance.overview(ctx, TransactionFilter(date(2026, 9, 1), date(2026, 9, 30))).totals
-    assert format_inr(sept.revenue_paise) in page and format_inr(sept.net_profit_paise) in page
-    assert "Revenue received" in page and "Customers owe you" in page and "Lowest cash, next 30 days" in page
-    assert "Money in and out" in page and "Last month" in page  # the chosen period, under the revenue figure
-    assert 'class=\\"fq-delta' not in page  # no percentage changes on Home (Home.dc.html shows the figures only)
-
-    at = AppTest.from_function(_home_with_data, args=(PeriodName.ALL,), default_timeout=30)
-    at.run()
-    assert "All dates" in html(at)
+    receivables = services.finance.overview(ctx).receivables
+    assert format_inr(receivables.outstanding_paise) in page and "Customers owe you" in page
+    assert "You owe suppliers" in page and "Cash in hand" in page and "Sales this month" in page
+    assert "Money in and out" in page and "Last 6 weeks" in page and 'class=\\"fq-bars\\"' in page
+    assert "Week of " in page  # each week's money in and out is said in words for screen readers
 
 
 def _page(page_name: str, seed: str) -> None:
@@ -118,11 +108,10 @@ def _page(page_name: str, seed: str) -> None:
     if seed == "inbox" and not st.session_state.get("seeded"):
         st.session_state["seeded"] = True
         st.session_state["fq_doc_inbox"] = [("stmt.csv", samples.bank_statement_csv())]
-    {"home": home, "documents": documents, "insights": insights, "transactions": transactions}[page_name].render(services, ctx)
-    if st.session_state.get("fq_pending_prompt"):  # the app switches to the Assistant page, which answers the question
-        from forqen.frontend.pages import assistant
+    from forqen.frontend.pages import assistant
 
-        assistant.render(services, ctx)
+    pages = {"home": home, "documents": documents, "insights": insights, "transactions": transactions, "assistant": assistant}
+    pages[page_name].render(services, ctx)
 
 
 def run(page, seed=""):
@@ -134,8 +123,8 @@ def run(page, seed=""):
 
 @pytest.mark.slow
 def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_forqens():
-    at = run("home", "statement")
-    next(b for b in at.button if b.label == "Review my outstanding invoices.").click().run()
+    at = run("assistant", "statement")
+    at.chat_input[0].set_value("Review my outstanding invoices.").run()
     assert not at.exception
     page = text(at)
     assert "Verified answer" in page
@@ -145,12 +134,11 @@ def test_a_suggested_prompt_with_a_template_is_answered_at_once_and_labelled_as_
 
 
 def test_a_question_without_a_template_and_without_ai_shows_labelled_verified_figures():
-    at = run("home", "statement")
-    at.text_input(key="fq_home_question").input("Tell me everything about my cash and invoices")
-    next(b for b in at.button if b.label == "Ask").click().run()  # asked on Home…
+    at = run("assistant", "statement")
+    at.chat_input[0].set_value("Tell me everything about my cash and invoices").run()
     assert not at.exception
     page = text(at)
-    assert "Verified figures" in page and "no AI was used" in page  # …answered on the Assistant page
+    assert "Verified figures" in page and "no AI was used" in page
     assert "Show the numbers" in [b.label for b in at.button]  # the quiet row under the answer (Phase 8.3)
 
 
