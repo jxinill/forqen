@@ -90,7 +90,8 @@ def payroll_demo(profile: DemoProfile, staff: list[Staff], salaries: list[Salary
     for t in salaries:
         if t.description != ADVANCE_DESCRIPTION:
             by_month.setdefault(month_key(t.day), []).append(t)
-    chosen = sorted(by_month)[-MONTHS:]
+    # Only months with a regular salary payment: a month with only a bonus so far (the current one) is still open.
+    chosen = sorted(m for m, ts in by_month.items() if any("bonus" not in t.description.lower() for t in ts))[-MONTHS:]
     first = date.fromisoformat(f"{chosen[0]}-01")
     ids = {s.name: s for s in staff}
     setups = tuple(PaySetupDraft(ids[name].id, PayType.MONTHLY, pay.rupees * 100, max(first, ids[name].joined_on or first), (pay.weekly_off,))

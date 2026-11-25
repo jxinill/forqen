@@ -248,7 +248,8 @@ def _absorb_new_value(data, purchases, counts) -> list[DemoCount]:
 
 
 def _salary_months(transactions) -> list[str]:
-    return sorted({month_key(t.date) for t in transactions if is_salary_category(t.category)})
+    """Months with a regular salary payment (a month with only a bonus so far, such as the current one, is not a pay month)."""
+    return sorted({month_key(t.date) for t in transactions if is_salary_category(t.category) and "bonus" not in t.description.lower()})
 
 
 def _split_advances(transactions, profile) -> tuple:
