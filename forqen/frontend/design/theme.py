@@ -1385,6 +1385,8 @@ dl.fq-summary dd { color: var(--text); font-weight: 600; margin: 0; }
 .st-key-fq-set-links .stButton button > div, .st-key-fq-set-links [data-testid="stPageLink"] a > div { flex: 1 1 auto; justify-content: flex-start; text-align: left; }
 .st-key-fq-set-links .stButton button p, .st-key-fq-set-links [data-testid="stPageLink"] a p { text-align: left; }
 .st-key-fq-set-links .stButton button::after, .st-key-fq-set-links [data-testid="stPageLink"] a::after { flex: none !important; }
+.st-key-fq-set-links [data-testid="stPageLink"] a > span:first-child:has(+ span) { display: none; }  /* the page icon's slot */
+.st-key-fq-set-links [data-testid="stPageLink"] a > span:last-child { flex: 1 1 auto; text-align: left; }
 /* Account below 1180px: the profile card above the lists, so nothing in it is squeezed or cut off. */
 @media (max-width: 1180px) {
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-fq-set-profile) { flex-wrap: wrap !important; }
