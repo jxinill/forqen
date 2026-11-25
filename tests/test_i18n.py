@@ -235,8 +235,9 @@ def test_the_spreadsheet_has_every_key_and_the_six_columns(temporary_catalogs, t
     assert rows[0] == ("key", "English", "Hindi", "Gujarati", "where it appears", "status")
     assert len(rows) - 1 == count == len(review.read_catalog("en"))
     by_key = {r[0]: r for r in rows[1:]}
-    assert by_key["home.ask"][1:4] == ("Ask", "पूछें", "પૂછો")
-    assert "home.py" in by_key["home.ask"][4] and by_key["home.ask"][5] == "to review"
+    row = by_key["home.money_in_and_out"]
+    assert row[1] == "Money in and out" and row[2] and row[3] and row[2] != row[1]  # Hindi and Gujarati are filled in
+    assert "home.py" in row[4] and row[5] in ("to review", "reviewed")
 
 
 def _correct(path: Path, key: str, column: str, text: str, status: str | None = None) -> None:

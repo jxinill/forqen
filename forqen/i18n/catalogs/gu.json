@@ -12815,6 +12815,14 @@
 "status": "to review",
 "text": "તમારો ForQen પાસવર્ડ"
 },
+"home.add_transactions": {
+"status": "to review",
+"text": "વ્યવહારો ઉમેરો"
+},
+"home.add_your_bank_balance": {
+"status": "to review",
+"text": "જોવા માટે તમારું બેંક બેલેન્સ ઉમેરો"
+},
 "home.ai_assistant": {
 "status": "to review",
 "text": "AI આસિસ્ટન્ટ"
@@ -12838,6 +12846,10 @@
 "home.alerts": {
 "status": "to review",
 "text": "અલર્ટ"
+},
+"home.all_clear": {
+"status": "to review",
+"text": "બધું બરાબર છે. અત્યારે કંઈ તમારી રાહ જોતું નથી."
 },
 "home.all_dates": {
 "status": "to review",
@@ -12865,7 +12877,7 @@
 },
 "home.ask_anything_about_your_business": {
 "status": "to review",
-"text": "તમારા બિઝનેસ વિશે કંઈ પણ પૂછો."
+"text": "તમારા વ્યવસાય વિશે કંઈ પણ પૂછો"
 },
 "home.ask_lead": {
 "status": "to review",
@@ -12878,6 +12890,10 @@
 "home.bank_balance": {
 "status": "to review",
 "text": "બેંક બેલેન્સ"
+},
+"home.cash_in_hand": {
+"status": "to review",
+"text": "હાથ પર રોકડ"
 },
 "home.cash_receivables": {
 "status": "to review",
@@ -12902,6 +12918,10 @@
 "home.due_on": {
 "status": "to review",
 "text": "{day} ના રોજ ડ્યૂ"
+},
+"home.due_this_week": {
+"status": "to review",
+"text": "આ અઠવાડિયે {amount} બાકી"
 },
 "home.due_today": {
 "status": "to review",
@@ -12991,6 +13011,10 @@
 "status": "to review",
 "text": "છેલ્લા 6 મહિના"
 },
+"home.last_6_weeks": {
+"status": "to review",
+"text": "છેલ્લા 6 અઠવાડિયા"
+},
 "home.last_fy": {
 "status": "to review",
 "text": "ગયું નાણાકીય વર્ષ"
@@ -13006,6 +13030,10 @@
 "home.lowest_cash_next_30_days": {
 "status": "to review",
 "text": "આગામી 30 દિવસમાં સૌથી ઓછી રોકડ"
+},
+"home.lowest_in_30_days": {
+"status": "to review",
+"text": "30 દિવસમાં સૌથી ઓછું: {amount}"
 },
 "home.lowest_on": {
 "status": "to review",
@@ -13023,6 +13051,14 @@
 "status": "to review",
 "text": "કામ પૂરું ગણવા ટિક કરો"
 },
+"home.money_empty": {
+"status": "to review",
+"text": "વ્યવહારો ઉમેર્યા પછી તમારા આવતા-જતા પૈસા અહીં દેખાશે."
+},
+"home.money_in": {
+"status": "to review",
+"text": "આવેલા પૈસા"
+},
 "home.money_in_and_out": {
 "status": "to review",
 "text": "પૈસા આવ્યા અને ગયા"
@@ -13030,6 +13066,14 @@
 "home.money_in_money_out_this_period": {
 "status": "to review",
 "text": "આવેલા − ગયેલા પૈસા · આ સમયગાળો (Pending નહીં)"
+},
+"home.money_out": {
+"status": "to review",
+"text": "ગયેલા પૈસા"
+},
+"home.money_received_this_month": {
+"status": "to review",
+"text": "આ મહિને મળેલા પૈસા"
 },
 "home.monthly_profit": {
 "status": "to review",
@@ -13071,6 +13115,10 @@
 "status": "to review",
 "text": "ચાલો {business} સેટ કરીએ."
 },
+"home.no_bills": {
+"status": "to review",
+"text": "હજી કોઈ સપ્લાયર બિલ નથી"
+},
 "home.no_business_yet": {
 "status": "to review",
 "text": "હજી કોઈ બિઝનેસ નથી"
@@ -13091,6 +13139,10 @@
 "status": "to review",
 "text": "સરખામણી માટે પાછલા સમયમાં રેકોર્ડ નથી"
 },
+"home.no_sales_this_month_yet": {
+"status": "to review",
+"text": "આ મહિને કોઈ વેચાણ નોંધાયું નથી"
+},
 "home.no_transactions_in_period": {
 "status": "to review",
 "text": "આ સમયમાં કોઈ વ્યવહાર નથી"
@@ -13099,6 +13151,10 @@
 "status": "to review",
 "text": "આ સમયગાળામાં કોઈ વ્યવહાર નથી."
 },
+"home.none_due_this_week": {
+"status": "to review",
+"text": "આ અઠવાડિયે કંઈ બાકી નથી"
+},
 "home.none_overdue": {
 "status": "to review",
 "text": "કંઈ મોડું નથી"
@@ -13106,6 +13162,10 @@
 "home.not_ready_to_import_yet_look": {
 "status": "to review",
 "text": "હજી ઇમ્પોર્ટ માટે તૈયાર નથી? નકલી રેકોર્ડવાળો અલગ સેમ્પલ બિઝનેસ જુઓ."
+},
+"home.not_yet": {
+"status": "to review",
+"text": "હજી નહીં"
 },
 "home.nothing_is_due_today_or_overdue": {
 "status": "to review",
@@ -13130,6 +13190,10 @@
 "home.open_invoices": {
 "status": "to review",
 "text": "ખુલ્લાં ઇન્વોઇસ"
+},
+"home.orders_count": {
+"status": "to review",
+"text": "{count} ઓર્ડર"
 },
 "home.overdue": {
 "status": "to review",
@@ -13231,6 +13295,10 @@
 "status": "to review",
 "text": "બાકી બિલ કયા છે?"
 },
+"home.sales_this_month": {
+"status": "to review",
+"text": "આ મહિનાનું વેચાણ"
+},
 "home.search": {
 "status": "to review",
 "text": "શોધો"
@@ -13299,9 +13367,21 @@
 "status": "to review",
 "text": "AI વગર પણ તપાસેલા આંકડા ચાલે છે"
 },
+"home.vs_last_month": {
+"status": "to review",
+"text": "ગયા મહિના કરતાં {pct}"
+},
 "home.vs_previous_period": {
 "status": "to review",
 "text": "પાછલા એટલા જ સમયની સરખામણીમાં"
+},
+"home.week_in_out": {
+"status": "to review",
+"text": "{week}: {money_in} આવ્યા, {money_out} ગયા."
+},
+"home.week_of": {
+"status": "to review",
+"text": "{day} નું અઠવાડિયું"
 },
 "home.what_is_due_today": {
 "status": "to review",
@@ -13354,6 +13434,10 @@
 "home.you_are_not_a_member_of": {
 "status": "to review",
 "text": "તમે કોઈ બિઝનેસના મેમ્બર નથી. Owner પાસે ઇન્વાઇટ માગો."
+},
+"home.you_owe_suppliers": {
+"status": "to review",
+"text": "તમારે સપ્લાયરોને ચૂકવવાના છે"
 },
 "home.your_question": {
 "status": "to review",

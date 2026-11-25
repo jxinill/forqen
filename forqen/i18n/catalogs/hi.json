@@ -12815,6 +12815,14 @@
 "status": "to review",
 "text": "आपका ForQen पासवर्ड"
 },
+"home.add_transactions": {
+"status": "to review",
+"text": "लेन-देन जोड़ें"
+},
+"home.add_your_bank_balance": {
+"status": "to review",
+"text": "देखने के लिए अपना बैंक बैलेंस जोड़ें"
+},
 "home.ai_assistant": {
 "status": "to review",
 "text": "AI असिस्टेंट"
@@ -12838,6 +12846,10 @@
 "home.alerts": {
 "status": "to review",
 "text": "अलर्ट"
+},
+"home.all_clear": {
+"status": "to review",
+"text": "सब ठीक है। अभी कुछ भी आपका इंतज़ार नहीं कर रहा।"
 },
 "home.all_dates": {
 "status": "to review",
@@ -12865,7 +12877,7 @@
 },
 "home.ask_anything_about_your_business": {
 "status": "to review",
-"text": "अपने बिज़नेस के बारे में कुछ भी पूछिए।"
+"text": "अपने व्यापार के बारे में कुछ भी पूछें"
 },
 "home.ask_lead": {
 "status": "to review",
@@ -12878,6 +12890,10 @@
 "home.bank_balance": {
 "status": "to review",
 "text": "बैंक बैलेंस"
+},
+"home.cash_in_hand": {
+"status": "to review",
+"text": "हाथ में नकद"
 },
 "home.cash_receivables": {
 "status": "to review",
@@ -12902,6 +12918,10 @@
 "home.due_on": {
 "status": "to review",
 "text": "{day} को ड्यू"
+},
+"home.due_this_week": {
+"status": "to review",
+"text": "इस हफ्ते {amount} देय"
 },
 "home.due_today": {
 "status": "to review",
@@ -12991,6 +13011,10 @@
 "status": "to review",
 "text": "पिछले 6 महीने"
 },
+"home.last_6_weeks": {
+"status": "to review",
+"text": "पिछले 6 हफ्ते"
+},
 "home.last_fy": {
 "status": "to review",
 "text": "पिछला वित्त वर्ष"
@@ -13006,6 +13030,10 @@
 "home.lowest_cash_next_30_days": {
 "status": "to review",
 "text": "अगले 30 दिन में सबसे कम कैश"
+},
+"home.lowest_in_30_days": {
+"status": "to review",
+"text": "30 दिनों में सबसे कम: {amount}"
 },
 "home.lowest_on": {
 "status": "to review",
@@ -13023,6 +13051,14 @@
 "status": "to review",
 "text": "काम पूरा मानने के लिए टिक करें"
 },
+"home.money_empty": {
+"status": "to review",
+"text": "लेन-देन जोड़ने पर आपका आने-जाने वाला पैसा यहाँ दिखेगा।"
+},
+"home.money_in": {
+"status": "to review",
+"text": "आया पैसा"
+},
 "home.money_in_and_out": {
 "status": "to review",
 "text": "पैसा आया और गया"
@@ -13030,6 +13066,14 @@
 "home.money_in_money_out_this_period": {
 "status": "to review",
 "text": "आया − गया पैसा · इस अवधि (Pending नहीं)"
+},
+"home.money_out": {
+"status": "to review",
+"text": "गया पैसा"
+},
+"home.money_received_this_month": {
+"status": "to review",
+"text": "इस महीने मिला पैसा"
 },
 "home.monthly_profit": {
 "status": "to review",
@@ -13071,6 +13115,10 @@
 "status": "to review",
 "text": "चलिए {business} सेट करें।"
 },
+"home.no_bills": {
+"status": "to review",
+"text": "अभी कोई सप्लायर बिल नहीं"
+},
 "home.no_business_yet": {
 "status": "to review",
 "text": "अभी कोई बिज़नेस नहीं"
@@ -13091,6 +13139,10 @@
 "status": "to review",
 "text": "तुलना के लिए पिछले समय में रिकॉर्ड नहीं"
 },
+"home.no_sales_this_month_yet": {
+"status": "to review",
+"text": "इस महीने कोई बिक्री दर्ज नहीं"
+},
 "home.no_transactions_in_period": {
 "status": "to review",
 "text": "इस समय में कोई लेन-देन नहीं"
@@ -13099,6 +13151,10 @@
 "status": "to review",
 "text": "इस अवधि में कोई लेन-देन नहीं।"
 },
+"home.none_due_this_week": {
+"status": "to review",
+"text": "इस हफ्ते कुछ देय नहीं"
+},
 "home.none_overdue": {
 "status": "to review",
 "text": "कुछ लेट नहीं"
@@ -13106,6 +13162,10 @@
 "home.not_ready_to_import_yet_look": {
 "status": "to review",
 "text": "अभी इंपोर्ट को तैयार नहीं? नकली रिकॉर्ड वाला अलग सैंपल बिज़नेस देखें।"
+},
+"home.not_yet": {
+"status": "to review",
+"text": "अभी नहीं"
 },
 "home.nothing_is_due_today_or_overdue": {
 "status": "to review",
@@ -13130,6 +13190,10 @@
 "home.open_invoices": {
 "status": "to review",
 "text": "खुले इनवॉइस"
+},
+"home.orders_count": {
+"status": "to review",
+"text": "{count} ऑर्डर"
 },
 "home.overdue": {
 "status": "to review",
@@ -13231,6 +13295,10 @@
 "status": "to review",
 "text": "बकाया बिल कौन से हैं?"
 },
+"home.sales_this_month": {
+"status": "to review",
+"text": "इस महीने की बिक्री"
+},
 "home.search": {
 "status": "to review",
 "text": "खोजें"
@@ -13299,9 +13367,21 @@
 "status": "to review",
 "text": "AI के बिना भी जांचे हुए आंकड़े चलते हैं"
 },
+"home.vs_last_month": {
+"status": "to review",
+"text": "पिछले महीने से {pct}"
+},
 "home.vs_previous_period": {
 "status": "to review",
 "text": "पिछले उतने ही समय के मुकाबले"
+},
+"home.week_in_out": {
+"status": "to review",
+"text": "{week}: {money_in} आया, {money_out} गया।"
+},
+"home.week_of": {
+"status": "to review",
+"text": "{day} वाला हफ्ता"
 },
 "home.what_is_due_today": {
 "status": "to review",
@@ -13354,6 +13434,10 @@
 "home.you_are_not_a_member_of": {
 "status": "to review",
 "text": "आप किसी बिज़नेस के मेंबर नहीं हैं। Owner से इनवाइट मांगें।"
+},
+"home.you_owe_suppliers": {
+"status": "to review",
+"text": "आप सप्लायरों के देनदार हैं"
 },
 "home.your_question": {
 "status": "to review",

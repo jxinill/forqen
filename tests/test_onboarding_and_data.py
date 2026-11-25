@@ -826,12 +826,11 @@ def test_the_assistant_page_suggests_answers_and_starts_over():
     assert not bubbles(at) and "Good " in text(at)
 
 
-def test_a_question_asked_on_home_is_answered_on_the_assistant_page():
+def test_the_ask_bar_on_home_opens_the_assistant():
     owner = sign_up()
     import_examples(ctx_for(owner.token))
     at = run(token=owner.token)
-    at.text_input(key="fq_home_question").input("Who owes me money?")
-    next(b for b in at.button if b.label == "Ask").click().run()  # the Assistant card on Home
-    at = run(at) if not bubbles(at) else at  # the switch to the Assistant page takes one more run here
+    next(b for b in at.button if b.label == "Ask anything about your business").click().run()  # the ask bar (Shell.dc.html)
+    at = run(at) if not at.chat_input else at  # the switch to the Assistant page takes one more run here
     assert not at.exception
-    assert bubbles(at) == 1 and "Who owes me money?" in text(at)
+    assert at.chat_input[0].placeholder == "Ask about your money, sales, stock or team" and not bubbles(at)

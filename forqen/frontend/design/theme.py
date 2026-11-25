@@ -1289,6 +1289,79 @@ section[data-testid="stSidebar"]:has(.fq-rail-on) .fq-set-group { display: none;
 .fq-composer-note { display: none; }
 .stApp:has(.fq-composer-note) [data-testid="stBottomBlockContainer"]::after { content: var(--fq-composer-note-text, ""); display: block; margin-top: 8px;
   text-align: center; font-size: 12px; color: var(--text-muted); }
+
+/* ================= Phase 8.4: Home (Shell.dc.html), one layout for every business ================= */
+.st-key-fq-home { max-width: 1120px; width: 100%; margin: 0 auto; gap: 24px !important; }
+.st-key-fq-home-head { flex-wrap: wrap !important; row-gap: 8px !important; justify-content: space-between; }
+h1.fq-home-title { margin: 0; padding: 0; font-size: 36px; line-height: 1.1; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+h1.fq-home-title .two { color: var(--text-muted); }
+.st-key-fq-home-tools { flex-wrap: nowrap !important; width: auto !important; }
+.st-key-fq-home .fq-home-date { font-size: 14px; font-weight: 500; color: var(--text-muted); margin: 0; white-space: nowrap; }
+/* The ask bar: it opens the Assistant. */
+.st-key-fq-home-ask .stButton button { min-height: 56px; padding: 0 10px 0 20px; border-radius: 18px; border: 1px solid var(--input-border) !important;
+  background: var(--surface) !important; box-shadow: var(--fq-glow-subtle); justify-content: flex-start; gap: 12px; }
+.st-key-fq-home-ask .stButton button p { flex: 1; text-align: left; font-size: 16px; font-weight: 400; color: var(--text-muted) !important; }
+.st-key-fq-home-ask .stButton button::after { content: "arrow_upward"; font-family: 'Material Symbols Rounded'; font-size: 20px; line-height: 1;
+  flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--fq-on-accent);
+  display: flex; align-items: center; justify-content: center; }
+.st-key-fq-home-ask .stButton button > div { flex: 1; justify-content: flex-start; }
+.st-key-fq-home-ask .stButton button [data-testid="stMarkdownContainer"] { width: 100%; }
+.st-key-fq-home-ask .stButton button:hover { border-color: var(--text-muted) !important; }
+.st-key-fq-home-ask .stButton button:focus-visible { box-shadow: 0 0 0 3px var(--focus) !important; }
+/* The four number cards. */
+.st-key-fq-home .st-key-fq-figures { gap: 14px !important; }
+.st-key-fq-home .st-key-fq-figures > [data-testid="stElementContainer"] { flex: 1 1 200px; min-width: 180px; }
+.st-key-fq-home .fq-kpi { padding: 18px 20px !important; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: none; height: 100%; }
+.st-key-fq-home .fq-kpi .label { font-size: 13px; font-weight: 500; }
+.st-key-fq-home .fq-kpi .v { margin-top: 6px; font-size: 26px; }
+.st-key-fq-home .fq-kpi .v.none { font-size: 20px; font-weight: 700; color: var(--text-muted); }
+.st-key-fq-home .fq-kpi .note { font-weight: 500; }
+/* The cards under the figures: radius 22. */
+.st-key-fq-home .st-key-fq-needs-attention { padding: 0 !important; gap: 0 !important; border-radius: 22px; background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 0 40px var(--glow); }
+.st-key-fq-home .st-key-fq-attention-head { padding: 18px 22px 8px; }
+.st-key-fq-home .st-key-fq-needs-attention > [data-testid="stElementContainer"]:has(.fq-panel-empty) { padding: 6px 22px 20px; }
+.st-key-fq-attention-all .stButton button { white-space: nowrap; min-height: 32px; padding: 0 4px; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.st-key-fq-attention-all .stButton button:hover p { text-decoration: underline; }
+.st-key-fq-home [class*="st-key-fq-attention-go-"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"], .st-key-fq-home [class*="st-key-fq-attention-go-"] [data-testid="stPageLink"] a img { display: none; }
+.st-key-fq-attention-all .stButton button p { font-size: 14px; font-weight: 700; color: var(--link) !important; white-space: nowrap; }
+.st-key-fq-home [class*="st-key-fq-attention-row-"] { padding: 14px 22px; gap: 14px !important; border-top: 1px solid var(--border); flex-wrap: nowrap !important; }
+.st-key-fq-home .fq-attn { padding: 0; background: transparent; border-radius: 0; gap: 14px; }
+.st-key-fq-home .fq-attn .fq-dot { width: 8px; height: 8px; margin-top: 7px; }
+.st-key-fq-home .fq-attn .t b { font-size: 15px; font-weight: 600; }
+.st-key-fq-home .fq-attn .t small { font-size: 13.5px; }
+.st-key-fq-home [class*="st-key-fq-attention-go-"] [data-testid="stPageLink"] a { padding: 0 !important; min-height: 24px; }
+.st-key-fq-home [class*="st-key-fq-attention-go-"] [data-testid="stPageLink"] a p { font-size: 14px; font-weight: 700; color: var(--text) !important; white-space: nowrap; }
+.st-key-fq-home [class*="st-key-fq-attention-go-"] [data-testid="stPageLink"] a p::after { content: " ›"; }
+.st-key-fq-home .st-key-fq-card-money, .st-key-fq-home .st-key-fq-card-due, .st-key-fq-home .st-key-fq-card-start { padding: 18px 22px !important;
+  border-radius: 22px; background: var(--surface); border: 1px solid var(--border); box-shadow: none; }
+.st-key-fq-home .st-key-fq-card-start { margin-top: 0; }
+.st-key-fq-home .st-key-fq-start-foot { padding-top: 12px; flex-wrap: nowrap !important; }
+p.fq-panel-sub { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+p.fq-panel-more { margin: 0; font-size: 13px; color: var(--text-muted); }
+.fq-bars { margin-top: 12px; height: 120px; display: flex; align-items: flex-end; gap: 10px; }
+.fq-bars .wk { flex: 1; display: flex; gap: 3px; align-items: flex-end; height: 100%; }
+.fq-bars .wk span { flex: 1; border-radius: 4px 4px 0 0; }
+.fq-bars .in, .fq-bars-key i.in { background: var(--link); }
+.fq-bars .out, .fq-bars-key i.out { background: var(--accent); }
+.fq-bars-key { display: flex; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+.fq-bars-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.st-key-fq-home [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 18px !important; }
+.st-key-fq-home .st-key-fq-due-all [data-testid="stPageLink"] a p { font-size: 14px; font-weight: 700; color: var(--link) !important; }
+@media (max-width: 767px) {
+  .st-key-fq-home { gap: 18px !important; }
+  h1.fq-home-title { font-size: 28px; }
+  .st-key-fq-home .st-key-fq-figures { gap: 12px !important; }
+  .st-key-fq-home .st-key-fq-figures > [data-testid="stElementContainer"] { flex: 1 1 calc(50% - 6px) !important; min-width: 0 !important; }
+  .st-key-fq-home .fq-kpi { padding: 14px 16px !important; }
+  .st-key-fq-home .fq-kpi .v { font-size: 22px; }
+  .st-key-fq-home [class*="st-key-fq-attention-row-"] { flex-wrap: wrap !important; padding: 12px 18px; }
+  .st-key-fq-home [class*="st-key-fq-attention-go-"] { padding-left: 22px; }
+  .st-key-fq-home .st-key-fq-card-start, .st-key-fq-home .st-key-fq-card-money, .st-key-fq-home .st-key-fq-card-due { padding: 16px !important; }
+  .st-key-fq-home .st-key-fq-start-foot { flex-wrap: wrap !important; }
+  .st-key-fq-home .st-key-fq-start-foot > * { flex: 1 1 100% !important; width: 100% !important; min-width: 0; }
+  .st-key-fq-home .st-key-fq-start-foot .stButton button { padding: 0 12px; font-size: 14px; }
+}
 """
 
 # Streamlit's own widgets (tables, menus, date pickers) take their colours from the theme Streamlit sends to the browser
