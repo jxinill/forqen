@@ -275,26 +275,18 @@ def test_every_page_of_the_app_has_an_address_without_a_session(demo_services, m
     assert addresses - set(pages.known_page_paths()) - set(pages.PUBLIC_PATHS) == set()  # public pages open without a session anyway (8.3)
 
 
-@pytest.mark.parametrize("header, expected", [("hi-IN,hi;q=0.9,en;q=0.8", "hi"), ("gu", "gu"), ("en-IN,en;q=0.9,hi;q=0.8", "en"), ("fr-FR,fr;q=0.9,hi;q=0.5", "hi"), ("fr-FR", "en"), ("", "en"), ("gu-IN;q=0.9", "gu")])
-def test_the_browser_language_chooses_the_default(header, expected):
-    from forqen.frontend.pages.account import browser_language
-
-    assert browser_language(header) == expected
-
-
-def test_the_sign_in_page_has_the_picker_and_a_choice_is_remembered(normal_app):
+def test_welcome_has_no_language_picker_and_an_old_lang_address_shows_english(normal_app):
+    """Phase 8.4: ForQen is in English. A bookmarked ?lang=gu address opens the same English Welcome and Log in."""
     at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["lang"] = "gu"
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    picker = at.get("button_group")[0]  # Welcome's language switch
-    assert list(picker.proto.options[i].content for i in range(3)) == ["English", "हिन्दी", "ગુજરાતી"]
-    picker.set_value("gu").run() if hasattr(picker, "set_value") else None
-    at.session_state["fq_signed_out_language"] = "gu"
+    assert not at.get("button_group")  # no English / हिन्दी / ગુજરાતી switch
+    html = " ".join(str(getattr(h, "proto", "")) for h in at.get("html"))
+    assert tr("welcome.headline_1") in html and "fq_signed_out_language" not in at.session_state
+    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == "login")
     at.run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert tr("welcome.headline_1", lang="gu") in "\n".join(str(getattr(h, "proto", "")) for h in at.get("html")) + "\n".join(m.value for m in at.markdown)
-    at.run()  # another page run: still Gujarati
-    assert at.session_state["fq_signed_out_language"] == "gu"
+    assert tr("login.headline_1") in " ".join(str(getattr(h, "proto", "")) for h in at.get("html"))
 
 
 def _deep(language: str, tmp: str) -> None:
@@ -310,12 +302,12 @@ def _deep(language: str, tmp: str) -> None:
     account.render_sign_in(build_services(Settings(env=Environment.TEST, database_path=pathlib.Path(tmp) / "d.db", demo_mode=False)), deep_link=True)
 
 
-@pytest.mark.parametrize("language", ["en", "hi", "gu"])
-def test_a_deep_link_says_to_sign_in_in_the_language(language, tmp_path):
+@pytest.mark.parametrize("language", ["en", "hi", "gu"])  # a language saved before Phase 8.4 changes nothing: English
+def test_a_deep_link_says_to_sign_in_in_english(language, tmp_path):
     at = AppTest.from_function(_deep, args=(language, str(tmp_path)), default_timeout=60)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert [i.value for i in at.info] == [tr("account.sign_in_to_open_that_page", lang=language)]
+    assert [i.value for i in at.info] == [tr("account.sign_in_to_open_that_page", lang="en")]
 
 
 # ------------------------------------------------------------------ the CA pack's Activity sheet
@@ -364,17 +356,3 @@ def test_the_picker_amount_follows_the_table():
         assert format_money(5310_00) == "₹5,310"
     with money_view([5310_50, 1200_00]):
         assert format_money(5310_50) == "₹5,310.50"
-
-
-def test_a_language_from_the_address_stays_when_moving_to_log_in(normal_app):
-    """Welcome opened with ?lang=gu, then Log in: still Gujarati (moving pages drops the address's ?lang)."""
-    at = AppTest.from_file(APP, default_timeout=60)
-    at.query_params["lang"] = "gu"
-    at.run()
-    assert not at.exception, [e.value for e in at.exception]
-    assert at.session_state["fq_signed_out_language"] == "gu"
-    at.query_params.clear()
-    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == "login")
-    at.run()
-    shown = "\n".join(str(getattr(h, "proto", "")) for h in at.get("html"))
-    assert tr("login.headline_1", lang="gu") in shown

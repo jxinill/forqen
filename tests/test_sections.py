@@ -183,21 +183,19 @@ def test_the_owner_sees_the_finance_activity_feed_only():
     assert "fq-card-activity" in text(at)
 
 
-@pytest.mark.parametrize("language, words", [("hi", ("पैसा", "सबसे कम कैश, अगले 30 दिन")), ("gu", ("પૈસા", "સૌથી ઓછી રોકડ, આગામી 30 દિવસ"))])
-def test_the_sections_read_in_the_language(language, words):
+@pytest.mark.parametrize("language", ["hi", "gu"])
+def test_the_sections_read_in_english_whatever_the_saved_language(language):
+    """Phase 8.4: the interface is English for everyone; a Hindi or Gujarati choice saved earlier changes nothing on screen."""
     signed, sample = owner_with_sample(f"sections.{language}@example.com")
-    from forqen.i18n import in_language
-
     services().accounts.set_language(signed.principal, language)
-    with in_language(language):  # the test harness formats widget choices again between runs: in the page's language
-        at = run(token=signed.token, business=sample)
-        links = [str(getattr(e.proto, "label", "")) for e in at.sidebar.get("page_link")]
-        assert words[0] in links  # the sidebar
-        open_page(at, "money")
-        assert words[1] in text(at)
-        for url_path in ("payments", "sales", "stock", "team", "add-data"):
-            open_page(at, url_path)
-            assert not at.exception, url_path
+    at = run(token=signed.token, business=sample)
+    links = [str(getattr(e.proto, "label", "")) for e in at.sidebar.get("page_link")]
+    assert "Money" in links  # the sidebar
+    open_page(at, "money")
+    assert "Lowest cash, next 30 days" in text(at)
+    for url_path in ("payments", "sales", "stock", "team", "add-data"):
+        open_page(at, url_path)
+        assert not at.exception, url_path
 
 
 def test_the_phone_layout_rules():

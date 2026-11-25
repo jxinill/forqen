@@ -7,7 +7,7 @@ configuration (tests/test_privacy_and_settings.py checks it).
 
 from __future__ import annotations
 
-from forqen.i18n import DEFAULT_LANGUAGE, current_language, tr
+from forqen.i18n import tr
 
 from dataclasses import dataclass
 
@@ -97,8 +97,6 @@ def sections(facts: PrivacyFacts, business_name: str) -> list[tuple[str, str]]:
 
 
 def render(services: AppServices, ctx: BusinessContext | None) -> None:
-    if current_language() != DEFAULT_LANGUAGE:
-        st.info(tr("privacy.english_is_the_reference"), icon=":material/translate:")
     page_header(tr("privacy.privacy"), tr("privacy.what_forqen_does_with_your_data"), eyebrow=tr("privacy.workspace"))
     facts = privacy_facts(services, ctx)
     notice(tr("privacy.this_describes_this_copy_of_forqen"), tone="neutral")

@@ -5,7 +5,6 @@ These pages are the same night scene in light and dark mode: the sunset is the b
 
 from __future__ import annotations
 
-from forqen.i18n import LANGUAGES, set_language, tr
 
 from html import escape
 
@@ -21,23 +20,13 @@ def scene(variant: str = "welcome") -> None:
     st.html(f'<span class="fq-night-page fq-night-{escape(variant)}" aria-hidden="true"></span>')
 
 
-def language_switch(current: str, *, key: str) -> str | None:
-    """English, हिन्दी, ગુજરાતી as pills; returns a newly chosen language."""
-    chosen = st.segmented_control(tr("account.language"), list(LANGUAGES), default=current, format_func=lambda code: str(LANGUAGES[code]),
-                                  key=key, label_visibility="collapsed", width="content")  # fmt: skip
-    return chosen if chosen and chosen != current else None
-
-
-def header(current_language: str, *, on_language, actions=None, key: str = "fq-night-header") -> None:
-    """The logo, the language switch and (on Welcome) Log in and Create account."""
+def header(*, actions=None, key: str = "fq-night-header") -> None:
+    """The logo and (on Welcome) Log in and Create account. ForQen is in English: there is no language switch (Phase 8.4)."""
     with st.container(horizontal=True, vertical_alignment="center", key=key, gap="small"):
         st.html(LOGO, width="content")
         st.space("stretch")
-        if (picked := language_switch(current_language, key=f"{key}-language")) is not None:
-            set_language(picked)
-            on_language(picked)
         if actions is not None:
             actions()
 
 
-__all__ = ["LOGO", "header", "language_switch", "scene"]
+__all__ = ["LOGO", "header", "scene"]

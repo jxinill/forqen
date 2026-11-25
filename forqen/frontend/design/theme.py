@@ -678,6 +678,8 @@ p.fq-panel-empty { margin: 0; color: var(--fq-muted) !important; font-size: 14px
   box-shadow: var(--fq-glow-subtle); font-size: 13px; line-height: 1.45; font-weight: 500; white-space: normal; opacity: 0; pointer-events: none;
   transition: opacity .12s; z-index: 50; }
 .fq-info:hover::after, .fq-info:focus::after { opacity: 1; }
+.fq-info:not(:hover):not(:focus)::after { display: none; }  /* a hidden tooltip takes no room (no sideways scroll at a page edge) */
+.fq-page-info .fq-info::after, .fq-title-row .fq-info::after { left: auto; right: 0; transform: none; }
 [class*="st-key-fq-numbers-"] { padding: 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border); gap: 10px; }
 /* The question boxes: one border (--input-border), the --focus ring on focus, nothing else orange. */
 [data-testid="stChatInput"] { border: 1px solid var(--input-border) !important; background: var(--surface) !important; }

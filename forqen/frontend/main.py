@@ -167,7 +167,7 @@ def _run() -> None:
             st.session_state.pop(SESSION_TOKEN, None)
             _signed_out_navigation(services)
             return
-        set_language(principal.user.language or DEFAULT_LANGUAGE)
+        set_language(DEFAULT_LANGUAGE)  # the interface is in English (Phase 8.4); the Assistant answers in the writer's language
         _appearance(principal)
         if services.accounts.must_change_password(principal):
             st.navigation([st.Page(lambda: account.render_forced_change(services, principal), title=tr("main.choose_a_new_password"),
@@ -195,7 +195,7 @@ def _run() -> None:
         ctx = _sidebar_business(business_box, services, principal)
         if ctx is not None:
             st.session_state["fq_business_language"] = ctx.business.default_language
-            set_language(principal.user.language or ctx.business.default_language)
+            set_language(DEFAULT_LANGUAGE)
         if principal.authenticated:
             _sidebar_user(identity_box, services, principal, ctx, rail=rail)
         else:
@@ -249,12 +249,11 @@ def _signed_out_navigation(services: AppServices) -> None:
     """Without a session: Welcome at the root, Log in, Sign up (and join). Any page of the signed-in app shows Log in;
     an address the app does not have shows "Page not found"."""
     st.session_state.pop(SESSION_PAGES, None)  # a session that ended without Log out leaves the app's pages behind
-    language = account.signed_out_language()
-    set_language(language)
+    set_language(DEFAULT_LANGUAGE)
     apply_theme("system")  # before sign-in: the browser's own preference
     choose_native_mode("system")
     google_sign_in.handle_return(services, lambda token: account.start_session(services, token))  # back from Google
-    welcome = st.Page(lambda: welcome_page.render(services, language=language, on_language=account.choose_language), title=tr("main.forqen"),
+    welcome = st.Page(lambda: welcome_page.render(services), title=tr("main.forqen"),
                       icon=":material/wb_twilight:", url_path="welcome", default=True)  # fmt: skip
     login = st.Page(lambda: account.render_sign_in(services), title=tr("main.sign_in"), icon=":material/login:", url_path="login")
     signup = st.Page(lambda: account.render_sign_up(services), title=tr("main.create_account"), icon=":material/person_add:",

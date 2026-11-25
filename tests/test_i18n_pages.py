@@ -1,4 +1,6 @@
-"""Every page rendered in Hindi and Gujarati over demo data: no exception, and no text from the catalog still in English."""
+"""Phase 8.4: the interface is in English for everyone. There is no language picker on Welcome, Log in or anywhere; a person
+whose saved language is Hindi or Gujarati still sees English pages; Settings → Preferences explains the rule. The Assistant
+answers in the language the question is written in (tested with the Assistant)."""
 
 from __future__ import annotations
 
@@ -9,130 +11,100 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from forqen.config import PROJECT_ROOT
-from forqen.i18n import review
+from forqen.i18n import LANGUAGES, review
+from forqen.models.business import BusinessProfileInput, BusinessType
 
-PAGES = PROJECT_ROOT / "forqen" / "frontend" / "pages"
-TAGS = re.compile(r"<style.*?</style>|<script.*?</script>|<[^>]+>", re.S)
-# Names in the catalog that read the same as demo data or a code word: not a sign of a page in the wrong language.
-NOT_SIGNS = {"Sales", "Finance", "Inventory", "Admin", "Owner", "Accountant", "Manager", "Viewer", "Stock purchases", "Demo data", "Staff payroll"}
-SKIPPED_FIELDS = {"id", "key", "css_class", "icon", "form_id", "element_id", "spec", "vega_lite_json"}
-OVERVIEW = "forqen.frontend.pages.module_overview"  # the placeholder page: it also takes the module it stands for
-
-
-def _all_pages() -> list[str]:
-    found = []
-    for path in sorted(PAGES.rglob("*.py")):
-        if re.search(r"^def render\(services[^,]*, ctx[^,)]*\)", path.read_text(encoding="utf-8"), re.M):
-            found.append(".".join(path.relative_to(PROJECT_ROOT).with_suffix("").parts))
-    return [*found, OVERVIEW]
-
-
-def _page(path: str, language: str) -> None:
-    import importlib
-
-    import forqen
-    from forqen.app_factory import seed_demo_finance
-    from forqen.frontend.design.theme import apply_theme
-    from forqen.frontend.state import get_services
-    from forqen.i18n import set_language
-
-    apply_theme()
-    services = get_services()
-    if not getattr(forqen, "_pages_seeded", False):
-        seed_demo_finance(services)
-        forqen._pages_seeded = True
-    ctx = services.access.open_business(services.auth.sign_in("usr_demo_asha"), "biz_demo_traders")
-    set_language(language)
-    if path.endswith("module_overview"):
-        from forqen.modules.registry import ModuleStatus, list_modules
-
-        spec = next((s for s in list_modules() if s.status is ModuleStatus.PLANNED), list_modules()[0])
-        importlib.import_module(path).render(services, ctx, spec)
-        return
-    importlib.import_module(path).render(services, ctx)
-
-
-def _strings(message, out: list[str]) -> None:
-    for field, value in message.ListFields():
-        if field.name in SKIPPED_FIELDS:
-            continue
-        if field.type == field.TYPE_MESSAGE:
-            for item in value if not hasattr(value, "ListFields") else [value]:
-                _strings(item, out)
-        elif field.type == field.TYPE_STRING:
-            out.extend([value] if isinstance(value, str) else value)
-
-
-def _walk(block, out: list[str]) -> None:
-    for child in getattr(block, "children", {}).values():
-        proto = getattr(child, "proto", None)
-        if hasattr(proto, "ListFields"):
-            _strings(proto, out)
-        _walk(child, out)
-
-
-@pytest.fixture(scope="module")
-def signs():
-    """Catalog English that differs in the language, whole sentence or label (short words can be data)."""
-    english = review.read_catalog("en")
-    catalogs = {language: review.read_catalog(language) for language in ("hi", "gu")}
-    plain = {k: v.strip() for k, v in english.items() if "{" not in v and not k.startswith(("whatsapp.", "tool_text.", "tool_note.", "tool."))}
-    return {language: {v for k, v in plain.items() if len(v) >= 8 and " " in v and v not in NOT_SIGNS and catalogs[language][k]["text"].strip() != v} for language in catalogs}
+APP = str(PROJECT_ROOT / "app.py")
+PASSWORD = "Test-password-for-pages-1"
+INDIC = re.compile(r"[ऀ-ॿ઀-૿]")  # Devanagari and Gujarati letters
+STYLES = re.compile(r"<style.*?</style>|<script.*?</script>", re.S)
 
 
 @pytest.fixture(autouse=True)
-def isolated_app(tmp_path_factory, monkeypatch):
+def normal_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("FORQEN_ENV_FILE", "")
     monkeypatch.setenv("FORQEN_ENV", "test")
-    monkeypatch.setenv("FORQEN_DEMO_MODE", "true")
-    monkeypatch.setenv("FORQEN_DATABASE_PATH", str(tmp_path_factory.getbasetemp() / "pages.db"))
+    monkeypatch.setenv("FORQEN_DEMO_MODE", "false")
     monkeypatch.setenv("FORQEN_AI_PROVIDER", "none")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    import forqen
-
-    forqen._pages_seeded = False
+    monkeypatch.setenv("FORQEN_DATABASE_PATH", str(tmp_path / "pages.db"))
     st.cache_resource.clear()
     yield
     st.cache_resource.clear()
 
 
-@pytest.mark.slow
-@pytest.mark.parametrize("language", ["hi", "gu"])
-@pytest.mark.parametrize("page", _all_pages(), ids=lambda p: p.removeprefix("forqen.frontend.pages."))
-def test_a_page_in_the_language_shows_no_catalog_text_in_english(page, language, signs):
-    at = AppTest.from_function(_page, args=(page, language), default_timeout=180)
+def services():
+    from forqen.frontend.state import get_services
+
+    return get_services()
+
+
+def shown(at: AppTest) -> str:
+    """Everything on the page a person reads (not the stylesheet)."""
+    parts = [m.value for m in at.markdown] + [c.value for c in at.caption] + [b.label for b in at.button]
+    parts += [STYLES.sub(" ", getattr(h.proto, "body", "")) for h in at.get("html")]
+    return "\n".join(parts)
+
+
+def open_page(at: AppTest, url_path: str) -> AppTest:
+    at._page_hash = next(h for h, info in at._registered_pages.items() if info.get("url_pathname") == url_path)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    out: list[str] = []
-    _walk(at._tree, out)
-    for frame in at.dataframe:
-        out += [str(c) for c in frame.value.columns]
-        out += [v for v in frame.value.astype(object).to_numpy().ravel().tolist() if isinstance(v, str)]
-    shown = {TAGS.sub(" ", s).strip().strip("*").strip() for s in out}
-    assert sorted(shown & signs[language]) == []
+    return at
+
+
+def language_pickers(at: AppTest) -> list:
+    """Widgets whose choices are the interface languages."""
+    return [w for w in (*at.segmented_control, *at.selectbox, *at.radio) if set(LANGUAGES) <= {str(o) for o in w.options}]
+
+
+def signed_up(email: str, name: str, business: str) -> str:
+    signed = services().accounts.sign_up(email, name, PASSWORD, business=BusinessProfileInput(business, "IN", "INR", BusinessType.RETAIL))
+    ctx = services().access.open_business(signed.principal, services().access.accessible_businesses(signed.principal)[0][0].id)
+    services().businesses.complete_setup(ctx, BusinessProfileInput(business, "IN", "INR", BusinessType.RETAIL), ai_enabled=False, fy_start_month=4)
+    return signed
+
+
+def app_for(token: str) -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["fq_session_token"] = token
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+@pytest.mark.parametrize("url_path", ["", "login", "signup"])
+def test_welcome_log_in_and_sign_up_have_no_language_picker(url_path):
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    if url_path:
+        open_page(at, url_path)
+    assert not at.exception
+    assert not language_pickers(at) and not INDIC.search(shown(at))
 
 
 @pytest.mark.parametrize("language", ["hi", "gu"])
-def test_the_menu_is_in_the_language(demo_services, monkeypatch, language):
-    """A menu title goes straight to Streamlit: it must be plain text already in the language."""
-    from types import SimpleNamespace
+def test_a_person_whose_saved_language_is_hindi_or_gujarati_sees_english_pages(language):
+    signed = signed_up("asha@example.com", "Asha Patel", "Asha Stores")
+    services().accounts.set_language(signed.principal, language)  # chosen before Phase 8.4: kept, but the interface is English
+    at = app_for(signed.token)
+    for url_path in ("", "assistant", "money", "settings", "settings-preferences"):
+        page = shown(open_page(at, url_path) if url_path else at)
+        assert not INDIC.search(page), (url_path, INDIC.findall(page)[:5])
+        assert not language_pickers(at), url_path
 
-    from forqen import frontend  # noqa: F401
-    from forqen.frontend import pages
-    from forqen.i18n import in_language
 
-    from forqen.frontend.pages import shell
+def test_preferences_explains_the_language_rule_instead_of_offering_a_choice():
+    at = app_for(signed_up("ravi@example.com", "Ravi Kumar", "Ravi Traders").token)
+    page = shown(open_page(at, "settings-preferences"))
+    assert "ForQen is in English. Write to the assistant in English, Hindi or Gujarati and it replies in the same language." in page
+    assert not [s for s in at.selectbox if s.key == "fq_set_language"]
 
-    monkeypatch.setattr(pages.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(title=title, url_path=url_path))
-    monkeypatch.setattr(shell.st, "Page", lambda run, title, icon="", url_path="", default=False: SimpleNamespace(title=title, url_path=url_path))
-    monkeypatch.setattr(shell, "register_pages", lambda found: None)
-    principal = demo_services.auth.sign_in("usr_demo_asha")
-    ctx = demo_services.access.open_business(principal, "biz_demo_traders")
-    with in_language(language):
-        nav = pages.build_navigation(demo_services, ctx, principal)
-    titles = {p.url_path: p.title for p in nav.pages.values()}
-    assert all(type(t) is str for t in titles.values()) and all(type(label) is str for _, label, _, _ in nav.entries)
+
+def test_hindi_and_gujarati_keep_only_what_the_assistant_and_documents_use():
+    kept = review.translated_keys()
     english = review.read_catalog("en")
-    assert titles["money"] != english["sections.overview"]
-    assert titles["home"] != english["nav.home"]
-    assert dict((k, label) for k, label, _, _ in nav.entries)["money"] != english["sections.money"]  # the sidebar
+    for language in ("hi", "gu"):
+        assert set(review.read_catalog(language)) == kept, language  # no interface strings; nothing an answer or document needs is missing
+    assert {"whatsapp.payslip", "dates.month_1"} <= kept  # documents and answers
+    assert "home.money_in_and_out" in english and "home.money_in_and_out" not in kept  # the interface: English only

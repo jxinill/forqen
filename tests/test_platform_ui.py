@@ -48,7 +48,6 @@ def test_home_dashboard_has_ai_card_prompts_and_honest_empty_states():
 def _home_with_data() -> None:
     from datetime import date
 
-    import streamlit as st
 
     from forqen.frontend.design.theme import apply_theme
     from forqen.frontend.pages import home

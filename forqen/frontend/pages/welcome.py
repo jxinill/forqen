@@ -49,9 +49,9 @@ def _sample() -> str:
     )
 
 
-def render(services: AppServices, *, language: str, on_language) -> None:
+def render(services: AppServices) -> None:
     night.scene("welcome")
-    night.header(language, on_language=on_language, actions=_actions, key="fq-night-header-welcome")
+    night.header(actions=_actions, key="fq-night-header-welcome")
     left, right = st.columns([1.35, 1], gap="large", vertical_alignment="center")
     with left, st.container(key="fq-welcome-hero"):
         st.html(f'<div class="fq-night-eyebrow">{escape(tr("welcome.eyebrow"))}</div>'
